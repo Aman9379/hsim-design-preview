@@ -35,6 +35,15 @@
   .ins-text b { color: var(--ink); font-weight: 600; }
   .ins-meta { margin-top: 12px; font-size: var(--fs-label); line-height: 1.5; color: var(--muted); }
   .ins-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+  /* text-link action: no inset, so its words line up with the steps and the card title at every width */
+  .ins-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer;
+    font: 600 var(--fs-sm)/1.35 var(--font-text); color: var(--brand-text); text-align: left;
+    text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: color var(--dur) ease, text-decoration-color var(--dur) ease; }
+  .ins-link .ic { width: 16px; height: 16px; flex: none; }
+  .ins-link > span { text-wrap: balance; }
+  @media (hover: hover) { .ins-link:hover { color: var(--brand-text-hover); text-decoration-color: currentColor; } }
+  .ins-link:focus-visible { outline: none; box-shadow: var(--ring); }
+  .ins-steps--alt { margin-top: 4px; }
 
   /* device card */
   .ins-dev .seg { margin-bottom: 20px; }
@@ -86,8 +95,13 @@
   .ins-where > li + li { border-top: 1px solid var(--line); }
   .ins-where__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .ins-where__t b { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
-  .ins-where__t span { font-size: var(--fs-label); line-height: 1.4; color: var(--muted); }
+  .ins-where__t span { font-size: var(--fs-label); line-height: 1.4; color: var(--muted); text-wrap: pretty; }
   .ins-where .icsq { flex: none; }
+  .ins-where__inst { display: none; }
+  html.is-standalone .ins-where .btn, html.is-standalone .ins-where__note { display: none; }
+  html.is-standalone .ins-where__inst { display: block; }
+  /* 'Show me' on More: the Install app entry gets a short tint once it is scrolled into view */
+  .b-more__item.ins-hl { background: var(--brand-tint); box-shadow: 0 0 0 2px var(--brand); transition: background .3s ease, box-shadow .3s ease; }
 
   .ins-quote { margin-top: 2px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--tile); font-size: var(--fs-body); line-height: 1.5; color: var(--ink); }
   .ins-quote b { font-weight: 600; }
@@ -99,29 +113,36 @@
   .ins-keep .is-yes { color: var(--good); }
   .ins-keep b { color: var(--ink); font-weight: 600; }
 
-  /* installed look: phone frame (CSS only) */
+  /* installed look: phone frame (CSS only), drawn like the real B phone shell on a tab page:
+     logo, title, search and avatar in the app bar; the tab bar above the bottom safe area; no Back (Follow-ups is a tab) */
   .ins-inst { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 28px; align-items: center; }
   .ins-frame { width: 252px; padding: 8px; border-radius: 38px; background: #111827; box-shadow: 0 22px 44px -26px rgba(17, 24, 39, .55); }
-  .ins-frame__scr { display: flex; flex-direction: column; height: 440px; border-radius: 30px; overflow: hidden; background: var(--canvas); }
+  .ins-frame__scr { display: flex; flex-direction: column; height: 460px; border-radius: 30px; overflow: hidden; background: var(--canvas); }
   .ins-safe { flex: none; display: flex; align-items: center; justify-content: center;
     background: repeating-linear-gradient(135deg, var(--brand-tint) 0 6px, #fff 6px 12px); }
-  .ins-safe--t { height: 40px; }
-  .ins-safe--b { height: 28px; }
+  .ins-safe--t { height: 36px; }
+  .ins-safe--b { height: 26px; }
   .ins-safe span { padding: 1px 8px; border-radius: 999px; background: #fff; font: 600 12px/18px var(--font-text); color: var(--brand-text); box-shadow: 0 0 0 1px #C9DCFB; }
-  .ins-fbar { flex: none; display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 12px 0 8px; background: var(--card); border-bottom: 1px solid var(--line); }
-  .ins-fbar__back { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--tile); color: var(--ink); flex: none; }
-  .ins-fbar__back .ic { width: 16px; height: 16px; }
-  .ins-fbar__t { flex: 1; min-width: 0; font: 600 15px/1.2 var(--font-title); color: var(--ink); }
-  .ins-fbar__av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--black); color: #fff; font: 600 11px/1 var(--font-title); flex: none; }
-  .ins-flist { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow: hidden; }
-  .ins-frow { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow-card); }
+  .ins-fbar { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 10px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .ins-fbar__logo { width: 28px; height: 28px; border-radius: 9px; flex: none; display: grid; place-items: center; background: var(--brand); color: #fff; font: 700 14px/1 var(--font-title); }
+  .ins-fbar__t { flex: 1; min-width: 0; font: 600 15px/1.2 var(--font-title); color: var(--ink); white-space: nowrap; }
+  .ins-fbar__s { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--tile); color: var(--ink); }
+  .ins-fbar__s .ic { width: 15px; height: 15px; }
+  .ins-fbar__av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--black); color: #fff; font: 600 12px/1 var(--font-title); flex: none; }
+  .ins-fhead { flex: none; padding: 10px 12px 0; font: 600 12px/16px var(--font-text); color: var(--muted); }
+  .ins-flist { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; overflow: hidden; }
+  .ins-frow { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow-card); }
   .ins-frow__av { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--brand-tint); color: var(--brand-text); font: 600 12px/1 var(--font-title); }
   .ins-frow__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .ins-frow__t b { font: 600 13px/1.25 var(--font-text); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ins-frow__t span { font-size: 12px; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ins-frow__t .is-bad { color: var(--bad); }
-  .ins-frow__t .is-warn { color: var(--warn); }
-  .ins-frow__t .is-blue { color: var(--brand-text); }
+  .ins-frow__t b { font: 600 13px/1.25 var(--font-text); color: var(--ink); overflow-wrap: anywhere; }
+  .ins-frow__t span { font-size: 12px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+  .ins-frow__t .is-today { color: var(--brand-text); font-weight: 600; }
+  .ins-fempty { padding: 14px 10px; border-radius: 14px; background: var(--card); font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
+  .ins-ftabs { flex: none; display: flex; align-items: center; justify-content: space-around; height: 48px; padding: 0 6px; background: var(--card); border-top: 1px solid var(--line); color: var(--muted); }
+  .ins-ftabs > span { width: 36px; height: 26px; border-radius: 999px; display: grid; place-items: center; }
+  .ins-ftabs .ic { width: 17px; height: 17px; }
+  .ins-ftabs .is-on { background: var(--black); color: #fff; }
+  .ins-ftabs .is-call { width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: #fff; }
 
   .ins-shorts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
   .ins-shorts > li { display: flex; align-items: center; gap: 10px; }
@@ -147,21 +168,34 @@
   /* sheet content (phone sheets reuse the laptop card bodies) */
   .ins-sheet .ins-inst { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; }
   .ins-sheet .ins-frame { width: 236px; }
-  .ins-sheet .ins-frame__scr { height: 400px; }
+  .ins-sheet .ins-frame__scr { height: 440px; }
 
   /* sticky Install bar (phone) */
   .ins-bar .row-ab-btn { flex-direction: row; gap: 8px; min-height: 48px; font-size: 15px; border-radius: var(--r-pill); }
   .ins-bar .row-ab-btn .ic { width: 18px; height: 18px; }
   html.is-standalone .ins-bar, html.is-standalone .ins-bar + .row-actionbar-spacer { display: none !important; }
   html.ins-file .ins-bar { display: none !important; }
+  /* a sheet is open: the blue bar would blur through the glass panel behind its last lines */
+  html.ins-sheet-on .ins-bar { visibility: hidden; }
+
+  /* the offline look, previewed in a sheet (same words as offline.html, which has no way back to the app) */
+  .ins-off { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 18px 16px; border-radius: var(--r-tile); background: var(--tile); }
+  .ins-off__ic { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--warn-tint); color: var(--warn); }
+  .ins-off__ic .ic { width: 22px; height: 22px; }
+  .ins-off__t { font: 600 18px/1.25 var(--font-title); color: var(--ink); }
+  .ins-off__btn { pointer-events: none; }
+  .ins-off ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+  .ins-off li { display: flex; align-items: flex-start; gap: 8px; font-size: var(--fs-label); line-height: 1.45; color: var(--ink-2); }
+  .ins-off li .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--muted); }
 
   @media (max-width: 767.98px) {
     .ins-dev .seg { margin-bottom: 18px; }
     .ins-pane { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-    .ins-pic { order: -1; max-width: 220px; }
+    .ins-pic { max-width: 220px; }
     .ins-pic__scr { height: 220px; }
     .ins-acts { flex-direction: column; align-items: stretch; }
     .ins-acts .btn { min-height: 44px; width: 100%; }
+    .ins-acts .ins-link { align-self: flex-start; }
     .ins-note { flex-direction: row; }
   }
 </style>
@@ -191,7 +225,7 @@
   <div class="ins-grid">
     <div class="ins-side">
     <section class="card ins-dev" aria-labelledby="ins-dev-t">
-      <div class="card__head"><div class="card__titles"><h2 class="card__title" id="ins-dev-t">How to install</h2><p class="card__sub">Pick the device. It takes three taps.</p></div></div>
+      <div class="card__head"><span class="icsq ins-ic" id="ins-dev-ic"></span><div class="card__titles"><h2 class="card__title" id="ins-dev-t">How to install</h2><p class="card__sub">Pick the device. Three steps.</p></div></div>
       <div class="seg seg--block" role="tablist" aria-label="Device" id="ins-seg">
         <button type="button" role="tab" id="ins-tab-laptop" data-dev="laptop" aria-controls="ins-pane-laptop">Laptop</button>
         <button type="button" role="tab" id="ins-tab-android" data-dev="android" aria-controls="ins-pane-android">Android</button>
@@ -238,7 +272,13 @@
         'Click <b>Install</b> in the browser’s own box.',
         'HSIM opens in its own window. Pin it to the taskbar if you like.'
       ],
-      alt: 'No Install app in the menu? Use the install icon ' + ic('download') + ' at the right end of the address bar.',
+      altH: 'No Install app in the menu?', altLink: 'No Install app in the menu? Use the address bar',
+      altLead: 'Chrome and Edge also put an install button in the address bar.',
+      alt: [
+        'Look at the <b>right end of the address bar</b> for the install icon ' + ic('download') + '.',
+        'Click it, then <b>Install</b>. HSIM opens in its own window.',
+        'No icon? Open the browser menu ' + ic('dots-v') + ' and pick <b>Install</b> (Chrome: under <b>Cast, save and share</b>; Edge: under <b>Apps</b>).'
+      ],
       pic: function () {
         return '<div class="ins-pic" aria-hidden="true"><div class="ins-pic__win"><div class="ins-pic__bar"><span class="ins-pic__dots"><i></i><i></i><i></i></span>' +
           '<span class="ins-pic__url">' + ic('lock') + 'crm.hsim.in<span class="ins-pic__hot">' + ic('download') + '</span></span></div>' +
@@ -253,7 +293,14 @@
         'Tap <b>Install</b>: HSIM goes on the home screen.',
         'Long-press the icon for <b>Start calling</b> or <b>Today’s follow-ups</b>.'
       ],
-      alt: 'No Install app in More? Open the browser menu ' + ic('dots-v') + ' at the top right and tap <b>Install app</b> or <b>Add to Home screen</b>.',
+      altH: 'No Install app in More?', altLink: 'No Install app in More? Use Chrome’s menu',
+      altLead: 'Chrome has its own install item in its menu.',
+      alt: [
+        'Open the browser menu ' + ic('dots-v') + ' at the top right.',
+        'Tap <b>Install app</b> or <b>Add to Home screen</b>.',
+        'Tap <b>Install</b>. HSIM goes on the home screen.'
+      ],
+      altNote: 'Opened from a link inside another app, like WhatsApp? Tap ' + ic('dots-v') + ' and <b>Open in Chrome</b> first: install works from Chrome itself.',
       pic: function () {
         return '<div class="ins-pic" aria-hidden="true"><div class="ins-pic__phone"><div class="ins-pic__scr"><div class="ins-pic__status"></div>' +
           '<div class="ins-pic__chrome"><span class="ins-pic__url">' + ic('lock') + 'crm.hsim.in</span><span class="ins-pic__hot">' + ic('dots-v') + '</span></div>' +
@@ -268,7 +315,7 @@
         'Scroll and tap <b>Add to Home Screen</b>.',
         'Tap <b>Add</b>. HSIM opens from its own icon, full screen.'
       ],
-      alt: '',
+      alt: null,
       pic: function () {
         return '<div class="ins-pic" aria-hidden="true"><div class="ins-pic__phone"><div class="ins-pic__scr"><div class="ins-pic__status"></div>' +
           '<div class="ins-pic__body"><i></i><i></i><i></i></div>' +
@@ -277,17 +324,15 @@
       }
     }
   };
-  function stepsHtml(d) { return '<ol class="ins-steps">' + d.steps.map(function (s) { return '<li><span>' + s + '</span></li>'; }).join('') + '</ol>'; }
+  function stepsHtml(list, cls) { return '<ol class="ins-steps' + (cls ? ' ' + cls : '') + '">' + list.map(function (s) { return '<li><span>' + s + '</span></li>'; }).join('') + '</ol>'; }
 
   function paneHtml(k) {
     var d = DEV[k];
-    var acts = k === 'ios'
-      ? '<button class="btn btn--soft" type="button" data-ins-act="steps" data-dev="ios">' + ic('eye') + 'See the three taps</button>'
-      : '<button class="btn btn--soft" type="button" data-install data-ins-open>' + ic('download') + 'Open the sheet</button>' +
-        '<button class="btn btn--ghost" type="button" data-ins-act="steps" data-dev="' + k + '">No install button? See the steps</button>';
+    /* the one Install action is the head pill (laptop) or the sticky bar (phone); the pane only offers the fallback */
+    var acts = d.alt ? '<div class="ins-acts"><button class="ins-link" type="button" data-ins-act="steps" data-dev="' + k + '">' + '<span>' + esc(d.altLink) + '</span>' + ic('chevron-right') + '</button></div>' : '';
     return '<div class="ins-pane" role="tabpanel" id="ins-pane-' + k + '" aria-labelledby="ins-tab-' + k + '" hidden>' +
-      '<div><h3 class="ins-pane__h">' + esc(d.h) + '</h3><p class="ins-pane__lead">' + esc(d.lead) + '</p>' + stepsHtml(d) +
-      '<div class="ins-acts">' + acts + '</div></div>' + d.pic() + '</div>';
+      '<div><h3 class="ins-pane__h">' + esc(d.h) + '</h3><p class="ins-pane__lead">' + esc(d.lead) + '</p>' + stepsHtml(d.steps) +
+      acts + '</div>' + d.pic() + '</div>';
   }
   $('#ins-panes').innerHTML = paneHtml('laptop') + paneHtml('android') + paneHtml('ios');
 
@@ -308,59 +353,78 @@
     else if (e.key === 'ArrowLeft') { e.preventDefault(); pick(keys[(i + 2) % 3], true); }
   });
 
-  /* the how-to sheet for one device (the shared sheet part; HSIM.install.open() runs the browser prompt instead when it has one) */
+  /* the fallback sheet for one device: the browser's own install route, for when HSIM's Install app entry is missing
+     (HSIM.install.open() runs the browser prompt instead when the browser offers one) */
+  var GOT_IT = '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" data-sheet-close>Got it</button>';
   function stepsSheet(k) {
-    var d = DEV[k];
-    var body = '<p class="ins-text">' + esc(d.lead) + '</p>' + stepsHtml(d) + (d.alt ? '<p class="ins-meta">' + d.alt + '</p>' : '');
-    H.sheet({ title: d.h, size: 'sm', body: '<div class="ins-sheet">' + body + '</div>',
-      footer: '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" data-sheet-close>Got it</button>' });
+    var d = DEV[k]; if (!d || !d.alt) return;
+    var body = '<p class="ins-text">' + esc(d.altLead) + '</p>' + stepsHtml(d.alt, 'ins-steps--alt') + (d.altNote ? '<p class="ins-meta">' + d.altNote + '</p>' : '');
+    H.sheet({ title: d.altH, sub: d.h, size: 'sm', body: '<div class="ins-sheet">' + body + '</div>', footer: GOT_IT });
   }
 
   /* ------------------------------------------------------------------ the other blocks (laptop cards = phone sheets) */
   function whereHtml() {
     var rows = [
       { icon: 'user', t: 'Account menu', s: 'Your initials (in the dock on a laptop, at the top on a phone) → Install app', act: 'acct' },
-      { icon: 'grid', t: 'More', s: 'More → App → Install app', act: 'more' },
-      { icon: 'search', t: 'Search', s: 'Search (' + esc((H.shell && H.shell.kbd) || 'Ctrl K') + ' on a laptop) → Actions → Install app', act: 'palette' }
+      { icon: 'grid', t: 'More', s: 'More → Account → Install app', act: 'more' },
+      { icon: 'search', t: 'Search', s: 'Search or ' + esc((H.shell && H.shell.kbd) || 'Ctrl K') + ' → Actions → Install app', act: 'palette' }
     ];
     return '<ul class="ins-where">' + rows.map(function (r) {
       return '<li><span class="icsq ins-ic">' + ic(r.icon) + '</span><span class="ins-where__t"><b>' + r.t + '</b><span>' + r.s + '</span></span>' +
         '<button class="btn btn--sm btn--soft" type="button" data-ins-act="' + r.act + '" aria-label="Show me the ' + r.t + '">Show me</button></li>';
-    }).join('') + '</ul><p class="ins-meta">All three hide themselves once HSIM is installed on that device.</p>';
+    }).join('') + '</ul><p class="ins-meta ins-where__note">All three hide themselves once HSIM is installed on that device.</p>' +
+      '<p class="ins-meta ins-where__inst">Installed: these three entries are hidden on this device.</p>';
   }
   function updateHtml() {
     return '<p class="ins-text">When we ship a new version, HSIM asks once, and keeps asking until you pick:</p>' +
       '<p class="ins-quote"><b>New version available.</b> Save your work, then refresh.</p>' +
-      '<p class="ins-meta">Bottom right on a laptop, full width on a phone. Refresh loads the new version once.</p>' +
+      '<p class="ins-meta">Bottom centre on a laptop, full width above the tab bar on a phone. Refresh loads the new version once.</p>' +
       '<div class="ins-acts"><button class="btn btn--soft" type="button" data-ins-act="toast">' + ic('eye') + 'Show it</button></div>';
   }
+  /* scoped to the app's cache (live public/sw.js never caches /api/); the one thing kept on the device is the offline
+     outbox of logged calls (live lib/pendingLogs.ts), which outlives log out on purpose (lib/auth.tsx) */
   function keepsHtml() {
     return '<ul class="ins-keep">' +
-      '<li>' + ic('close', 'is-no') + '<span><b>Never leads, phones or notes.</b></span></li>' +
-      '<li>' + ic('check', 'is-yes') + '<span>Only the look is kept: styles, fonts, icons.</span></li>' +
-      '<li>' + ic('check', 'is-yes') + '<span>Pages and data always come from the server.</span></li>' +
-      '<li>' + ic('logout', 'is-yes') + '<span>Log out clears the rest.</span></li></ul>';
+      '<li>' + ic('close', 'is-no') + '<span><b>The app’s cache never holds leads, phones or notes.</b></span></li>' +
+      '<li>' + ic('check', 'is-yes') + '<span>It keeps only the look: styles, fonts, icons. Pages and data always come from the server.</span></li>' +
+      '<li>' + ic('logout', 'is-yes') + '<span>Log out clears that cache.</span></li>' +
+      '<li>' + ic('clock', 'is-yes') + '<span>A call logged with no signal waits on this device and sends by itself when the internet is back. It stays through log out, and sends only for the person who logged it.</span></li></ul>';
   }
-  function demoRows() {
-    var p = H.person();
-    var q = (D && D.home && D.home.queue) ? D.home.queue(p.id).slice(0, 3) : [];
-    return q.map(function (it) {
-      var l = it.lead, w = D.whyNow(l);
-      var tone = w.tone === 'bad' ? 'is-bad' : w.tone === 'warn' ? 'is-warn' : w.tone === 'blue' ? 'is-blue' : '';
-      return '<div class="ins-frow"><span class="ins-frow__av">' + esc(l.initials) + '</span><span class="ins-frow__t"><b>' + esc(l.name) + '</b>' +
-        '<span class="' + tone + '" title="' + esc(w.text) + '">' + esc(w.text) + '</span><span>' + esc(l.owner || 'Unassigned') + '</span></span></div>';
+  /* the frame's rows = phone Follow-ups' first tab (Due today), same list, scope, order and row words as followups.html */
+  var FU_STICKY = 'hsim.fu.assigned';
+  function fuToday() {
+    var role = H.role(), p = H.person(), id = p.id != null ? p.id : p.userId;
+    var seesAll = !!(D.seesAll && D.seesAll(id)), o = { user: id }, assigned = '';
+    if (!seesAll) o.withShared = true;
+    else if (role !== 'counsellor') {
+      var st = String((H.store && H.store.get(FU_STICKY, '')) || '');
+      if (/^\d+$/.test(st) && D.users.some(function (u) { return u.is_active && String(u.id) === st; })) { assigned = st; o.staff = +st; }
+    }
+    var list = (D.followups && D.followups.list) ? D.followups.list('today', o) : [];
+    return { list: list, showOwner: function (l) { return !assigned && l.ownerId != null && (seesAll || l.ownerId !== id); } };
+  }
+  function demoRows(fu) {
+    if (!fu.list.length) return '<div class="ins-fempty">Nothing due today.</div>';
+    return fu.list.slice(0, 3).map(function (x) {
+      var l = x.lead, nm = l.name_display || l.name;
+      return '<div class="ins-frow"><span class="ins-frow__av">' + esc(l.initials || '') + '</span><span class="ins-frow__t"><b>' + esc(nm) + '</b>' +
+        '<span><span class="is-today">' + esc(D.fmt.time(x.due_at)) + '</span>' + (x.reason ? ' · ' + esc(x.reason) : '') + '</span>' +
+        (fu.showOwner(l) ? '<span>' + esc(l.owner) + '</span>' : '') + '</span></div>';
     }).join('');
   }
   function installedHtml() {
-    var p = H.person();
-    return '<div class="ins-inst"><div class="ins-frame" aria-label="The installed app on a phone: Follow-ups" role="img"><div class="ins-frame__scr">' +
+    var p = H.person(), fu = fuToday();
+    var tab = function (n, cls) { return '<span' + (cls ? ' class="' + cls + '"' : '') + '>' + ic(n) + '</span>'; };
+    return '<div class="ins-inst"><div class="ins-frame" aria-label="The installed app on a phone: Follow-ups, Due today" role="img"><div class="ins-frame__scr">' +
       '<div class="ins-safe ins-safe--t"><span>Safe area</span></div>' +
-      '<div class="ins-fbar"><span class="ins-fbar__back">' + ic('back') + '</span><span class="ins-fbar__t">Follow-ups</span><span class="ins-fbar__av">' + esc(p.av || '') + '</span></div>' +
-      '<div class="ins-flist">' + demoRows() + '</div>' +
+      '<div class="ins-fbar"><span class="ins-fbar__logo">H</span><span class="ins-fbar__t">Follow-ups</span><span class="ins-fbar__s">' + ic('search') + '</span><span class="ins-fbar__av">' + esc(p.av || '') + '</span></div>' +
+      '<div class="ins-fhead">Due today · ' + fu.list.length + '</div>' +
+      '<div class="ins-flist">' + demoRows(fu) + '</div>' +
+      '<div class="ins-ftabs">' + tab('home') + tab('followups', 'is-on') + tab('phone', 'is-call') + tab('users') + tab('grid') + '</div>' +
       '<div class="ins-safe ins-safe--b"><span>Safe area</span></div></div></div>' +
-      '<div><p class="ins-text"><b>Its own window, no browser bar.</b> The app bar gets its own Back.</p>' +
-      '<p class="ins-text">The app bar and the last row stay clear of the notch and the home bar.</p>' +
-      '<p class="ins-meta">The rows are the top of your calling queue, the same as Home and Follow-ups.</p></div></div>';
+      '<div><p class="ins-text"><b>Its own window, no browser bar.</b></p>' +
+      '<p class="ins-text">The app bar and the tab bar stay clear of the notch and the home bar.</p>' +
+      '<p class="ins-meta">The rows are your Due today follow-ups, the first tab of Follow-ups on a phone.</p></div></div>';
   }
   function shortsHtml() {
     return '<ul class="ins-shorts">' +
@@ -369,20 +433,30 @@
       '<p class="ins-meta">Long-press the icon on Android, or right-click it in the laptop taskbar.</p>';
   }
   function offlineHtml() {
-    return '<p class="ins-text">With no internet, any page shows <b>No internet</b> and a Try again button. Calls and notes are not saved until you are back online.</p>' +
-      '<div class="ins-acts"><a class="btn btn--soft" href="offline.html">' + ic('wifi') + 'See it</a></div>';
+    return '<p class="ins-text">With no internet, a page that cannot load shows <b>No internet</b> and a Try again button. It opens by itself when the internet is back.</p>' +
+      '<p class="ins-text">Calls already logged are saved in this browser and send by themselves.</p>' +
+      '<div class="ins-acts"><button class="btn btn--soft" type="button" data-ins-act="offline">' + ic('eye') + 'See it</button></div>';
+  }
+  /* preview of offline.html in a sheet, words copied from that page, so it can be closed again (offline.html itself has no way back) */
+  function offlineLook() {
+    return '<div class="ins-off" role="img" aria-label="The No internet page"><span class="ins-off__ic">' + ic('wifi-off') + '</span>' +
+      '<span class="ins-off__t">No internet</span>' +
+      '<span class="btn btn--primary ins-off__btn" aria-hidden="true">' + ic('refresh') + 'Try again</span>' +
+      '<ul><li>' + ic('clock') + '<span>Opens by itself when you are back online.</span></li>' +
+      '<li>' + ic('wifi') + '<span>Check Wi-Fi or mobile data is on.</span></li>' +
+      '<li>' + ic('check') + '<span>Calls already logged are saved in this browser and send by themselves.</span></li></ul></div>';
   }
   function card(id, icon, tone, title, sub, body) {
     return '<section class="card" aria-labelledby="ins-' + id + '-t"><div class="card__head"><span class="icsq ins-ic ' + tone + '">' + ic(icon) + '</span>' +
       '<div class="card__titles"><h2 class="card__title" id="ins-' + id + '-t">' + title + '</h2><p class="card__sub">' + sub + '</p></div></div>' + body + '</section>';
   }
   var BLOCKS = [
-    { id: 'where', icon: 'download', tone: '', t: 'Where staff find it', s: 'Three places, on every page', body: whereHtml },
+    { id: 'where', icon: 'map-pin', tone: '', t: 'Where staff find it', s: 'Three places, on every page', body: whereHtml },
     { id: 'update', icon: 'refresh', tone: 'icsq--orange', t: 'New version', s: 'When we ship an update', body: updateHtml },
     { id: 'keeps', icon: 'lock', tone: 'icsq--good', t: 'What the app keeps', s: 'Same rule as the live CRM', body: keepsHtml },
     { id: 'inst', icon: 'smartphone', tone: 'icsq--grey', t: 'Installed', s: 'Its own window, no browser bar', body: installedHtml },
     { id: 'shorts', icon: 'zap', tone: '', t: 'Two shortcuts on the icon', s: 'Start calling · Today’s follow-ups', body: shortsHtml },
-    { id: 'offline', icon: 'wifi', tone: 'icsq--warn', t: 'No internet', s: 'The offline page', body: offlineHtml, href: 'offline.html' }
+    { id: 'offline', icon: 'wifi-off', tone: 'icsq--warn', t: 'No internet', s: 'The offline page', body: offlineHtml }
   ];
   var BY = {}; BLOCKS.forEach(function (b) { BY[b.id] = b; });
 
@@ -390,13 +464,12 @@
     $('#ins-keeps-slot').innerHTML = card('keeps', BY.keeps.icon, BY.keeps.tone, BY.keeps.t, BY.keeps.s, keepsHtml());
     $('#ins-side').innerHTML = ['where', 'update'].map(function (k) { var b = BY[k]; return card(b.id, b.icon, b.tone, b.t, b.s, b.body()); }).join('');
     $('#ins-row').innerHTML = card('inst', 'smartphone', 'icsq--grey', BY.inst.t, BY.inst.s, installedHtml()) +
-      '<div class="ins-side">' + card('shorts', 'zap', '', BY.shorts.t, BY.shorts.s, shortsHtml()) + card('offline', 'wifi', 'icsq--warn', BY.offline.t, BY.offline.s, offlineHtml()) + '</div>';
+      '<div class="ins-side">' + card('shorts', 'zap', '', BY.shorts.t, BY.shorts.s, shortsHtml()) + card('offline', 'wifi-off', 'icsq--warn', BY.offline.t, BY.offline.s, offlineHtml()) + '</div>';
   }
   function drawPhone() {
     $('#ins-more').innerHTML = BLOCKS.map(function (b) {
       var inner = '<span class="icsq icsq--sm ' + b.tone + '">' + ic(b.icon) + '</span><span class="ins-more__t"><b>' + b.t + '</b><span>' + b.s + '</span></span>' + ic('chevron-right', 'ins-more__chev');
-      return '<li>' + (b.href ? '<a class="ins-more__btn" href="' + b.href + '">' + inner + '</a>'
-        : '<button class="ins-more__btn" type="button" data-ins-sheet="' + b.id + '">' + inner + '</button>') + '</li>';
+      return '<li><button class="ins-more__btn" type="button" data-ins-sheet="' + b.id + '">' + inner + '</button></li>';
     }).join('');
   }
   function draw() { drawLaptop(); drawPhone(); }
@@ -407,19 +480,37 @@
   $('#ins-install-bar').innerHTML = ic('download') + '<span>Install app</span>';
   $('#ins-file-ic').innerHTML = ic('info');
   $('#ins-sa-ic').innerHTML = ic('check');
+  $('#ins-dev-ic').innerHTML = ic('download');
 
   /* ------------------------------------------------------------------ actions */
+  /* More opens at the top of a long sheet; bring its Account → Install app entry into view and tint it for a second */
+  function showMoreInstall() {
+    H.shell.openMore();
+    setTimeout(function () {
+      var it = document.querySelector('#b-more [data-more-fn="install"]'); if (!it) return;
+      /* the sheet body is the scroller; set it directly (a smooth scrollIntoView is dropped while the panel slides in) */
+      var sc = it.closest('.sheet-body');
+      if (sc) sc.scrollTop += it.getBoundingClientRect().top - sc.getBoundingClientRect().top - Math.max(0, (sc.clientHeight - it.offsetHeight) / 2);
+      it.classList.add('ins-hl');
+      setTimeout(function () { it.classList.remove('ins-hl'); }, 1200);
+    }, 360);
+  }
+  /* hide the phone's sticky Install bar while any sheet is open (it blurs through the glass panel) */
+  function syncSheetFlag() { document.documentElement.classList.toggle('ins-sheet-on', !!(H.sheetsOpen && H.sheetsOpen())); }
+  document.addEventListener('hsim:sheet-open', syncSheetFlag);
+  document.addEventListener('hsim:sheet-close', syncSheetFlag);
   function afterSheet(fn) { if (H.sheetsOpen && H.sheetsOpen()) { H.closeSheet(); setTimeout(fn, 260); } else fn(); }
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-ins-act], [data-ins-sheet]');
     if (!t) return;
     var sh = t.getAttribute('data-ins-sheet');
-    if (sh) { var b = BY[sh]; H.sheet({ title: b.t, sub: b.s, size: 'sm', body: '<div class="ins-sheet">' + b.body() + '</div>' }); return; }
+    if (sh) { var b = BY[sh]; H.sheet({ title: b.t, sub: b.s, size: 'sm', body: '<div class="ins-sheet">' + b.body() + '</div>', footer: GOT_IT }); return; }
     var a = t.getAttribute('data-ins-act');
     if (a === 'steps') stepsSheet(t.getAttribute('data-dev'));
+    else if (a === 'offline') afterSheet(function () { H.sheet({ title: 'No internet', sub: 'What any page shows with no internet', size: 'sm', body: '<div class="ins-sheet">' + offlineLook() + '</div>', footer: GOT_IT }); });
     else if (a === 'toast') afterSheet(function () { if (window.HSIM_PWA) HSIM_PWA.showUpdateToast(); });
     else if (a === 'acct') afterSheet(function () { H.shell.openAccount(); });
-    else if (a === 'more') afterSheet(function () { H.shell.openMore(); });
+    else if (a === 'more') afterSheet(showMoreInstall);
     else if (a === 'palette') afterSheet(function () { H.shell.openPalette(); });
   });
 
@@ -432,6 +523,7 @@
     document.documentElement.classList.toggle('ins-file', !isWeb);
     if (!isWeb) $('#ins-install-top').hidden = true;
     $('#ins-standalone').hidden = !standalone;
+    if (standalone) document.documentElement.classList.add('is-standalone');
     $('#ins-installed-badge').hidden = !standalone;
     var plat = P && P.platform ? P.platform() : 'laptop';
     var q = new URLSearchParams(location.search).get('device');

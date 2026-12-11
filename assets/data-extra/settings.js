@@ -34,7 +34,7 @@
     var people = [u.id];
     /* the Chandigarh form is shared with Priya too: Simran owns each lead, Priya can open it (lead_shares) */
     if (/Chandigarh lead form/.test(fo.form)) people.push(D.userBy('Priya Nair').id);
-    routing[f.id] = { users: people, owner: u.id };
+    routing[f.id] = { users: people.sort(function (x, y) { return x - y; }), owner: u.id };   /* stored in id order, as live's picker saves them */
   });
 
   /* ---- SMS verification by ad: every ad a Facebook lead came from, newest lead first, with its marks (067) */

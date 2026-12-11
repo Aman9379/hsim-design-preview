@@ -74,11 +74,15 @@
 .rp-line--warn > .ic { color: var(--warn); }
 .rp-line strong { color: var(--ink); font-weight: 600; }
 .rp-line .btn { margin-left: auto; flex: none; }
+.rp-headtools { display: flex; align-items: center; gap: 8px; }
+.rp-loadw { color: var(--brand-text); font-weight: 600; }
+.rp-prow { display: none; }
 
 /* ---------- tabs ---------- */
 .rp-tabsbar { display: flex; flex-direction: column; gap: 0; }
 .rp-tabs { align-self: flex-start; }
 .rp-ctx { display: none; }
+.rp-tabsent { height: 0; margin-bottom: -20px; }
 
 /* ---------- overview ---------- */
 .rp-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
@@ -87,8 +91,9 @@
 .rp-tile__l { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .rp-lbl { border: 0; background: transparent; padding: 2px 4px; margin: -2px -4px; border-radius: 8px; font: 600 13.5px/1.3 var(--font-text); color: var(--ink-2); text-align: left; cursor: pointer; text-decoration: underline dotted #A3AAB5; text-underline-offset: 3px; transition: background var(--dur) ease, color var(--dur) ease; }
 @media (hover: hover) { .rp-lbl:hover { background: var(--tile-hover); color: var(--ink); text-decoration-color: var(--ink); } }
-.rp-tile__n { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rp-tile__n { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .rp-big { font: 600 30px/1.05 var(--font-title); letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rp-big--z { color: var(--muted); }
 button.rp-big { border: 0; background: transparent; padding: 0 4px; margin: 0 -4px; border-radius: 8px; cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
 @media (hover: hover) { button.rp-big:hover { background: var(--card); color: var(--brand-text); } }
 .rp-chg { display: inline-flex; align-items: center; gap: 3px; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 600; white-space: nowrap; background: #ECEEF1; color: #4A5160; font-variant-numeric: tabular-nums; }
@@ -156,6 +161,28 @@ a.rp-a { display: inline; }
 .rp-hb__v .rp-n { font-size: 15px; }
 .rp-hb--div { border-top: 1px dashed var(--line-2); padding-top: 8px; margin-top: 4px; }
 .rp-viewrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* How calls went: one 100% bar per platform, Connected against Not connected (live CallsBySource) */
+.rp-cq { display: flex; flex-direction: column; }
+.rp-cq__row { display: grid; grid-template-columns: minmax(110px, 180px) minmax(0, 1fr) 150px; align-items: center; gap: 6px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.rp-cq__row:first-child { border-top: 0; padding-top: 0; }
+.rp-cq__name { font-size: 14px; font-weight: 600; color: var(--ink); min-width: 0; }
+.rp-cq__end { font-size: 14px; color: var(--muted); white-space: nowrap; }
+.rp-cq__end b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-cq__bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: #F0F2F5; min-width: 0; }
+.rp-cq__bar > i { display: block; height: 100%; }
+.rp-cq__words { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 13.5px; color: var(--ink-2); }
+.rp-cq__words .rp-a { font-weight: 500; }
+.rp-cq__words .rp-a.is-strong { font-weight: 600; color: var(--ink); }
+/* speed bars on laptop: each part is its own button, one click to its leads */
+.rp-segs { display: flex; gap: 8px; height: 22px; min-width: 0; }
+.rp-seg { display: flex; align-items: center; justify-content: center; height: 100%; min-width: 6px; color: #111827; font: 600 12px/1 var(--font-text); font-variant-numeric: tabular-nums; border: 0; border-radius: 6px; padding: 0; margin: 0; cursor: pointer; transition: filter var(--dur) ease, box-shadow var(--dur) ease; }
+@media (hover: hover) { .rp-seg:hover { filter: brightness(.88); box-shadow: inset 0 0 0 2px rgba(17,24,39,.35); } }
+.rp-seg:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+/* the lost table: the reason gets the room, on one line */
+.rp-t td.rp-reason, .rp-t th.rp-reason { min-width: 150px; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-quiet { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--tile); color: var(--ink-2); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.rp-legend .rp-off i { opacity: .35; }
+.rp-plain { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* ---------- team ---------- */
 .rp-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -216,6 +243,7 @@ a.rp-a { display: inline; }
 .rp-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px; border-radius: 16px; background: var(--tile); font-size: 14px; color: var(--ink-2); }
 .rp-crs { display: grid; grid-template-columns: minmax(130px, 240px) minmax(0, 1fr) minmax(150px, auto); gap: 14px; align-items: center; min-height: 44px; }
 .rp-crs__l { min-width: 0; }
+.rp-crsname { font-weight: 600; }
 .rp-crs__end { font-size: 13.5px; color: var(--muted); white-space: nowrap; text-align: right; }
 
 /* ---------- phone person / row cards ---------- */
@@ -229,12 +257,15 @@ a.rp-a { display: inline; }
 .rp-pc { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 64px; padding: 10px; border-radius: 12px; background: var(--card); border: 1px solid transparent; text-align: left; font: inherit; color: var(--ink); }
 button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, background var(--dur) ease; }
 @media (hover: hover) { button.rp-pc:hover { border-color: var(--ink-2); } }
-.rp-pc span { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
+.rp-pc > span:first-child { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
 .rp-pc b { font: 600 20px/1.15 var(--font-title); font-variant-numeric: tabular-nums; }
 .rp-pc small { font-size: 12px; line-height: 1.35; color: var(--muted); }
+button.rp-pc { position: relative; padding-right: 30px; }
+.rp-pc__go { position: absolute; right: 8px; top: 50%; margin-top: -9px; width: 18px; height: 18px; color: var(--muted); }
+.rp-pc .rp-bar1, .rp-pc .rp-split { display: none; }
 
 /* ---------- list sheet + popover ---------- */
-.rp-pop { position: absolute; z-index: 70; min-width: 240px; max-width: min(420px, calc(100vw - 16px)); max-height: min(440px, calc(100vh - 120px)); overflow: auto; padding: 8px; border-radius: 18px;
+.rp-pop { position: fixed; z-index: 70; min-width: 240px; max-width: min(420px, calc(100vw - 16px)); max-height: min(440px, calc(100vh - 120px)); overflow: auto; padding: 8px; border-radius: 18px;
   background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow), 0 0 0 1px var(--glass-hairline); --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .rp-pop { background: var(--glass-bg-solid); } }
 @media (prefers-reduced-transparency: reduce) { .rp-pop { background: #FBFBFC; -webkit-backdrop-filter: none; backdrop-filter: none; } }
@@ -250,18 +281,24 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
 .rp-opt[aria-checked='true'] .ic { visibility: visible; }
 @media (hover: hover) { .rp-opt:hover { background: rgba(17,24,39,.07); } }
 .rp-rules { display: flex; flex-direction: column; gap: 10px; }
-.rp-rule { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.rp-rule { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .rp-rule b { color: var(--ink); font-weight: 600; }
 .rp-ls__count { font-size: 14px; color: var(--ink-2); margin-bottom: 12px; line-height: 1.5; }
 .rp-ls__chips { margin-bottom: 12px; }
 .rp-ls__list { display: flex; flex-direction: column; }
-.rp-li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); min-width: 0; }
-.rp-li:first-child { border-top: 0; }
+/* one row = one tap: the whole row opens the lead (a muted row for a lead this viewer cannot open) */
+.rp-li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 8px; margin: 0 -8px; border-top: 1px solid var(--line); border-radius: 12px; min-width: 0; color: var(--ink); text-decoration: none; transition: background var(--dur) ease; }
+.rp-li:first-child { border-top-color: transparent; }
+a.rp-li { cursor: pointer; }
+@media (hover: hover) { a.rp-li:hover { background: var(--tile); } a.rp-li:hover .rp-li__n { color: var(--brand-text-hover); } }
+a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .rp-li__m { flex: 1; min-width: 0; }
-.rp-li__m a { font-weight: 600; color: var(--ink); text-decoration: none; border-radius: 6px; padding: 1px 2px; margin: -1px -2px; transition: background var(--dur) ease, color var(--dur) ease; }
-@media (hover: hover) { .rp-li__m a:hover { background: var(--brand-tint); color: var(--brand-text-hover); } }
+.rp-li__n { display: block; font-weight: 600; color: var(--ink); transition: color var(--dur) ease; }
+.rp-li--off .rp-li__n { color: var(--muted); }
 .rp-li__m small { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); line-height: 1.4; }
 .rp-li__t { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rp-li__go { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.rp-li--off .rp-li__go { visibility: hidden; }
 .rp-ls__more { margin-top: 8px; }
 .rp-sheetfoot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; }
 .rp-sheetfoot .rp-grow { flex: 1; }
@@ -269,6 +306,8 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
 .rp-dim { opacity: .5; transition: opacity 120ms ease; }
 
 /* ---------- laptop widths ---------- */
+/* the Funnel and the lost card sit side by side only where the lost table has room (else one under the other) */
+@media (max-width: 1439.98px) { .rp-fun { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1279.98px) {
   .rp-tiles, .rp-ladder { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .rp-ladder .rp-tile:nth-child(4n+1)::after { display: none; }
@@ -279,26 +318,39 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
 /* ---------- phone ---------- */
 @media (max-width: 767.98px) {
   .rp-stack { gap: 14px; }
+  .rp-tabsent { margin-bottom: -14px; }
   .rp-h2 { font-size: 17px; }
   .rp-sub, .rp-note { font-size: 14px; }
-  .rp-bar { gap: 14px; }
-  .rp-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .rp-presets .chip { padding: 0 4px; font-size: 13.5px; white-space: normal; text-align: center; line-height: 1.15; }
-  .rp-presets .rp-date { grid-column: span 2; padding: 0 8px; }
-  .rp-bar__row--a { display: contents; }
-  .rp-cmp { width: 100%; }
-  .rp-cmp__btn { min-height: 44px; flex: 1 1 auto; min-width: 0; padding-left: 0; }
-  .rp-cmp__btn small { font-size: 14px; }
+  /* phone: the page title stays, its overline and tools go (Export and Refresh sit in the bar's first row) */
+  .rp .b-head { margin-bottom: 12px; }
+  .rp .b-head__over, .rp .b-head__tools { display: none; }
+  .rp .b-head__sub { font-size: 14px; }
+  .rp-bar { gap: 12px; padding-top: 14px; padding-bottom: 14px; }
+  .rp-bar__row--a { display: none; }
+  .rp-prow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .rp-pdate { flex: 1 1 auto; min-width: 0; min-height: 44px; justify-content: flex-start; gap: 8px; padding: 0 14px; }
+  .rp-pdate > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  .rp-pdate b { font-weight: 600; }
+}
+@media (max-width: 379.98px) { .rp-pdate__d { display: none; } }
+@media (max-width: 767.98px) {
+  .rp-picon { flex: none; width: 46px; min-width: 46px; height: 46px; padding: 0; }
   .rp-i { width: 44px; height: 44px; }
-  .rp-page { width: 100%; }
   .rp-pills { flex-wrap: nowrap; }
-  .rp-pills.strip { margin: 0 calc(-1 * var(--pad-card)); padding: 2px var(--pad-card) 4px; gap: 8px; }
+  .rp-pills.strip { margin: 0 calc(-1 * var(--pad-card)); padding: 2px var(--pad-card) 4px; gap: 8px; scroll-padding-inline: var(--pad-card); }
   .rp-pill { min-height: 44px; }
   .rp-pillx { width: 36px; height: 36px; }
   .rp-bar__row--b { gap: 8px; }
   .rp-bar__row--b .rp-grow { display: none; }
-  .rp-asof { width: 100%; white-space: normal; font-size: 14px; }
-  .rp-asof .btn { min-height: 44px; }
+  .rp-dsheet { display: flex; flex-direction: column; gap: 18px; }
+  .rp-dsheet .rp-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .rp-dsheet .rp-presets .chip { min-height: 44px; justify-content: center; padding: 0 6px; font-size: 14px; }
+  .rp-dsheet__h { font: 600 14px/1.3 var(--font-text); color: var(--ink); margin-bottom: 8px; }
+  .rp-dsheet .rp-cmp { width: 100%; }
+  .rp-dsheet .rp-cmp__btn { min-height: 44px; flex: 1 1 auto; min-width: 0; padding-left: 0; }
+  .rp-dsheet .rp-cmp__btn small { font-size: 14px; }
+  .rp-dsheet .rp-asof { display: flex; flex-wrap: wrap; white-space: normal; font-size: 14px; gap: 4px 8px; }
+  .rp-dsheet .rp-asof .btn { min-height: 44px; }
   .rp-tabsbar { position: sticky; top: var(--shell-top); z-index: 6; margin: 0 -16px; padding: 8px 16px; background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); border-bottom: 1px solid var(--glass-hairline); --muted: var(--glass-muted); }
   html.sheet-lock .rp-tabsbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-bg-solid); }
   .rp-tabs { width: 100%; overflow: hidden; }
@@ -314,11 +366,27 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   .rp-big { font-size: 26px; }
   button.rp-big { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
   .rp-lbl { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; font-size: 14px; }
-  .rp-tile__sub { font-size: 13px; }
-  .rp-a, a.rp-a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
-  .rp-n { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+  .rp-tile__sub { font-size: 14px; line-height: 1.5; }
+  /* phone hit areas: a 44 x 44 expander behind the word, so figures and words keep their own line and edges */
+  .rp-a, .rp-n { position: relative; }
+  .rp-a::before, .rp-n::before, .rp-seg::before { content: ''; position: absolute; top: calc(50% - 22px); bottom: calc(50% - 22px); left: calc(50% - 22px); right: calc(50% - 22px); }
+  .rp-n { display: inline-block; padding: 1px 2px; margin: -1px -2px; }
   .rp-name, .rp-rowname { min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; }
   .rp-pchip { min-height: 44px; }
+  .rp-stagehead { gap: 0 2px; }
+  .rp-stagehead small { flex: 1 1 100%; order: 3; font-size: 14px; line-height: 1.45; }
+  .rp-line { flex-wrap: nowrap; }
+  .rp-pc { min-height: 0; }
+  .rp-pc > span:first-child { min-height: 2.6em; font-size: 13px; }
+  .rp-pc .rp-cellsub { font-size: 13px; }
+  .rp-ls__chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -20px 12px; padding: 2px 20px 4px; scroll-padding-inline: 20px; }
+  .rp-ls__chips::-webkit-scrollbar { display: none; }
+  .rp-ls__chips .chip { flex: none; min-height: 44px; }
+  .rp-li__m small, .rp-li__t { font-size: 14px; }
+  .rp-mfig small, .rp-acnote { font-size: 14px; }
+  .rp-cq__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .rp-cq__bar { grid-column: 1 / -1; order: 3; }
+  .rp-cq__words { grid-column: 1 / -1; order: 4; font-size: 14px; gap: 0 10px; }
   .rp-hb { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
   .rp-hb__l { grid-column: 1 / -1; font-size: 14px; }
   .rp-hb__track { grid-column: 1; }
@@ -337,8 +405,8 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   .rp-opt { min-height: 52px; font-size: 15px; }
   .rp-dates { grid-template-columns: 1fr; }
   .rp-head__a { width: 100%; }
-  .rp-line { font-size: 14px; flex-wrap: wrap; }
-  .rp-line .btn { margin-left: 0; min-height: 44px; }
+  .rp-line { font-size: 14px; }
+  .rp-line .btn { min-height: 44px; }
   .rp-colbtnfix { min-height: 44px; }
 }
 </style>
@@ -351,7 +419,7 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
       <h1 class="b-head__title" tabindex="-1">Reports</h1>
       <p class="b-head__sub" id="rp-headsub"></p>
     </div>
-    <div class="b-head__tools"><button class="btn" type="button" data-act="export" aria-haspopup="true" aria-expanded="false" id="rp-export"><i data-i="download"></i>Export<i data-i="chevron-down" data-i-class="ic--sm"></i></button></div>
+    <div class="b-head__tools" id="rp-tools"><button class="btn" type="button" data-act="export" aria-haspopup="true" aria-expanded="false" id="rp-export"><i data-i="download"></i>Export<i data-i="chevron-down" data-i-class="ic--sm"></i></button></div>
   </header>
   <div class="rp-stack" id="rp-body" data-state-host data-skeleton="tiles" data-error-title="Couldn't load reports" data-error-text="The figures could not be loaded. Check the internet and try again; nothing you saved is lost."></div>
 </main>
@@ -368,7 +436,6 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   var ASOF = F.time(D.NOW);
   var PLAT_COL = { Facebook: 'var(--c-fb)', Instagram: 'var(--c-ig)', Website: 'var(--c-web)', WhatsApp: 'var(--c-wa)', 'Google Search': 'var(--c-gs)' };
   var DUE = [{ k: 'on_day', l: 'Done on the day', c: 'var(--c-onday)' }, { k: 'late', l: 'Done late', c: 'var(--c-late)' }, { k: 'closed', l: 'Closed, not done', c: 'var(--c-closed)' }, { k: 'overdue', l: 'Overdue', c: 'var(--c-overdue)' }, { k: 'waiting', l: 'Due today or later', c: 'var(--c-waiting)' }];
-  var STATUS_COL = { 'Connected': '#16A34A', 'Not Picked': '#FF8A3D', 'Busy': '#1777FF', 'Switched Off': '#A3AAB5', 'Wrong Number': '#E5484D' };
 
   /* ---------------------------------------------------------------- figure rules (live FIGURE_RULES, Hinglish) */
   var RULES = {
@@ -381,7 +448,12 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     lost: { label: 'Lost', what: 'In dates mein Lost hui lead, jo abhi bhi Lost hai.', when: 'Jis din Lost mark hui.', whose: 'Lead ke owner ki row mein.' },
     admissions: { label: 'Admissions', what: 'In dates mein admission hua aur abhi bhi admitted hai.', when: 'Admission wale din.', whose: 'Lead ke owner ki row mein.' },
     fu_overdue: { label: 'Follow-ups overdue', what: 'Khuli lead ka pending follow-up, jiski due date aaj se pehle thi.', when: 'Abhi ke hisaab se, dates chahe jo hon.', whose: 'Jiske naam follow-up, warna lead owner.' },
-    no_next_step: { label: 'Leads with no next step', what: 'Khuli lead, 90 din ke andar aayi, bina pending follow-up ke.', when: 'Abhi; row par likhe ghanton se purani, un mein kuch nahi hua.', whose: 'Lead ke owner ke chip mein.' }
+    no_next_step: { label: 'Leads with no next step', what: 'Khuli lead, 90 din ke andar aayi, bina pending follow-up ke.', when: 'Abhi; row par likhe ghanton se purani, un mein kuch nahi hua.', whose: 'Lead ke owner ke chip mein.' },
+    att_visit: { label: 'Visits booked, not done', what: 'Abhi Visit Booked mein lead; booking ke baad visit nahi hua.', when: 'Aakhri Visit Booked move in dates mein.', whose: 'Lead ka owner.', not: 'Book hokar Lost ya dusri stage gayi leads, neeche ki line mein.' },
+    att_demo: { label: 'Demos booked, not started', what: 'Demo book hua, par uske baad demo shuru ya admission nahi.', extra: ['Lost', 'Book hokar Lost hui lead bhi isme gini jati hai.'], when: 'Aakhri Demo Booked move in dates mein.', whose: 'Lead ka owner.' },
+    funnel_time: { label: 'Time to a demo and to an admission', what: 'Demo wali leads mein aadhi ka demo itne time mein hua.', when: 'Lead aane ke waqt se pehli demo, ya admission tak.', whose: 'Poori team, insaan ke hisaab se nahi.', extra2: ['Admission', 'Admission ke liye wahi, sirf admitted leads par.'] },
+    came_via: { label: 'Also came via', what: 'In dates mein is platform se sirf baad ki ya merge enquiry.', extra: ['Jod', 'Kisi total mein nahi judti; lead kai platform se aa sakti hai.'], when: 'Us baad wali enquiry ka din.', whose: 'Lead ka owner; Staff filter us insaan ki leads rakhta hai.' },
+    callq: { label: 'How calls went, by where the lead came from', what: 'Calls tile wali calls, lead ke platform ke hisaab se.', extra: ['%', 'Connected ÷ Calls; 10 se kam calls wale platform grey.'], when: 'Jis din call log hui.', whose: 'Jisne call log ki, uski row mein.' }
   };
   var PAST_DAY = ['Offline save hui call server tak pahunchne wale din gini jati hai.', 'Delete hui lead ka kaam har purane din se hat jata hai.', 'Merge: dono ab ek hi lead; follow-ups bachi lead par reassign jaise.', 'Reassign: khula follow-up, Unassigned ka khatam, Leads, Lost, Admissions naye owner ke.', 'Deactivate/Remove: khuli leads, khule follow-ups lene wale ke; Nobody par leads Unassigned.', 'Cancel hua follow-up purane din ke due se hat jata hai.', 'Platform, Campaign, Course, Tier badle to kaam nayi row mein jata hai.'];
   var CMP_LINES = [['Mahina', 'Mahina ab tak: pichhle mahine ki 1 se usi tareekh tak.'], ['Baaki', 'Poora mahina pichhle poore se; baaki range theek pehle ke utne din.'], ['Aaj tak', 'Pichhli range bhi pehle ke utne din; Follow-ups due poore din se.'], ['Badlaav', '% tabhi jab pichhla figure 10+; rang sirf jahan zyada achha.']];
@@ -398,7 +470,7 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   /* ---------------------------------------------------------------- state (URL + this tab's session) */
   var KEYS = ['preset', 'from', 'to', 'staff', 'platform', 'fb_page', 'acct', 'stage', 'outcome', 'call', 'cmp'];
   var S = { preset: '7d', from: '', to: '', staff: '', platform: '', fb_page: '', acct: '', stage: '', outcome: '', call: '', cmp: '1' };
-  var V = { wbp: 'work', dens: 'comfy', wbd: 'calls', wbdMode: 'chart', speedMode: 'chart', fun: 'team', funMode: 'chart', lost: 'reason', viewby: 'platform', vbDens: 'comfy', pdMode: 'chart', cbsMode: 'chart', crsSort: 'leads', crsMode: 'chart' };
+  var V = { wbp: 'work', dens: 'comfy', wbd: 'calls', wbdMode: 'chart', speedMode: 'chart', fun: 'team', funMode: 'chart', lost: 'reason', lostMode: 'chart', viewby: 'platform', vbDens: 'comfy', pdMode: 'chart', cbsMode: 'chart', crsSort: 'leads', crsMode: 'chart' };
   var TAB = 'overview';
   function loadState() {
     var saved = {}; try { saved = JSON.parse(sessionStorage.getItem('hsim.reports.' + ROLE) || '{}'); } catch (e) { saved = {}; }
@@ -444,6 +516,7 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   function rl(R) { return F.range(R); }
   function cmpWords(R) { var P = prevR(R); if (R.key === 'today') return 'vs yesterday'; if (R.key === 'yesterday') return 'vs ' + F.day(P.from); return 'vs ' + rl(P); }
   function inWords(R) { return R.key === 'today' ? 'today' : R.key === 'yesterday' ? 'yesterday' : 'in ' + rl(R); }
+  function cameWords(R) { return R.key === 'today' ? 'today' : R.key === 'yesterday' ? 'yesterday' : rl(R); }
   function filt(extra) {
     var f = {};
     if (SCOPED) f.staff = SCOPE; else if (S.staff !== '') f.staff = S.staff === 'none' ? 'none' : +S.staff;
@@ -459,7 +532,7 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   }
   function leadFilterCount() { return ['platform', 'fb_page', 'acct', 'stage', 'outcome', 'call'].filter(function (k) { return S[k]; }).length; }
   function anyFilter() { return leadFilterCount() > 0 || (!SCOPED && S.staff !== ''); }
-  function moneyBlocked() { return ['platform', 'stage', 'outcome', 'call'].some(function (k) { return S[k]; }) || (!SCOPED && S.staff !== ''); }
+  function moneyBlocked() { return ['platform', 'fb_page', 'stage', 'outcome', 'call'].some(function (k) { return S[k]; }) || (!SCOPED && S.staff !== ''); }
   var MEMO = {};
   function memo(key, fn) { if (!(key in MEMO)) MEMO[key] = fn(); return MEMO[key]; }
   function K(R, f) { return R.from + '|' + R.to + '|' + JSON.stringify(f); }
@@ -488,6 +561,22 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   function staffLabel() { if (SCOPED) return U.name; if (S.staff === '') return 'Everyone'; return personName(S.staff === 'none' ? 'none' : +S.staff); }
   function go(file, params) { var q = []; Object.keys(params || {}).forEach(function (k) { if (params[k] != null && params[k] !== '') q.push(k + '=' + encodeURIComponent(params[k])); }); return file + (q.length ? '?' + q.join('&') : ''); }
   function hrefAttr(u) { return ' href' + '="' + esc(u) + '"'; }
+  /* live lib/workReport leadsLinkWords: a counsellor's Leads page also lists what is shared with her, and its
+     Platform filter also matches a later or merged enquiry, which Reports counts under the first one */
+  function leadsLinkWords(platformOn) {
+    var also = (SCOPED ? ['leads shared with you'] : []).concat(platformOn ? ['any lead that came through this platform by a later or merged enquiry'] : []);
+    return also.length ? 'Open in Leads, which also lists ' + also.join(' and ') : 'Open in Leads';
+  }
+  /* the Leads page with the same leads as a Reports figure: these dates, closed leads shown, and the page's own
+     filter names (staff, page, ad_account), so the list holds what the figure counted */
+  function leadsHref(R, extra) {
+    var p = { from: R.from, to: R.to, closed: 'all', platform: S.platform, page: S.fb_page, ad_account: MONEY ? S.acct : '', staff: SCOPED ? '' : S.staff };
+    Object.keys(extra || {}).forEach(function (k) { p[k] = extra[k]; });
+    return go('leads.html', p);
+  }
+  /* live alerts.untouched_hours: the "no next step" rule's hours (Settings → reminders) */
+  function untouchedHours() { var s = D.settings && D.settings.reminders; return (s && s.untouchedHours) || 24; }
+  function parseAt(at) { return new Date(String(at).replace(' ', 'T')); }
 
   /* ---------------------------------------------------------------- change chips */
   var MORE_GOOD = { leads: 1, calls: 1, connected: 1, fuDone: 1, fuSet: 1, admissions: 1, reached: 1, lost: -1, fuDue: 0 };
@@ -506,22 +595,24 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   var LS = [];
   function L(spec) { LS.push(spec); return LS.length - 1; }
   function nb(n, spec, cls) {
-    if (!n) return '<span class="rp-z">0</span>';
+    if (!n) return cls === 'rp-big' ? '<span class="rp-big rp-big--z">0</span>' : '<span class="rp-z">0</span>';
     return '<button class="' + (cls || 'rp-n') + '" type="button" data-l="' + L(spec) + '" aria-label="' + esc(num(n) + ' ' + (spec.label || '') + ': open the list') + '">' + num(n) + '</button>';
   }
 
   /* ---------------------------------------------------------------- page head + bar */
   function headSub(R) {
-    var bits = [rl(R) + (R.key === 'today' ? '' : '')];
+    var bits = [rl(R)];
     if (S.cmp === '1') bits.push(cmpWords(R));
     bits.push('as of ' + ASOF);
-    doc.getElementById('rp-headsub').textContent = bits.join(' · ');
+    doc.getElementById('rp-headsub').innerHTML = esc(bits.join(' · ')) + '<span class="rp-loadw" aria-live="polite"></span>';
   }
   var STAGE_OPTS = function () { return D.lookups.stages.map(function (s) { return { v: s.name, l: s.name }; }); };
   function pillDefs() {
     var defs = [];
     if (!SCOPED) defs.push({ k: 'staff', l: 'Staff', all: 'Everyone', opts: D.staffOptions().filter(function (o) { return o.value !== ''; }).map(function (o) { return { v: String(o.value), l: o.label }; }) });
     defs.push({ k: 'platform', l: 'Platform', all: 'All', opts: D.lookups.platforms.map(function (p) { return { v: p, l: p }; }) });
+    /* live: the Facebook page toggle is one of the applied filters (Reports.tsx fb_page chip) */
+    defs.push({ k: 'fb_page', l: 'Page', name: 'Facebook page', all: 'Both', allLong: 'Both pages', opts: [{ v: 'Karnal', l: 'Karnal' }, { v: 'Chandigarh', l: 'Chandigarh' }] });
     if (MONEY && D.spend.accounts.length >= 2) defs.push({ k: 'acct', l: 'Ad account', all: 'All accounts', opts: D.spend.accounts.map(function (a) { return { v: a.id, l: a.name + ' · ' + a.id + (a.on ? '' : ' (off)') }; }) });
     defs.push({ k: 'stage', l: 'Stage', all: 'All', opts: STAGE_OPTS(), chip: 'Now in' });
     defs.push({ k: 'outcome', l: 'Outcome', all: 'All', opts: D.lookups.cohorts.map(function (c) { return { v: c.value, l: c.label }; }) });
@@ -531,33 +622,58 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   function optLabel(def, v) { var o = def.opts.filter(function (x) { return x.v === v; })[0]; return o ? o.l : v; }
   function pillsHtml() {
     var defs = pillDefs(), set = 0;
+    /* phone: the set pills come first, so a set filter is never hidden past the strip's edge */
+    if (H.isPhone()) defs = defs.filter(function (d) { return S[d.k]; }).concat(defs.filter(function (d) { return !S[d.k]; }));
     var h = defs.map(function (d) {
       var v = S[d.k], on = !!v;
       if (on) set++;
       var val = on ? (d.chip ? d.chip + ' ' : '') + optLabel(d, v) : d.all;
       if (d.k === 'acct' && on) val = optLabel(d, v).split(' · ')[0];
-      return '<span class="rp-pillwrap" style="display:inline-flex"><button class="pill rp-pill' + (on ? ' is-set' : '') + '" type="button" data-act="pill" data-k="' + d.k + '" aria-haspopup="true" aria-expanded="false"' + (on ? ' aria-label="' + esc(d.l + ': ' + val + '. Change it, or tap the cross to clear') + '"' : '') + '>' + esc(d.l) + ' <b>' + esc(val) + '</b>' +
-        (on ? '<span class="rp-pillx" data-act="pillclear" data-k="' + d.k + '" aria-hidden="true">' + ic('close', 'ic--sm') + '</span>' : ic('chevron-down', 'ic--sm')) + '</button></span>';
+      var name = d.name || d.l;
+      return '<button class="pill rp-pill' + (on ? ' is-set' : '') + '" type="button" data-act="pill" data-k="' + d.k + '" aria-haspopup="true" aria-expanded="false" aria-label="' + esc(name + ': ' + (on ? val + '. Change it, or tap the cross to clear' : (d.allLong || val))) + '">' + esc(d.l) + ' <b>' + esc(val) + '</b>' +
+        (on ? '<span class="rp-pillx" data-act="pillclear" data-k="' + d.k + '" aria-hidden="true">' + ic('close', 'ic--sm') + '</span>' : ic('chevron-down', 'ic--sm')) + '</button>';
     }).join('');
     var windowCounts = (S.preset === 'month' || S.preset === 'lastmonth' || S.preset === 'custom') ? 1 : 0;
     if (set + windowCounts >= 2) h += '<button class="btn btn--ghost" type="button" data-act="clearall">Clear all</button>';
     return h;
   }
-  function barHtml(R) {
-    var presets = PRESETS.map(function (p) { return '<button class="chip" type="button" data-act="preset" data-v="' + p.k + '" aria-pressed="' + (S.preset === p.k) + '">' + p.l + '</button>'; }).join('');
-    var custom = S.preset === 'custom';
-    var dl = H.isPhone() ? F.dayShort(R.from) + ' – ' + F.dayShort(R.to) : F.dayShort(R.from) + ' – ' + F.dayShort(R.to) + ' 2026';
-    presets += '<button class="chip rp-date' + (custom ? ' is-custom' : '') + '" type="button" data-act="date" aria-label="Dates ' + esc(dl) + '. Choose your own dates">' + ic('calendar', 'ic--sm') + '<span>' + esc(dl) + '</span></button>';
-    var cmp = '<span class="rp-cmp"><button class="rp-cmp__btn" type="button" role="switch" aria-checked="' + (S.cmp === '1') + '" data-act="cmp"><span class="rp-sw" aria-hidden="true"></span><span>Compare <small>' + esc(cmpWords(R)) + '</small></span></button>' +
+  function dateLabel(R) { return R.from === R.to ? F.dayShort(R.from) + ' 2026' : F.dayShort(R.from) + ' – ' + F.dayShort(R.to) + ' 2026'; }
+  function presetsHtml(R) {
+    return PRESETS.map(function (p) { return '<button class="chip" type="button" data-act="preset" data-v="' + p.k + '" aria-pressed="' + (S.preset === p.k) + '">' + p.l + '</button>'; }).join('');
+  }
+  function cmpHtml(R) {
+    return '<span class="rp-cmp"><button class="rp-cmp__btn" type="button" role="switch" aria-checked="' + (S.cmp === '1') + '" data-act="cmp"><span class="rp-sw" aria-hidden="true"></span><span>Compare <small>' + esc(cmpWords(R)) + '</small></span></button>' +
       '<button class="rp-i" type="button" data-act="cmpinfo" aria-label="How Compare works">' + ic('info') + '</button></span>';
-    var page = '<div class="seg rp-page" role="group" aria-label="Facebook page">' + ['', 'Karnal', 'Chandigarh'].map(function (p) { return '<button type="button" data-act="page" data-v="' + p + '" aria-pressed="' + (S.fb_page === p) + '">' + (p || 'All') + '</button>'; }).join('') + '</div>';
-    var asof = '<span class="rp-asof" id="rp-asof">' + (H.isPhone() ? 'As of ' : 'Figures as of ') + '<b>' + ASOF + '</b><span class="rp-loadw"></span>' +
-      '<button class="btn btn--ghost btn--sm" type="button" data-act="refresh" data-ptr-refresh>' + ic('refresh', 'ic--sm') + 'Refresh</button>' +
-      '<button class="rp-i" type="button" data-act="pastday" aria-label="Why can a past day change?">' + ic('info') + '</button></span>';
+  }
+  function barHtml(R) {
+    var custom = S.preset === 'custom', dl = dateLabel(R);
+    var pills = '<div class="rp-bar__row rp-bar__row--b"><div class="rp-pills' + (H.isPhone() ? ' strip' : '') + '" role="group" aria-label="Filters">' + pillsHtml() + '</div></div>';
+    if (H.isPhone()) {
+      /* phone: one row for the dates (a sheet holds presets, own dates, Compare and the as-of time), Refresh and Export,
+         then the filter pills, which stay on the page (live: the owner could not find them behind a Filters sheet) */
+      var lab = custom ? (R.from === R.to ? F.dayShort(R.from) : F.dayShort(R.from) + ' – ' + F.dayShort(R.to)) : labelPreset(R);
+      return '<section class="card rp-bar" id="rp-bar" aria-label="Dates and filters">' +
+        '<div class="rp-prow"><button class="chip rp-pdate' + (custom ? ' is-custom rp-date' : '') + '" type="button" data-act="datesheet" aria-haspopup="dialog" aria-label="Dates: ' + esc(lab + ', ' + rl(R) + (S.cmp === '1' ? ', compared ' + cmpWords(R) : '') + '. Change the dates or Compare') + '">' + ic('calendar', 'ic--sm') + '<span><b>' + esc(lab) + '</b>' + (custom ? '' : '<span class="rp-pdate__d"> · ' + esc(R.from === R.to ? F.dayShort(R.from) : F.dayShort(R.from) + ' – ' + F.dayShort(R.to)) + '</span>') + '</span>' + ic('chevron-down', 'ic--sm') + '</button>' +
+        '<button class="btn btn--icon rp-picon" type="button" data-ptr-refresh aria-label="Refresh the figures (as of ' + esc(ASOF) + ')">' + ic('refresh') + '</button>' +
+        (STATE === 'empty' ? '' : '<button class="btn btn--icon rp-picon" type="button" data-act="export" aria-haspopup="true" aria-label="Export">' + ic('download') + '</button>') + '</div>' +
+        pills + '</section>';
+    }
+    var presets = presetsHtml(R) + '<button class="chip rp-date' + (custom ? ' is-custom' : '') + '" type="button" data-act="date" aria-label="Dates ' + esc(dl) + '. Choose your own dates">' + ic('calendar', 'ic--sm') + '<span>' + esc(dl) + '</span></button>';
     return '<section class="card rp-bar" id="rp-bar" aria-label="Dates and filters">' +
-      '<div class="rp-bar__row rp-bar__row--a"><div class="rp-presets" role="group" aria-label="Dates">' + presets + '</div>' + cmp + '<span class="rp-grow"></span>' + page + '</div>' +
-      '<div class="rp-bar__row rp-bar__row--b"><div class="rp-pills' + (H.isPhone() ? ' strip' : '') + '" role="group" aria-label="Filters">' + pillsHtml() + '</div><span class="rp-grow"></span>' + asof + '</div>' +
-      '</section>';
+      '<div class="rp-bar__row rp-bar__row--a"><div class="rp-presets" role="group" aria-label="Dates">' + presets + '</div>' + cmpHtml(R) + '</div>' +
+      pills + '</section>';
+  }
+  /* laptop: Refresh and "why can a past day change" beside Export in the page head (the as-of time is in the subtitle) */
+  function headTools() {
+    var t = doc.getElementById('rp-tools'); if (!t) return;
+    var ex = doc.getElementById('rp-export');
+    if (ex) ex.hidden = STATE === 'empty';
+    if (!doc.getElementById('rp-refresh')) {
+      var span = doc.createElement('span'); span.className = 'rp-headtools';
+      span.innerHTML = '<button class="btn btn--ghost" type="button" id="rp-refresh" data-ptr-refresh>' + ic('refresh', 'ic--sm') + 'Refresh</button>' +
+        '<button class="rp-i" type="button" data-act="pastday" aria-label="Why can a past day change?">' + ic('info') + '</button>';
+      t.insertBefore(span, t.firstChild);
+    }
   }
   function linesHtml(R, f) {
     var out = [];
@@ -588,7 +704,7 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   function line(kind, html, btn) { return '<p class="rp-line' + (kind === 'warn' ? ' rp-line--warn' : '') + '">' + ic(kind === 'warn' ? 'alert' : 'info') + '<span>' + html + '</span>' + (btn || '') + '</p>'; }
   function tabsHtml(R) {
     var ctx = labelPreset(R) + ' · ' + (S.cmp === '1' ? cmpWords(R) + ' · ' : '') + staffLabel() + ' · ' + (leadFilterCount() ? pl(leadFilterCount(), 'filter') : 'no filters');
-    return '<div class="rp-tabsbar" id="rp-tabsbar"><div class="seg rp-tabs" role="tablist" aria-label="Report tabs">' + TABS.map(function (t) {
+    return '<div class="rp-tabsent" id="rp-tabsent" aria-hidden="true"></div><div class="rp-tabsbar" id="rp-tabsbar"><div class="seg rp-tabs" role="tablist" aria-label="Report tabs">' + TABS.map(function (t) {
       return '<button type="button" role="tab" id="rp-tab-' + t.k + '" aria-controls="rp-panel" aria-selected="' + (TAB === t.k) + '" tabindex="' + (TAB === t.k ? 0 : -1) + '" data-act="tab" data-v="' + t.k + '">' + t.l + '</button>';
     }).join('') + '</div><div class="rp-ctx" id="rp-ctx" hidden><span>' + esc(ctx) + '</span><button class="btn btn--sm btn--soft" type="button" data-act="ctxchange">Change</button></div></div>';
   }
@@ -608,7 +724,6 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     var days = (!H.isPhone() && R.days > 1 && R.days <= 62) ? dayTiles(R, f) : null;
     var sp = function (fn) { return days ? spark(days.map(function (d) { return fn(d.t); })) : ''; };
     var cleared = T.cleared, open = T.stillOpen, other = T.other;
-    var noLeadLink = !(S.stage || S.outcome || S.call);
     var defs = [
       { k: 'leads', rule: 'leads', l: 'Leads', n: T.leads, p: TP && TP.leads, c: 'var(--chart-1)', s: sp(function (t) { return t.leads; }), list: { kind: 'leads', label: 'Leads' } },
       { k: 'calls', rule: 'calls', l: 'Calls', n: T.calls, p: TP && TP.calls, c: '#0EA5B7', s: sp(function (t) { return t.calls; }), list: { kind: 'calls', label: 'Calls' },
@@ -633,11 +748,10 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     var scope = '';
     if (!SCOPED && S.staff !== '') scope = '<p class="rp-scope">' + ic('user', 'ic--sm') + '<span>Only ' + esc(staffLabel()) + '’s own work' + (leadFilterCount() ? ', among the filtered leads' : '') + '.</span><button class="btn btn--sm" type="button" data-act="showall">Show everyone</button></p>';
     else if (SCOPED) scope = '<p class="rp-scope">' + ic('user', 'ic--sm') + '<span>These are your own figures. Tap a number for its list.</span></p>';
-    var leadsLink = noLeadLink && T.leads ? '<p class="rp-foot"><a class="rp-a"' + hrefAttr(go('leads.html', { from: R.from, to: R.to, platform: S.platform, fb_page: S.fb_page })) + '>' + (SCOPED ? 'Open in Leads, which also lists leads shared with you' : 'Open these leads in Leads') + ' →</a></p>' : '';
     return '<section class="card" aria-labelledby="rp-ov-h"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2" id="rp-ov-h">In these dates</h2><p class="rp-sub">' + esc(rl(R)) + (TP ? ' · change ' + esc(cmpWords(R)) : '') + ' · tap a label to see how it is counted, a number for its list</p></div></div>' +
       '<div class="rp-tiles">' + tilesH + '</div>' +
-      '<div class="rp-stagehead"><h3 class="rp-h3">Reached for the first time</h3><small>— a lead that jumps ahead counts the stages it skipped</small>' + '<button class="rp-i" type="button" data-act="rule" data-k="reached" aria-label="Reached for the first time: how it is counted">' + ic('info') + '</button></div>' +
-      '<div class="rp-ladder">' + lad + '</div>' + scope + leadsLink + '</section>';
+      '<div class="rp-stagehead"><h3 class="rp-h3">Reached for the first time</h3><button class="rp-i" type="button" data-act="rule" data-k="reached" aria-label="Reached for the first time: how it is counted">' + ic('info') + '</button><small>A lead that jumps ahead counts the stages it skipped.</small></div>' +
+      '<div class="rp-ladder">' + lad + '</div>' + scope + '</section>';
   }
   function subLink(n, word, spec) { return n ? '<button class="rp-a" type="button" data-l="' + L(spec) + '">' + num(n) + ' ' + word + '</button>' : '0 ' + word; }
 
@@ -646,13 +760,13 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   function segH(name, val, opts, label) { return '<div class="seg seg--sm" role="group" aria-label="' + esc(label) + '">' + opts.map(function (o) { return '<button type="button" data-act="view" data-k="' + name + '" data-v="' + o[0] + '" aria-pressed="' + (val === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
   function wbpHtml(R, f) {
     var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Work by person</h2>';
-    if (SCOPED) return '<section class="card" id="rp-wbp">' + head + '</div></div><p class="rp-note" style="margin-top:0">These are your own figures — the tiles on Overview. Tap one for its list.</p></section>';
+    if (SCOPED) return '';   /* a counsellor's own figures are the Overview tiles: one person is not a table */
     var rows = team(R, f).filter(function (r) { return r.userId !== null || r.calls || r.fuDue || r.fuDone || r.fuSet || r.lost || r.admissions || LADDER.some(function (s) { return r.reached[s.name]; }); }), P = prevR(R), prev = S.cmp === '1' ? team(P, f) : null;
     var pv = function (r) { if (!prev) return null; return prev.filter(function (x) { return x.userId === r.userId; })[0] || null; };
     var whose = V.wbp === 'work' ? 'Calls, Connected, Not connected and Follow-ups set: by whoever did them · Follow-ups done and due: on the follow-up’s person' : 'Stages: the first time a lead reached each one, by whoever moved it · Lost and Admissions: on the lead’s owner';
     head += '<p class="rp-sub">' + esc(whose) + (prev ? ' · change ' + esc(cmpWords(R)) : '') + ' · tap a number for its list, a name to see the page as that person</p></div><div class="rp-head__a">' +
       segH('wbp', V.wbp, [['work', 'Calls &amp; follow-ups'], ['stages', 'Stages &amp; results']], 'Work by person view') +
-      (H.isPhone() ? '' : '<button class="btn btn--icon btn--ghost" type="button" data-act="dens" data-k="dens" aria-label="Row spacing" data-tip="Row spacing">' + ic('dots') + '</button>') + '</div></div>';
+      (H.isPhone() ? '' : '<button class="btn btn--icon btn--ghost" type="button" data-act="dens" data-k="dens" aria-label="Row spacing" data-tip="Row spacing">' + ic('list') + '</button>') + '</div></div>';
     if (!rows.length) return '<section class="card">' + head + emptyBox('Nobody is on the roster for these dates.') + '</section>';
     var maxCalls = Math.max.apply(null, rows.map(function (r) { return r.calls; }).concat([1]));
     var oneDay = R.days === 1;
@@ -662,7 +776,7 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
       return '<span class="rp-who"><button class="rp-name" type="button" data-act="staffas" data-v="' + (r.userId === null ? 'none' : r.userId) + '" aria-label="See the page as ' + esc(nm) + '">' + esc(nm) + '</button>' + (sub ? '<span class="rp-cellsub">' + esc(sub) + '</span>' : '') + '</span>';
     };
     var sf = function (r) { return r.userId === null ? 'none' : r.userId; };
-    var cell = function (r, key, label, n, p, extra) { return nb(n, { kind: key, label: label, staff: sf(r) }) + (p != null ? '<span class="rp-cellchg">' + signed(n - p) + '</span>' : '') + (H.isPhone() ? '' : (extra || '')); };
+    var cell = function (r, key, label, n, p, extra) { return nb(n, { kind: key, label: label, staff: sf(r) }) + (p != null ? '<span class="rp-cellchg">' + signed(n - p) + '</span>' : '') + (extra || ''); };
     var cols;
     if (V.wbp === 'work') {
       cols = [
@@ -681,51 +795,90 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     if (H.isPhone()) {
       body = '<div class="rp-pcards">' + rows.map(function (r) {
         var p = pv(r);
-        return '<div class="rp-pcard"><div class="rp-pcard__h"><div class="rp-grow">' + nameCell(r) + '</div></div><div class="rp-pgrid">' + cols.map(function (c) { return '<div class="rp-pc"><span>' + esc(c.h) + '</span>' + c.f(r, p) + '</div>'; }).join('') + '</div></div>';
+        return '<div class="rp-pcard"><div class="rp-pcard__h"><div class="rp-grow">' + nameCell(r) + '</div></div><div class="rp-pgrid' + (V.wbp === 'work' ? ' rp-pgrid--2' : '') + '">' + cols.map(function (c) { return '<div class="rp-pc"><span>' + esc(c.h) + '</span>' + c.f(r, p) + '</div>'; }).join('') + '</div></div>';
       }).join('') + '</div>';
     } else {
       body = '<div class="rp-tw"><table class="rp-t' + (V.dens === 'compact' ? ' is-compact' : '') + '"><thead><tr><th scope="col">Person</th>' + cols.map(function (c) { return '<th scope="col">' + esc(c.h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         rows.map(function (r) { var p = pv(r); return '<tr><td>' + nameCell(r) + '</td>' + cols.map(function (c) { return '<td>' + c.f(r, p) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     }
-    var legend = V.wbp === 'work' && !H.isPhone() ? '<div class="rp-legend" aria-label="Follow-ups due bar">' + '<span>Follow-ups due:</span>' + DUE.map(function (d) { return '<span><i style="background:' + d.c + '"></i>' + esc({ on_day: 'done the same day', late: 'done late', closed: 'closed, not done', overdue: 'overdue (due in these dates)', waiting: 'due today or later, not done yet' }[d.k]) + '</span>'; }).join('') + '</div>' : '';
+    var legend = V.wbp === 'work' && !H.isPhone() ? '<div class="rp-legend" aria-label="Follow-ups due bar">' + '<span>Follow-ups due:</span>' + DUE.filter(function (d) { return rows.some(function (r) { return r.dueSplit && r.dueSplit[d.k]; }); }).map(function (d) { return '<span><i style="background:' + d.c + '"></i>' + esc({ on_day: 'done the same day', late: 'done late', closed: 'closed, not done', overdue: 'overdue (due in these dates)', waiting: 'due today or later, not done yet' }[d.k]) + '</span>'; }).join('') + '</div>' : '';
     return '<section class="card" id="rp-wbp">' + head + body + legend + '</section>';
   }
   function dueBar(sp, total) { return '<span class="rp-split" aria-hidden="true">' + DUE.map(function (d) { return sp[d.k] ? '<i style="width:' + (sp[d.k] / total * 100) + '%;background:' + d.c + '"></i>' : ''; }).join('') + '</span>'; }
   function missWords(r) { var t = r.topMisses || [], s = sum(t, function (x) { return x[1]; }), rest = r.notConnected - s; return t.map(function (x) { return num(x[1]) + ' ' + x[0]; }).concat(rest > 0 ? [num(rest) + ' other'] : []).join(' · '); }
 
+  /* Needs attention now (live NeedsAttention.tsx + teamRules.ts). Overdue and no next step: right now, any date;
+     visits and demos: booked in these dates. Only the Staff pick narrows these lists (live notAppliedLine). */
   function attentionHtml(R, f) {
-    var A = D.reports.attention(f);
-    var vis = list('reached:Visit Booked', R, f), dem = list('reached:Demo Booked', R, f);
-    var visW = vis.filter(function (l) { return l.stage === 'Visit Booked'; }), demW = dem.filter(function (l) { return l.stage === 'Demo Booked'; });
-    var visLost = vis.filter(function (l) { return l.stage === 'Lost'; }).length, visOther = vis.length - visW.length - visLost;
+    var fa = {}; if (f.staff != null && f.staff !== '') fa.staff = f.staff;
+    var hrs = untouchedHours(), nowT = parseAt(D.NOW).getTime(), d90 = addDays(D.TODAY, -90);
+    var staffOk = function (l) { return leadMatch(l, fa); };
+    var bookedIn = function (at) { return !!at && at.slice(0, 10) >= R.from && at.slice(0, 10) <= R.to && at <= D.NOW; };
+    var isVisit = function (l) { return l.stage === 'Visit Booked' && bookedIn(l.booked_at); };
+    /* live att_demo: booked in these dates, no demo started or admission since; a booked lead lost before its demo counts too */
+    var isDemo = function (l) { return bookedIn(l.firstReach && l.firstReach['Demo Booked']) && !(l.firstReach && l.firstReach['Demo Initiated']) && (l.stage === 'Demo Booked' || (l.stage === 'Lost' && l.lostFrom === 'Demo Booked')); };
     var chipsOf = function (arr, key) { var by = {}; arr.forEach(function (x) { var k = key(x); by[k] = (by[k] || 0) + 1; }); return Object.keys(by).sort(function (a, b) { return by[b] - by[a] || (a < b ? -1 : 1); }).map(function (k) { return [k, by[k]]; }); };
-    var overdueFus = D.followups.overdue().filter(function (x) { return fuMatch(x, f); });
-    var noNext = D.leads.filter(function (l) { return l.isOpen && !l.pendingFollowup && leadMatch(l, f); });
+    var overdueFus = D.followups.overdue().filter(function (x) { return fuMatch(x, fa); });
+    /* the same rule as Home's "no next step": open, came in within 90 days, no pending follow-up, nothing done for 24h+ */
+    var noNext = D.leads.filter(function (l) { return l.isOpen && !l.pendingFollowup && l.created_at.slice(0, 10) >= d90 && staffOk(l) && (nowT - parseAt(l.last_contacted_at || l.created_at).getTime()) > hrs * 3600000; });
+    var visW = D.leads.filter(function (l) { return isVisit(l) && staffOk(l); }), demW = D.leads.filter(function (l) { return isDemo(l) && staffOk(l); });
+    var vis = list('reached:Visit Booked', R, fa);
+    var visLost = vis.filter(function (l) { return l.stage === 'Lost'; }).length, visOther = vis.filter(function (l) { return l.stage !== 'Lost' && l.stage !== 'Visit Booked'; }).length;
+    /* a visit or demo figure links to its Leads list only where that list shows the same number (live pendingUrl) */
+    var pool = SCOPED ? D.visibleTo(U.id) : D.leads;
+    var listCount = function (kind, staff) { return pool.filter(function (l) { return (kind === 'visit' ? l.stage === 'Visit Booked' && bookedIn(l.booked_at) : l.stage === 'Demo Booked' && bookedIn(l.firstReach && l.firstReach['Demo Booked'])) && (staff == null || staff === '' || (staff === 'none' ? l.ownerId === null : l.ownerId === +staff)); }).length; };
+    var urlOf = function (kind, staff, n) {
+      if (SCOPED && staff != null) return null;
+      var st = staff != null ? staff : (SCOPED ? '' : S.staff);
+      if (listCount(kind, st) !== n) return null;
+      return go('leads.html', kind === 'visit' ? { view: 'visit-booked', from: R.from, to: R.to, staff: st } : { pending: 'demo', from: R.from, to: R.to, staff: st });
+    };
+    var idOf = function (name) { if (name === 'Unassigned') return 'none'; var u = D.users.filter(function (x) { return x.name === name; })[0]; return u ? String(u.id) : null; };
     var rows = [
-      { t: 'Follow-ups overdue', badge: 'Right now · any date', rule: 'fu_overdue', n: overdueFus.length, zero: 'No follow-up is overdue', spec: { custom: 'overdue', label: 'Follow-ups overdue' },
+      { k: 'overdue', t: 'Follow-ups overdue', badge: 'Right now · any date', rule: 'fu_overdue', n: overdueFus.length, zero: 'No follow-up is overdue', spec: { custom: 'overdue', label: 'Follow-ups overdue' },
         chips: chipsOf(overdueFus, function (x) { return x.assignedName || 'Unassigned'; }), chipSpec: function (name) { return { custom: 'overdue', label: 'Follow-ups overdue', person: name }; },
         link: '<a class="rp-a rp-golink"' + hrefAttr(go('followups.html', {}) + '#overdue') + '>' + (SCOPED ? 'Work these on the Follow-ups board, which also lists follow-ups assigned to someone else on your leads and on leads shared with you' : 'Work these on the Follow-ups board') + ' →</a>' },
-      { t: 'Leads with no next step (24h+)', badge: 'Right now', rule: 'no_next_step', n: noNext.length, zero: 'Every open lead has a next step', spec: { custom: 'nonext', label: 'Leads with no next step' },
+      { k: 'nonext', t: 'Leads with no next step (' + hrs + 'h+)', badge: 'Right now', rule: 'no_next_step', n: noNext.length, zero: 'No open lead has gone ' + hrs + 'h without a next step', spec: { custom: 'nonext', label: 'Leads with no next step' },
         chips: chipsOf(noNext, function (l) { return l.owner || 'Unassigned'; }), chipSpec: function (name) { return { custom: 'nonext', label: 'Leads with no next step', person: name }; } },
-      { t: 'Visits booked, not done', badge: 'Booked in these dates', n: visW.length, zero: 'No visit booked ' + inWords(R) + ' is still waiting', spec: { custom: 'visits', label: 'Visits booked, not done' },
-        chips: chipsOf(visW, function (l) { return l.owner || 'Unassigned'; }), chipSpec: function (name) { return { custom: 'visits', label: 'Visits booked, not done', person: name }; },
-        aside: (visLost || visOther) ? 'Visits booked in these dates and no longer waiting: ' + num(visLost) + ' now Lost, ' + num(visOther) + ' now in another stage.' : '',
-        link: '<a class="rp-a rp-golink"' + hrefAttr(go('leads.html', { view: 'visit-booked' })) + '>Open the Visit Booked list →</a>' },
-      { t: 'Demos booked, not started', badge: 'Booked in these dates', n: demW.length, zero: 'No demo booked ' + inWords(R) + ' is still waiting to start', spec: { custom: 'demos', label: 'Demos booked, not started' },
-        chips: chipsOf(demW, function (l) { return l.owner || 'Unassigned'; }), chipSpec: function (name) { return { custom: 'demos', label: 'Demos booked, not started', person: name }; },
-        link: '<a class="rp-a rp-golink"' + hrefAttr(go('leads.html', { view: 'demo' })) + '>Open the Demo list →</a>' }
+      { k: 'visit', t: 'Visits booked, not done', badge: 'Booked in these dates', rule: 'att_visit', n: visW.length, zero: 'No visit booked in these dates is waiting to be done',
+        chips: chipsOf(visW, function (l) { return l.owner || 'Unassigned'; }),
+        aside: (visLost || visOther) ? 'Visits booked in these dates and no longer waiting: ' + [visLost ? num(visLost) + ' now Lost' : '', visOther ? num(visOther) + ' now in another stage' : ''].filter(Boolean).join(', ') + '.' : '' },
+      { k: 'demo', t: 'Demos booked, not started', badge: 'Booked in these dates', rule: 'att_demo', n: demW.length, zero: 'No demo booked in these dates is waiting to start',
+        chips: chipsOf(demW, function (l) { return l.owner || 'Unassigned'; }) }
     ];
-    CUSTOM.overdue = overdueFus; CUSTOM.nonext = noNext; CUSTOM.visits = visW; CUSTOM.demos = demW;
-    var all0 = rows.every(function (r) { return !r.n; });
-    var body = all0 ? emptyBox('Nothing needs attention right now.') : '<div class="rp-att">' + rows.map(function (r) {
-      return '<div class="rp-att__row"><div class="rp-att__top">' + (r.rule ? ruleBtn(r.rule, r.t).replace('rp-lbl', 'rp-lbl rp-att__name') : '<span class="rp-att__name">' + esc(r.t) + '</span>') + '<span class="rp-grow"></span>' +
-        (r.n ? nb(r.n, r.spec, 'rp-n rp-att__n') : '<span class="rp-z rp-att__n">0</span>') + '</div>' +
+    CUSTOM.overdue = overdueFus; CUSTOM.nonext = noNext;
+    var UNIT = { overdue: ['follow-up', 'follow-ups'], nonext: ['lead', 'leads'], visit: ['visit', 'visits'], demo: ['demo', 'demos'] };
+    var totalH = function (r) {
+      if (!r.n) return '<span class="rp-z rp-att__n">0</span>';
+      if (r.spec) return nb(r.n, r.spec, 'rp-n rp-att__n');
+      var u = urlOf(r.k, null, r.n);
+      return u ? '<a class="rp-n rp-att__n"' + hrefAttr(u) + ' aria-label="' + esc(r.t + ': ' + num(r.n) + '. Open the list') + '">' + num(r.n) + '</a>' : '<span class="rp-plain rp-att__n">' + num(r.n) + '</span>';
+    };
+    var peopleH = function (r) {
+      /* one person is not a split: it names whose they are instead (live) */
+      if (r.chips.length === 1) return '<p class="rp-sub" style="margin:0">' + esc(r.chips[0][0] === 'Unassigned' ? 'All unassigned' : 'All ' + r.chips[0][0] + '’s') + '</p>';
+      return '<div class="rp-chips">' + r.chips.map(function (c) {
+        var lab = c[0] + ': ' + num(c[1]) + ' ' + (c[1] === 1 ? UNIT[r.k][0] : UNIT[r.k][1]);
+        if (r.chipSpec) return '<button class="chip rp-pchip" type="button" data-l="' + L(r.chipSpec(c[0])) + '" aria-label="' + esc(lab + '. Open the list') + '">' + esc(c[0]) + '<b>' + num(c[1]) + '</b></button>';
+        var id = idOf(c[0]), u = id != null ? urlOf(r.k, id, c[1]) : null;
+        return u ? '<a class="chip rp-pchip"' + hrefAttr(u) + ' aria-label="' + esc(lab + '. Open the list') + '">' + esc(c[0]) + '<b>' + num(c[1]) + '</b></a>' : '<span class="rp-badge">' + esc(c[0]) + ' <b style="margin-left:4px">' + num(c[1]) + '</b></span>';
+      }).join('') + '</div>';
+    };
+    var body = '<div class="rp-att">' + rows.map(function (r) {
+      return '<div class="rp-att__row"><div class="rp-att__top">' + ruleBtn(r.rule, r.t).replace('rp-lbl', 'rp-lbl rp-att__name') + '<span class="rp-grow"></span>' + totalH(r) + '</div>' +
         '<div><span class="rp-badge' + (r.badge.indexOf('Right now') === 0 ? ' rp-badge--warn' : '') + '">' + esc(r.badge) + '</span></div>' +
-        (r.n ? '<div class="rp-chips">' + r.chips.map(function (c) { return '<button class="chip rp-pchip" type="button" data-l="' + L(r.chipSpec(c[0])) + '">' + esc(c[0]) + '<b>' + num(c[1]) + '</b></button>'; }).join('') + '</div>' : '<p class="rp-sub" style="margin:0">' + esc(r.zero) + '.</p>') +
+        (r.n ? peopleH(r) : '<p class="rp-sub" style="margin:0">' + esc(r.zero) + '.</p>') +
         (r.aside ? '<p class="rp-sub" style="margin:0">' + esc(r.aside) + '</p>' : '') + (r.n && r.link ? '<div>' + r.link + '</div>' : '') + '</div>';
     }).join('') + '</div>';
     var notes = [];
-    if (S.platform || S.stage || S.outcome || S.call || S.fb_page || S.acct) notes.push('Overdue and no next step are not narrowed by dates — these two lists show right now.');
+    var na = [['platform', 'platform'], ['fb_page', 'Facebook page'], ['acct', 'ad account'], ['stage', 'stage'], ['outcome', 'outcome'], ['call', 'call status']].filter(function (x) { return S[x[0]]; }).map(function (x) { return x[1]; });
+    if (na.length) notes.push('Not narrowed by ' + (na.length === 1 ? na[0] : na.slice(0, -1).join(', ') + ' or ' + na[na.length - 1]) + ' — these lists cannot follow ' + (na.length === 1 ? 'it' : 'them') + '.');
+    if (SCOPED) {
+      var sh = D.leads.filter(function (l) { return l.ownerId !== U.id && (l.sharedWithIds || []).indexOf(U.id) >= 0; });
+      var sv = sh.filter(function (l) { return l.stage === 'Visit Booked' && bookedIn(l.booked_at); }).length, sd = sh.filter(function (l) { return l.stage === 'Demo Booked' && bookedIn(l.firstReach && l.firstReach['Demo Booked']); }).length;
+      var parts = [sv ? pl(sv, 'visit') : '', sd ? pl(sd, 'demo') : ''].filter(Boolean);
+      if (parts.length) notes.push('Your list also shows ' + parts.join(' and ') + ' still waiting on leads shared with you, which this card counts for their owner.');
+    }
     return '<section class="card" id="rp-att"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Needs attention now</h2><p class="rp-sub">Overdue and no next step: right now, any date · Visits and demos: booked in these dates</p></div></div>' + body +
       (notes.length ? '<p class="rp-note">' + esc(notes.join(' ')) + '</p>' : '') + '</section>';
   }
@@ -755,8 +908,8 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   var SPEED_ROWS = [];
   function speedHtml(R, f) {
     var d = speedData(R, f); SPEED_ROWS = [];
-    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">How fast new leads were first called</h2><p class="rp-sub">Leads that came in ' + esc(inWords(R)) + ', by lead owner · tap a bar for its leads</p></div><div class="rp-head__a">' + segH('speedMode', V.speedMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div></div>';
-    if (!d.rows.length) return '<section class="card">' + head + emptyBox(R.key === 'today' ? 'No lead came in today.' : 'No lead came in ' + inWords(R) + '.') + '</section>';
+    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">How fast new leads were first called</h2><p class="rp-sub">Leads that came in ' + esc(cameWords(R)) + ', by lead owner · ' + (H.isPhone() ? 'tap a bar for its parts' : 'tap a part of a bar for its leads') + '</p></div><div class="rp-head__a">' + segH('speedMode', V.speedMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div></div>';
+    if (!d.rows.length) return '<section class="card">' + head + emptyBox(R.key === 'today' ? 'No lead came in today.' : 'No lead came in ' + cameWords(R) + '.') + '</section>';
     var notCalled = sum(d.rows, function (r) { return r.not.length; });
     var body;
     var CU = function (r, b) { var id = 'sp:' + r.name + ':' + b; CUSTOM[id] = r[b]; return { custom: id, label: r.name + ' · ' + SPEED.filter(function (x) { return x.k === b; })[0].l }; };
@@ -767,11 +920,18 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
       body = '<div class="rp-pcards">' + d.rows.map(function (r) { return '<div class="rp-pcard"><div class="rp-pcard__h"><div class="rp-grow"><b>' + esc(r.name) + '</b><small>' + (r.mins.length ? 'Half called within ' + minsW(median(r.mins)) : 'No lead called yet') + '</small></div></div><div class="rp-pgrid">' +
         SPEED.map(function (b) { return '<div class="rp-pc"><span>' + b.l + '</span>' + nb(r[b.k].length, CU(r, b.k)) + '</div>'; }).join('') + '</div></div>'; }).join('') + '</div>';
     } else {
+      var used = SPEED.filter(function (b) { return d.rows.some(function (r) { return r[b.k].length; }); });
       body = '<div>' + d.rows.map(function (r) {
         var tot = r.n || 1;
-        return '<div class="rp-speed__row"><div class="rp-speed__who"><b>' + esc(r.name) + '</b><small>' + (r.mins.length ? 'Half called within ' + minsW(median(r.mins)) : 'No lead called yet') + ' · ' + pl(r.n, 'lead') + '</small></div>' +
+        var who = '<div class="rp-speed__who"><b>' + esc(r.name) + '</b><small>' + (r.mins.length ? 'Half called within ' + minsW(median(r.mins)) : 'No lead called yet') + ' · ' + pl(r.n, 'lead') + '</small></div>';
+        /* laptop: each part of the bar is its own button, one click to its leads; phone: the bar opens its parts in a sheet */
+        if (!H.isPhone()) return '<div class="rp-speed__row">' + who + '<div class="rp-segs" role="group" aria-label="' + esc(r.name + ': first calls') + '">' + SPEED.map(function (b) {
+          var n = r[b.k].length; if (!n) return '';
+          return '<button class="rp-seg" type="button" data-l="' + L(CU(r, b.k)) + '" style="flex:' + n + ' 1 0;background:' + b.c + '" title="' + esc(b.l + ': ' + pl(n, 'lead')) + '" aria-label="' + esc(r.name + ', ' + b.l + ': ' + pl(n, 'lead') + '. Open the list') + '">' + (n / tot >= 0.08 ? '<span aria-hidden="true">' + num(n) + '</span>' : '') + '</button>';
+        }).join('') + '</div></div>';
+        return '<div class="rp-speed__row">' + who +
           '<button class="rp-col rp-speedbtn" type="button" data-act="speedbreak" data-i="' + SPEED_ROWS.push({ r: r, specs: SPEED.map(function (b) { return [b.l, r[b.k].length, CU(r, b.k)]; }) }) + '" aria-label="' + esc(r.name + ': ' + SPEED.map(function (b) { return b.l + ' ' + r[b.k].length; }).join(', ')) + '"><span class="rp-hb__track">' + SPEED.map(function (b) { return r[b.k].length ? '<i style="width:' + (r[b.k].length / tot * 100) + '%;background:' + b.c + '"></i>' : ''; }).join('') + '</span></button></div>';
-      }).join('') + '</div><div class="rp-legend">' + SPEED.map(function (b) { return '<span><i style="background:' + b.c + '"></i>' + b.l + '</span>'; }).join('') + '</div>';
+      }).join('') + '</div><div class="rp-legend">' + used.map(function (b) { return '<span><i style="background:' + b.c + '"></i>' + b.l + '</span>'; }).join('') + '</div>';
     }
     var notes = [];
     if (d.median != null && !SCOPED && d.rows.length > 1) notes.push('Across the team, half of the leads called were called within ' + minsW(d.median) + '.');
@@ -811,7 +971,7 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
         return '<button class="rp-col" type="button" data-act="daybreak" data-i="' + i + '" aria-label="' + esc(lab + ': ' + segs.map(function (s) { return s.l + ' ' + val(p.t, s); }).join(', ')) + '">' +
           segs.slice().reverse().map(function (s) { var v = val(p.t, s); return v ? '<i style="height:' + (v / max * 100) + '%;background:' + s.c + '"></i>' : ''; }).join('') + '</button>';
       }).join('') + '</div><div class="rp-colx" aria-hidden="true">' + pts.map(function (p, i) { return '<span>' + (i % every === 0 ? esc(weekly ? F.dayShort(p.date) : (pts.length > 7 ? p.date.slice(8, 10).replace(/^0/, '') : F.day(p.date).split(' ')[0])) : '') + '</span>'; }).join('') + '</div>' +
-        '<div class="rp-legend">' + segs.map(function (s) { return '<span><i style="background:' + s.c + '"></i>' + esc(s.l) + '</span>'; }).join('') + '</div>';
+        '<div class="rp-legend">' + segs.filter(function (s) { return pts.some(function (p) { return val(p.t, s); }); }).map(function (s) { return '<span><i style="background:' + s.c + '"></i>' + esc(s.l) + '</span>'; }).join('') + '</div>';
       WBD_PTS = pts; WBD_WEEKLY = weekly;
     }
     if (V.wbd === 'calls') { var withCalls = pts.filter(function (p) { return p.t.calls; }).length; take = withCalls === pts.length ? 'Calls were logged on every ' + (weekly ? 'week' : 'day') + ' in these dates.' : 'Calls were logged on ' + withCalls + ' of ' + pts.length + ' ' + (weekly ? 'weeks' : 'days') + ' in these dates.'; }
@@ -844,7 +1004,7 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     var leads = {}; rows.forEach(function (x) { if (x.lead_id) leads[x.lead_id] = 1; if (x.bulk && x.bulk.ids) x.bulk.ids.forEach(function (i) { leads[i] = 1; }); });
     var count = function (fn) { var o = {}; rows.forEach(function (x) { [].concat(fn(x)).forEach(function (k) { if (k) o[k] = (o[k] || 0) + 1; }); }); return Object.keys(o).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).map(function (k) { return [k, o[k]]; }); };
     var byA = count(function (x) { return ACTION_WORDS[x.action] || x.summary.split(':')[0]; });
-    var byF = count(function (x) { if (x.action === 'settings.sms_ad') return 'Ad SMS marks'; if (x.edits) return x.edits.map(function (e) { return FIELD_WORDS[e.field] || e.field; }); if (x.bulk) return 'Owner'; if (x.action === 'spend.add') return 'Ad spend'; if (x.action === 'adaccount.add' || x.action === 'adaccount.off') return 'Ad accounts'; if (x.action === 'settings.whatsapp_template') return 'WhatsApp templates'; if (x.action === 'settings.form_owner') return 'Form owners'; if (x.action === 'import.done') return 'Leads (import)'; return null; });
+    var byF = count(function (x) { if (x.action === 'settings.sms_ad' || x.action === 'settings.sms_ad_remove') return 'Ad SMS marks'; if (x.edits) return x.edits.map(function (e) { return FIELD_WORDS[e.field] || e.field; }); if (x.bulk) return 'Owner'; if (x.action === 'spend.add') return 'Ad spend'; if (x.action === 'adaccount.add' || x.action === 'adaccount.off') return 'Ad accounts'; if (x.action === 'settings.whatsapp_template') return 'WhatsApp templates'; if (x.action === 'settings.form_owner') return 'Form owners'; if (x.action === 'import.done') return 'Leads (import)'; return null; });
     var byP = {}; rows.forEach(function (x) { var k = x.user_name || 'The app'; (byP[k] = byP[k] || { n: 0, id: x.user_id }).n++; });
     var open = localStorage.getItem('hsim.reports.changes') === '1';
     var li = function (a) { return a.length ? '<ul>' + a.map(function (x) { return '<li><span>' + esc(x[0]) + '</span><b class="rp-tnum">' + num(x[1]) + '</b></li>'; }).join('') + '</ul>' : '<p class="rp-sub">None</p>'; };
@@ -896,12 +1056,14 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     var foot = [];
     if (md(demos) != null) foot.push('Half of the leads that had a demo had it within ' + md(demos) + ' days of coming in');
     if (md(adm) != null) foot.push('half of those admitted were admitted within ' + md(adm) + ' days');
-    var footH = foot.length ? '<p class="rp-note">' + esc(foot.join(' · ').replace(/^h/, 'H')) + '</p>' : '';
+    var footH = foot.length ? '<p class="rp-note rp-viewrow" style="gap:0 2px">' + '<span>' + esc(foot.join(' · ').replace(/^h/, 'H')) + '</span><button class="rp-i" type="button" data-act="rule" data-k="funnel_time" aria-label="Time to a demo and to an admission: how it is counted">' + ic('info') + '</button></p>' : '';
     return '<div class="rp-fun"><section class="card" id="rp-funnel">' + head + body + footH + '</section>' + lostHtml(R, f) + '</div>';
   }
+  function shareWord(x) { return x >= 0.6 ? 'Most' : x >= 0.4 ? 'About half' : 'Fewer than half'; }
   function lostHtml(R, f) {
     var Lr = D.reports.lostReasons(R, f), by = V.lost;
-    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Why leads were lost</h2><p class="rp-sub">The leads in the Lost tile: marked Lost ' + esc(inWords(R)) + ' and still Lost, on their owner</p></div><div class="rp-head__a">' + segH('lost', by, [['reason', H.isPhone() ? 'Reason' : 'By reason'], ['stage', H.isPhone() ? 'Stage lost from' : 'By stage lost from']], 'Lost by reason or stage') + '</div></div>';
+    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Why leads were lost</h2><p class="rp-sub">The leads in the Lost tile: marked Lost ' + esc(inWords(R)) + ' and still Lost, on their owner</p></div><div class="rp-head__a">' + segH('lost', by, [['reason', H.isPhone() ? 'Reason' : 'By reason'], ['stage', H.isPhone() ? 'Stage lost from' : 'By stage lost from']], 'Lost by reason or stage') +
+      (H.isPhone() ? '' : segH('lostMode', V.lostMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table')) + '</div></div>';
     if (!Lr.total) return '<section class="card" id="rp-lost">' + head + emptyBox('No lead was marked Lost ' + inWords(R) + ' and is still Lost.') + '</section>';
     var keyOf = by === 'reason' ? function (l) { return l.lost_reason || 'No reason'; } : function (l) { return l.lostFrom; };
     var groups = (by === 'reason' ? Lr.byReason.map(function (x) { return x.reason; }) : Lr.byStage.map(function (x) { return x.stage; })).map(function (k) {
@@ -911,22 +1073,30 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
       return { k: k, n: ls.length, never: nv.length, spoken: sp.length };
     });
     var max = Math.max.apply(null, groups.map(function (g) { return g.n; }).concat([1]));
-    var body = '<div class="rp-hbars">' + groups.map(function (g) {
-      return '<div class="rp-hb"><span class="rp-hb__l">' + esc(g.k) + '</span><span class="rp-hb__track" aria-hidden="true">' + (g.never ? '<i style="width:' + (g.never / max * 100) + '%;background:var(--c-never)"></i>' : '') + (g.spoken ? '<i style="width:' + (g.spoken / max * 100) + '%;background:var(--c-spoken)"></i>' : '') + '</span><span class="rp-hb__v">' + nb(g.n, { custom: 'lost:' + g.k, label: 'Lost · ' + g.k }) + '</span></div>';
-    }).join('') + '</div><div class="rp-legend"><span><i style="background:var(--c-never)"></i>Never spoken to</span><span><i style="background:var(--c-spoken)"></i>Spoken to first</span></div>';
-    if (!H.isPhone()) body += '<div class="rp-tw" style="margin-top:14px"><table class="rp-t"><thead><tr><th>' + (by === 'reason' ? 'Reason' : 'Stage lost from') + '</th><th class="n">Never spoken to</th><th class="n">Spoken to first</th><th class="n">Lost</th></tr></thead><tbody>' +
-      groups.map(function (g) { return '<tr><td>' + esc(g.k) + '</td><td class="n">' + nb(g.never, { custom: 'lost:' + g.k + ':n', label: 'Lost · ' + g.k + ' · never spoken to' }) + '</td><td class="n">' + nb(g.spoken, { custom: 'lost:' + g.k + ':s', label: 'Lost · ' + g.k + ' · spoken to first' }) + '</td><td class="n">' + nb(g.n, { custom: 'lost:' + g.k, label: 'Lost · ' + g.k }) + '</td></tr>'; }).join('') + '</tbody></table></div>';
-    var top = groups.slice().sort(function (a, b) { return b.n - a.n; }), take = '';
-    if (top.length > 1 && top[0].n > top[1].n) take = by === 'reason' ? '“' + top[0].k + '” was the most common reason.' : 'More were lost from ' + top[0].k + ' than from any other stage.';
-    else if (top.length === 1) take = by === 'reason' ? 'Every lead here was lost for “' + top[0].k + '”.' : 'Every lead here was lost from ' + top[0].k + '.';
-    return '<section class="card" id="rp-lost">' + head + body + (take ? '<p class="rp-take">' + esc(take) + '</p>' : '') + '</section>';
+    var anyNever = groups.some(function (g) { return g.never; }), anySpoken = groups.some(function (g) { return g.spoken; });
+    var body;
+    if (V.lostMode === 'table' && !H.isPhone()) {
+      body = '<div class="rp-tw"><table class="rp-t"><thead><tr><th class="rp-reason">' + (by === 'reason' ? 'Reason' : 'Stage lost from') + '</th><th class="n">Never spoken to</th><th class="n">Spoken to first</th><th class="n">Lost</th></tr></thead><tbody>' +
+        groups.map(function (g) { return '<tr><td class="rp-reason" title="' + esc(g.k) + '">' + esc(g.k) + '</td><td class="n">' + nb(g.never, { custom: 'lost:' + g.k + ':n', label: 'Lost · ' + g.k + ' · never spoken to' }) + '</td><td class="n">' + nb(g.spoken, { custom: 'lost:' + g.k + ':s', label: 'Lost · ' + g.k + ' · spoken to first' }) + '</td><td class="n">' + nb(g.n, { custom: 'lost:' + g.k, label: 'Lost · ' + g.k }) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    } else {
+      body = '<div class="rp-hbars">' + groups.map(function (g) {
+        return '<div class="rp-hb"><span class="rp-hb__l">' + esc(g.k) + '</span><span class="rp-hb__track" aria-hidden="true">' + (g.never ? '<i style="width:' + (g.never / max * 100) + '%;background:var(--c-never)"></i>' : '') + (g.spoken ? '<i style="width:' + (g.spoken / max * 100) + '%;background:var(--c-spoken)"></i>' : '') + '</span><span class="rp-hb__v">' + nb(g.n, { custom: 'lost:' + g.k, label: 'Lost · ' + g.k }) + '</span></div>';
+      }).join('') + '</div><div class="rp-legend">' + (anyNever ? '<span><i style="background:var(--c-never)"></i>Never spoken to</span>' : '') + (anySpoken ? '<span><i style="background:var(--c-spoken)"></i>Spoken to first</span>' : '') + '</div>';
+    }
+    /* live lostReasonLine / lostStageLine, with their tie cases */
+    var total = sum(groups, function (g) { return g.n; }), never = sum(groups, function (g) { return g.never; });
+    var pool = by === 'reason' && groups.some(function (g) { return g.k !== 'No reason' && g.n; }) ? groups.filter(function (g) { return g.k !== 'No reason'; }) : groups;
+    var top = pool.slice().sort(function (a, b) { return b.n - a.n; }), tie = top.length > 1 && top[1].n === top[0].n, take;
+    if (by === 'reason') take = (tie ? 'No one top reason: the top is shared.' : 'Top reason: ' + top[0].k + '.') + ' ' + shareWord(never / total) + ' were never spoken to.';
+    else take = tie ? 'No one stage lost the most: the top is shared.' : (top[0].n / total >= 0.4 ? shareWord(top[0].n / total) + ' were lost from ' + top[0].k + '.' : 'More were lost from ' + top[0].k + ' than from any other stage.');
+    return '<section class="card" id="rp-lost">' + head + body + '<p class="rp-take">' + esc(take) + '</p></section>';
   }
 
   /* ---------------------------------------------------------------- SOURCES */
   function spendRows(R) {
     var rows = D.spend.daily(R.from, R.to);
     if (S.acct && MONEY) rows = rows.filter(function (x) { return x.account_id === S.acct; });
-    if (S.fb_page) rows = rows.filter(function (x) { return String(x.page).toLowerCase() === S.fb_page.toLowerCase(); });
+    /* no split by page: the ledger has one Meta figure for both pages (live moneyPageNote) */
     return rows;
   }
   function moneyHtml(R, f) {
@@ -935,16 +1105,20 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     var title = 'Meta spend · ' + rl(R);
     var enter = '<a class="btn btn--sm"' + hrefAttr('ad-spend.html') + '>Enter spend →</a>';
     if (!rec) return '<div class="rp-money rp-money--one"><div class="rp-money__h">' + esc(title) + '</div><div class="rp-mfig"><b style="font-size:16px">No spend entered for ' + esc(rl(R)) + '</b></div><span></span>' + enter + '</div>';
-    if (moneyBlocked()) return '<div class="rp-money rp-money--one"><div class="rp-money__h">' + esc(title) + '</div><div class="rp-mfig"><span>Recorded</span><b>' + F.inr(rec) + '</b></div><p class="rp-note" style="margin:0;align-self:center">Ad money is for the whole campaign; clear the filter to see it.</p>' + enter + '</div>';
+    if (moneyBlocked()) {
+      var acc = S.acct && MONEY ? D.spend.accounts.filter(function (x) { return x.id === S.acct; })[0] : null;
+      var pageNote = acc ? 'Recorded is ' + acc.name + (/s$/i.test(acc.name) ? '’' : '’s') + ' Meta ad money for these dates' + (S.fb_page ? ', both pages together' : '') + '. ' : S.fb_page ? 'Recorded is all Meta ad money for these dates, both pages together. ' : '';
+      return '<div class="rp-money rp-money--one"><div class="rp-money__h">' + esc(title) + '</div><div class="rp-mfig"><span>Recorded</span><b>' + F.inr(rec) + '</b></div><p class="rp-note" style="margin:0;align-self:center">' + esc(pageNote) + 'Ad money is for the whole campaign; clear the filter to see it.</p>' + enter + '</div>';
+    }
     var ff = filt(); var adLeads = list('leads', R, ff).filter(function (l) { return l.ad; });
     var keys = {}; adLeads.forEach(function (l) { keys[l.ad.key] = 1; });
     var linked = sum(rows.filter(function (x) { return keys[x.adKey]; }), function (x) { return x.amount; });
     var vd = adLeads.filter(function (l) { return l.firstReach['Visit Done']; }).length, adm = adLeads.filter(function (l) { return l.stage === 'Admission'; }).length;
-    var per = function (n, w) { return n ? '<b>' + F.inr(Math.round(linked / n)) + '</b><small>' + pl(n, w) + '</small>' : '<b>—</b><small>No ' + w + ' yet</small>'; };
+    var per = function (n, w) { return n ? '<b>' + F.inr(Math.round(linked / n)) + '</b><small>' + pl(n, w) + ' among the ad leads that came in</small>' : '<b>—</b><small>No ' + w + ' yet among the ad leads that came in</small>'; };
     return '<div class="rp-money"><div class="rp-money__h">' + esc(title) + '<button class="rp-i" type="button" data-act="moneyinfo" aria-label="How these money figures are worked out">' + ic('info') + '</button></div>' +
       '<div class="rp-mfig"><span>Recorded</span><b>' + F.inr(rec) + '</b><small>Facebook, by day</small></div>' +
       '<div class="rp-mfig"><span>Spend linked to these leads</span><b>' + F.inr(linked) + '</b><small>ads that brought a lead</small></div>' +
-      '<div class="rp-mfig"><span>Per lead</span>' + per(adLeads.length, 'ad lead') + '</div>' +
+      '<div class="rp-mfig"><span>Per lead</span>' + (adLeads.length ? '<b>' + F.inr(Math.round(linked / adLeads.length)) + '</b><small>' + pl(adLeads.length, 'ad lead') + ' came in</small>' : '<b>—</b><small>No ad lead came in</small>') + '</div>' +
       '<div class="rp-mfig"><span>Per Visit Done</span>' + per(vd, 'Visit Done') + '</div>' +
       '<div class="rp-mfig"><span>Per admission</span>' + per(adm, 'admission') + '</div>' + enter + '</div>';
   }
@@ -979,8 +1153,17 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     if (weekly) { days.forEach(function (d) { var dt = new Date(d + 'T12:00:00'), mon = addDays(d, -((dt.getDay() + 6) % 7)); var last = pts[pts.length - 1]; if (!last || last.key !== mon) pts.push({ key: mon, from: d, to: d }); else last.to = d; }); }
     else pts = days.map(function (d) { return { key: d, from: d, to: d }; });
     pts.forEach(function (p) { p.by = {}; p.leads = leads.filter(function (l) { var x = l.created_at.slice(0, 10); return x >= p.from && x <= p.to; }); p.leads.forEach(function (l) { var k = keyOf(l); p.by[k] = (p.by[k] || 0) + 1; }); p.n = p.leads.length; });
+    /* quiet platforms (live sources_quiet): no lead in these dates and none for 3 days or more, named with their last lead's day;
+       under a Platform filter only the one drawn */
+    var quietNamed = {}, quietOthers = [];
+    D.lookups.platforms.forEach(function (p) {
+      if (count[p] || (S.platform && S.platform !== p)) return;
+      var last = D.leads.filter(function (l) { return l.platform === p && l.created_at <= D.NOW; }).map(function (l) { return l.created_at; }).sort().pop();
+      if (!last || daysBetween(last.slice(0, 10), D.TODAY) < 3) return;
+      if (PLAT_COL[p]) quietNamed[p] = F.dayShort(last.slice(0, 10)); else quietOthers.push([p, F.dayShort(last.slice(0, 10))]);
+    });
     var head = '<div class="rp-sec__h"><h3>Leads by platform, ' + (weekly ? 'week by week' : 'day by day') + '</h3><span class="rp-grow"></span>' + segH('pdMode', V.pdMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div>';
-    if (!leads.length) return head + emptyBox('No leads came in ' + inWords(R) + '.');
+    if (!leads.length) return head + emptyBox('No leads came in ' + cameWords(R) + '.');
     var body;
     if (V.pdMode === 'table') {
       var shown = segs.filter(function (s) { return pts.some(function (p) { return p.by[s.k]; }); });
@@ -994,12 +1177,17 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
         var lab = weekly ? F.dayShort(p.from) + ' – ' + F.dayShort(p.to) : F.day(p.from);
         return '<button class="rp-col" type="button" data-act="pdbreak" data-i="' + i + '" aria-label="' + esc(lab + ': ' + pl(p.n, 'lead')) + '">' + segs.slice().reverse().map(function (s) { var v = p.by[s.k] || 0; return v ? '<i style="height:' + (v / max * 100) + '%;background:' + s.c + '"></i>' : ''; }).join('') + '</button>';
       }).join('') + '</div><div class="rp-colx" aria-hidden="true">' + pts.map(function (p, i) { return '<span>' + (i % every === 0 ? esc(weekly ? F.dayShort(p.from) : (pts.length > 7 ? p.from.slice(8, 10).replace(/^0/, '') : F.day(p.from).split(' ')[0])) : '') + '</span>'; }).join('') + '</div>' +
-        '<div class="rp-legend">' + segs.map(function (s) { return '<span><i style="background:' + s.c + '"></i>' + esc(s.k) + '</span>'; }).join('') + '</div>';
+        '<div class="rp-legend">' + segs.filter(function (s) { return pts.some(function (p) { return p.by[s.k]; }) || quietNamed[s.k]; }).map(function (s) {
+          return '<span' + (quietNamed[s.k] && !count[s.k] ? ' class="rp-off"' : '') + '><i style="background:' + s.c + '"></i>' + esc(s.k) + (quietNamed[s.k] ? ' <span class="rp-quiet">last lead ' + esc(quietNamed[s.k]) + '</span>' : '') + '</span>';
+        }).join('') + '</div>';
     }
-    var topP = Object.keys(count).sort(function (a, b) { return count[b] - count[a]; })[0];
-    var quiet = D.lookups.platforms.filter(function (p) { return !count[p]; });
-    return head + body + '<p class="rp-take">' + esc(topP + ' brought the most leads: ' + count[topP] + ' of ' + leads.length + '.') + '</p>' +
-      (quiet.length ? '<p class="rp-note">No leads came from ' + esc(quiet.join(', ')) + ' ' + esc(inWords(R)) + '.</p>' : '') + (weekly ? '<p class="rp-note">Each row is a week, Monday to Sunday, cut to these dates.</p>' : '');
+    var topP = Object.keys(count).sort(function (a, b) { return count[b] - count[a]; }), take;
+    take = topP.length > 1 && count[topP[0]] === count[topP[1]] ? 'No one platform brought the most leads: the top is shared.' : topP[0] + ' brought the most leads: ' + count[topP[0]] + ' of ' + leads.length + '.';
+    /* live quietOthersLine: what grey All others holds, then the platforms gone quiet with the day of their last lead */
+    var folded = Object.keys(count).filter(function (p) { return !PLAT_COL[p]; });
+    var othersLine = folded.concat(quietOthers.map(function (q) { return q[0] + ' last lead ' + q[1]; }));
+    return head + body + '<p class="rp-take">' + esc(take) + '</p>' +
+      (othersLine.length ? '<p class="rp-note">' + esc('In All others: ' + othersLine.join(' · ')) + '</p>' : '') + (weekly ? '<p class="rp-note">Each row is a week, Monday to Sunday, cut to these dates.</p>' : '');
   }
   var PD_PTS = [];
   function viewByData(R, f) {
@@ -1014,11 +1202,29 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
       sp.forEach(function (x) { if (!seen[x[field]]) { seen[x[field]] = 1; var z = { key: x[field], label: x[field], leads: 0, reached: {}, admissions: 0, lost: 0, arrivalsAdmitted: 0, conversionPct: 0, spend: 0 }; LADDER.forEach(function (s) { z.reached[s.name] = 0; }); z.spend = sum(sp.filter(function (y) { return y[field] === x[field]; }), function (y) { return y.amount; }); rows.push(z); } });
     }
     if (by === 'ad') { var camp = {}; D.spend.ads.forEach(function (a) { camp[a.name] = a.campaign; }); rows.forEach(function (r) { r.campaign = camp[r.key] || ''; }); }
-    if (by === 'platform') {
-      var arr = list('leads', R, f);
-      rows.forEach(function (r) { var o = {}; arr.filter(function (l) { return l.platform === r.key; }).forEach(function (l) { var seenP = {}; (l.touches || []).forEach(function (t) { if (t.platform && t.platform !== r.key && !seenP[t.platform]) { seenP[t.platform] = 1; o[t.platform] = (o[t.platform] || 0) + 1; } }); }); r.via = Object.keys(o).map(function (k) { return k + ' ' + o[k]; }).join(' · '); });
-    }
-    return { rows: rows, totals: res.totals, money: money };
+    var via = by === 'platform' ? alsoVia(R) : null;
+    if (via && !via.withheld) rows.forEach(function (r) { r.via = r.key === 'Not set' ? null : (via.by[r.key] || 0); });
+    return { rows: rows, totals: res.totals, money: money, via: via };
+  }
+  /* ALSO CAME VIA (live alsoViaColumn): per platform P, the leads that came through P in these dates, but only by a later or merged
+     enquiry; each is still counted once under the platform and date on the lead itself, so this figure is added to nothing.
+     Not shown while Stage, Outcome or Call status is set (the Leads list cannot narrow that way). */
+  function alsoVia(R) {
+    var held = [['stage', 'Stage'], ['outcome', 'Outcome'], ['call', 'Call status']].filter(function (x) { return S[x[0]]; }).map(function (x) { return x[1]; });
+    if (held.length) return { withheld: held };
+    var fv = filt({ platform: null }), by = {}, leads = {};
+    D.leads.forEach(function (l) {
+      if (!leadMatch(l, fv)) return;
+      var seen = {};
+      (l.touches || []).forEach(function (t) {
+        var P = t.platform; if (!P || seen[P] || !inR(t.touched_at, R)) return;
+        if (S.platform && P !== S.platform) return;
+        if (l.platform === P && inR(l.created_at, R)) return;   /* already in this platform's Leads */
+        seen[P] = 1; by[P] = (by[P] || 0) + 1; (leads[P] = leads[P] || []).push(l);
+      });
+    });
+    Object.keys(leads).forEach(function (P) { CUSTOM['via:' + P] = leads[P]; });
+    return { by: by };
   }
   function predFor(by, key) { return by === 'platform' ? { platform: key } : by === 'campaign' ? { campaign: key } : by === 'ad' ? { ad: key } : by === 'tier' ? { tier: key } : by === 'course' ? { course: key } : {}; }
   var VB_COLS = [['leads', 'Leads'], ['Qualified', 'Qualified'], ['Visit Booked', 'Visit Booked'], ['Visit Done', 'Visit Done'], ['admissions', 'Admission'], ['lost', 'Lost']];
@@ -1030,7 +1236,13 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     var rows = d.rows, money = d.money, maxL = Math.max.apply(null, rows.map(function (r) { return r.leads; }).concat([1]));
     var nameOf = function (r) {
       if (by === 'platform') return '<button class="rp-rowname" type="button" data-act="platall" data-v="' + esc(r.key) + '" data-tip="Filter the whole page to ' + esc(r.key) + '" aria-label="' + esc(r.key) + ': filter the whole page to ' + esc(r.key) + '">' + esc(r.label) + '</button>';
+      if (by === 'course') return courseName(R, r);
       return '<b>' + esc(r.label) + '</b>' + (r.campaign ? '<span class="rp-cellsub">' + esc(r.campaign) + '</span>' : '');
+    };
+    var via = d.via, viaOn = by === 'platform' && !isCourses && via;
+    var viaCell = function (r) {
+      if (via.withheld || r.via == null) return '<span class="rp-z">—</span>';
+      return nb(r.via, { custom: 'via:' + r.key, label: r.label + ' · Also came via' });
     };
     var cellV = function (r, c) { return nb(vbVal(r, c[0]), { kind: vbKind(c[0]), label: r.label + ' · ' + c[1], pred: predFor(by, r.key) }); };
     var moneyCells = function (r) { var vd = r.reached['Visit Done']; return [['Spend', r.spend ? F.inr(r.spend) : '—'], ['₹ / lead', r.spend && r.leads ? F.inr(Math.round(r.spend / r.leads)) : '—'], ['₹ / Visit Done', r.spend && vd ? F.inr(Math.round(r.spend / vd)) : '—'], ['₹ / admission', r.spend && r.admissions ? F.inr(Math.round(r.spend / r.admissions)) : '—']]; };
@@ -1038,50 +1250,73 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     var html;
     if (H.isPhone()) {
       html = '<div class="rp-pcards">' + rows.map(function (r) {
-        return '<div class="rp-pcard"><div class="rp-pcard__h"><div class="rp-grow">' + nameOf(r) + '<small>Conversion ' + pct1(r.arrivalsAdmitted, r.leads) + (r.via ? ' · Also came via ' + esc(r.via) : '') + '</small></div></div><div class="rp-pgrid">' +
+        return '<div class="rp-pcard"><div class="rp-pcard__h"><div class="rp-grow">' + nameOf(r) + '<small>Conversion ' + pct1(r.arrivalsAdmitted, r.leads) + '</small></div></div><div class="rp-pgrid">' +
           VB_COLS.map(function (c) { return '<div class="rp-pc"><span>' + c[1] + '</span>' + cellV(r, c) + '</div>'; }).join('') +
+          (viaOn ? '<div class="rp-pc"><span>Also came via</span>' + viaCell(r) + '</div>' : '') +
           (money ? moneyCells(r).map(function (m) { return '<div class="rp-pc"><span>' + m[0] + '</span><b style="font-size:16px">' + m[1] + '</b></div>'; }).join('') : '') + '</div></div>';
       }).join('') + '</div>';
     } else {
       html = '<div class="rp-tw"><table class="rp-t' + (V.vbDens === 'compact' ? ' is-compact' : '') + '"><thead><tr><th>' + esc({ platform: 'Platform', campaign: 'Campaign', ad: 'Ad', tier: 'Tier', course: 'Course' }[by]) + '</th>' +
-        VB_COLS.map(function (c) { return '<th class="n">' + c[1] + '</th>'; }).join('') + '<th class="n">Conversion</th>' + (money ? '<th class="n">Spend</th><th class="n">₹ / lead</th><th class="n">₹ / Visit Done</th><th class="n">₹ / admission</th>' : '') + (by === 'platform' ? '<th>Also came via</th>' : '') + '</tr></thead><tbody>' +
+        VB_COLS.map(function (c) { return '<th class="n">' + c[1] + '</th>'; }).join('') + '<th class="n">Conversion</th>' + (money ? '<th class="n">Spend</th><th class="n">₹ / lead</th><th class="n">₹ / Visit Done</th><th class="n">₹ / admission</th>' : '') + (viaOn ? '<th class="n"><button class="rp-lbl" type="button" data-act="rule" data-k="came_via" aria-label="Also came via: how it is counted" style="font-size:13px">Also came via</button></th>' : '') + '</tr></thead><tbody>' +
         rows.map(function (r) {
           return '<tr><td>' + nameOf(r) + '</td>' + VB_COLS.map(function (c, i) { return '<td class="n">' + cellV(r, c) + (i === 0 ? '<span class="rp-bar1" aria-hidden="true"><i style="width:' + Math.round(r.leads / maxL * 100) + '%"></i></span>' : '') + '</td>'; }).join('') +
-            '<td class="n">' + pct1(r.arrivalsAdmitted, r.leads) + '</td>' + (money ? moneyCells(r).map(function (m) { return '<td class="n">' + m[1] + '</td>'; }).join('') : '') + (by === 'platform' ? '<td>' + (r.via ? esc(r.via) : '<span class="rp-z">—</span>') + '</td>' : '') + '</tr>';
+            '<td class="n">' + pct1(r.arrivalsAdmitted, r.leads) + '</td>' + (money ? moneyCells(r).map(function (m) { return '<td class="n">' + m[1] + '</td>'; }).join('') : '') + (viaOn ? '<td class="n">' + viaCell(r) + '</td>' : '') + '</tr>';
         }).join('') + '</tbody></table></div>';
     }
     var one = rows.length === 1 ? '<p class="rp-note">All the leads and stage moves here are ' + (isCourses ? 'for ' : 'from ') + esc(rows[0].label) + '.</p>' : '';
     var moveNote = '<p class="rp-note">Leads are the leads that came in ' + esc(rl(R)) + '. The stage columns count leads whose stage moved in ' + esc(rl(R)) + ', even if the lead came earlier, so each column adds up to its tile on Overview. A row with 0 Leads is here only because older leads moved. Conversion = the leads that came in and are admitted now ÷ Leads, so it is not the Admission column.</p>';
     var extra = '';
-    if (by === 'platform' && !isCourses) extra = '<p class="rp-note">Also came via: leads of this platform that later came again through another one (merged touches); they count once, under the platform they first came from.</p>';
+    if (viaOn) {
+      if (via.withheld) extra = '<p class="rp-note">' + esc('Also came via is not shown while the ' + via.withheld.join(', ') + ' ' + (via.withheld.length === 1 ? 'filter is' : 'filters are') + ' set — the Leads list cannot narrow that way.') + '</p>';
+      else {
+        var shown = {}; rows.forEach(function (r) { shown[r.key] = 1; });
+        var missing = Object.keys(via.by).filter(function (P) { return !shown[P]; });
+        if (missing.length) extra += '<p class="rp-note">Also came via, with no first enquiry here: ' + missing.map(function (P) { return esc(P) + ' ' + nb(via.by[P], { custom: 'via:' + P, label: P + ' · Also came via' }); }).join(' · ') + '</p>';
+        extra += '<p class="rp-note">' + esc(VIA_EXPLAIN + (SCOPED ? ' It counts the leads you own, like the rest of this tab; your Leads list also holds any shared with you.' : '')) + '</p>';
+      }
+    }
+    if (money === false && MONEY && !isCourses && (by === 'campaign' || by === 'ad') && moneyBlocked()) extra += '<p class="rp-note">Ad money is for the whole campaign; clear the filter to see it.</p>';
     if (money) extra += '<p class="rp-note">Spend is Facebook spend by day in these dates, rounded to the rupee; money typed by hand on the Ad Spend page is not split by ad.</p>';
     return html + one + moveNote + extra;
   }
+  var VIA_EXPLAIN = 'Also came via: leads that came through this platform in these dates, but only by a later or merged enquiry; each is counted under the platform and date on the lead itself. Not added to Leads: one lead can come via several platforms.';
+  /* How calls went (live CallsBySource): one 100% bar per platform, Connected against Not connected, the % beside it,
+     and under it the statuses in words, each opening exactly those calls. Under 10 calls the bar is grey: too few to compare.
+     The rows add up to the Calls tile, so there is no Total row. */
+  var FEW = 10;
   function callsBySourceHtml(R, f) {
     var calls = list('calls', R, f), statuses = D.lookups.callStatuses;
-    var head = '<div class="rp-sec__h"><h3>How calls went, by where the lead came from</h3><span class="rp-grow"></span>' + segH('cbsMode', V.cbsMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div><p class="rp-sub" style="margin:-8px 0 14px">The calls in the Calls tile, by the platform of the lead called · tap a status to see those calls</p>';
+    var head = '<div class="rp-sec__h"><h3>How calls went, by where the lead came from</h3><button class="rp-i" type="button" data-act="rule" data-k="callq" aria-label="How calls went: how it is counted">' + ic('info') + '</button><span class="rp-grow"></span>' + (calls.length ? segH('cbsMode', V.cbsMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') : '') + '</div>' +
+      (calls.length ? '<p class="rp-sub" style="margin:-8px 0 14px">The calls in the Calls tile, by the platform of the lead called · tap a status to see those calls</p>' : '');
     if (!calls.length) return head + emptyBox('No calls were logged ' + inWords(R) + '.');
     var by = {}; calls.forEach(function (c) { var p = c.lead.platform, r = by[p] || (by[p] = { p: p, n: 0, s: {} }); r.n++; r.s[c.status] = (r.s[c.status] || 0) + 1; });
-    var rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n - a.n; });
-    var max = Math.max.apply(null, rows.map(function (r) { return r.n; }));
+    var rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n - a.n || (a.p < b.p ? -1 : 1); });
+    var spec = function (r, st) { return { kind: 'calls', label: r.p + ' · ' + (st || 'Calls'), pred: st ? { platform: r.p, status: st } : { platform: r.p } }; };
     var body;
     if (V.cbsMode === 'table' && !H.isPhone()) {
-      body = '<div class="rp-tw"><table class="rp-t"><thead><tr><th>Platform</th><th class="n">Calls</th><th class="n">Connected</th><th class="n">Connect %</th>' + statuses.filter(function (s) { return s !== 'Connected'; }).map(function (s) { return '<th class="n">' + esc(s) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        rows.map(function (r) { return '<tr><td><b>' + esc(r.p) + '</b></td><td class="n">' + nb(r.n, { kind: 'calls', label: r.p + ' · Calls', pred: { platform: r.p } }) + '</td><td class="n">' + nb(r.s.Connected || 0, { kind: 'calls', label: r.p + ' · Connected', pred: { platform: r.p, status: 'Connected' } }) + '</td><td class="n">' + pct0(r.s.Connected || 0, r.n) + '</td>' +
-          statuses.filter(function (s) { return s !== 'Connected'; }).map(function (s) { return '<td class="n">' + nb(r.s[s] || 0, { kind: 'calls', label: r.p + ' · ' + s, pred: { platform: r.p, status: s } }) + '</td>'; }).join('') + '</tr>'; }).join('') +
-        '<tr class="rp-tot"><td>All</td><td class="n">' + num(calls.length) + '</td><td class="n">' + num(sum(rows, function (r) { return r.s.Connected || 0; })) + '</td><td class="n">' + pct0(sum(rows, function (r) { return r.s.Connected || 0; }), calls.length) + '</td>' + statuses.filter(function (s) { return s !== 'Connected'; }).map(function (s) { return '<td class="n">' + num(sum(rows, function (r) { return r.s[s] || 0; })) + '</td>'; }).join('') + '</tr></tbody></table></div>';
+      var cols = statuses.filter(function (s) { return s !== 'Connected'; });
+      body = '<div class="rp-tw"><table class="rp-t"><thead><tr><th>Platform</th><th class="n">Calls</th><th class="n">Connected</th><th class="n">Connect %</th>' + cols.map(function (s) { return '<th class="n">' + esc(s) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        rows.map(function (r) { return '<tr><td><b>' + esc(r.p) + '</b></td><td class="n">' + nb(r.n, spec(r)) + '</td><td class="n">' + nb(r.s.Connected || 0, spec(r, 'Connected')) + '</td><td class="n">' + (r.n >= FEW ? pct1(r.s.Connected || 0, r.n) : '<span class="rp-z">too few</span>') + '</td>' +
+          cols.map(function (s) { return '<td class="n">' + nb(r.s[s] || 0, spec(r, s)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     } else {
-      body = '<div class="rp-hbars">' + rows.map(function (r) {
-        return '<div class="rp-hb"><span class="rp-hb__l">' + esc(r.p) + ' <span class="rp-z">· ' + pct0(r.s.Connected || 0, r.n) + ' connected</span></span><span class="rp-hb__track" aria-hidden="true">' + statuses.map(function (s) { return r.s[s] ? '<i style="width:' + (r.s[s] / max * 100) + '%;background:' + STATUS_COL[s] + '"></i>' : ''; }).join('') + '</span><span class="rp-hb__v">' + nb(r.n, { kind: 'calls', label: r.p + ' · Calls', pred: { platform: r.p } }) + '</span></div>' +
-          (V.cbsMode === 'table' ? '<div class="rp-chips" style="margin:2px 0 8px">' + statuses.filter(function (s) { return r.s[s]; }).map(function (s) { return '<button class="chip rp-pchip" type="button" data-l="' + L({ kind: 'calls', label: r.p + ' · ' + s, pred: { platform: r.p, status: s } }) + '">' + esc(s) + '<b>' + num(r.s[s]) + '</b></button>'; }).join('') + '</div>' : '');
-      }).join('') + '</div><div class="rp-legend">' + statuses.map(function (s) { return '<span><i style="background:' + STATUS_COL[s] + '"></i>' + esc(s) + '</span>'; }).join('') + '</div>';
+      body = '<div class="rp-legend" style="margin:0 0 12px"><span><i style="background:var(--c-conn)"></i>Connected</span><span><i style="background:#A3AAB5"></i>Not connected</span></div><div class="rp-cq">' + rows.map(function (r) {
+        var c = r.s.Connected || 0, few = r.n < FEW, pct = Math.round(c / r.n * 100);
+        var bar = few ? '<i style="width:100%;background:#C9CED6"></i>' : (c ? '<i style="width:' + (c / r.n * 100) + '%;background:var(--c-conn)"></i>' : '') + (r.n - c ? '<i style="width:' + ((r.n - c) / r.n * 100) + '%;background:#A3AAB5"></i>' : '');
+        var word = function (st, text, strong) { return '<button class="rp-a' + (strong ? ' is-strong' : '') + '" type="button" data-l="' + L(spec(r, st)) + '" aria-label="' + esc(r.p + ': ' + text + '. Open these calls') + '">' + esc(text) + '</button>'; };
+        var words = word(null, pl(r.n, 'call'), true) + '<span aria-hidden="true">:</span>' + statuses.filter(function (s) { return r.s[s]; }).map(function (s, i) { return (i ? '<span aria-hidden="true">·</span>' : '') + word(s, s + ' ' + num(r.s[s])); }).join('');
+        return '<div class="rp-cq__row"><span class="rp-cq__name">' + esc(r.p) + '</span><span class="rp-cq__bar" role="img" aria-label="' + esc(r.p + ': ' + pl(r.n, 'call') + ', ' + num(c) + ' connected' + (few ? ', too few to compare' : ' (' + pct + '%)')) + '">' + bar + '</span>' +
+          '<span class="rp-cq__end">' + (few ? 'too few to compare' : '<b>' + pct + '%</b> connected') + '</span><div class="rp-cq__words">' + words + '</div></div>';
+      }).join('') + '</div>';
     }
-    return head + body;
+    /* live connectLine: among platforms with 20 or more calls */
+    var ok = rows.filter(function (r) { return r.n >= 20; }), take = '';
+    if (ok.length >= 2) { var rate = function (r) { return (r.s.Connected || 0) / r.n; }; var srt = ok.slice().sort(function (a, b) { return rate(a) - rate(b); }); take = rate(srt[1]) === rate(srt[0]) ? 'No one platform connects least, among platforms with 20 or more calls: the lowest rate is shared.' : srt[0].p + ' calls connect least, among platforms with 20 or more calls.'; }
+    return head + body + (take ? '<p class="rp-take">' + esc(take) + '</p>' : '');
   }
   function sourcesHtml(R, f) {
     var vb = V.viewby;
     var vbHead = '<div class="rp-sec__h"><h3>View by</h3>' + segH('viewby', vb, [['platform', 'Platform'], ['campaign', 'Campaign'], ['ad', 'Ad'], ['tier', 'Tier']], 'View by') + '<span class="rp-grow"></span>' +
-      '<button class="btn btn--sm" type="button" data-act="vbcsv">' + ic('download', 'ic--sm') + 'Download CSV</button>' + (H.isPhone() ? '' : '<button class="btn btn--icon btn--ghost" type="button" data-act="dens" data-k="vbDens" aria-label="Row spacing" data-tip="Row spacing">' + ic('dots') + '</button>') + '</div>';
+      '<button class="btn btn--sm" type="button" data-act="vbcsv">' + ic('download', 'ic--sm') + 'Download CSV</button>' + (H.isPhone() ? '' : '<button class="btn btn--icon btn--ghost" type="button" data-act="dens" data-k="vbDens" aria-label="Row spacing" data-tip="Row spacing">' + ic('list') + '</button>') + '</div>';
     return '<section class="card" id="rp-sources"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Where leads come from, and what they cost</h2><p class="rp-sub">Leads that came in ' + esc(rl(R)) + ', by the first platform they came from · stage columns count the moves in ' + esc(rl(R)) + ' · tap a part or a number for its leads</p></div></div>' +
       platformDaysHtml(R, f) + moneyHtml(R, f) + accountNotesHtml(R) +
       '<div class="rp-sec">' + vbHead + viewByHtml(R, f, vb, false) + '</div>' +
@@ -1089,28 +1324,35 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   }
 
   /* ---------------------------------------------------------------- COURSES */
+  /* a course's name opens it in Leads (these dates, this platform and page), only where the list can hold the same leads */
+  function courseName(R, r) {
+    var can = !(S.stage || S.outcome || S.call) && r.key !== 'Not set' && r.leads;
+    if (!can) return '<b>' + esc(r.label) + '</b>';
+    return '<a class="rp-a rp-crsname"' + hrefAttr(leadsHref(R, { course: r.key })) + ' title="' + esc(leadsLinkWords(!!S.platform)) + '" aria-label="' + esc(r.label + ': ' + leadsLinkWords(!!S.platform)) + '">' + esc(r.label) + '</a>';
+  }
   function coursesHtml(R, f) {
     var rows = D.reports.courses(R, f).rows.slice();
     if (V.crsSort === 'conv') rows.sort(function (a, b) { return (b.leads ? b.arrivalsAdmitted / b.leads : -1) - (a.leads ? a.arrivalsAdmitted / a.leads : -1) || b.leads - a.leads; });
-    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Courses: demand and admissions</h2><p class="rp-sub">Leads that came in ' + esc(rl(R)) + ', by the course they asked about · stage columns count the moves in ' + esc(rl(R)) + '</p></div><div class="rp-head__a">' +
+    var canLeads = !(S.stage || S.outcome || S.call);
+    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Courses: demand and admissions</h2><p class="rp-sub">Leads that came in ' + esc(cameWords(R)) + ', by the course they asked about · stage columns count the moves in ' + esc(rl(R)) + (canLeads ? ' · tap a course name to open it in Leads' : '') + '</p></div><div class="rp-head__a">' +
       segH('crsSort', V.crsSort, [['leads', 'Leads'], ['conv', 'Conversion']], 'Sort courses by') + segH('crsMode', V.crsMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div></div>';
     if (!rows.length) return '<section class="card" id="rp-courses">' + head + emptyBox('No leads came in and no stage moved ' + inWords(R) + '.') + '</section>';
     var body;
     if (V.crsMode === 'table') body = viewByHtml(R, f, 'course', true);
     else {
       var max = Math.max.apply(null, rows.map(function (r) { return r.leads; }).concat([1]));
-      var canLeads = !(S.stage || S.outcome || S.call);
       body = '<div class="rp-hbars">' + rows.map(function (r) {
         var end = r.leads < 10 ? r.arrivalsAdmitted + ' of ' + r.leads : pl(r.leads, 'lead') + ' · ' + pl(r.arrivalsAdmitted, 'admission') + ' · ' + pct1(r.arrivalsAdmitted, r.leads);
-        return '<div class="rp-crs"><span class="rp-hb__l rp-crs__l">' + esc(r.label) + (canLeads && r.key !== 'Not set' && r.leads ? ' <a class="rp-a" style="font-weight:500;font-size:13px"' + hrefAttr(go('leads.html', { course: r.key, from: R.from, to: R.to })) + '>Open in Leads</a>' : '') + '</span>' +
+        return '<div class="rp-crs"><span class="rp-hb__l rp-crs__l">' + courseName(R, r) + '</span>' +
           '<span class="rp-hb__track" aria-hidden="true">' + (r.arrivalsAdmitted ? '<i style="width:' + (r.arrivalsAdmitted / max * 100) + '%;background:var(--brand-btn-active)"></i>' : '') + (r.leads - r.arrivalsAdmitted > 0 ? '<i style="width:' + ((r.leads - r.arrivalsAdmitted) / max * 100) + '%;background:var(--brand)"></i>' : '') + '</span>' +
           '<span class="rp-crs__end">' + nb(r.leads, { kind: 'leads', label: r.label + ' · Leads', pred: { course: r.key } }) + ' <span>' + esc(r.leads < 10 ? '· ' + end + ' admitted' : end.replace(/^\d+ leads? · /, '· ')) + '</span></span></div>';
-      }).join('') + '</div><div class="rp-legend"><span><i style="background:var(--brand)"></i>Leads that came in</span><span><i style="background:var(--brand-btn-active)"></i>Came in and admitted now</span></div>' +
+      }).join('') + '</div><div class="rp-legend"><span><i style="background:var(--brand)"></i>Leads that came in</span>' + (rows.some(function (r) { return r.arrivalsAdmitted; }) ? '<span><i style="background:var(--brand-btn-active)"></i>Came in and admitted now</span>' : '') + '</div>' +
         '<p class="rp-note">Leads are the leads that came in ' + esc(rl(R)) + '. The stage columns in Table count leads whose stage moved in ' + esc(rl(R)) + ', even if the lead came earlier, so each column adds up to its tile on Overview. Conversion = the leads that came in and are admitted now ÷ Leads, so it is not the Admission column.</p>';
     }
-    var top = rows.slice().sort(function (a, b) { return b.leads - a.leads; })[0], tot = sum(rows, function (r) { return r.leads; });
-    var take = top && top.leads ? top.label + ' is asked about most: ' + top.leads + ' of ' + tot + ' leads.' : '';
-    return '<section class="card" id="rp-courses">' + head + body + (take ? '<p class="rp-take">' + esc(take) + '</p>' : '') + '</section>';
+    var linkNote = canLeads && rows.some(function (r) { return r.key !== 'Not set' && r.leads; }) && leadsLinkWords(!!S.platform) !== 'Open in Leads' ? '<p class="rp-note">' + esc('A course name opens it in Leads, which also lists ' + leadsLinkWords(!!S.platform).replace('Open in Leads, which also lists ', '') + '.') + '</p>' : '';
+    var top = rows.slice().sort(function (a, b) { return b.leads - a.leads; }), tot = sum(rows, function (r) { return r.leads; });
+    var take = top[0] && top[0].leads ? (top[1] && top[1].leads === top[0].leads ? 'No one course is asked about most: the top is shared.' : top[0].label + ' is asked about most: ' + top[0].leads + ' of ' + tot + ' leads.') : '';
+    return '<section class="card" id="rp-courses">' + head + body + linkNote + (take ? '<p class="rp-take">' + esc(take) + '</p>' : '') + '</section>';
   }
 
   /* ---------------------------------------------------------------- render */
@@ -1118,15 +1360,24 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   function render(keepScroll) {
     who(); MEMO = {}; LS = []; CUSTOM = {};
     var R = rangeR(), f = filt(); LAST_R = R;
-    headSub(R);
-    var panel = TAB === 'overview' ? overviewHtml(R, f) : TAB === 'team' ? teamHtml(R, f) : TAB === 'funnel' ? funnelHtml(R, f) : TAB === 'sources' ? sourcesHtml(R, f) : coursesHtml(R, f);
-    var admNote = ROLE === 'admin' ? '<p class="rp-note" style="margin-top:0">Previewing <b>' + esc(U.name) + '</b>' + (MONEY ? ', an admin with the Ad Spend tick. ' : ', an admin without the Ad Spend tick, so no money shows. ') +
-      '<a class="rp-a"' + hrefAttr(go('reports.html', { as: 'admin', viewer: MONEY ? '3' : '' }) + '#' + TAB) + '>' + (MONEY ? 'See it as Manoj Bhatia (no Ad Spend tick)' : 'See it as Neha Kapoor (Ad Spend ticked)') + '</a></p>' : '';
-    BODY.innerHTML = barHtml(R) + linesHtml(R, f) + tabsHtml(R) + '<div id="rp-panel" role="tabpanel" aria-labelledby="rp-tab-' + TAB + '" class="rp-stack" tabindex="-1">' + panel + '</div>' + admNote +
-      (H.isPhone() ? '<p class="rp-note" style="margin:0">Tap a label to see how it is counted.</p>' : '');
+    headSub(R); headTools();
+    var panel = STATE === 'empty' ? emptyHtml(R) : TAB === 'overview' ? overviewHtml(R, f) : TAB === 'team' ? teamHtml(R, f) : TAB === 'funnel' ? funnelHtml(R, f) : TAB === 'sources' ? sourcesHtml(R, f) : coursesHtml(R, f);
+    BODY.innerHTML = barHtml(R) + linesHtml(R, f) + tabsHtml(R) + '<div id="rp-panel" role="tabpanel" aria-labelledby="rp-tab-' + TAB + '" class="rp-stack" tabindex="-1">' + panel + '</div>' +
+      (H.isPhone() && STATE !== 'empty' ? '<p class="rp-note" style="margin:0">Tap a label to see how it is counted.</p>' : '');
     H.hydrate(BODY);
     observeBar();
     if (STATE === 'error' || STATE === 'loading' || STATE === 'offline') H.state(STATE);
+  }
+  /* the empty result keeps the dates, filters and tabs, so there is a way out (not the shared "Nothing here yet") */
+  function emptyHtml(R) {
+    var wider = S.preset === '30d' ? ['lastmonth', 'Try last month'] : ['30d', 'Try 30 days'];
+    return '<section class="card"><div class="state-block state-block--empty" role="status" style="margin:0 auto">' + '<div class="state-ic">' + ic('inbox', 'state-ic-svg') + '</div>' +
+      '<h2 class="state-title">' + esc('No leads or work ' + inWords(R)) + '</h2><p class="state-text">No lead came in, no call was logged and no follow-up fell due ' + esc(inWords(R)) + (anyFilter() ? ' with these filters' : '') + '. Try a wider date range' + (anyFilter() ? ' or clear the filters' : '') + '.</p>' +
+      '<div class="btns" style="justify-content:center"><button class="btn btn--black" type="button" data-act="emptywider" data-v="' + wider[0] + '">' + wider[1] + '</button>' + (anyFilter() ? '<button class="btn" type="button" data-act="emptyclear">Clear filters</button>' : '') + '</div></div></section>';
+  }
+  function leaveEmpty() {
+    STATE = '';
+    try { var u = new UrlC(location.href); u.searchParams.delete('state'); history.replaceState(history.state, '', u.toString()); } catch (e) { /* ignore */ }
   }
   function rerender() { var y = window.scrollY; render(); window.scrollTo(0, y); }
   function setAndRender(dim) {
@@ -1154,10 +1405,18 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     closePop();
     var el = doc.createElement('div'); el.className = 'rp-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
     el.innerHTML = html; doc.body.appendChild(el);
-    var r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
-    var left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8), top = r.bottom + 8;
-    if (top + h > window.innerHeight - 8 && r.top - h - 8 > 8) top = r.top - h - 8;
-    el.style.left = (left + window.scrollX) + 'px'; el.style.top = (top + window.scrollY) + 'px';
+    var r = anchor.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, vh = window.innerHeight, vw = window.innerWidth;
+    /* a button on the right half opens its popover right-aligned to it; never past the page content's edge */
+    var main = doc.getElementById('rp').getBoundingClientRect(), edge = Math.min(vw - 8, main.right);
+    var left = r.left + r.width / 2 > vw / 2 ? r.right - w : r.left;
+    left = Math.min(Math.max(8, left), edge - w);
+    /* below when it fits; else above when it fits; else on the side with more room, capped to it and scrolling inside */
+    var below = vh - r.bottom - 8 - 12, above = r.top - 8 - 12, top;
+    if (h <= below) top = r.bottom + 8;
+    else if (h <= above) top = r.top - 8 - h;
+    else if (below >= 260 || below >= above) { h = Math.max(220, below); el.style.maxHeight = h + 'px'; top = r.bottom + 8; }
+    else { h = Math.max(220, above); el.style.maxHeight = h + 'px'; top = r.top - 8 - h; }
+    el.style.left = left + 'px'; el.style.top = top + 'px';   /* fixed to the screen; a page scroll closes it */
     POP = { el: el, anchor: anchor }; anchor.setAttribute('aria-expanded', 'true');
     if (bind) bind(el, function () { closePop(true); });
     var first = el.querySelector('input, [aria-checked="true"], button, a'); if (first) first.focus();
@@ -1165,6 +1424,7 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   doc.addEventListener('mousedown', function (e) { if (POP && !POP.el.contains(e.target) && !POP.anchor.contains(e.target)) closePop(); });
   doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && POP) { e.preventDefault(); closePop(true); } });
   window.addEventListener('resize', function () { closePop(); });
+  window.addEventListener('scroll', function () { closePop(); }, { passive: true });
   function chooser(anchor, title, html, bind) {
     if (H.isPhone()) { var api = H.sheet({ title: title, body: '<div>' + html + '</div>' }); if (bind) bind(api.body, function () { api.close(); }); return; }
     popover(anchor, title, '<div class="rp-pop__h">' + esc(title) + '</div>' + html, bind);
@@ -1175,7 +1435,8 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
   }
   function ruleHtml(k, label) {
     var r = RULES[k]; if (!r) return '';
-    return '<p class="rp-rule"><b>Kya</b><span>' + esc(r.what) + '</span></p>' + (r.also ? '<p class="rp-rule"><b>Aur</b><span>' + esc(r.also) + '</span></p>' : '') + '<p class="rp-rule"><b>Kab</b><span>' + esc(r.when) + '</span></p><p class="rp-rule"><b>Kiska</b><span>' + esc(r.whose) + '</span></p>';
+    var line = function (a, b) { return '<p class="rp-rule"><b>' + esc(a) + '</b><span>' + esc(b) + '</span></p>'; };
+    return line('Kya', r.what) + (r.also ? line('Aur', r.also) : '') + (r.extra ? line(r.extra[0], r.extra[1]) : '') + line('Kab', r.when) + line('Kiska', r.whose) + (r.extra2 ? line(r.extra2[0], r.extra2[1]) : '') + (r.not ? line('Isse alag', r.not) : '');
   }
   function optsHtml(def) {
     var all = [{ v: '', l: def.all }].concat(def.opts);
@@ -1190,21 +1451,40 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
       if (s) s.addEventListener('input', function () { var q = s.value.trim().toLowerCase(); root.querySelectorAll('[data-optv]').forEach(function (b) { b.hidden = q && b.textContent.toLowerCase().indexOf(q) < 0; }); });
     });
   }
-  function openDates(anchor) {
-    var R = rangeR();
-    var html = '<div class="rp-dates" style="padding:4px 2px"><label class="field"><span class="field__label">From</span><input class="input" type="date" id="rp-from" min="2026-10-01" max="' + D.TODAY + '" value="' + R.from + '"></label><label class="field"><span class="field__label">To</span><input class="input" type="date" id="rp-to" min="2026-10-01" max="' + D.TODAY + '" value="' + R.to + '"></label></div>' +
-      '<p class="rp-note" id="rp-dmsg" style="margin:8px 2px">Reports cover dates from 1 Oct 2026, when the CRM started, to today.</p><div class="btns btns--end" style="margin-top:12px"><button class="btn btn--black" type="button" data-dapply>Show these dates</button></div>';
-    chooser(anchor, 'Choose dates', html, function (root, close) {
-      root.querySelector('[data-dapply]').addEventListener('click', function () {
-        var a = root.querySelector('#rp-from').value, b = root.querySelector('#rp-to').value;
-        if (!a || !b) return; if (a > b) { var t = a; a = b; b = t; }
-        if (a < '2026-10-01') a = '2026-10-01'; if (b > D.TODAY) b = D.TODAY;
-        var hit = PRESETS.filter(function (p) { var x = D.reports.range(p.k); return x.from === a && x.to === b; })[0];
-        if (hit) { S.preset = hit.k; S.from = S.to = ''; } else { S.preset = 'custom'; S.from = a; S.to = b; }
-        close(); setAndRender('dates');
-      });
+  function customHtml(R) {
+    return '<div class="rp-dates" style="padding:4px 0"><label class="field"><span class="field__label">From</span><input class="input" type="date" id="rp-from" min="2026-10-01" max="' + D.TODAY + '" value="' + R.from + '"></label><label class="field"><span class="field__label">To</span><input class="input" type="date" id="rp-to" min="2026-10-01" max="' + D.TODAY + '" value="' + R.to + '"></label></div>' +
+      '<p class="rp-note" style="margin:8px 0 0">Reports cover dates from 1 Oct 2026, when the CRM started, to today.</p><div class="btns btns--end" style="margin-top:12px"><button class="btn btn--black" type="button" data-dapply>Show these dates</button></div>';
+  }
+  function bindCustom(root, close) {
+    root.querySelector('[data-dapply]').addEventListener('click', function () {
+      var a = root.querySelector('#rp-from').value, b = root.querySelector('#rp-to').value;
+      if (!a || !b) return; if (a > b) { var t = a; a = b; b = t; }
+      if (a < '2026-10-01') a = '2026-10-01'; if (b > D.TODAY) b = D.TODAY;
+      var hit = PRESETS.filter(function (p) { var x = D.reports.range(p.k); return x.from === a && x.to === b; })[0];
+      if (hit) { S.preset = hit.k; S.from = S.to = ''; } else { S.preset = 'custom'; S.from = a; S.to = b; }
+      close(); setAndRender('dates');
     });
   }
+  function openDates(anchor) { chooser(anchor, 'Choose dates', customHtml(rangeR()), bindCustom); }
+  /* phone: every date control in one sheet — presets, own dates, Compare, and how fresh the figures are */
+  function openDateSheet() {
+    var R = rangeR();
+    var html = '<div class="rp-dsheet"><div><p class="rp-dsheet__h">Dates · ' + esc(rl(R)) + '</p><div class="rp-presets" role="group" aria-label="Dates">' + presetsHtml(R) + '</div></div>' +
+      '<div><p class="rp-dsheet__h">Your own dates</p>' + customHtml(R) + '</div>' +
+      '<div>' + cmpHtml(R) + '</div>' +
+      '<p class="rp-asof">Figures as of <b>' + ASOF + '</b><button class="rp-i" type="button" data-act="pastday" aria-label="Why can a past day change?">' + ic('info') + '</button></p></div>';
+    var api = H.sheet({ title: 'Dates and Compare', body: html, id: 'rp-dsheet' });
+    bindCustom(api.body, function () { api.close(); });
+    api.body.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return;
+      var act = b.getAttribute('data-act'), v = b.getAttribute('data-v');
+      if (act === 'preset') { api.close(); if (S.preset !== v) { S.preset = v; S.from = S.to = ''; setAndRender('dates'); } }
+      else if (act === 'cmp') { S.cmp = S.cmp === '1' ? '0' : '1'; b.setAttribute('aria-checked', String(S.cmp === '1')); setAndRender(); }
+      else if (act === 'cmpinfo') infoSheet(b, 'Compare', CMP_LINES.map(function (x) { return '<p class="rp-rule"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></p>'; }).join(''));
+      else if (act === 'pastday') pastDay(b);
+    });
+  }
+  function pastDay(b) { infoSheet(b, 'Purana din kyun badal sakta hai?', PAST_DAY.map(function (x) { return '<p class="rp-rule" style="grid-template-columns:16px minmax(0,1fr)"><b>·</b><span>' + esc(x) + '</span></p>'; }).join('')); }
   function openExport(anchor) {
     var items = [['leads', 'Leads CSV', 'One row per lead, as it stands now'], ['work', 'Work CSV', 'One row per call, follow-up and stage counted above'], ['day', 'Day sheet CSV', 'One row per person per day, in the daily-sheet columns'], ['life', 'Lifecycle CSV', 'Each lead’s milestones, timings and edits']];
     if (H.isPhone()) { H.actionSheet({ title: 'Export', actions: items.map(function (it) { return { label: it[1], sub: it[2], icon: 'download', fn: function () { exportCsv(it[0], anchor); } }; }) }); return; }
@@ -1221,7 +1501,7 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
       var a = doc.createElement('a'), link = objLink(blob); a.href = link; a.download = name; doc.body.appendChild(a); a.click();
       setTimeout(function () { dropLink(link); a.remove(); }, 500);
       H.toast('CSV downloaded');
-    } catch (e) { H.toast('Download failed', { type: 'error' }); }
+    } catch (e) { H.toast('Export failed', { type: 'error' }); }
   }
   function fname(base, R) { return base + '_' + R.from + '_to_' + R.to + '.csv'; }
   function exportCsv(kind, btn) {
@@ -1280,14 +1560,22 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     DUE.forEach(function (d) { chipFn[d.k] = function (x) { return duePartOf(x) === d.k; }; });
     var cur = 'all', shown = 25;
     var leadsOf = function (arr) { var o = {}; arr.forEach(function (x) { o[(x.lead || x).id] = 1; }); return Object.keys(o).length; };
+    var VIS = {}; D.visibleTo(U.id).forEach(function (v) { VIS[v.id] = 1; });
+    var whenOf = function (x) {
+      if (type === 'call') return x.at; if (type === 'fu') return x.due_at;
+      var at = /^reached:(.+)$/.exec(spec.kind || ''); return (at ? x.firstReach[at[1]] : spec.kind === 'lost' ? x.lostAt : spec.kind === 'admissions' ? x.wonAt : x.created_at) || x.created_at;
+    };
+    /* newest first, every list */
+    items.sort(function (a, b) { var x = whenOf(a) || '', y = whenOf(b) || ''; return x < y ? 1 : x > y ? -1 : 0; });
     var row = function (x) {
-      var l = type === 'lead' ? x : x.lead, t, det;
-      var visible = D.visibleTo(U.id).some(function (v) { return v.id === l.id; });
-      var nm = visible ? '<a' + hrefAttr(go('lead.html', { id: l.id })) + '>' + esc(l.name) + '</a>' : '<span style="font-weight:600;color:var(--muted)">' + esc(l.name) + '</span>';
-      if (type === 'call') { t = F.when(x.at); det = x.status + ' · by ' + x.by + (x.first ? ' · first call' : ' · follow-up call'); }
-      else if (type === 'fu') { var part = duePartOf(x); t = F.when(x.due_at); det = (part ? DUE.filter(function (d) { return d.k === part; })[0].l : x.status) + ' · ' + (x.assignedName || 'Unassigned') + (x.done_at ? ' · done ' + F.when(x.done_at) : ''); }
-      else { var at = /^reached:(.+)$/.exec(spec.kind || ''); var when = at ? l.firstReach[at[1]] : spec.kind === 'lost' ? l.lostAt : spec.kind === 'admissions' ? l.wonAt : l.created_at; t = F.when(when || l.created_at); det = 'Now in ' + l.stage + ' · ' + (l.owner || 'Unassigned') + ' · ' + l.platform + (spec.kind === 'lost' && l.lost_reason ? ' · ' + l.lost_reason : ''); }
-      return '<div class="rp-li"><div class="rp-li__m">' + nm + '<small>' + esc(det) + '</small></div><span class="rp-li__t">' + esc(t) + '</span></div>';
+      var l = type === 'lead' ? x : x.lead, t = F.when(whenOf(x)), det;
+      if (type === 'call') det = x.status + ' · by ' + x.by + (x.first ? ' · first call' : ' · follow-up call');
+      else if (type === 'fu') { var part = duePartOf(x); det = (part ? DUE.filter(function (d) { return d.k === part; })[0].l : x.status) + ' · ' + (x.assignedName || 'Unassigned') + (x.done_at ? ' · done ' + F.when(x.done_at) : ''); }
+      else det = 'Now in ' + l.stage + ' · ' + (l.owner || 'Unassigned') + ' · ' + l.platform + (spec.kind === 'lost' && l.lost_reason ? ' · ' + l.lost_reason : '');
+      var inner = '<span class="rp-li__m"><span class="rp-li__n">' + esc(l.name) + '</span><small>' + esc(det) + '</small></span><span class="rp-li__t">' + esc(t) + '</span>' + ic('chevron-right', 'rp-li__go');
+      /* the whole row opens the lead; a lead this viewer cannot open stays a muted row (live: no link to a lead you cannot see) */
+      return VIS[l.id] ? '<a class="rp-li"' + hrefAttr(go('lead.html', { id: l.id })) + ' aria-label="' + esc(l.name + ', ' + det + ', ' + t + '. Open the lead') + '">' + inner + '</a>'
+        : '<div class="rp-li rp-li--off" title="Not your lead: only its owner and the team leads can open it">' + inner + '</div>';
     };
     var countLine = function (arr) {
       if (type === 'call') return pl(arr.length, 'call') + ' on ' + pl(leadsOf(arr), 'lead');
@@ -1297,7 +1585,11 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
       return s;
     };
     var go2 = '';
-    if (type === 'lead' && (spec.kind === 'leads') && !(S.stage || S.outcome || S.call)) go2 = '<a class="btn btn--ghost"' + hrefAttr(go('leads.html', { from: R.from, to: R.to, platform: (spec.pred && spec.pred.platform) || S.platform, course: spec.pred && spec.pred.course, fb_page: S.fb_page })) + '>' + (SCOPED ? 'Open in Leads, which also lists leads shared with you' : 'Open in Leads') + ' →</a>';
+    /* live: the Leads tile's list carries the Leads link, with the same dates and filters (staff, page, ad account) */
+    if (type === 'lead' && spec.kind === 'leads' && !(S.stage || S.outcome || S.call) && !(spec.pred && (spec.pred.platGroup || spec.pred.owner || spec.pred.tier || spec.pred.campaign || spec.pred.ad))) {
+      var pp = (spec.pred && spec.pred.platform) || S.platform;
+      go2 = '<a class="btn btn--ghost"' + hrefAttr(leadsHref(R, { platform: pp, course: spec.pred && spec.pred.course, staff: SCOPED ? '' : (spec.staff != null ? String(spec.staff) : S.staff) })) + '>' + esc(leadsLinkWords(!!pp)) + ' →</a>';
+    }
     if (type === 'fu') go2 = '<a class="btn btn--ghost"' + hrefAttr('followups.html' + (spec.custom === 'overdue' ? '#overdue' : '')) + '>Open the Follow-ups board →</a>';
     var foot = '<div class="rp-sheetfoot"><button class="btn" type="button" data-lsdl>' + ic('download', 'ic--sm') + 'Download this list</button><span class="rp-grow"></span>' + go2 + '</div>';
     var api = H.sheet({ title: title, sub: '', body: '<div class="rp-ls"></div>', footer: foot, size: 'lg', id: 'rp-list' });
@@ -1323,7 +1615,7 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     });
   }
   function breakdown(title, figs) {
-    var html = '<div class="rp-pgrid rp-pgrid--2">' + figs.map(function (x) { return x[2] && x[1] ? '<button class="rp-pc" type="button" data-l="' + L(x[2]) + '"><span>' + esc(x[0]) + '</span><b>' + num(x[1]) + '</b></button>' : '<div class="rp-pc"><span>' + esc(x[0]) + '</span><b>' + num(x[1]) + '</b></div>'; }).join('') + '</div>';
+    var html = '<div class="rp-pgrid rp-pgrid--2">' + figs.map(function (x) { return x[2] && x[1] ? '<button class="rp-pc" type="button" data-l="' + L(x[2]) + '" aria-label="' + esc(x[0] + ': ' + num(x[1]) + '. Open the list') + '"><span>' + esc(x[0]) + '</span><b>' + num(x[1]) + '</b>' + ic('chevron-right', 'rp-pc__go') + '</button>' : '<div class="rp-pc"><span>' + esc(x[0]) + '</span><b>' + num(x[1]) + '</b></div>'; }).join('') + '</div><p class="rp-note" style="margin:12px 0 0">Tap a figure with an arrow for its list.</p>';
     var api = H.sheet({ title: title, body: html, id: 'rp-break' });
     api.body.addEventListener('click', function (e) { var b = e.target.closest('[data-l]'); if (!b) return; var sp = LS[+b.getAttribute('data-l')]; api.close(); setTimeout(function () { openList(sp); }, 280); });
   }
@@ -1339,14 +1631,15 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
       case 'date': openDates(b); break;
       case 'cmp': S.cmp = S.cmp === '1' ? '0' : '1'; setAndRender(); break;
       case 'cmpinfo': infoSheet(b, 'Compare', CMP_LINES.map(function (x) { return '<p class="rp-rule"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></p>'; }).join('')); break;
-      case 'page': if (S.fb_page === v) return; S.fb_page = v; setAndRender('filter'); break;
+      case 'datesheet': openDateSheet(); break;
+      case 'emptywider': leaveEmpty(); H.state(''); S.preset = v; S.from = S.to = ''; setAndRender('dates'); break;
+      case 'emptyclear': leaveEmpty(); H.state(''); ['staff', 'platform', 'fb_page', 'acct', 'stage', 'outcome', 'call'].forEach(function (x) { S[x] = ''; }); setAndRender('filter'); break;
       case 'pill': openPill(b, k); break;
       case 'pillclear': S[k] = ''; setAndRender('filter'); break;
       case 'clearall': ['staff', 'platform', 'fb_page', 'acct', 'stage', 'outcome', 'call'].forEach(function (x) { S[x] = ''; }); if (S.preset === 'month' || S.preset === 'lastmonth' || S.preset === 'custom') { S.preset = '7d'; S.from = S.to = ''; } setAndRender('filter'); break;
-      case 'refresh': H.busy(b, 600); setAndRender('dates'); break;
-      case 'pastday': infoSheet(b, 'Purana din kyun badal sakta hai?', PAST_DAY.map(function (x) { return '<p class="rp-rule" style="grid-template-columns:16px minmax(0,1fr)"><b>·</b><span>' + esc(x) + '</span></p>'; }).join('')); break;
+      case 'pastday': pastDay(b); break;
       case 'rule': infoSheet(b, b.getAttribute('data-x') || RULES[k].label, ruleHtml(k)); break;
-      case 'moneyinfo': infoSheet(b, 'Meta spend', '<p class="rp-rule"><b>Recorded</b><span>Facebook spend by day in these dates, from the ad accounts.</span></p><p class="rp-rule"><b>Linked</b><span>Spend of the ads that brought a lead in these dates.</span></p><p class="rp-rule"><b>Per …</b><span>Linked spend ÷ the ad leads that came in, reached Visit Done, or are admitted now.</span></p>'); break;
+      case 'moneyinfo': infoSheet(b, 'Meta spend', '<p class="rp-rule"><b>Recorded</b><span>Facebook spend by day in these dates, from the ad accounts.</span></p><p class="rp-rule"><b>Linked</b><span>Spend of the ads that brought a lead in these dates.</span></p><p class="rp-rule"><b>Per …</b><span>Linked spend ÷ the ad leads that came in during these dates, then ÷ those of them that reached Visit Done, or are admitted now.</span></p><p class="rp-rule"><b>Isse alag</b><span>The Campaign and Ad tables count Visit Done and Admission by the move in these dates, older leads too, so their ₹ / admission can show where this strip has none.</span></p>'); break;
       case 'tab': setTab(v); break;
       case 'ctxchange': window.scrollTo({ top: 0, behavior: 'smooth' }); break;
       case 'view': if (V[k] === v) return; V[k] = v; saveViews(); rerender(); break;
@@ -1355,8 +1648,8 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
       case 'showall': S.staff = ''; setAndRender('filter'); break;
       case 'platall': S.platform = v; setAndRender('filter'); H.toast('Whole page filtered to ' + v); break;
       case 'vbcsv': var R = rangeR(), d = viewByData(R, filt());
-        download(fname(V.viewby, R), [[{ platform: 'Platform', campaign: 'Campaign', ad: 'Ad', tier: 'Tier' }[V.viewby]].concat(VB_COLS.map(function (c) { return c[1]; })).concat(['Conversion']).concat(d.money ? ['Spend', '₹ per lead', '₹ per Visit Done', '₹ per admission'] : []).concat(V.viewby === 'platform' ? ['Also came via'] : [])]
-          .concat(d.rows.map(function (r) { var vd = r.reached['Visit Done']; return [r.label].concat(VB_COLS.map(function (c) { return vbVal(r, c[0]); })).concat([pct1(r.arrivalsAdmitted, r.leads)]).concat(d.money ? [r.spend || 0, r.spend && r.leads ? Math.round(r.spend / r.leads) : '', r.spend && vd ? Math.round(r.spend / vd) : '', r.spend && r.admissions ? Math.round(r.spend / r.admissions) : ''] : []).concat(V.viewby === 'platform' ? [r.via || ''] : []); }))); break;
+        download(fname(V.viewby, R), [[{ platform: 'Platform', campaign: 'Campaign', ad: 'Ad', tier: 'Tier' }[V.viewby]].concat(VB_COLS.map(function (c) { return c[1]; })).concat(['Conversion']).concat(d.money ? ['Spend', '₹ per lead', '₹ per Visit Done', '₹ per admission'] : []).concat(V.viewby === 'platform' && d.via && !d.via.withheld ? ['Also came via'] : [])]
+          .concat(d.rows.map(function (r) { var vd = r.reached['Visit Done']; return [r.label].concat(VB_COLS.map(function (c) { return vbVal(r, c[0]); })).concat([pct1(r.arrivalsAdmitted, r.leads)]).concat(d.money ? [r.spend || 0, r.spend && r.leads ? Math.round(r.spend / r.leads) : '', r.spend && vd ? Math.round(r.spend / vd) : '', r.spend && r.admissions ? Math.round(r.spend / r.admissions) : ''] : []).concat(V.viewby === 'platform' && d.via && !d.via.withheld ? [r.via == null ? '—' : String(r.via)] : []); }))); break;
       case 'dstoggle': DS_OPEN[v] = !DS_OPEN[v]; rerender(); break;
       case 'daybreak': var p = WBD_PTS[+b.getAttribute('data-i')]; if (!p) return; var lab = WBD_WEEKLY ? F.dayShort(p.date) + ' – ' + F.dayShort(p.to) : F.day(p.date), sp = { from: p.date, to: p.to };
         breakdown(lab, V.wbd === 'calls' ? [['Calls', p.t.calls, Object.assign({ kind: 'calls', label: 'Calls' }, sp)], ['Connected', p.t.connected, Object.assign({ kind: 'connected', label: 'Connected calls' }, sp)], ['Not connected', p.t.notConnected, Object.assign({ kind: 'notConnected', label: 'Not connected calls' }, sp)], ['New-lead calls', p.t.callsNew, Object.assign({ kind: 'callsNew', label: 'New-lead calls' }, sp)], ['Follow-up calls', p.t.callsFollowup, Object.assign({ kind: 'callsFollowup', label: 'Follow-up calls' }, sp)]]
@@ -1381,21 +1674,29 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
     rerender(); var sm = doc.querySelector('#rp-changes > summary'); if (sm) sm.focus({ preventScroll: true });
   }, true);
   doc.getElementById('rp-export').addEventListener('click', function (e) { openExport(e.currentTarget); });
+  doc.getElementById('rp-tools').addEventListener('click', function (e) { var b = e.target.closest('[data-act="pastday"]'); if (b) pastDay(b); });
   function setTab(k) {
     if (!TABS.some(function (t) { return t.k === k; }) || k === TAB) return;
     TAB = k; saveState();
-    var bar = doc.getElementById('rp-tabsbar'), top = bar ? bar.getBoundingClientRect().top + window.scrollY : 0;
     render();
-    var shellTop = parseFloat(getComputedStyle(doc.documentElement).getPropertyValue('--shell-top')) || 0;
-    if (H.isPhone() && window.scrollY > top - shellTop) window.scrollTo(0, top - shellTop);
+    /* phone: a tab picked while scrolled down opens at its top, just under the sticky tabs. The zero-height sentinel before
+       the tabs gives their natural place (the stuck bar itself would only report where it is stuck) */
+    var sent = doc.getElementById('rp-tabsent'); if (!sent || !H.isPhone()) return;
+    var tb = doc.getElementById('rp-tabsbar'), shellTop = tb ? parseFloat(getComputedStyle(tb).top) || 0 : 0;
+    var top = sent.getBoundingClientRect().top + window.scrollY - shellTop;
+    if (window.scrollY > top) window.scrollTo(0, top);
   }
   window.addEventListener('hashchange', function () { var h = location.hash.replace('#', ''); if (h && h !== TAB && TABS.some(function (t) { return t.k === h; })) { TAB = h; render(); } });
   doc.addEventListener('hsim:bp', function () { closePop(); rerender(); });
   doc.addEventListener('hsim:role', function () { closePop(); who(); loadState(); render(); });
+  /* a sheet closes with history.back(), which brings back the URL from before it opened: write the choice again */
+  window.addEventListener('popstate', function () { setTimeout(saveState, 0); });
 
   /* ---------------------------------------------------------------- boot */
   H.mountShell({ active: 'reports', title: 'Reports', back: { label: 'Home', href: 'home.html' } });
   who(); loadState(); render(); saveState();
+  /* ?state=empty: the page draws its own empty result (bar and tabs stay), so the shared state block is taken off again */
+  if (STATE === 'empty') { var clr = function () { if (H.state.current && H.state.current() === 'empty') H.state(''); }; doc.addEventListener('DOMContentLoaded', function () { setTimeout(clr, 0); }); setTimeout(clr, 0); }
   if (H.pullToRefresh) H.pullToRefresh(ROOT, function (done) { setTimeout(function () { rerender(); done(); }, 500); });
 })();
 </script>

@@ -23,28 +23,43 @@
      Phone (< 768): a sideways strip of stage tabs, one stage on screen at a time (swipe left/right to change stage),
      full-width cards, Move through a bottom sheet. No drag on phone. */
 
-  /* ---------- head + filters */
-  .lb-over b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .lb-viewseg > a { text-decoration: none; }
-  .lb-viewseg .ic { width: 16px; height: 16px; }
-  .lb-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; }
-  .lb-filters .field { flex: 0 0 220px; }
+  /* ---------- head + row 2 — built exactly like leads.html's (same h1, count line, margins, and the List | Board switch
+     in the same spot and size, with the same 40 px slot after it that leads.html gives its owner/admin ⋯ button),
+     so flipping List ⇄ Board never moves the title or the switch under the pointer */
+  .lb-head { margin-bottom: 20px; }
+  .lb-head .b-head__sub b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .lb-row { display: flex; align-items: center; gap: 12px; min-height: 40px; margin-bottom: 16px; }
+  .lb-filters { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .lb-filters .field { flex: 1 1 150px; max-width: 220px; }
   .lb-filters .select { min-height: 40px; }
-  .lb-hint { margin-left: auto; font-size: var(--fs-label); color: var(--muted); }
-  .lb-hint .ic { width: 15px; height: 15px; vertical-align: -3px; margin-right: 4px; }
+  .lb-row__end { flex: none; display: flex; align-items: center; gap: 8px; }
+  .lb-row__end .seg > a { text-decoration: none; }
+  .lb-segpad { flex: none; width: 40px; height: 40px; }
+  .lb-nav { display: flex; align-items: center; gap: 8px; margin-right: 4px; }
+  .lb-nav[hidden] { display: none; }
+  /* at an end: "End of board" stays readable but flat; the ‹ at the very start is not needed, so it keeps its slot unseen */
+  .lb-nav .btn:disabled, .lb-nav .btn:disabled:hover { background: transparent; border-color: var(--line); color: #5F6672; cursor: default; transform: none; }
+  .lb-nav .btn--icon:disabled { visibility: hidden; }
+  .lb-nav__n { font-variant-numeric: tabular-nums; }
+  @media (max-width: 1179.98px) { .lb-nav__w { display: none; } }
 
   /* ---------- board (laptop / tablet) */
   /* the board tray: a faint solid-ish surface behind the columns, bleeding 12 px past the content edges so the first and
-     last columns line up with the page title and the right edge; columns keep the tray's 12 px inset at both scroll ends */
+     last columns line up with the page title and the right edge; columns keep the tray's 12 px inset at both scroll ends.
+     Column width is fitted to the board (fitCols): a whole number of columns plus about a third of the next one, so at every
+     width the next stage peeks in; a soft fade on the edge that has more, and the "N more stages" button, say there is more. */
   .lb-wrap { margin-inline: -12px; background: rgba(255, 255, 255, .45); border-radius: 30px; box-shadow: inset 0 0 0 1px rgba(17, 24, 39, .05); }
-  .lb-board { display: flex; align-items: stretch; gap: 16px; overflow-x: auto; overflow-y: hidden; padding: 12px;
+  .lb-board { position: relative; display: flex; align-items: stretch; gap: 16px; overflow-x: auto; overflow-y: hidden; padding: 12px;
     scrollbar-width: thin; scrollbar-color: #C9CED6 transparent; }
   .lb-board:focus-visible { outline-offset: -2px; border-radius: var(--r-card); }
-  .lb-col { flex: 0 0 284px; display: flex; flex-direction: column; min-height: 0; background: var(--card); border-radius: var(--r-card);
+  .lb-board.has-more { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), rgba(0, 0, 0, .15)); mask-image: linear-gradient(to right, #000 calc(100% - 48px), rgba(0, 0, 0, .15)); }
+  .lb-board.has-less { -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, .15), #000 48px); mask-image: linear-gradient(to right, rgba(0, 0, 0, .15), #000 48px); }
+  .lb-board.has-less.has-more { -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, .15), #000 48px, #000 calc(100% - 48px), rgba(0, 0, 0, .15)); mask-image: linear-gradient(to right, rgba(0, 0, 0, .15), #000 48px, #000 calc(100% - 48px), rgba(0, 0, 0, .15)); }
+  .lb-col { flex: 0 0 var(--lb-colw, 284px); display: flex; flex-direction: column; min-height: 0; background: var(--card); border-radius: var(--r-card);
     box-shadow: var(--shadow-card); transition: box-shadow var(--dur) ease, background var(--dur) ease; }
-  .lb-col--end { flex-basis: 236px; }
   .lb-col.is-over { background: var(--brand-tint); box-shadow: inset 0 0 0 2px var(--brand), var(--shadow-card); }
-  .lb-col__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 16px 12px; flex: none; }
+  /* one 12 px inset for the whole column: the stage chip's left edge and the count's right edge line up with the cards */
+  .lb-col__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 12px 10px; flex: none; }
   .lb-col__body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
     padding: 2px 12px 14px; scrollbar-width: thin; scrollbar-color: #D5D9E0 transparent; }
   .lb-cards { display: flex; flex-direction: column; gap: 10px; }
@@ -77,7 +92,6 @@
   .lb-card__phone { font-size: 12.5px; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; }
   .lb-card__acts { flex: none; display: flex; align-items: center; gap: 4px; margin: -4px -6px 0 0; }
   .lb-av { position: relative; z-index: 1; width: 26px; height: 26px; font-size: 10.5px; cursor: default; }
-  .lb-av--none { background: var(--tile); color: var(--muted); }
   .lb-move { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
     background: transparent; color: var(--ink-2); cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
   .lb-move .ic { width: 18px; height: 18px; }
@@ -95,7 +109,6 @@
     border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--shadow-pop); }
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lb-menu { background: var(--glass-bg-solid); } }
   @media (prefers-reduced-transparency: reduce) { .lb-menu { background: #FBFBFC; -webkit-backdrop-filter: none; backdrop-filter: none; } }
-  .lb-menu__label { padding: 8px 10px 6px; font-size: 12.5px; font-weight: 600; color: var(--glass-muted); }
   .lb-menu__item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 12px;
     background: transparent; color: var(--ink); font: 500 14px/1.2 var(--font-text); text-align: left; cursor: pointer; transition: background var(--dur) ease; }
   .lb-menu__item:hover, .lb-menu__item:focus-visible { background: rgba(17, 24, 39, .07); }
@@ -105,9 +118,10 @@
   /* ---------- sheets */
   .lb-why { margin: 0 0 16px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
   .lb-why b { color: var(--ink); font-weight: 600; }
-  .lb-quick { display: flex; flex-wrap: wrap; gap: 8px; }
   .lb-dt { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; }
-  .lb-sheet-field + .lb-sheet-field { margin-top: 16px; }
+  .lb-sheet-field + .lb-sheet-field { margin-top: 20px; }
+  .lb-fchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .lb-fchips .chip { min-height: 44px; }
   .lb-err[hidden] { display: none; }
   .sheet-btn[data-ok]:disabled { background: #E3E6EB; border-color: #E3E6EB; color: #5F6672; box-shadow: none; cursor: not-allowed; }
 
@@ -124,13 +138,12 @@
   .lb-bar { display: none; }
   @media (max-width: 767.98px) {
     .lb-head .b-head__title, .lb-head .b-head__sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .lb-head { margin-bottom: 12px; }
-    .lb-head .b-head__over { display: none; }
+    /* phone: the h1 and count line stay for screen readers only; the app bar says Board and its back arrow is the way to the
+       list (leads.html phone has no List | Board switch either), so the first row is the count + Filters */
+    .lb-head { margin: 0; }
     .lb-bar__count { flex: 1 1 auto; min-width: 0; font-size: 14px; color: var(--muted); }
     .lb-bar__count b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-    .lb-viewseg { display: flex; width: 100%; }
-    .lb-viewseg > a { flex: 1 1 0; }
-    .lb-filters, .lb-hint { display: none; }
+    .lb-row { display: none; }
     .lb-bar { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
     .lb-bar__chips { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
     .lb-bar .chip .ic { width: 16px; height: 16px; }
@@ -174,19 +187,25 @@
 <main id="main">
   <header class="b-head lb-head">
     <div class="b-head__text">
-      <p class="b-head__over lb-over" id="lb-over">Pipeline</p>
-      <h1 class="b-head__title">Leads</h1>
-      <p class="b-head__sub">Where every live lead sits right now, one column per stage.</p>
-    </div>
-    <div class="b-head__tools">
-      <nav class="seg lb-viewseg" aria-label="Leads view">
-        <a href="leads.html"><i data-i="list"></i>List</a>
-        <a href="leads-board.html" aria-current="page"><i data-i="kanban"></i>Board</a>
-      </nav>
+      <h1 class="b-head__title" id="lb-title" tabindex="-1">Leads</h1>
+      <p class="b-head__sub" id="lb-sub">Where every live lead sits right now, one column per stage.</p>
     </div>
   </header>
 
-  <div class="lb-filters" id="lb-filters"></div>
+  <div class="lb-row">
+    <div class="lb-filters" id="lb-filters"></div>
+    <div class="lb-row__end">
+      <div class="lb-nav" id="lb-nav" hidden>
+        <button class="btn btn--icon" type="button" data-nav="-1" aria-label="Earlier stages" data-tip="Earlier stages"><i data-i="chevron-left"></i></button>
+        <button class="btn" type="button" data-nav="1" id="lb-next"><span class="lb-nav__n" id="lb-next-l">More stages</span><i data-i="chevron-right"></i></button>
+      </div>
+      <div class="seg seg--sm" role="group" aria-label="Layout">
+        <a href="leads.html"><i data-i="list"></i>List</a>
+        <a href="leads-board.html" aria-current="page"><i data-i="kanban"></i>Board</a>
+      </div>
+      <span class="lb-segpad" id="lb-segpad" aria-hidden="true" hidden></span>
+    </div>
+  </div>
   <div class="lb-bar" id="lb-bar"></div>
   <div id="lb-root" aria-live="off"></div>
   <!-- the shared ?state= blocks land here, hidden: this page draws its own Board states (skeleton, error, empties) in #lb-root -->
@@ -197,19 +216,22 @@
 (function () {
   'use strict';
   var H = window.HSIM, D = window.HSIM_DATA;
-  HSIM.mountShell({ active: 'leads', title: 'Board', page: 'pipeline', back: { label: 'Leads', href: 'leads.html' },
-    crumbs: [{ label: 'Leads', href: 'leads.html' }, { label: 'Board' }] });
+  /* crumbs: [] — no breadcrumb on laptop (the List | Board switch already says where you are, and leads.html has none, so
+     the head does not jump between the two views); the back arrow stays for the phone app bar */
+  HSIM.mountShell({ active: 'leads', title: 'Board', page: 'pipeline', back: { label: 'Leads', href: 'leads.html' }, crumbs: [], keepDocTitle: true });
+  document.title = 'Board · Leads · HSIM';
 
   var esc = H.esc, icon = H.icon, fmt = D.fmt;
   var STAGES = D.lookups.stages;
   var ACTIVE_CAP = 12, END_CAP = 3;              /* live repo:1009-1010 */
   var KEY = 'hsim.board.filters', TAB_KEY = 'hsim.board.tab';
+  var SUB = 'Where every live lead sits right now, one column per stage.';   /* live PageHead subtitle */
   var NEXT_CALL_WHY = 'A logged call or a stage move has to say when to call next — a date booked earlier does not count, because this call or move is what decides the next one. If the lead should stop being chased, move it to Admission, Lost or Demo Initiated instead.';
   var PLAT_COLOR = { Facebook: '#1777FF', Instagram: '#D62F7F', WhatsApp: '#16A34A', 'WhatsApp Meta': '#0E9F6E', 'Google Search': '#F59E0B', Referral: '#7C3AED',
     'Walk-in': '#6B7280', Website: '#0EA5E9', 'Landing Pages': '#FF8A3D', Other: '#9AA1AC' };
   var STAGE_DOT = { blue: '#1777FF', warn: '#D98A00', good: '#16A34A', bad: '#C42B2B', '': '#9AA1AC' };
   var FLAME = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3c1 3.2 4.5 5 4.5 9.2A4.5 4.5 0 0 1 12 17a4.5 4.5 0 0 1-4.5-4.8c0-1.6.7-2.9 1.6-3.9.2 1.4.9 2.4 1.9 2.9C11 9 10.8 6 12 3Z"/><path d="M7 21h10"/></svg>';
-  var mqPhone = window.matchMedia('(max-width: 767.98px)'), mqWide = window.matchMedia('(min-width: 1024px)');
+  var mqPhone = window.matchMedia('(max-width: 767.98px)'), mqWide = window.matchMedia('(min-width: 900px)');   /* live DESKTOP_MIN_PX = 900 */
   var params = new URLSearchParams(location.search);
   var forced = params.get('state') || '';        /* prototype switch: ?state=loading | error | empty */
   var movedId = null, menu = null;
@@ -217,18 +239,37 @@
   /* ------------------------------------------------------------------ who, filters */
   function me() { return H.person(); }
   function isAdmin() { return H.role() !== 'counsellor'; }   /* live P:1047 — owner and admin get the counsellor filter */
+  /* live Pipeline offers meta.users: every ACTIVE user of any role, sorted by name (metaService: WHERE is_active = 1 ORDER BY name).
+     No "(left)" rows and no Unassigned — live's readId() takes digits only, so neither could filter there. */
+  function userOptions() {
+    return D.users.filter(function (u) { return u.is_active; }).map(function (u) { return { id: String(u.id), name: u.name }; })
+      .sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
+  }
+  function okAssigned(v) { return !!v && userOptions().some(function (u) { return u.id === String(v); }); }
+  function okPlatform(v) { return !!v && D.lookups.platforms.indexOf(v) >= 0; }
   var F = (function () {
     var saved = {}; try { saved = JSON.parse(H.store.get(KEY, '{}')) || {}; } catch (e) { saved = {}; }
     var f = { assigned: saved.assigned || '', platform: saved.platform || '' };
     if (params.has('assigned')) f.assigned = params.get('assigned') || '';
     if (params.has('platform')) f.platform = params.get('platform') || '';
+    if (!okAssigned(f.assigned)) f.assigned = '';
+    if (!okPlatform(f.platform)) f.platform = '';
     return f;
   })();
   function activeF() { return { assigned: isAdmin() ? F.assigned : '', platform: F.platform }; }
   function nFilters() { var a = activeF(); return (a.assigned ? 1 : 0) + (a.platform ? 1 : 0); }
-  function saveF() {
-    H.store.set(KEY, JSON.stringify(F));
-    setQuery(function (q) { ['assigned', 'platform'].forEach(function (k) { var v = activeF()[k]; if (v) q.set(k, v); else q.delete(k); }); });
+  function storeF() { H.store.set(KEY, JSON.stringify(F)); }
+  /* the address bar shows only the filters that are in force for this role (a counsellor's hidden ?assigned= is dropped) */
+  function syncURL() { setQuery(function (q) { ['assigned', 'platform'].forEach(function (k) { var v = activeF()[k]; if (v) q.set(k, v); else q.delete(k); }); }); }
+  function saveF() { storeF(); syncURL(); }
+  /* On a phone H.sheet pushes a history entry and its close runs history.back(), which lands on the URL from before the sheet:
+     a replaceState made while the sheet is open is lost. So work that writes the URL waits for that pop to finish. */
+  function afterSheetClose(why, pushed, fn) {
+    if (!pushed || why === 'pop') { fn(); return; }
+    var done = false;
+    function go() { if (done) return; done = true; window.removeEventListener('popstate', go); fn(); }
+    window.addEventListener('popstate', go);
+    setTimeout(go, 600);
   }
   /* mirror the sticky filters into the address bar (live lib/stickyFilters), keeping every other parameter */
   function setQuery(fn) {
@@ -236,12 +277,10 @@
   }
   function dataFilters() {
     var a = activeF(), f = {};
-    if (a.assigned) f.staff = a.assigned === 'none' ? 'none' : +a.assigned;
+    if (a.assigned) f.staff = +a.assigned;
     if (a.platform) f.platform = a.platform;
     return f;
   }
-  /* the same people the Leads counsellor filter offers (D.staffOptions without its "Everyone" row) */
-  function userOptions() { return D.staffOptions().filter(function (o) { return o.value !== ''; }).map(function (o) { return { id: o.value, name: o.label }; }); }
 
   /* ------------------------------------------------------------------ board data */
   function boardCols() {
@@ -295,9 +334,8 @@
       var late = l.follow_up_at < D.NOW;
       chips.push('<span class="badge ' + (late ? 'badge--bad' : '') + '" title="' + esc(exact(l.follow_up_at)) + '">' + icon(late ? 'alert' : 'clock') + '<span>' + esc(dueLabel(l.follow_up_at)) + '</span></span>');
     }
-    var av = l.owner
-      ? '<span class="avatar lb-av" title="' + esc(l.owner) + '" role="img" aria-label="Owner ' + esc(l.owner) + '">' + esc(fmt.initials(l.owner)) + '</span>'
-      : '<span class="avatar lb-av lb-av--none" title="Not assigned yet" role="img" aria-label="Not assigned yet">–</span>';
+    /* live renders no avatar when assigned_name is empty */
+    var av = l.owner ? '<span class="avatar lb-av" title="' + esc(l.owner) + '" role="img" aria-label="Owner ' + esc(l.owner) + '">' + esc(fmt.initials(l.owner)) + '</span>' : '';
     return '<li class="lb-card' + (movedId === l.id ? ' is-moved' : '') + '" data-id="' + l.id + '"' + (phone ? '' : ' draggable="true"') + '>' +
       '<div class="lb-card__top"><div class="lb-card__who">' +
       '<a class="lb-card__name stretch" href="lead.html?id=' + l.id + '" draggable="false" title="' + esc(l.name) + '">' + esc(name) + '</a>' +
@@ -308,20 +346,22 @@
   }
 
   /* ------------------------------------------------------------------ head + filters */
+  function plural(n) { return fmt.num(n) + ' ' + (n === 1 ? 'lead' : 'leads'); }
   function renderHead(total) {
-    H.qs('#lb-over').innerHTML = '<span>Pipeline · <b>' + fmt.num(total) + '</b> ' + (total === 1 ? 'lead' : 'leads') + '</span>';
+    var known = total != null;                    /* null while loading or failed: live PageHead shows no count then */
+    H.qs('#lb-sub').innerHTML = (known ? '<b>' + plural(total) + '</b> · ' : '') + esc(SUB);
+    H.qs('#lb-segpad').hidden = !isAdmin();       /* leads.html's owner/admin ⋯ slot, so the switch sits at the same x */
     var a = activeF(), admin = isAdmin();
     var plat = '<option value="">All platforms</option>' + D.lookups.platforms.map(function (p) { return '<option' + (a.platform === p ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('');
-    var ppl = '<option value="">All counsellors</option>' + userOptions().map(function (u) { return '<option value="' + u.id + '"' + (String(a.assigned) === String(u.id) ? ' selected' : '') + '>' + esc(u.name) + '</option>'; }).join('');
+    var ppl = '<option value="">All counsellors</option>' + userOptions().map(function (u) { return '<option value="' + u.id + '"' + (a.assigned === u.id ? ' selected' : '') + '>' + esc(u.name) + '</option>'; }).join('');
     H.qs('#lb-filters').innerHTML =
       (admin ? '<label class="field"><span class="sr-only">Counsellor</span><select class="select" data-f="assigned" aria-label="Counsellor">' + ppl + '</select></label>' : '') +
       '<label class="field"><span class="sr-only">Platform</span><select class="select" data-f="platform" aria-label="Platform">' + plat + '</select></label>' +
-      (nFilters() ? '<button class="btn btn--ghost" type="button" data-clear>' + icon('close') + 'Clear filters</button>' : '') +
-      '<p class="lb-hint">' + icon('kanban') + 'Drag a card onto another column, or use its ⋯ button.</p>';
+      (nFilters() ? '<button class="btn btn--ghost" type="button" data-clear>' + icon('close') + 'Clear filters</button>' : '');
     var n = nFilters(), applied = [];
-    if (a.assigned) { var u = userOptions().filter(function (o) { return String(o.id) === String(a.assigned); })[0]; applied.push(u ? u.name : 'Counsellor'); }
+    if (a.assigned) { var u = userOptions().filter(function (o) { return o.id === a.assigned; })[0]; applied.push(u ? u.name : 'Counsellor'); }
     if (a.platform) applied.push(a.platform);
-    H.qs('#lb-bar').innerHTML = '<p class="lb-bar__count">' + (forced === 'loading' || forced === 'error' ? 'Pipeline' : '<b>' + fmt.num(total) + '</b> ' + (total === 1 ? 'lead' : 'leads')) + '</p><div class="lb-bar__chips">' +
+    H.qs('#lb-bar').innerHTML = '<p class="lb-bar__count">' + (known ? '<b>' + plural(total).replace(' ', '</b> ') : '') + '</p><div class="lb-bar__chips">' +
       '<button class="chip" type="button" data-fsheet aria-haspopup="dialog">' + icon('filter') + 'Filters' + (n ? ' <span class="chip__count">' + n + '</span>' : '') + '</button>' +
       (n ? '<button class="chip" type="button" data-clear>' + icon('close') + 'Clear</button>' : '') + '</div>';
     H.qs('#lb-bar').setAttribute('aria-label', applied.length ? 'Filtered by ' + applied.join(', ') : 'No filters');
@@ -334,7 +374,7 @@
     var html = '<div class="lb-wrap"><div class="lb-board" id="lb-board" role="region" tabindex="0" aria-label="Pipeline board, scrollable sideways">' +
       cols.map(function (c) {
         var st = c.st;
-        return '<section class="lb-col' + (st.terminal ? ' lb-col--end' : '') + '" data-stage="' + esc(st.name) + '" aria-label="' + esc(st.name) + ', ' + c.total + ' ' + (c.total === 1 ? 'lead' : 'leads') + '">' +
+        return '<section class="lb-col" data-stage="' + esc(st.name) + '" aria-label="' + esc(st.name) + ', ' + c.total + ' ' + (c.total === 1 ? 'lead' : 'leads') + '">' +
           '<div class="lb-col__head">' + stageBadge(st, 'h2') +
           '<a class="lb-count" href="' + esc(listHref(st)) + '" title="Open the list of ' + esc(st.name) + ' leads" aria-label="' + c.total + ' in ' + esc(st.name) + ', open the list">' + fmt.num(c.total) + '</a></div>' +
           '<div class="lb-col__body">' +
@@ -344,10 +384,69 @@
       }).join('') + '</div></div>';
     return html;
   }
+  /* Column width fitted to the board: when all ten fit at >= 250 px they share the width; otherwise k whole columns plus
+     about a third of the next (PEEK), with the largest k that keeps a column >= 250 px. So some of the next stage always shows. */
+  var GAP = 16, PAD = 12, MIN_COL = 250, PEEK = 0.32;
+  function fitCols(b) {
+    var W = b.clientWidth, n = STAGES.length, w, k;
+    if (n * MIN_COL + (n - 1) * GAP + 2 * PAD <= W) w = (W - 2 * PAD - (n - 1) * GAP) / n;
+    else {
+      for (k = n - 1; k >= 1; k--) { w = (W - PAD - k * GAP) / (k + PEEK); if (w >= MIN_COL) break; }
+      if (k < 1) w = (W - PAD - GAP) / (1 + PEEK);
+    }
+    b.style.setProperty('--lb-colw', Math.floor(w) + 'px');
+  }
+  /* the board ends at the bottom of the screen and only the columns scroll (no page scroll on top of it) */
   function sizeBoard() {
     var b = H.qs('#lb-board'); if (!b || mqPhone.matches) return;
+    fitCols(b);
     var top = b.getBoundingClientRect().top + window.scrollY;
-    b.style.height = Math.max(420, Math.round(window.innerHeight - top - 20)) + 'px';
+    var h = Math.round(window.innerHeight - top - 16);
+    b.style.height = Math.max(320, h) + 'px';
+    var over = document.documentElement.scrollHeight - window.innerHeight;
+    if (over > 0) b.style.height = Math.max(320, h - over) + 'px';
+    updateNav();
+  }
+  /* "N more stages ›" and "‹": a page of columns at a time; the fade marks the side that has more */
+  function colEls(b) { return H.qsa('.lb-col', b); }
+  function updateNav() {
+    var nav = H.qs('#lb-nav'), b = H.qs('#lb-board');
+    if (!b || mqPhone.matches || !H.qs('.lb-col[data-stage]', b)) { nav.hidden = true; return; }
+    var max = b.scrollWidth - b.clientWidth, sl = b.scrollLeft;
+    b.classList.toggle('has-more', sl < max - 1);
+    b.classList.toggle('has-less', sl > 1);
+    if (max <= 1) { nav.hidden = true; return; }
+    nav.hidden = false;
+    var right = sl + b.clientWidth - PAD + 1;
+    var more = colEls(b).filter(function (c) { return c.offsetLeft + c.offsetWidth > right; }).length;
+    var prev = H.qs('[data-nav="-1"]', nav), next = H.qs('[data-nav="1"]', nav);
+    var had = document.activeElement;
+    prev.disabled = sl <= 1;
+    next.disabled = !more;
+    if (had === prev && prev.disabled) next.focus();       /* a button that just switched off does not drop focus to the page */
+    else if (had === next && next.disabled) prev.focus();
+    var words = more ? more + ' more ' + (more === 1 ? 'stage' : 'stages') : 'End of board';
+    H.qs('#lb-next-l').innerHTML = more ? fmt.num(more) + ' more<span class="lb-nav__w"> ' + (more === 1 ? 'stage' : 'stages') + '</span>' : 'End of board';
+    next.setAttribute('aria-label', more ? words + ', scroll right' : words);
+  }
+  var navTok = 0;
+  function pageBoard(dir) {
+    var b = H.qs('#lb-board'); if (!b) return;
+    var cs = colEls(b), sl = b.scrollLeft, to;
+    if (dir > 0) {
+      var right = sl + b.clientWidth - PAD + 1;
+      var first = cs.filter(function (c) { return c.offsetLeft + c.offsetWidth > right; })[0];
+      to = first ? first.offsetLeft - PAD : b.scrollWidth;
+    } else {
+      var whole = cs.filter(function (c) { return c.offsetLeft >= sl + PAD - 1 && c.offsetLeft + c.offsetWidth <= sl + b.clientWidth - PAD + 1; }).length || 1;
+      to = Math.max(0, sl - whole * (cs[0].offsetWidth + GAP));
+    }
+    var smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { b.scrollTo({ left: to, behavior: smooth ? 'smooth' : 'auto' }); } catch (e) { b.scrollLeft = to; }
+    /* a smooth scroll needs painted frames; where none come (a hidden tab) it stalls, so finish it after 800 ms */
+    var end = Math.max(0, Math.min(to, b.scrollWidth - b.clientWidth));
+    var tok = ++navTok;                             /* a newer press owns the board: an older timer leaves it alone */
+    setTimeout(function () { if (tok !== navTok) return; if (Math.abs(b.scrollLeft - end) > 2) b.scrollLeft = end; updateNav(); }, 800);
   }
 
   /* ------------------------------------------------------------------ phone: stage tabs + one column */
@@ -374,18 +473,20 @@
   }
 
   /* ------------------------------------------------------------------ states */
+  /* live Pipeline: TWO DIFFERENT NOTHINGS, AND ONLY ONE OF THEM GETS A BUTTON — only the filter-emptied board offers a press
+     (Clear filters, a secondary button); an empty book gets no action, since no control on this page can produce a lead */
   function emptyHTML() {
     var filtered = nFilters() > 0, t, x, btn = '';
     if (filtered) {
       t = 'No leads match these filters'; x = 'Nothing in any stage fits what is selected above.';
-      btn = '<button class="sheet-btn sheet-btn--primary" type="button" data-clear>Clear filters</button>';
+      btn = '<button class="sheet-btn" type="button" data-clear>Clear filters</button>';
     } else if (!isAdmin()) {
       t = 'Nothing assigned to you yet'; x = "Leads appear here once they are assigned to you, in the column each one's stage names.";
     } else {
-      t = 'No leads in the pipeline yet'; x = 'Leads arrive from the ad sync, a CSV import, or the + New Lead button on the Leads page. Each one shows up here, in the column its stage names.';
-      btn = '<a class="sheet-btn sheet-btn--primary" href="lead-new.html">' + icon('plus') + 'New lead</a>';
+      /* live text; the "+" is tied to its words with a no-break space so it never ends a line on its own */
+      t = 'No leads in the pipeline yet'; x = 'Leads arrive from the ad sync, a CSV import, or the + New Lead button on the Leads page. Each one shows up here, in the column its stage names.';
     }
-    return '<div class="lb-state"><div class="state-block state-block--empty" role="status"><div class="state-ic">' + icon('kanban', 'state-ic-svg') + '</div>' +
+    return '<div class="lb-state"><div class="state-block state-block--empty" role="status"><div class="state-ic">' + icon(filtered ? 'search' : 'kanban', 'state-ic-svg') + '</div>' +
       '<h2 class="state-title">' + esc(t) + '</h2><p class="state-text">' + esc(x) + '</p>' + btn + '</div></div>';
   }
   function errorHTML() {
@@ -409,18 +510,32 @@
   function render(anim) {
     closeMenu(true);
     var root = H.qs('#lb-root');
-    if (forced === 'loading') { renderHead(0); H.qs('#lb-over').textContent = 'Pipeline'; root.innerHTML = skelHTML(); sizeBoard(); return; }
-    if (forced === 'error') { renderHead(0); H.qs('#lb-over').textContent = 'Pipeline'; root.innerHTML = errorHTML(); return; }
+    if (forced === 'loading') { renderHead(null); root.innerHTML = skelHTML(); sizeBoard(); updateNav(); return; }
+    if (forced === 'error') { renderHead(null); root.innerHTML = errorHTML(); updateNav(); return; }
     var cols = boardCols(), total = cols.reduce(function (s, c) { return s + c.total; }, 0);
     renderHead(forced === 'empty' ? 0 : total);
-    if (forced === 'empty' || !total) { root.innerHTML = emptyHTML(); return; }
+    if (forced === 'empty' || !total) { root.innerHTML = emptyHTML(); updateNav(); return; }
     var sl = mqPhone.matches ? 0 : (H.qs('#lb-board') || {}).scrollLeft || 0;
     root.innerHTML = mqPhone.matches ? renderPhone(cols, anim) : renderDesk(cols);
     H.hydrate(root);
-    if (!mqPhone.matches) { var b = H.qs('#lb-board'); sizeBoard(); if (b) b.scrollLeft = sl; }
-    else { var tsel = H.qs('.lb-tab[aria-selected="true"]'); if (tsel) tsel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    if (!mqPhone.matches) { var b = H.qs('#lb-board'); sizeBoard(); if (b) b.scrollLeft = sl; updateNav(); }
+    else { var tsel = H.qs('.lb-tab[aria-selected="true"]'); if (tsel) tsel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); updateNav(); }
     movedId = null;
   }
+  /* after a re-render the button that had focus is gone: put keyboard focus somewhere sensible instead of the page body */
+  function focusSoon(fn) { setTimeout(function () { var el = fn(); if (el) try { el.focus({ preventScroll: false }); } catch (e) { el.focus(); } }, 80); }
+  function focusMoved(id) {
+    focusSoon(function () {
+      if (mqPhone.matches) {
+        var c = H.qs('.lb-card[data-id="' + id + '"] .lb-move');
+        return c || H.qs('.lb-tab[aria-selected="true"]');
+      }
+      var btn = H.qs('.lb-card[data-id="' + id + '"] .lb-move');
+      if (btn) { var card = btn.closest('.lb-card'); card.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+      return btn || H.qs('#lb-board');
+    });
+  }
+  function focusFilters() { focusSoon(function () { return mqPhone.matches ? H.qs('[data-fsheet]') : H.qs('#lb-filters select'); }); }
 
   /* ------------------------------------------------------------------ moving a lead: the one path for drag, menu and sheet (live P:749-773) */
   function endsChase(stage) { return stage === 'Admission' || stage === 'Lost' || stage === 'Demo Initiated'; }
@@ -437,6 +552,7 @@
     movedId = l.id;
     H.toast(name + ' → ' + stage);
     render();
+    focusMoved(l.id);
     return true;
   }
 
@@ -460,15 +576,18 @@
     });
   }
 
+  /* live NextCallDialog: title and field both "Next follow-up", the one DateTimePicker (no quick picks), empty until picked,
+     the time seeded at 10:00, past days and past hours of today greyed out (minToday), Move held until a date is picked */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function nextSheet(l, stage) {
-    var name = shown(l), tmr = addDays(D.TODAY, 1);
-    var picks = [{ l: 'Tomorrow, 10:00 AM', d: tmr }, { l: 'In 3 days', d: addDays(D.TODAY, 3) }, { l: 'In 1 week', d: addDays(D.TODAY, 7) }];
+    var name = shown(l);
+    var nextH = +D.NOW.slice(11, 13) + 1;                        /* the first whole hour after now */
+    var minDay = nextH > 23 ? addDays(D.TODAY, 1) : D.TODAY, minT = nextH > 23 ? '' : pad2(nextH) + ':00';
     var api = H.sheet({
       title: 'Next follow-up', size: 'sm',
       body: '<p class="lb-why">Moving <b>' + esc(name) + '</b> to <b>' + esc(stage) + '</b>. ' + esc(NEXT_CALL_WHY) + '</p>' +
         '<div class="field" role="group" aria-labelledby="lb-nc-l"><span class="field__label" id="lb-nc-l">Next follow-up<span class="req">*</span></span>' +
-        '<div class="lb-quick">' + picks.map(function (p) { return '<button class="chip" type="button" data-pick="' + p.d + '" aria-pressed="false">' + esc(p.l) + '</button>'; }).join('') + '</div>' +
-        '<div class="lb-dt"><input class="input" type="date" data-d aria-label="Next follow-up day" min="' + D.TODAY + '">' +
+        '<div class="lb-dt"><input class="input" type="date" data-d aria-label="Next follow-up day" aria-required="true" min="' + minDay + '">' +
         '<input class="input" type="time" data-t aria-label="Next follow-up time" step="300"></div>' +
         '<span class="field__hint">Pick the next call — ' + esc(stage) + ' is still being chased.</span>' +
         '<span class="field__err lb-err" data-err hidden></span></div>',
@@ -477,15 +596,26 @@
     });
     var dIn = H.qs('[data-d]', api.el), tIn = H.qs('[data-t]', api.el), ok = H.qs('[data-ok]', api.el), err = H.qs('[data-err]', api.el);
     function val() { return dIn.value && tIn.value ? dIn.value + ' ' + tIn.value : ''; }
-    function sync() {
-      var v = val(); ok.disabled = !v; err.hidden = true;
-      H.qsa('[data-pick]', api.el).forEach(function (b) { b.setAttribute('aria-pressed', String(dIn.value === b.getAttribute('data-pick') && tIn.value === '10:00')); });
+    function problem() {
+      if (dIn.value && dIn.value < minDay) return 'Pick today or a later day';
+      if (dIn.value === D.TODAY && tIn.value && minT && tIn.value < minT) return 'Pick a time later than now (' + fmt.time(D.NOW) + ')';
+      return '';
     }
-    dIn.addEventListener('input', function () { if (dIn.value && !tIn.value) tIn.value = '10:00'; sync(); });   /* time panel seeded at 10:00, as live */
+    function sync() {
+      var p = problem();
+      ok.disabled = !val() || !!p;
+      if (p) { err.innerHTML = icon('alert', 'ic--sm') + esc(p); err.hidden = false; } else err.hidden = true;
+      var tBad = !!p && p.indexOf('time') >= 0;
+      dIn.setAttribute('aria-invalid', String(!!p && !tBad)); tIn.setAttribute('aria-invalid', String(tBad));
+    }
+    dIn.addEventListener('input', function () {
+      if (dIn.value === D.TODAY && minT) { tIn.min = minT; if (!tIn.value || tIn.value < minT) tIn.value = minT; }
+      else { tIn.removeAttribute('min'); if (dIn.value && !tIn.value) tIn.value = '10:00'; }   /* time panel seeded at 10:00, as live */
+      sync();
+    });
     tIn.addEventListener('input', sync);
-    H.qsa('[data-pick]', api.el).forEach(function (b) { b.addEventListener('click', function () { dIn.value = b.getAttribute('data-pick'); tIn.value = '10:00'; sync(); }); });
     ok.addEventListener('click', function () {
-      var v = val(); if (!v) return;
+      var v = val(); if (!v || problem()) { sync(); return; }
       if (v <= D.NOW) { err.innerHTML = icon('alert', 'ic--sm') + 'Pick a time later than now (' + esc(fmt.time(D.NOW)) + ')'; err.hidden = false; tIn.focus(); return; }
       if (commit(l, stage, { next: v })) api.close('done');
     });
@@ -497,7 +627,7 @@
     var l = D.lead(+btn.getAttribute('data-move')); if (!l) return;
     var el = document.createElement('div');
     el.className = 'lb-menu'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Move ' + shown(l) + ' to');
-    el.innerHTML = '<div class="lb-menu__label" aria-hidden="true">Now in ' + esc(l.stage) + '</div>' + STAGES.filter(function (s) { return s.name !== l.stage; }).map(function (s) {
+    el.innerHTML = STAGES.filter(function (s) { return s.name !== l.stage; }).map(function (s) {
       return '<button class="lb-menu__item" type="button" role="menuitem" tabindex="-1" data-to="' + esc(s.name) + '"><span class="lb-menu__dot" style="--sd:' + STAGE_DOT[s.tone || ''] + '"></span>Move to ' + esc(s.name) + '</button>';
     }).join('');
     document.body.appendChild(el);
@@ -518,7 +648,7 @@
   }
   function phoneMove(l) {
     H.actionSheet({
-      title: 'Move ' + shown(l), sub: 'Now in ' + l.stage + '. Pick the stage it moves to.',
+      title: 'Move ' + shown(l),
       actions: STAGES.filter(function (s) { return s.name !== l.stage; }).map(function (s) {
         return { label: 'Move to ' + s.name, icon: 'arrowR', tone: s.name === 'Lost' ? 'bad' : s.name === 'Admission' ? 'good' : '', fn: function () { moveLead(l.id, s.name); } };
       })
@@ -526,21 +656,30 @@
   }
 
   /* ------------------------------------------------------------------ filters sheet (phone) */
+  /* Filters, then one tap: each choice is a chip that applies the moment it is tapped (the board behind updates), so a filter
+     is two taps (§00q #12). The address bar is written once the sheet has closed — see afterSheetClose. */
   function filterSheet() {
-    var a = activeF(), admin = isAdmin();
+    var admin = isAdmin(), pushed = mqPhone.matches;
+    function group(key, label, all, opts) {
+      var cur = activeF()[key];
+      return '<div class="field lb-sheet-field" role="group" aria-labelledby="lb-sf-' + key + '"><span class="field__label" id="lb-sf-' + key + '">' + label + '</span>' +
+        '<div class="lb-fchips">' + [{ v: '', t: all }].concat(opts).map(function (o) {
+          return '<button class="chip" type="button" data-sf="' + key + '" data-v="' + esc(o.v) + '" aria-pressed="' + (cur === o.v) + '">' + esc(o.t) + '</button>';
+        }).join('') + '</div></div>';
+    }
     var api = H.sheet({
       title: 'Filters', size: 'sm',
-      body: (admin ? '<label class="field lb-sheet-field"><span class="field__label">Counsellor</span><select class="select" data-sf="assigned"><option value="">All counsellors</option>' +
-          userOptions().map(function (u) { return '<option value="' + u.id + '"' + (String(a.assigned) === String(u.id) ? ' selected' : '') + '>' + esc(u.name) + '</option>'; }).join('') + '</select></label>' : '') +
-        '<label class="field lb-sheet-field"><span class="field__label">Platform</span><select class="select" data-sf="platform"><option value="">All platforms</option>' +
-        D.lookups.platforms.map(function (p) { return '<option' + (a.platform === p ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select></label>',
-      footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sclear>Clear filters</button><button class="sheet-btn sheet-btn--primary" type="button" data-apply>Apply</button>'
+      body: (admin ? group('assigned', 'Counsellor', 'All counsellors', userOptions().map(function (u) { return { v: u.id, t: u.name }; })) : '') +
+        group('platform', 'Platform', 'All platforms', D.lookups.platforms.map(function (p) { return { v: p, t: p }; })),
+      footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sclear>Clear filters</button><button class="sheet-btn sheet-btn--primary" type="button" data-sheet-close>Done</button>',
+      onClose: function (why) { afterSheetClose(why, pushed, function () { syncURL(); }); focusFilters(); }
     });
-    H.qs('[data-apply]', api.el).addEventListener('click', function () {
-      H.qsa('[data-sf]', api.el).forEach(function (s) { F[s.getAttribute('data-sf')] = s.value; });
-      saveF(); api.close('apply'); render();
+    function mark() { H.qsa('[data-sf]', api.el).forEach(function (b) { b.setAttribute('aria-pressed', String(activeF()[b.getAttribute('data-sf')] === b.getAttribute('data-v'))); }); }
+    api.el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-sf]'); if (!b) return;
+      F[b.getAttribute('data-sf')] = b.getAttribute('data-v'); storeF(); render(); mark();
     });
-    H.qs('[data-sclear]', api.el).addEventListener('click', function () { F.assigned = ''; F.platform = ''; saveF(); api.close('clear'); render(); });
+    H.qs('[data-sclear]', api.el).addEventListener('click', function () { F.assigned = ''; F.platform = ''; storeF(); render(); api.close('clear'); });
   }
 
   /* ------------------------------------------------------------------ events */
@@ -551,8 +690,10 @@
   });
   main.addEventListener('click', function (e) {
     var t = e.target;
-    if (t.closest('[data-clear]')) { F.assigned = ''; F.platform = ''; saveF(); render(); return; }
+    if (t.closest('[data-clear]')) { F.assigned = ''; F.platform = ''; saveF(); render(); focusFilters(); return; }
     if (t.closest('[data-fsheet]')) { filterSheet(); return; }
+    var nv = t.closest('[data-nav]');
+    if (nv) { if (!nv.disabled) pageBoard(+nv.getAttribute('data-nav')); return; }
     if (t.closest('[data-retry]')) {
       var b = t.closest('[data-retry]'); b.classList.add('is-busy'); b.setAttribute('aria-busy', 'true');
       setTimeout(function () {
@@ -660,14 +801,18 @@
     if (!menu.el.contains(e.target) && !e.target.closest('[data-move]')) closeMenu(true);
   });
   window.addEventListener('resize', function () { closeMenu(true); sizeBoard(); });
-  H.qs('#lb-root').addEventListener('scroll', function () { closeMenu(true); }, true);
+  H.qs('#lb-root').addEventListener('scroll', function (e) {
+    closeMenu(true);
+    if (e.target && e.target.id === 'lb-board') updateNav();   /* ten columns: cheap enough to run on every scroll event */
+  }, true);
   window.addEventListener('scroll', function () { closeMenu(true); }, { passive: true });
 
   var lastPhone = mqPhone.matches, lastWide = mqWide.matches;
   function onBp() { if (mqPhone.matches !== lastPhone || mqWide.matches !== lastWide) { lastPhone = mqPhone.matches; lastWide = mqWide.matches; render(); } }
   if (mqPhone.addEventListener) { mqPhone.addEventListener('change', onBp); mqWide.addEventListener('change', onBp); }
-  document.addEventListener('hsim:role', function () { render(); });
+  document.addEventListener('hsim:role', function () { syncURL(); render(); });   /* drop keys this role does not have (?assigned= for a counsellor) */
 
+  syncURL();
   render();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(sizeBoard);
 })();
