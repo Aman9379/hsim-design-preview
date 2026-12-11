@@ -58,15 +58,15 @@
   .nl-lrow span { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* ---------- sheet parts ---------- */
-  .nl-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 22px 16px 14px 28px; }
+  .nl-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 18px 16px 14px 28px; border-bottom: 1px solid transparent; transition: border-color var(--dur) ease; }
+  /* a hairline under the header only while the body is scrolled (matches the footer's top line) */
+  .nl-sheet.is-scrolled .nl-head { border-bottom-color: rgba(15, 23, 42, .08); }
   .nl-head__text { flex: 1; min-width: 0; }
   .nl-title { font: 500 28px/1.15 var(--font-title); letter-spacing: -.02em; color: var(--ink); }
   .nl-title:focus { outline: none; }
-  .nl-sub { margin-top: 6px; font-size: var(--fs-body); line-height: 1.45; color: var(--muted); }
   .nl-x { flex: none; }
   .nl-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 24px; }
   .nl-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 28px 18px; border-top: 1px solid rgba(15, 23, 42, .08); }
-  .nl-foot__hint { margin-right: auto; font-size: var(--fs-label); color: var(--muted); }
 
   /* ---------- the form ---------- */
   .nl-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -74,7 +74,7 @@
   .nl-more[hidden] { display: none; }
   .nl-paste .textarea { min-height: 0; resize: vertical; }
   .nl-paste .field__hint { color: var(--warn); font-weight: 600; }
-  .nl-toggle { justify-self: start; margin-left: -10px; padding: 0 12px; }
+  .nl-toggle { justify-self: start; margin-left: -13px; padding: 0 12px; }   /* -(12 px padding + 1 px border): the label text starts on the field column */
   .nl-toggle .ic { transition: transform var(--dur) ease; }
   .nl-toggle[aria-expanded='true'] .ic { transform: rotate(180deg); }
   .field__err[hidden] { display: none; }
@@ -102,28 +102,31 @@
   .nl-done__t { margin-top: 16px; font: 500 24px/1.2 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
   .nl-done__t:focus { outline: none; }
   .nl-done__s { margin-top: 6px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
-  .nl-done__dl { align-self: stretch; margin-top: 20px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 20px; border-top: 1px solid rgba(15, 23, 42, .08); }
+  .nl-done__dl { align-self: stretch; margin-top: 20px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0; border-top: 1px solid rgba(15, 23, 42, .08); }
   .nl-done__dl dt, .nl-done__dl dd { padding: 12px 0; border-bottom: 1px solid rgba(15, 23, 42, .08); font-size: var(--fs-body); }
-  .nl-done__dl dt { color: var(--muted); }
+  .nl-done__dl dt { color: var(--muted); padding-right: 20px; }   /* no column gap, so each row's divider is one unbroken line */
   .nl-done__dl dd { margin: 0; color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
 
   /* toasts sit over the sheet, just above its footer (laptop/tablet) */
   @media (min-width: 768px) { html.nl-page .toasts { left: var(--nl-tx, 50%); bottom: var(--nl-tb, 24px); max-width: min(520px, calc(100vw - 24px)); } }
 
   /* ---------- tablet ---------- */
-  @media (min-width: 768px) and (max-width: 1023.98px) { .nl-sheet { width: 100%; } }
+  @media (min-width: 768px) and (max-width: 1023.98px) { .nl-stage { margin-top: 12px; } .nl-sheet { width: 100%; } }   /* clear of the 36 px crumb link */
 
   /* ---------- phone ---------- */
   @media (max-width: 767.98px) {
-    html.nl-page.b-notabs { --shell-bottom: calc(72px + var(--safe-b)); --toast-offset: 72px; }
+    html.nl-page.b-notabs { --shell-bottom: calc(72px + var(--safe-b)); }
+    /* scrollIntoView / focus() land between the glass app bar and the sticky Create bar, never under them */
+    html.nl-page { scroll-padding-top: calc(var(--appbar-h) + var(--safe-t) + 12px); scroll-padding-bottom: calc(var(--shell-bottom) + 12px); }
     .nl-sheet { background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow-card); margin-top: 8px; }
-    .nl-head { padding: 16px 18px 4px; }
+    .nl-head { padding: 0; border: 0; }
     .nl-head .nl-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .nl-sub { margin-top: 0; }
     .nl-x { display: none; }
-    .nl-body { overflow: visible; padding: 12px 18px 20px; }
+    .nl-body { overflow: visible; padding: 18px 18px 20px; }
     .nl-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-    .nl-toggle { margin-left: -12px; }
+    /* the duplicate box sits straight under Phone, where she is typing (laptop: under the Phone · Email row, as live) */
+    #nl-form > .nl-grid > .field[data-f="email"], #nl-dup ~ * { order: 2; }
+    #nl-dup { order: 1; }
     .nl-dupbox__acts .btn { width: 100%; white-space: normal; min-height: 44px; text-align: center; line-height: 1.25; padding: 8px 14px; }
     .nl-foot {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar); justify-content: stretch; gap: 10px;
@@ -132,7 +135,6 @@
       border-top: 1px solid var(--glass-border); box-shadow: 0 -1px 0 var(--glass-hairline), 0 -6px 24px rgba(15, 23, 42, .06);
       --muted: var(--glass-muted);
     }
-    .nl-foot__hint { display: none; }
     .nl-foot .btn { min-height: 48px; }
     .nl-foot .btn--primary { flex: 1 1 auto; }
   }
@@ -148,7 +150,6 @@
       <header class="nl-head">
         <div class="nl-head__text">
           <h1 class="nl-title" id="nl-title" tabindex="-1">New lead</h1>
-          <p class="nl-sub">We check the number for duplicates as you type.</p>
         </div>
         <button class="sheet-x nl-x" type="button" data-nl-close aria-label="Close" data-tip="Close · Esc" data-tip-pos="below"><i data-i="close"></i></button>
       </header>
@@ -163,7 +164,7 @@
 
           <div class="field nl-full" data-f="name">
             <label class="field__label" for="nl-name">Name <span class="req" aria-hidden="true">*</span></label>
-            <input class="input" id="nl-name" name="name" placeholder="Student name" maxlength="200" enterkeyhint="next" aria-required="true">
+            <input class="input" id="nl-name" name="name" placeholder="Student name" maxlength="150" enterkeyhint="next" aria-required="true">
             <p class="field__err" id="nl-name-err" hidden></p>
           </div>
 
@@ -216,8 +217,7 @@
             </div>
             <div class="field" data-f="assigned_to" id="nl-assigned-field" hidden>
               <label class="field__label" for="nl-assigned">Assigned to</label>
-              <select class="select" id="nl-assigned" name="assigned_to" aria-describedby="nl-assigned-hint"></select>
-              <p class="field__hint" id="nl-assigned-hint"></p>
+              <select class="select" id="nl-assigned" name="assigned_to"></select>
               <p class="field__err" id="nl-assigned-err" hidden></p>
             </div>
             <div class="field" data-f="enquiry_date">
@@ -261,7 +261,6 @@
       </div>
 
       <footer class="nl-foot">
-        <span class="nl-foot__hint">Esc closes</span>
         <button class="btn" type="button" data-nl-close data-nl-form-act>Cancel</button>
         <button class="btn btn--primary" type="button" id="nl-create" data-online-only data-nl-form-act>Create Lead</button>
         <button class="btn" type="button" id="nl-again" hidden>Add another lead</button>
@@ -304,13 +303,16 @@
     form: $('#nl-form'), paste: $('#nl-paste'), pasteHint: $('#nl-paste-hint'), name: $('#nl-name'), phone: $('#nl-phone'), email: $('#nl-email'),
     dup: $('#nl-dup'), course: $('#nl-course'), fu: $('#nl-fu'), toggle: $('#nl-toggle'), toggleT: $('#nl-toggle-t'), more: $('#nl-more'),
     city: $('#nl-city'), tier: $('#nl-tier'), platform: $('#nl-platform'), campaign: $('#nl-campaign'), assignedField: $('#nl-assigned-field'),
-    assigned: $('#nl-assigned'), assignedHint: $('#nl-assigned-hint'), enq: $('#nl-enq'), refName: $('#nl-ref-name'), refPhone: $('#nl-ref-phone'),
+    assigned: $('#nl-assigned'), enq: $('#nl-enq'), refName: $('#nl-ref-name'), refPhone: $('#nl-ref-phone'),
     refEmail: $('#nl-ref-email'), notes: $('#nl-notes'), create: $('#nl-create'), behind: $('#nl-behind'), stage: $('#nl-stage'), title: $('#nl-title')
   };
 
-  var st = { moreOpen: false, force: false, errors: {}, dup: null, saving: false, timer: 0 };
+  var st = { moreOpen: false, force: false, errors: {}, dup: null, saving: false, timer: 0, leaving: false, idMap: {} };
 
   function isAdmin() { var r = H.role(); return r === 'owner' || r === 'admin'; }
+  /* sees only her own leads (counsellor): her new lead is hers. Anyone who sees every lead and leaves Assigned to
+     empty (or has no such field, like a master counsellor) gets the auto-pick (live leads.routes.js:430-446). */
+  function scoped() { return D.scopeFor(H.role()) !== null; }
   function opt(v, label) { return '<option value="' + esc(v) + '">' + esc(label) + '</option>'; }
 
   /* ================================================================ selects (from HSIM_DATA) */
@@ -320,9 +322,7 @@
     el.tier.innerHTML = opt('', '—') + TIERS.map(function (t) { return opt(t.value, t.label); }).join('');
     el.platform.innerHTML = opt('', '—') + L.platforms.filter(function (p) { return !/^whatsapp\s*meta$/i.test(p); }).map(function (p) { return opt(p, p); }).join('');
     el.campaign.innerHTML = opt('', '—') + L.campaigns.map(function (c) { return opt(c, c); }).join('');
-    var a = D.settings.assignment || {};
     el.assigned.innerHTML = opt('', 'Unassigned') + D.users.filter(function (u) { return u.is_active; }).map(function (u) { return opt(u.id, u.name); }).join('');
-    el.assignedHint.textContent = a.rule ? 'Left empty, the ' + a.rule.toLowerCase() + ' picks who gets it.' : 'Left empty, the assignment rule picks who gets it.';
     el.fu.min = D.NOW.replace(' ', 'T');
   }
 
@@ -335,7 +335,8 @@
 
   /* ================================================================ the dimmed Leads list behind (laptop) */
   function renderBehind() {
-    var list = D.leadList({ user: H.role(), sort: 'newest' });
+    /* open leads only, like the Leads page's default All view; no count, so it can never disagree with leads.html */
+    var list = D.leadList({ user: H.role(), sort: 'newest' }).filter(function (l) { return l.isOpen; });
     var rows = list.slice(0, 12).map(function (l) {
       var tone = D.stageTone(l.stage);
       return '<div class="nl-lrow"><span class="avatar">' + esc(l.initials) + '</span>' +
@@ -344,8 +345,7 @@
         '<span>' + esc(l.owner || 'Unassigned') + '</span>' +
         '<span class="badge' + (tone ? ' badge--' + tone : '') + '">' + esc(l.stage) + '</span></div>';
     }).join('');
-    el.behind.innerHTML = '<header class="b-head"><div class="b-head__text"><p class="b-head__title">Leads</p>' +
-      '<p class="b-head__sub">' + esc(F.num(list.length)) + ' ' + (list.length === 1 ? 'lead' : 'leads') + ', newest first</p></div></header>' +
+    el.behind.innerHTML = '<header class="b-head"><div class="b-head__text"><p class="b-head__title">Leads</p></div></header>' +
       '<div class="card card--flush nl-list">' + rows + '</div>';
   }
 
@@ -469,28 +469,35 @@
 
   /* ================================================================ duplicate check while typing (phone >= 7 digits, 300 ms) */
   function digits(s) { return String(s || '').replace(/\D/g, ''); }
-  function findDup() {
-    var d = digits(el.phone.value);
-    if (d.length < 7) return null;
-    var norm = d.slice(-10), mail = el.email.value.trim().toLowerCase();
+  /* While typing, the check waits for 7 phone digits (live). On Create the server matches the email on its own too,
+     phone or not (live duplicateService.find), so onCreate also checks an email typed without a usable phone. */
+  function findDup(onCreate) {
+    var d = digits(el.phone.value), mail = el.email.value.trim().toLowerCase();
+    var byPhone = d.length >= 7;
+    if (!byPhone && !(onCreate && mail)) return null;
+    var norm = d.slice(-10);
     var all = D.leads.filter(function (l) {
-      return l.phone === norm || (l.alt_phone && l.alt_phone === norm) || (mail && l.email && l.email.toLowerCase() === mail);
+      return (byPhone && (l.phone === norm || (l.alt_phone && l.alt_phone === norm))) || (mail && l.email && l.email.toLowerCase() === mail);
     });
     if (!all.length) return null;
     var scope = D.scopeFor(H.role());
     if (scope === null) return { lead: all[0] };
     var vis = all.filter(function (l) { return l.ownerId === scope || (l.sharedWithIds || []).indexOf(scope) >= 0; });
     if (vis.length) return { lead: vis[0] };
-    return { restricted: all[0].owner || 'another counsellor' };
+    var phoneHit = byPhone && all.some(function (l) { return l.phone === norm || (l.alt_phone && l.alt_phone === norm); });
+    return { restricted: all[0].owner || 'another counsellor', what: phoneHit ? 'number' : 'email' };
   }
-  function scheduleDup() { clearTimeout(st.timer); st.timer = setTimeout(function () { runDupCheck(false); }, 300); }
-  function runDupCheck(keepForce) {
+  function scheduleDup() { clearTimeout(st.timer); st.timer = setTimeout(function () { runDupCheck(false, true); }, 300); }
+  function runDupCheck(keepForce, typed) {
     if (st.saving) return;   /* the saved lead must not match itself */
     var next = findDup();
     var same = (next && st.dup) && ((next.lead && st.dup.lead && next.lead.id === st.dup.lead.id) || (next.restricted && st.dup.restricted === next.restricted));
     if (same) return;
     if (!keepForce || !next) st.force = false;
+    var was = st.dup;
     st.dup = next; renderDup();
+    /* phone: bring a newly shown box into view above the Create bar (it opens under the field being typed) */
+    if (next && !was && typed && H.isPhone()) { var b = $('.nl-dupbox', el.dup); if (b) b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   }
   function renderDup() {
     var d = st.dup;
@@ -503,17 +510,17 @@
         '<p class="nl-dupbox__x">This lead already exists: <b>' + esc(l.name_display || l.name) + '</b> (' + esc(l.stage) + ', with ' + esc(l.owner || 'Unassigned') + ')</p>' +
         '<div class="nl-dupbox__acts">' +
           '<button class="btn btn--soft btn--sm" type="button" data-nl-open>Open existing lead</button>' +
-          '<button class="btn btn--sm" type="button" data-nl-reenq data-online-only data-tip="Same person enquiring again — keep everything on the existing lead">Log this enquiry on the existing lead</button>' +
+          '<button class="btn btn--sm" type="button" data-nl-reenq data-online-only data-tip="Same person enquiring again — keep everything on the existing lead" data-tip-pos="below">Log this enquiry on the existing lead</button>' +
         '</div>' + tick + '</div>';
     } else {
       el.dup.innerHTML = '<div class="nl-dupbox" role="group" aria-labelledby="nl-dup-t">' +
         '<p class="nl-dupbox__t" id="nl-dup-t">' + H.icon('alert') + 'Already in the CRM</p>' +
-        '<p class="nl-dupbox__x">This number is already on <b>' + esc(d.restricted) + '</b>’s list. Ask them before creating it again.</p>' + tick + '</div>';
+        '<p class="nl-dupbox__x">This ' + (d.what === 'email' ? 'email' : 'number') + ' is already on <b>' + esc(d.restricted) + '</b>’s list. Ask them before creating it again.</p>' + tick + '</div>';
     }
   }
   el.dup.addEventListener('change', function (e) { if (e.target.id === 'nl-force') st.force = e.target.checked; });
   el.dup.addEventListener('click', function (e) {
-    if (e.target.closest('[data-nl-open]') && st.dup && st.dup.lead) { leave('lead.html?id=' + st.dup.lead.id, true); return; }
+    if (e.target.closest('[data-nl-open]') && st.dup && st.dup.lead) { leave('lead.html?id=' + (st.idMap[st.dup.lead.id] || st.dup.lead.id), true); return; }
     if (e.target.closest('[data-nl-reenq]') && st.dup && st.dup.lead) logOnExisting(st.dup.lead, e.target.closest('[data-nl-reenq]'));
   });
 
@@ -548,6 +555,7 @@
     if (v.referral_name.length > MAX.referral_name) e.referral_name = 'Too long (max ' + MAX.referral_name + ')';
     if (v.referral_contact.length > MAX.referral_contact) e.referral_contact = 'Too long (max ' + MAX.referral_contact + ')';
     if (v.referral_email && !EMAIL_OK.test(v.referral_email)) e.referral_email = 'Invalid email';
+    else if (v.referral_email.length > MAX.referral_email) e.referral_email = 'Too long (max ' + MAX.referral_email + ')';
     if (v.follow_up_at && (el.fu.validity.badInput || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v.follow_up_at))) e.follow_up_at = 'Invalid date-time';
     else if (v.follow_up_at && v.follow_up_at < el.fu.min) e.follow_up_at = 'Pick a time from ' + F.time(D.NOW) + ' today onwards';
     if (v.enquiry_date && el.enq.validity.badInput) e.enquiry_date = 'Invalid date (use YYYY-MM-DD)';
@@ -574,15 +582,18 @@
     var e = serverCheck(v);
     if (Object.keys(e).length) { showErrors(e); H.toast(FIX, { type: 'error' }); return; }
     /* 409: a duplicate stops the save until "Create anyway" is ticked */
-    var dup = findDup();
+    clearTimeout(st.timer);   /* a typing check still pending must not clear the box this Create is about to show */
+    var dup = findDup(true);
     if (dup && !(st.force && st.dup)) {
       st.dup = dup; renderDup();
       var box = $('.nl-dupbox', el.dup);
+      /* 'nearest' honours the phone's scroll-padding (app bar above, Create bar below), so the title and the
+         "Create anyway" tick both land in view; on laptop it scrolls inside the sheet body */
       if (box) { box.classList.remove('is-flash'); void box.offsetWidth; box.classList.add('is-flash'); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
       return;
     }
     st.saving = true; clearTimeout(st.timer); el.create.classList.add('is-loading'); el.create.setAttribute('aria-busy', 'true');
-    var me = H.person(), ownerUser = !isAdmin() ? D.user(me.id) : (v.assigned_to ? D.user(+v.assigned_to) : autoPick());
+    var me = H.person(), ownerUser = scoped() ? D.user(me.id) : (v.assigned_to ? D.user(+v.assigned_to) : autoPick());
     var course = D.lookups.courses.filter(function (c) { return c.key === v.course_id; })[0];
     var payload = { name: v.name, phone: v.phone, email: v.email, course: course ? course.key : '', platform: v.platform_id, campaign: v.campaign_id, tier: v.tier,
       city: v.city, owner: ownerUser ? ownerUser.id : null, by: me.id, notes: v.notes, enquiry_date: v.enquiry_date,
@@ -591,7 +602,8 @@
     /* the shared mutate keeps this page's world in step when it can (10-digit phone, no duplicate); otherwise the next id is the new one */
     var res = (!dup && digits(v.phone).length >= 10) ? D.mutate.addLead({ name: v.name, phone: digits(v.phone).slice(-10), course: payload.course || undefined,
       platform: v.platform_id || 'Walk-in', owner: payload.owner, city: v.city || undefined, email: v.email || undefined, notes: v.notes || undefined, tier: v.tier || undefined, by: me.id }) : null;
-    var newId = res && res.ok ? res.lead.id : D.leads.reduce(function (m, l) { return Math.max(m, l.id); }, 0) + 1;
+    var newId = nextId(res && res.ok ? res.lead.id : 0);
+    if (res && res.ok && res.lead.id !== newId) st.idMap[res.lead.id] = newId;   /* "Open existing lead" on it later opens the session id */
     payload.id = newId;
     handoff('created', payload, { msg: 'Lead created', type: 'success' });
     setTimeout(function () {
@@ -603,29 +615,38 @@
       showDone(payload, ownerUser);
     }, 450);
   }
+  /* one id per create for the whole tab: above every lead in this page's world (the one addLead just made included)
+     and every id already handed off in this session, so a forced, phone-less or later create never reuses one */
+  function nextId(worldId) {
+    var max = D.leads.reduce(function (m, l) { return l.id === worldId ? m : Math.max(m, l.id); }, 0);
+    try {
+      JSON.parse(sessionStorage.getItem('hsim.added') || '[]').forEach(function (x) { if (x && x.kind === 'created' && x.data && +x.data.id > max) max = +x.data.id; });
+    } catch (e) { /* storage off: this page's world is the only record */ }
+    Object.keys(st.idMap).forEach(function (k) { if (st.idMap[k] > max) max = st.idMap[k]; });
+    return worldId && worldId > max ? worldId : max + 1;
+  }
   function showDone(p, owner) {
     st.saving = false; el.create.classList.remove('is-loading'); el.create.removeAttribute('aria-busy');
     var course = D.lookups.courses.filter(function (c) { return c.key === p.course; })[0];
     $('#nl-done-s').innerHTML = '<b>' + esc(p.name) + '</b> is in the CRM as ' + esc(F.code(p.id)) + ', on stage New.';
     var rows = [['Phone', p.phone ? (digits(p.phone).length === 10 ? F.phone(digits(p.phone)) : p.phone) : 'Not given'],
       ['Course', course ? course.name : 'Not set'],
-      ['Assigned to', owner ? owner.name + (isAdmin() && !el.assigned.value ? ' (auto-assigned)' : '') : 'Unassigned'],
+      ['Assigned to', owner ? owner.name + (!scoped() && !el.assigned.value ? ' (auto-assigned)' : '') : 'Unassigned'],
       ['Follow-up', p.follow_up_at ? F.when(p.follow_up_at) : 'Not set']];
     if (p.platform) rows.push(['Platform', p.platform]);
     $('#nl-done-dl').innerHTML = rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('');
-    el.form.hidden = true; $('#nl-done').hidden = false;
+    el.form.hidden = true; $('#nl-done').hidden = false; $('#nl-sheet').classList.remove('is-scrolled');
     $$('[data-nl-form-act]').forEach(function (b) { b.hidden = true; });
     $('#nl-again').hidden = false; $('#nl-done-btn').hidden = false;
-    $('.nl-foot__hint').hidden = true; $('.nl-sub').hidden = true;
     $('#nl-done-t').focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
   $('#nl-again').addEventListener('click', function () {
     el.form.reset(); el.paste.value = ''; el.pasteHint.hidden = true; clearAllErr(); st.force = false; st.dup = null; renderDup();
     st.moreOpen = false; syncMore();
-    el.form.hidden = false; $('#nl-done').hidden = true;
+    el.form.hidden = false; $('#nl-done').hidden = true; el.form.scrollTop = 0; $('#nl-sheet').classList.remove('is-scrolled');
     $$('[data-nl-form-act]').forEach(function (b) { b.hidden = false; });
-    $('#nl-again').hidden = true; $('#nl-done-btn').hidden = true; $('.nl-foot__hint').hidden = false; $('.nl-sub').hidden = false;
+    $('#nl-again').hidden = true; $('#nl-done-btn').hidden = true;
     el.name.focus();
   });
   $('#nl-done-btn').addEventListener('click', function () { leave(null, true); });
@@ -673,7 +694,7 @@
     } catch (e) { /* storage off: the toast on this page still says it */ }
   }
 
-  /* ================================================================ close (✕, Cancel, Esc, the phone app bar) */
+  /* ================================================================ close (✕, Cancel, Esc, the phone app bar, and every in-app link) */
   function dirty() {
     if (!$('#nl-done').hidden) return false;
     var v = value();
@@ -681,6 +702,7 @@
   }
   function leave(url, force, delay) {
     var go = function () {
+      st.leaving = true;
       if (url) { location.href = url; return; }
       var ref = null; if (doc.referrer) { ref = doc.createElement('a'); ref.href = doc.referrer; }   /* parsed by an anchor: origin + pathname */
       if (ref && ref.origin === location.origin && ref.pathname !== location.pathname && history.length > 1) history.back();
@@ -699,6 +721,48 @@
     if (!b) return;
     e.preventDefault(); e.stopPropagation(); leave();
   }, true);
+  /* any other link that leaves this page (breadcrumb, dock, palette result, More sheet, account menu) asks first
+     while something is typed, exactly like ✕ / Cancel / Esc */
+  function leavingLink(e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || a.hasAttribute('download') || (a.target && a.target !== '_self')) return null;
+    var raw = a.getAttribute('href') || ''; if (raw.charAt(0) === '#' || /^(mailto|tel|sms|javascript):/i.test(raw)) return null;
+    if (a.origin !== location.origin) return null;   /* an anchor resolves its own href: origin + absolute href */
+    return a.href;
+  }
+  function afterOverlays(fn) {
+    /* close an open palette / sheet first; on phone they leave via history.back(), so wait for that pop before the
+       confirm opens, or the pop would close the confirm too */
+    var open = H.shell && H.shell.overlayOpen && H.shell.overlayOpen();
+    if (!open) { fn(); return; }
+    var pushed = H.isPhone(), done = false;
+    var run = function () { if (done) return; done = true; window.removeEventListener('popstate', onPop); setTimeout(fn, 0); };
+    var onPop = function () { run(); };
+    if (pushed) window.addEventListener('popstate', onPop);
+    H.shell.close();
+    setTimeout(run, pushed ? 600 : 0);
+  }
+  window.addEventListener('click', function (e) {
+    if (st.leaving || !dirty()) return;
+    var url = leavingLink(e); if (!url) return;
+    e.preventDefault(); e.stopPropagation();
+    afterOverlays(function () { leave(url); });
+  }, true);
+  /* a palette result picked with Enter: the same in-app confirm as a click */
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.isComposing || st.leaving || !dirty()) return;
+    var opt = e.target.closest && e.target.closest('.b-pal') ? $('.b-pal .b-pal__opt[aria-selected="true"]') : null;
+    if (!opt || opt.tagName !== 'A' || !opt.getAttribute('href') || opt.origin !== location.origin) return;
+    e.preventDefault(); e.stopPropagation();
+    var url = opt.href;
+    afterOverlays(function () { leave(url); });
+  }, true);
+  /* backstop for the rest: reload, closing the tab, typing another address */
+  window.addEventListener('beforeunload', function (e) {
+    if (st.leaving || !dirty()) return;
+    e.preventDefault(); e.returnValue = '';
+  });
   doc.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     if ((H.sheetsOpen && H.sheetsOpen()) || (H.shell && H.shell.overlayOpen && H.shell.overlayOpen())) return;
@@ -717,6 +781,9 @@
     });
   }
   window.addEventListener('resize', sizeStage);
+  $$('.nl-body', $('#nl-sheet')).forEach(function (b) {
+    b.addEventListener('scroll', function () { $('#nl-sheet').classList.toggle('is-scrolled', !b.hidden && b.scrollTop > 0); }, { passive: true });
+  });
   doc.addEventListener('hsim:bp', sizeStage);
 
   /* ================================================================ start */

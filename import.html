@@ -36,6 +36,7 @@
   .imp-step[aria-current='step'] .imp-step__c { background: rgba(255, 255, 255, .16); color: #fff; }
   .imp-step.is-done { background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 1px 2px rgba(17, 24, 39, .06); }
   .imp-step.is-done .imp-step__n { background: var(--good-tint); color: var(--good); }
+  .imp-step.is-done .imp-step__c { background: var(--tile); color: var(--ink-2); }
   .imp-step:disabled { opacity: 1; }
   @media (hover: hover) { .imp-step.is-done:not(:disabled):hover { background: var(--tile-hover); color: var(--ink); } }
   .imp-step:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
@@ -88,25 +89,33 @@
   .imp-dec__ctl { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
   .imp-dec__ctl .field { flex: 1 1 200px; min-width: 0; }
   .imp-dec .select { background-color: #fff; }
+  .imp-dec .badge:not([class*='badge--']) { background: #fff; }   /* the grey Check chip on the grey tile */
 
   /* tables (laptop) */
   .imp-twrap { overflow-x: auto; margin: 0 -8px; padding: 0 8px; }
   .imp-table { table-layout: auto; }
+  /* Mapped and Ignored share one column plan, so the two stacked tables line up: CSV column | Import as | Sample | Why */
+  .imp-table--cols { table-layout: fixed; width: 100%; }
+  .imp-table--cols col.c-h { width: 20%; } .imp-table--cols col.c-f { width: 264px; } .imp-table--cols col.c-w { width: 40%; }
+  .imp-table.imp-table--cols .imp-cell { max-width: 100%; }
+  .imp-table .sr-col { width: 104px; }
+  .imp-table th.sr, .imp-table td.sr { text-align: left; white-space: nowrap; }
   .imp-table td { font-variant-numeric: tabular-nums; }
   .imp-table .imp-cell { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .imp-table .imp-cell--strong { font-weight: 600; color: var(--ink); }
   .imp-table .imp-cell--muted { color: var(--muted); }
   .imp-table td.is-wrap { white-space: normal; min-width: 220px; line-height: 1.45; color: var(--ink-2); }
+  .imp-table--cols td.is-wrap { min-width: 0; }
   .imp-table .select { width: 200px; height: var(--ctl-h-sm); font-size: 14px; }
   .imp-table th.num, .imp-table td.num { text-align: right; }
   .imp-dash { color: var(--muted); }
   .imp-maps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
-  @media (min-width: 1600px) { .imp-maps--2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
   /* date order line */
-  .imp-date { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--r-tile); background: var(--card); box-shadow: var(--shadow-card); font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  /* a tinted line, not a card (live FIELD_HINT / FIELD_ERROR); its text starts at the card inset like the cards around it */
+  .imp-date { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 12px var(--pad-card); border-radius: var(--r-tile); background: var(--brand-tint); font-size: var(--fs-body); line-height: 1.5; color: var(--ink); }
   .imp-date > span { flex: 1 1 320px; min-width: 0; }
-  .imp-date.is-unsure { background: var(--bad-tint); box-shadow: none; color: #8E1F1F; }
+  .imp-date.is-unsure { background: var(--bad-tint); color: #8E1F1F; }
 
   /* floating glass bar (step 2) */
   .imp-bar { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; border-radius: 20px;
@@ -115,7 +124,7 @@
     --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); }
   .imp-bar__hint { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--muted); }
   .imp-bar .btn--primary { min-width: 150px; }
-  .imp-bar-space { display: none; }
+  html.imp-has-bar { --toast-offset: 84px; }   /* toasts float above the sticky bar, not on it */
 
   /* step 3 */
   .imp-ready__figs { display: flex; align-items: baseline; gap: 8px 20px; flex-wrap: wrap; font-size: var(--fs-body); color: var(--muted); }
@@ -128,7 +137,7 @@
   .imp-fail__t { font: 500 22px/1.3 var(--font-title); color: var(--ink); }
   .imp-fail__s { max-width: 620px; font-size: var(--fs-body); line-height: 1.55; color: var(--ink-2); }
   .imp-fail .btns { justify-content: center; margin-top: 6px; }
-  .imp-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .imp-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: stretch; }
   @media (min-width: 1180px) { .imp-results--2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
   .imp-tile-num { font-variant-numeric: tabular-nums; }
 
@@ -186,6 +195,7 @@
   .imp-navrow__s { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .imp-navrow > .ic { flex: none; width: 20px; height: 20px; color: var(--muted); }
   .imp-navrow:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+  @media (hover: hover) { .imp-navrow:hover .imp-navrow__t, .imp-navrow:hover > .ic { color: var(--brand-text); } }
   .imp-sheetcol { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; }
   .imp-sheetcol + .imp-sheetcol { border-top: 1px solid rgba(15, 23, 42, .08); }
   .imp-sheetcol .imp-pick { background: #fff; }
@@ -209,8 +219,9 @@
     .imp-maphead .card__actions .btn { width: 100%; min-height: 44px; }
     .imp-bar .btn { min-height: 48px; }
     .imp-bar .btn--primary { flex: 1 1 auto; min-width: 0; }
-    .imp-bar-space { display: block; height: 96px; }
-    html.imp-has-bar { --toast-offset: 96px; }
+    /* the fixed bar sits on the tab bar: the page end gets its height as clearance (set from the bar's real height) */
+    html.imp-has-bar .b-main { padding-bottom: calc(var(--shell-bottom) + 28px + var(--imp-bar-h, 98px)); }
+    html.imp-has-bar { --toast-offset: var(--imp-bar-h, 98px); }
     .imp-fail__t { font-size: 20px; }
     .imp-fail .btns .btn { flex: 1 1 auto; min-height: 44px; }
     .imp-actions .btn { flex: 1 1 auto; min-height: 48px; }
@@ -247,11 +258,12 @@
 (function () {
   'use strict';
   var H = window.HSIM, D = window.HSIM_DATA, esc = H.esc, ic = H.icon;
-  HSIM.mountShell({ active: 'more', title: 'Import leads', page: 'import', back: { label: 'Home', href: 'home.html' } });
+  HSIM.mountShell({ active: 'more', title: 'Import leads', page: 'import', back: { label: 'More', href: 'home.html?open=more' } });
 
   var params = new URLSearchParams(location.search);
-  var FAIL = params.get('fail') === '1';               /* ?fail=1 shows the failed run and Resume / Finish import */
-  var HIST_STATE = params.get('history') || '';        /* ?history=error | empty | loading */
+  var FAIL = params.get('fail') === '1';               /* ?fail=1: the run fails part-way (row 24 of the example) → Resume from the next sheet row */
+  var HIST_STATE = params.get('history') || '';        /* ?history=error | empty | loading | many (pads the list past 20, in memory only) */
+  var WHY_STATE = params.get('why') || '';             /* ?why=error: the Why? sheet cannot load its reasons */
 
   /* ------------------------------------------------------------------ live vocabulary (lib/columnMatch.ts FIELD_LABELS, UI_FIELDS order) */
   var FIELD_LABELS = {
@@ -276,8 +288,19 @@
 
   /* ------------------------------------------------------------------ history: D.imports + the runs made on this page (memory only) */
   var madeHere = [];
+  /* ?history=many: 22 older re-check runs so the "Showing the 20 most recent" footer can be seen. They add no lead (every row a duplicate,
+     or failed), so no other page's numbers move; one failed run predates per-row records (problems: null → "not recorded"). */
+  var PADDED = HIST_STATE !== 'many' ? [] : (function () {
+    var out = [], staff = D.users.filter(function (u) { return u.role !== 'counsellor'; });
+    for (var i = 0; i < 22; i++) {
+      var day = 28 - i, failed = i === 2 ? 2 : 0, total = 4 + (i % 5);
+      out.push({ id: 'old-' + (i + 1), filename: 'recheck-sep-' + (day < 10 ? '0' : '') + day + '.csv', user_name: staff[i % staff.length].name, total_rows: total, inserted: 0,
+        duplicates: total - failed, failed: failed, status: 'done', created_at: '2026-09-' + (day < 10 ? '0' : '') + day + ' 10:30', problems: failed ? null : [] });
+    }
+    return out;
+  })();
   function historyAll() {
-    var all = madeHere.concat(D.imports || []);
+    var all = madeHere.concat(D.imports || [], PADDED);
     return canSeeAll() ? all : all.filter(function (r) { return r.user_name === me().name; });
   }
 
@@ -318,106 +341,336 @@
     for (var i = 0; i < 48; i++) {
       var day = 2 + Math.floor(i * 38 / 48), mon = day > 30 ? 12 : 11, dd = day > 30 ? day - 30 : day;
       var date = (dd < 10 ? '0' : '') + dd + '/' + mon + '/2026';
-      var name = '', phone = '', email = '';
+      var name = '', phone = '', email = '', alt = '';
       if (DUPE_AT[i] != null) { var l = dupes[DUPE_AT[i]]; name = l.name; phone = H.fmt.phone(l.phone).replace('+91 ', ''); }
       else if (!FAIL_AT[i]) {
         var f = FIRST[k], s = LAST[(k * 5) % LAST.length]; k++;
         name = f + ' ' + s; phone = '90000 ' + (13001 + i);
         if (i % 3 === 0) email = (f + '.' + s).toLowerCase() + '@example.in';
       } else { phone = '90000 ' + (13001 + i); }
-      if (i === 7) phone = '90000 1384';                           /* sheet row 9: nine digits */
+      if (i === 7) phone = '90000 13008 / 90000 13108';            /* sheet row 9: two numbers in one cell */
+      if (i === 19) phone = 'Mob: 90000 13020';                    /* sheet row 21: a label around the number */
+      if (i === 33) phone = 'call later';                          /* sheet row 35: no number at all */
+      if (i % 6 === 2 && DUPE_AT[i] == null && !FAIL_AT[i]) alt = '90000 ' + (13101 + i);   /* a second number on some rows */
       var course = i === 25 ? 'Video Editing' : L.courses[i % L.courses.length].name;   /* sheet row 27 */
       if (i === 31) date = '31/31/2026';                           /* sheet row 33 */
-      rows.push([name, phone, email, L.cities[i % 6], course, i % 5 === 4 ? '' : counsellors[i % counsellors.length], date, REMARKS[i % REMARKS.length], 'AD-' + (2291 + (i % 5))]);
+      rows.push([name, phone, alt, email, L.cities[i % 6], course, i % 5 === 4 ? '' : counsellors[i % counsellors.length], date, REMARKS[i % REMARKS.length], 'AD-' + (2291 + (i % 5))]);
     }
-    var headers = ['Name', 'Contact', 'Email ID', 'City', 'Course', 'Counsellor', 'Date', 'Remarks', 'Ad ID'];
+    /* what live's matcher makes of these headings: Alternate Mobile = Needs your decision (Mobile is the better Phone column),
+       Location = Check (City from the heading only), Ad ID = Ignored (recognised, nowhere to store it), the rest Mapped */
+    var headers = ['Name', 'Mobile', 'Alternate Mobile', 'Email ID', 'Location', 'Course', 'Counsellor', 'Date', 'Remarks', 'Ad ID'];
     return { name: 'leads-dec.csv', size: toCsv(headers, rows).length, headers: headers, rows: rows };
   }
 
-  /* ------------------------------------------------------------------ column suggestions (live buckets: confident / review / ask / unknown) */
-  var HEAD_RULES = [
-    ['name_last', /^(sur ?name|last ?name|family ?name)$/],
-    ['name', /^((full |student |lead |candidate )?name|naam|first ?name)$/],
-    ['phone', /(phone|mobile|mob\.?( no)?|whats ?app( no)?|contact (no|number)|cell)/],
-    ['email', /e-?mail/],
-    ['city', /^(city|location|place|district|town)$/],
-    ['course', /(course|program+e?|interested in)/],
-    ['platform', /^(platform|source|lead source)$/],
-    ['campaign', /campaign/],
-    ['stage', /^(stage|status|lead status)$/],
-    ['assigned', /(counsell?or|assigned( to)?|telecaller|owner|handled by)/],
-    ['tier', /^tier$/],
-    ['follow_up_at', /(follow ?-?up|next call|agli call|call ?back)/],
-    ['enquiry_date', /(enquiry|inquiry|created|lead date|timestamp)/],
-    ['notes', /(remark|note|comment|message|feedback)/]
-  ];
-  function profile(rows, idx) {
-    var vals = rows.map(function (r) { return (r[idx] || '').trim(); }).filter(function (v) { return v !== ''; });
-    var seen = {}, samples = [];
-    vals.forEach(function (v) { if (samples.length < 3 && !seen[v]) { seen[v] = 1; samples.push(v); } });
-    var phoneLike = vals.filter(function (v) { return /^\+?[\d\s-]{9,15}$/.test(v); }).length;
-    var dateLike = vals.filter(function (v) { return /^\d{1,4}[\/.-]\d{1,2}[\/.-]\d{1,4}$/.test(v); }).length;
-    return { count: vals.length, samples: samples, phoneLike: vals.length ? phoneLike / vals.length : 0, dateLike: vals.length ? dateLike / vals.length : 0 };
+  /* ------------------------------------------------------------------ column matching: a port of live lib/columnMatch.ts
+     (tokenize, readHeader, profileColumn, scoreColumn, valueNotesFor, suggestMapping), same tables, weights and words.
+     Buckets: confident / review / ask / unknown; every reason is "{Field} — {why}." or one of live's fixed sentences. */
+  var SAMPLE_TARGET = 200, VETO_MIN = 3, CLAIM_FLOOR = 25;
+  function sp(f, w) { return { field: f, weight: w }; }
+  var SPECIFIC = {
+    phone: sp('phone', 90), ph: sp('phone', 70), tel: sp('phone', 70), telephone: sp('phone', 85), mobile: sp('phone', 95), mob: sp('phone', 85), cell: sp('phone', 80),
+    whatsapp: sp('phone', 85), msisdn: sp('phone', 85), nombar: sp('phone', 70), contact: sp('phone', 45),
+    email: sp('email', 95), emailid: sp('email', 95), mail: sp('email', 90),
+    city: sp('city', 90), sheher: sp('city', 90), shehar: sp('city', 90), town: sp('city', 70), district: sp('city', 45), area: sp('city', 42), gaon: sp('city', 45),
+    village: sp('city', 45), territory: sp('city', 40), location: sp('city', 38), kahan: sp('city', 35), where: sp('city', 32),
+    course: sp('course', 90), program: sp('course', 75), programme: sp('course', 75), training: sp('course', 55), interested: sp('course', 60), interest: sp('course', 60),
+    requirement: sp('course', 45), stream: sp('course', 45),
+    stage: sp('stage', 85), halat: sp('stage', 55), sthiti: sp('stage', 55), disposition: sp('stage', 70), lifecycle: sp('stage', 40),
+    counsellor: sp('assigned', 92), counselor: sp('assigned', 92), assigned: sp('assigned', 88), owner: sp('assigned', 85), responsible: sp('assigned', 75),
+    handler: sp('assigned', 70), handled: sp('assigned', 70), telecaller: sp('assigned', 78), advisor: sp('assigned', 70), faculty: sp('assigned', 55),
+    note: sp('notes', 90), remark: sp('notes', 88), comment: sp('notes', 85), message: sp('notes', 78), description: sp('notes', 78), feedback: sp('notes', 62),
+    baat: sp('notes', 60), cheet: sp('notes', 55), response: sp('notes', 45), address: sp('notes', 40), pata: sp('notes', 40), street: sp('notes', 38),
+    qualification: sp('notes', 38), anya: sp('notes', 35),
+    platform: sp('platform', 90), source: sp('platform', 85), channel: sp('platform', 70), referrer: sp('platform', 55), medium: sp('platform', 50), hear: sp('platform', 55),
+    organic: sp('platform', 40),
+    campaign: sp('campaign', 90), adset: sp('campaign', 80), drill: sp('campaign', 85), ad: sp('campaign', 74), creative: sp('campaign', 60), keyword: sp('campaign', 52),
+    form: sp('campaign', 52), utm: sp('campaign', 25),
+    tier: sp('tier', 95)
+  };
+  function hd(kind, field, weak) { return { kind: kind, field: field, weak: !!weak }; }
+  var HEAD = {
+    name: hd('name', 'name'), naam: hd('name', 'name'), nam: hd('name', 'name', true), number: hd('number', 'phone'), num: hd('number', 'phone', true), no: hd('number', null),
+    date: hd('date', 'enquiry_date'), time: hd('date', 'enquiry_date'), timestamp: hd('date', 'enquiry_date'), tarikh: hd('date', 'enquiry_date'),
+    tareekh: hd('date', 'enquiry_date'), taarikh: hd('date', 'enquiry_date'), status: hd('status', 'stage'), id: hd('id', null), ids: hd('id', null)
+  };
+  function set(list) { var o = {}; list.split(' ').forEach(function (t) { o[t] = 1; }); return o; }
+  var NOT_LEAD = set('father fathers pita papa mother mata guardian parent parents spouse husband wife company organization organisation org employer college school institute university reference user username bank agency vendor');
+  var SERIAL = set('roll registration reg enrollment enrolment serial sr sl sno srno batch invoice receipt account aadhaar aadhar pan record employees employee siblings times sales activities transaction ticket order');
+  var REJECT = set('fax website url skype layout currency timezone zone opportunity deal zip zipcode pincode pin postal postcode country state province region gender age salutation honorific ' +
+    'designation industry revenue fee fees paid balance discount rupaye paise amount price emi ip dob birthdate birthday marital military relationship job image associated subscription ' +
+    'marketing unsubscribe optin optout browser device count quantity qty webinar duplicate deleted archived pipeline probability forecast branch mode disturb membership label ' +
+    'title din installment certificate attendance percentage');
+  var DATE_ROLE = {
+    enquiry: 'enquiry_date', enq: 'enquiry_date', inquiry: 'enquiry_date', created: 'enquiry_date', create: 'enquiry_date', creation: 'enquiry_date', submitted: 'enquiry_date',
+    submission: 'enquiry_date', received: 'enquiry_date', entry: 'enquiry_date', added: 'enquiry_date',
+    follow: 'follow_up_at', followup: 'follow_up_at', next: 'follow_up_at', agli: 'follow_up_at', kab: 'follow_up_at', callback: 'follow_up_at', reminder: 'follow_up_at', due: 'follow_up_at',
+    birth: 'skip', born: 'skip', janam: 'skip', modified: 'skip', updated: 'skip', changed: 'skip', activity: 'skip', contacted: 'skip', converted: 'skip', conversion: 'skip',
+    admission: 'skip', admitted: 'skip', joining: 'skip', joined: 'skip', expiry: 'skip', login: 'skip', closing: 'skip'
+  };
+  var DEMOTE = set('alternate alternative alt second secondary other another doosra dusra alag spare backup emergency work office landline old previous latest lifecycle');
+  var NAME_PART = { first: 'first', given: 'first', fname: 'first', last: 'last', family: 'last', sur: 'last', surname: 'last', second: 'last', lname: 'last' };
+  var TIER_ASK = set('rating priority category score quality grade type intent');
+  var LOOKUP_FIELDS = ['campaign', 'platform', 'course', 'stage', 'assigned', 'tier'];
+  var own = Object.prototype.hasOwnProperty;
+
+  function tokenize(h) {
+    return String(h).replace(/^﻿/, '').replace(/[ ​-‍]/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(function (t) { return t !== ''; });
   }
-  function suggest(file) {
-    var cols = [], taken = {};
-    file.headers.forEach(function (h, idx) {
-      var key = h.trim().toLowerCase().replace(/[_]+/g, ' ').replace(/\s+/g, ' ');
-      var prof = profile(file.rows, idx), hit = null;
-      for (var i = 0; i < HEAD_RULES.length; i++) if (HEAD_RULES[i][1].test(key)) { hit = HEAD_RULES[i][0]; break; }
-      var c = { header: h, idx: idx, samples: prof.samples, valueNotes: [], alternative: null };
-      if (hit && !taken[hit]) {
-        taken[hit] = h;
-        c.field = hit; c.confidence = 'confident'; c.reason = FIELD_LABELS[hit] + ' — from the column heading.';
-      } else if (hit && taken[hit]) {
-        c.field = 'skip'; c.confidence = 'unknown';
-        c.reason = 'Also looks like ' + FIELD_LABELS[hit] + ', but "' + taken[hit] + '" is the better ' + FIELD_LABELS[hit] + ' column. Left out so it cannot overwrite that one — switch it if this is the one you meant.';
-      } else if (key === 'contact' || (prof.phoneLike >= 0.8 && !taken.phone)) {
-        c.field = 'skip'; c.confidence = 'ask'; c.alternative = 'phone';
-        c.reason = 'Phone — the values look like mobile numbers, but the heading does not say phone. Pick it if this is the number to call; the CRM matches duplicates on it.';
-      } else if (/^(date|dated|day)$/.test(key) || (prof.dateLike >= 0.8 && !taken.enquiry_date)) {
-        c.field = 'enquiry_date'; c.confidence = 'review';
-        c.reason = 'Enquiry date — the values are dates, but the heading does not say which date. Switch it to Follow-up date if these are next-call dates.';
-      } else {
-        c.field = 'skip'; c.confidence = 'unknown';
-        c.reason = 'Not recognised' + (prof.samples.length ? ' (values look like "' + prof.samples[0] + '")' : '') + ' — nothing from this column will be imported unless you pick a field.';
+  function vocabKey(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, ''); }
+  function lookupToken(table, t) {
+    if (own.call(table, t)) return table[t];
+    if (t.length > 3 && /s$/.test(t) && !/ss$/.test(t) && own.call(table, t.slice(0, -1))) return table[t.slice(0, -1)];
+    return undefined;
+  }
+  function hasToken(s, t) { return own.call(s, t) || (t.length > 3 && /s$/.test(t) && !/ss$/.test(t) && own.call(s, t.slice(0, -1))); }
+
+  function readHeader(header) {
+    var tokens = tokenize(header), scores = new Map(), vetoes = {};
+    function add(f, w) { scores.set(f, Math.max(scores.has(f) ? scores.get(f) : 0, w)); }
+    function rule(f) { scores.delete(f); vetoes[f] = 1; }
+    var recognised = false, sawSpecific = false, maxSpecific = 0, sawId = false, sawBy = false, notLead = false, serial = false, reject = false, askTier = false, demoted = false;
+    var namePartHint = null, dateRole = null, head = null, ordinal = 0;
+    tokens.forEach(function (t) {
+      if (t === 'by') { sawBy = true; return; }
+      if (t === 'id' || t === 'ids') sawId = true;
+      if (hasToken(NOT_LEAD, t)) { notLead = true; recognised = true; return; }
+      if (hasToken(SERIAL, t)) { serial = true; recognised = true; return; }
+      if (hasToken(REJECT, t)) { reject = true; recognised = true; return; }
+      if (own.call(NAME_PART, t)) { if (namePartHint === null) namePartHint = NAME_PART[t]; recognised = true; return; }
+      if (own.call(DEMOTE, t)) { demoted = true; recognised = true; return; }
+      if (own.call(TIER_ASK, t)) { askTier = true; recognised = true; return; }
+      var role = lookupToken(DATE_ROLE, t);
+      if (role !== undefined) { if (dateRole === null || dateRole === 'skip') dateRole = role; recognised = true; return; }
+      var spec = lookupToken(SPECIFIC, t);
+      if (spec !== undefined) {
+        if (sawSpecific && spec.weight >= maxSpecific) scores.forEach(function (v, f) { scores.set(f, Math.round(v * 0.7)); });
+        add(spec.field, spec.weight + (sawSpecific ? 6 : 0) + (tokens.length === 1 ? 10 : 0));
+        maxSpecific = Math.max(maxSpecific, spec.weight); sawSpecific = true; recognised = true; return;
       }
-      if (c.field === 'enquiry_date' || c.field === 'phone') taken[c.field] = taken[c.field] || h;
-      if (prof.count === 0 && c.confidence === 'confident') { c.confidence = 'review'; c.reason += ' Every cell in this column is empty.'; }
-      cols.push(c);
+      var h = lookupToken(HEAD, t);
+      if (h !== undefined) { head = h; recognised = true; return; }
+      if (/^[1-9]$/.test(t)) ordinal = Math.max(ordinal, Number(t) - 1);
     });
-    /* a split name: both halves are joined with a space (columnMatch.ts) */
-    var parts = cols.filter(function (c) { return c.field === 'name' || c.field === 'name_last'; });
-    if (parts.length > 1) parts.forEach(function (c) {
-      c.confidence = 'review';
-      c.reason = FIELD_LABELS[c.field] + ' — this file splits the name across ' + parts.length + ' columns (' + parts.map(function (p) { return p.header; }).join(', ') + '); they are joined with a space.';
-    });
-    var notices = [];
-    if (!file.rows.length) notices.push('This file has headings but no data rows.');
-    return { columns: cols, notices: notices };
+    var isNamePart = namePartHint !== null && head !== null && head.kind === 'name', isDateHead = head !== null && head.kind === 'date';
+    if (isNamePart) add(namePartHint === 'last' ? 'name_last' : 'name', 88);
+    else if (head !== null && head.kind === 'date') { var target = dateRole || 'enquiry_date'; if (target !== 'skip' && !sawBy && !sawSpecific) add(target, 85); }
+    else if (head !== null && head.field !== null) {
+      if (sawSpecific) { var cur = scores.get(head.field); if (cur !== undefined && cur < 88) add(head.field, 88); }
+      else add(head.field, head.weak ? 70 : 85);
+    } else if (dateRole !== null && dateRole !== 'skip' && !sawBy && !sawSpecific && head === null) add(dateRole, 75);
+    else if (namePartHint !== null && head === null && !sawSpecific) add(namePartHint === 'last' ? 'name_last' : 'name', 78);
+    if (askTier) add('tier', 30);
+    if (ordinal > 0 && recognised) { demoted = true; scores.forEach(function (v, f) { scores.set(f, Math.max(0, v - ordinal * 12)); }); }
+    if (demoted) scores.forEach(function (v, f) { scores.set(f, f === 'phone' || f === 'email' ? Math.round(v * 0.8 * 0.5) : Math.round(v * 0.8)); });
+    if (dateRole === 'skip' || sawBy) { rule('enquiry_date'); rule('follow_up_at'); }
+    if (isDateHead && sawSpecific) { Array.from(scores.keys()).forEach(rule); rule('enquiry_date'); rule('follow_up_at'); }
+    if (notLead) ['name', 'name_last', 'phone', 'email', 'city'].forEach(rule);
+    if (serial) { rule('phone'); if (!sawSpecific) rule('name'); }
+    if (reject && !sawSpecific) Array.from(scores.keys()).forEach(rule);
+    if (sawId) LOOKUP_FIELDS.forEach(rule);
+    return { scores: scores, vetoes: vetoes, namePart: namePartHint, askTier: askTier, demoted: demoted, recognised: recognised };
   }
 
-  /* ------------------------------------------------------------------ dates: the order is said out loud (Import.tsx 1670-1693) */
+  var RE_EMAIL = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i, RE_NAMEISH = /^\p{L}[\p{L}\s.'’-]{1,59}$/u;
+  function serverReadsDate(v) {
+    if (/^\d{4}-\d{2}-\d{2}([T ].*)?$/.test(v)) return true;
+    var m = /^(\d{1,2})([/-])(\d{1,2})\2(\d{4})$/.exec(v); if (m === null) return false;
+    return +m[1] >= 1 && +m[1] <= 31 && +m[3] >= 1 && +m[3] <= 12;
+  }
+  function readAnyDate(v) {
+    var iso = /^(\d{4})-(\d{1,2})-(\d{1,2})([T ].*)?$/.exec(v);
+    if (iso !== null) { var t = Date.UTC(+iso[1], +iso[2] - 1, +iso[3]); return isNaN(t) ? null : { at: t, first: 0, second: 0 }; }
+    var s = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})([T ].*)?$/.exec(v);
+    if (s === null) return null;
+    var a = +s[1], b = +s[2], y = +s[3]; if (y < 100) y += 2000;
+    var day = a > 12 ? a : b > 12 ? b : a, mon = a > 12 ? b : b > 12 ? a : b;
+    if (mon < 1 || mon > 12 || day < 1 || day > 31) return null;
+    return { at: Date.UTC(y, mon - 1, day), first: a, second: b };
+  }
+  function profileColumn(values, vocab, now) {
+    var ne = values.map(function (v) { return String(v == null ? '' : v).trim(); }).filter(function (v) { return v !== ''; }), n = ne.length;
+    function p(h) { return n === 0 ? 0 : h / n; }
+    var mobile = 0, phoneish = 0, email = 0, date = 0, future = 0, veryOld = 0, readable = 0, tierToken = 0, nameLike = 0, longText = 0, lenSum = 0, maxLen = 0, american = false;
+    var badDates = [], distinct = new Set(), YEAR = 365.25 * 24 * 3600 * 1000;
+    ne.forEach(function (v) {
+      distinct.add(v.toLowerCase()); lenSum += v.length; if (v.length > maxLen) maxLen = v.length;
+      var dg = v.replace(/\D+/g, '');
+      if (dg.length >= 10 && dg.length <= 13 && /^[6-9]/.test(dg.slice(-10))) mobile++;
+      if (dg.length >= 7 && dg.length <= 15 && /^[+()\d\s.-]+$/.test(v)) phoneish++;
+      if (RE_EMAIL.test(v)) email++;
+      var d = readAnyDate(v);
+      if (d !== null) {
+        date++; if (d.at > now) future++; if (now - d.at > 15 * YEAR) veryOld++;
+        if (d.second > 12 && d.first <= 12) american = true;
+        if (serverReadsDate(v)) readable++; else if (badDates.length < 3) badDates.push(v);
+      }
+      var up = v.toUpperCase(), low = v.toLowerCase();
+      if (up === 'A' || up === 'B' || low.indexOf('city') >= 0 || low.indexOf('village') >= 0) tierToken++;
+      if (RE_NAMEISH.test(v) && v.length <= 60 && !RE_EMAIL.test(v)) nameLike++;
+      if (v.length > 35 || v.split(/\s+/).length >= 6) longText++;
+    });
+    var vocabHit = new Map(), keys = Array.from(distinct).map(vocabKey).filter(function (k) { return k !== ''; });
+    [['course', vocab.courses], ['stage', vocab.stages], ['platform', vocab.platforms], ['campaign', vocab.campaigns], ['assigned', vocab.users]].forEach(function (x) {
+      if (!x[1].length || !keys.length) return;
+      var known = new Set(x[1].map(vocabKey));
+      vocabHit.set(x[0], keys.filter(function (k) { return known.has(k); }).length / keys.length);
+    });
+    return { count: n, distinct: distinct.size, mobile: p(mobile), phoneish: p(phoneish), email: p(email), date: p(date), dateFuture: date ? future / date : 0,
+      dateVeryOld: date ? veryOld / date : 0, serverReadableDate: date ? readable / date : 1, americanDate: american, tierToken: p(tierToken), nameLike: p(nameLike),
+      longText: p(longText), avgLen: n ? lenSum / n : 0, maxLen: maxLen, vocabHit: vocabHit, badDates: badDates, samples: Array.from(new Set(ne)).slice(0, 3) };
+  }
+  function scoreColumn(prof, read) {
+    var cands = new Map();
+    function get(f) { var c = cands.get(f) || { field: f, score: 0, why: [], vetoed: false }; cands.set(f, c); return c; }
+    function bump(f, d, why) { var c = get(f); c.score += d; if (why !== '') c.why.push(why); }
+    function veto(f, why) { var c = cands.get(f); if (!c) return; c.vetoed = true; c.why.push(why); }
+    read.scores.forEach(function (w, f) { bump(f, w, ''); });
+    var trust = Math.min(1, prof.count / 4), canVeto = prof.count >= VETO_MIN;
+    if (prof.mobile >= 0.6) bump('phone', Math.round(60 * trust), 'the values are 10-digit mobile numbers');
+    else if (prof.phoneish >= 0.6) bump('phone', Math.round(25 * trust), 'the values look like phone numbers');
+    if (canVeto && prof.mobile < 0.2 && prof.phoneish < 0.3) veto('phone', 'none of the values are phone numbers');
+    if (prof.email >= 0.6) bump('email', Math.round(70 * trust), 'the values are email addresses');
+    if (canVeto && prof.email < 0.4) veto('email', 'the values are not email addresses');
+    if (prof.date >= 0.6) {
+      if (prof.dateVeryOld >= 0.6) {
+        veto('enquiry_date', 'every date is more than 15 years ago — this looks like a date of birth');
+        veto('follow_up_at', 'every date is more than 15 years ago — this looks like a date of birth');
+      } else if (prof.dateFuture >= 0.5) {
+        bump('follow_up_at', Math.round(55 * trust), 'the dates are in the future');
+        if (canVeto) veto('enquiry_date', 'these dates are in the future, so they are not enquiry dates');
+      } else bump('enquiry_date', Math.round(45 * trust), 'the values are dates in the past');
+    }
+    if (canVeto && prof.date < 0.4) { veto('enquiry_date', 'the values are not dates'); veto('follow_up_at', 'the values are not dates'); }
+    if (prof.tierToken >= 0.8) bump('tier', Math.round(60 * trust), 'every value is A or B');
+    var headerSilent = read.scores.size === 0;
+    if ((headerSilent || read.scores.has('name')) && prof.nameLike >= 0.7 && prof.distinct / Math.max(prof.count, 1) > 0.7 && prof.avgLen <= 40 && prof.longText < 0.3)
+      bump('name', Math.round(45 * trust), 'the values look like people’s names and each row differs');
+    if (canVeto && prof.nameLike < 0.5) {
+      veto('name', 'the values do not look like people’s names'); veto('name_last', 'the values do not look like people’s names'); veto('city', 'the values do not look like place names');
+    }
+    if (prof.longText >= 0.4 || prof.avgLen > 45) bump('notes', Math.round(45 * trust), 'the values are long free text');
+    prof.vocabHit.forEach(function (frac, f) {
+      if (frac >= 0.8) bump(f, Math.round(80 * trust), 'every value is already in your ' + FIELD_LABELS[f] + ' list');
+      else if (frac >= 0.5) bump(f, Math.round(50 * trust), 'most values match your ' + FIELD_LABELS[f] + ' list');
+      else if (frac >= 0.25) bump(f, Math.round(20 * trust), 'some values match your ' + FIELD_LABELS[f] + ' list');
+    });
+    Object.keys(read.vetoes).forEach(function (f) { veto(f, 'the column heading says this is something else'); });
+    return Array.from(cands.values()).map(function (c) { return c.vetoed ? { field: c.field, score: c.score - 200, why: c.why, vetoed: true } : c; })
+      .sort(function (a, b) { return b.score - a.score; });
+  }
+  function valueNotesFor(field, prof, vocab) {
+    var notes = [];
+    if (field === 'enquiry_date' || field === 'follow_up_at') {
+      if (prof.serverReadableDate < 1 && prof.badDates.length > 0)
+        notes.push('About ' + Math.round((1 - prof.serverReadableDate) * 100) + '% of these dates cannot be read — the CRM expects DD/MM/YYYY, DD-MM-YYYY or YYYY-MM-DD (found "' + (prof.badDates[0] || '') + '"). Those rows import with no date.');
+      if (prof.americanDate) notes.push('These look like American dates (MM/DD/YYYY). The CRM reads DD/MM/YYYY, so 03/07 would import as 3 July.');
+    }
+    if (field === 'tier' && prof.count > 0 && prof.tierToken < 1)
+      notes.push('Tier only accepts A or B (or City / Village). About ' + Math.round((1 - prof.tierToken) * 100) + '% of these values — for example "' + (prof.samples[0] || '') + '" — would import empty.');
+    var list = { course: vocab.courses, stage: vocab.stages, platform: vocab.platforms, campaign: vocab.campaigns, assigned: vocab.users }[field];
+    if (list && list.length && prof.count > 0) {
+      var frac = prof.vocabHit.has(field) ? prof.vocabHit.get(field) : 0;
+      if (frac < 1) notes.push('About ' + Math.round((1 - frac) * 100) + '% of the values here are not in your ' + FIELD_LABELS[field] + ' list — those leads import with ' + FIELD_LABELS[field] + ' empty. Add them in Settings first if you need them.');
+    }
+    var max = field === 'name_last' ? FIELD_MAX.name : FIELD_MAX[field];
+    if (max !== undefined && prof.maxLen > max) notes.push('Some values are longer than ' + FIELD_LABELS[field] + ' can hold (' + max + ' characters) and will be shortened to fit.');
+    return notes;
+  }
+  function tierAskReason(prof) {
+    var eg = prof.samples.length ? '"' + prof.samples.join('", "') + '"' : 'not A or B';
+    return 'This could be Tier, but Tier only stores A or B and these values are ' + eg + '. Mapped as Tier, every row would import empty.';
+  }
+  /* the CRM's own names (live: GET /api/meta → CrmVocab) */
+  var VOCAB = {
+    courses: L.courses.map(function (c) { return c.name; }), stages: L.stages.map(function (s) { return s.name; }), platforms: L.platforms.slice(), campaigns: L.campaigns.slice(),
+    users: D.users.filter(function (u) { return u.is_active; }).map(function (u) { return u.name; })
+  };
+  var NOW_MS = (function () { var m = String(D.NOW).match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime() : Date.now(); })();
+
+  function suggest(file) {
+    var headers = file.headers, sample = file.rows.slice(0, SAMPLE_TARGET), profiles = {}, reads = {}, ranked = {}, sampled = 0;
+    headers.forEach(function (h, idx) {
+      var prof = profileColumn(sample.map(function (r) { return r[idx] || ''; }), VOCAB, NOW_MS), read = readHeader(h);
+      profiles[h] = prof; reads[h] = read; ranked[h] = scoreColumn(prof, read); sampled = Math.max(sampled, prof.count);
+    });
+    var nameParts = headers.filter(function (h) { var r = reads[h]; return r.namePart !== null && (r.scores.has('name') || r.scores.has('name_last')); });
+    var splitName = nameParts.length >= 2, claims = [];
+    headers.forEach(function (h, i) { ranked[h].forEach(function (c) { if (c.score >= CLAIM_FLOOR) claims.push({ header: h, i: i, field: c.field, score: c.score, why: c.why }); }); });
+    claims.sort(function (a, b) { return b.score - a.score || a.i - b.i; });
+    var winner = {}, takenBy = {}, runnerUp = {};
+    claims.forEach(function (c) {
+      if (takenBy[c.header]) { if (!runnerUp[c.header]) runnerUp[c.header] = c; return; }
+      if (winner[c.field] && c.field !== 'notes') { if (!runnerUp[c.header]) runnerUp[c.header] = c; return; }
+      if (!winner[c.field]) winner[c.field] = c.header;
+      takenBy[c.header] = c;
+    });
+    var enquiryRivals = headers.filter(function (h) { var top = ranked[h][0]; return top && top.score >= CLAIM_FLOOR && top.field === 'enquiry_date'; });
+    var columns = headers.map(function (h) {
+      var prof = profiles[h], read = reads[h], claim = takenBy[h], lost = runnerUp[h] || null;
+      var base = { header: h, samples: prof.samples, valueNotes: [], alternative: null };
+      function col(o) { Object.keys(o).forEach(function (k) { base[k] = o[k]; }); return base; }
+      if (!claim) {
+        var heldBy = lost ? winner[lost.field] : undefined;
+        if (lost && heldBy !== undefined) return col({ field: 'skip', confidence: 'ask', alternative: lost.field,
+          reason: 'Also looks like ' + FIELD_LABELS[lost.field] + ', but "' + heldBy + '" is the better ' + FIELD_LABELS[lost.field] + ' column. Left out so it cannot overwrite that one — switch it if this is the one you meant.' });
+        if (read.askTier) return col({ field: 'skip', confidence: 'ask', alternative: 'tier', reason: tierAskReason(prof) });
+        return col({ field: 'skip', confidence: 'unknown', reason: read.recognised
+          ? 'Recognised, but the CRM has nowhere to store this — nothing from this column will be imported unless you pick a field.'
+          : 'Not recognised' + (prof.samples.length ? ' (values look like "' + prof.samples[0] + '")' : '') + ' — nothing from this column will be imported unless you pick a field.' });
+      }
+      var list = ranked[h], second = list[1] ? list[1].score : 0, margin = claim.score - second;
+      var confidence = claim.score >= 85 && margin >= 25 ? 'confident' : claim.score >= 45 ? 'review' : 'ask';
+      var reason = claim.why.length ? FIELD_LABELS[claim.field] + ' — ' + claim.why[0] + '.' : FIELD_LABELS[claim.field] + ' — from the column heading.';
+      if (claim.field === 'enquiry_date' && enquiryRivals.length > 1) {
+        confidence = 'ask'; reason = enquiryRivals.length + ' columns here could be the enquiry date (' + enquiryRivals.join(', ') + '). Pick one — the CRM sorts and reports on it.';
+      }
+      if (claim.field === 'tier' && (read.askTier || prof.tierToken < 0.8) && prof.count > 0 && prof.tierToken < 1) { confidence = 'ask'; reason = tierAskReason(prof); }
+      if (read.demoted && (claim.field === 'phone' || claim.field === 'email')) {
+        confidence = 'ask';
+        reason = claim.field === 'phone'
+          ? 'This looks like a second or alternate number. The CRM stores one number per lead and matches duplicates on it, so putting the wrong one here poisons every future import of this sheet.'
+          : 'This looks like a second or alternate email. The CRM stores one email per lead.';
+      }
+      if ((claim.field === 'name' || claim.field === 'name_last') && splitName) {
+        if (confidence === 'confident') confidence = 'review';
+        reason = FIELD_LABELS[claim.field] + ' — this file splits the name across ' + nameParts.length + ' columns (' + nameParts.join(', ') + '); they are joined with a space.';
+      }
+      if (prof.count === 0) { if (confidence === 'confident') confidence = 'review'; reason += ' Every cell in this column is empty.'; }
+      var alternative = confidence === 'ask' ? (read.demoted && claim.field === 'phone' && winner.phone !== h ? 'notes' : claim.field) : null;
+      return col({ field: confidence === 'ask' ? 'skip' : claim.field, confidence: confidence, reason: reason, alternative: alternative,
+        valueNotes: confidence === 'ask' ? [] : valueNotesFor(claim.field, prof, VOCAB) });
+    });
+    var notices = [];
+    if (sampled === 0) notices.push('This file has headings but no data rows.');
+    else if (sampled < VETO_MIN) notices.push('Only ' + sampled + ' row' + (sampled === 1 ? '' : 's') + ' to look at, so the columns were matched mostly on their headings rather than their contents. Please check every one below before importing.');
+    if (splitName && columns.some(function (c) { return c.field === 'name_last'; })) notices.push('The name is split across ' + nameParts.join(' and ') + '. Both feed Name and are joined with a space — check the preview.');
+    return { columns: columns, notices: notices };
+  }
+
+  /* ------------------------------------------------------------------ dates: the order is said out loud (Import.tsx 1670-1693, lib/dateOrder.ts) */
+  var SLASHED = /^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2,4})([T ].*)?$/;
   function dateEvidence() {
     var ev = { dayFirst: 0, monthFirst: 0, ambiguous: 0 };
-    S.file.headers.forEach(function (h, idx) {
-      var f = mapping()[h]; if (f !== 'enquiry_date' && f !== 'follow_up_at') return;
-      S.file.rows.forEach(function (r) {
-        var m = (r[idx] || '').trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if (!m) return;
-        var a = +m[1], b = +m[2];
-        if (a > 12 && b <= 12) ev.dayFirst++; else if (b > 12 && a <= 12) ev.monthFirst++; else if (a <= 12 && b <= 12 && a >= 1 && b >= 1) ev.ambiguous++;
+    /* the mapped rows' enquiry_date / follow_up_at values (collectDateValues on the built rows) */
+    built().rows.forEach(function (r) {
+      ['enquiry_date', 'follow_up_at'].forEach(function (f) {
+        var v = (r[f] || '').trim(); if (!v || /^\d{4}-\d{2}-\d{2}/.test(v)) return;
+        var x = SLASHED.exec(v); if (!x) return;
+        var a = +x[1], b = +x[2];
+        if (a > 12 && b <= 12) ev.dayFirst++; else if (b > 12 && a <= 12) ev.monthFirst++; else if (a <= 12 && b <= 12) ev.ambiguous++;
       });
     });
-    var certain = (ev.dayFirst > 0) !== (ev.monthFirst > 0);
-    return { ev: ev, certain: certain, order: ev.monthFirst > ev.dayFirst ? 'mdy' : 'dmy' };
+    return { ev: ev, certain: ev.dayFirst !== ev.monthFirst, order: ev.monthFirst > ev.dayFirst ? 'mdy' : 'dmy' };
   }
+  /* toIsoDate, then the server's parseFlexibleDate for anything it hands back untouched */
   function readDate(v, order) {
     v = (v || '').trim(); if (!v) return null;
-    var m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/), y, mo, d;
+    var m = /^(\d{4})-(\d{2})-(\d{2})([T ].*)?$/.exec(v), y, mo, d;
     if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
     else {
-      m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if (!m) return null;
-      y = +m[3]; if (order === 'mdy') { mo = +m[1]; d = +m[2]; } else { d = +m[1]; mo = +m[2]; }
+      m = SLASHED.exec(v); if (!m) return null;
+      y = +m[3]; if (m[3].length === 2) y += y < 70 ? 2000 : 1900;
+      if (order === 'mdy') { mo = +m[1]; d = +m[2]; } else { d = +m[1]; mo = +m[2]; }
     }
     if (mo < 1 || mo > 12 || d < 1 || d > new Date(y, mo, 0).getDate()) return null;
     return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
@@ -489,25 +742,60 @@
   /* ------------------------------------------------------------------ the server side, in the browser (importService.js) */
   function norm(s) { return String(s || '').trim().toLowerCase(); }
   function inList(list, v) { v = norm(v); return list.some(function (x) { return norm(x) === v; }); }
-  function phoneOf(typed) {
-    var d = String(typed).replace(/\D/g, '');
-    if (d.length === 12 && d.slice(0, 2) === '91') d = d.slice(2); else if (d.length === 11 && d[0] === '0') d = d.slice(1);
-    return /^[6-9]\d{9}$/.test(d) ? d : null;
+  /* the phone rule (validate.js PHONE_RE, ingestionService.js firstPhone / phoneTakenWhole): any one number of 7-15 digits is kept as typed */
+  var PHONE_RE = /^[0-9+\-\s().]{7,20}$/;
+  function digitsIn(s) { return (String(s).match(/\d/g) || []).length; }
+  function isOnePhone(s) { return PHONE_RE.test(s) && digitsIn(s) >= 7 && digitsIn(s) <= 15; }
+  function asciiDigits(text) {
+    return String(text).replace(/\p{Nd}/gu, function (ch) {
+      var cp = ch.codePointAt(0); if (cp <= 0x39) return ch;
+      var before = 0; while (/\p{Nd}/u.test(String.fromCodePoint(cp - before - 1))) before++;
+      return String(before % 10);
+    });
   }
+  function firstPhone(text) {
+    var chunks = asciiDigits(text).split(/[^0-9+\-().\s]+/);
+    function count(s, ch) { return s.split(ch).length - 1; }
+    for (var i = 0; i < chunks.length; i++) {
+      var whole = chunks[i].trim().replace(/^[^0-9+(]+/, '').replace(/[^0-9)]+$/, '');
+      while (/\)$/.test(whole) && count(whole, ')') > count(whole, '(')) whole = whole.slice(0, -1).replace(/[^0-9)]+$/, '');
+      while (/^\(/.test(whole) && count(whole, '(') > count(whole, ')')) whole = whole.slice(1).replace(/^[^0-9+(]+/, '');
+      if (whole === '') continue;
+      var pieces = whole.split(/\s+/);
+      if (isOnePhone(pieces[0])) return pieces[0];
+      if (isOnePhone(whole)) return whole;
+      for (var j = 0; j < pieces.length; j++) if (isOnePhone(pieces[j])) return pieces[j];
+    }
+    return null;
+  }
+  function phoneTakenWhole(typed, phone) {
+    var read = asciiDigits(typed);
+    if (phone === read) return true;
+    if (phone === null) return false;
+    function bare(s) { return String(s).replace(/^[\s+\-().]+/, '').replace(/[\s+\-().]+$/, ''); }
+    return bare(read) === bare(phone);
+  }
+  function phoneKey(p) { var d = String(p || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : d || null; }   /* phone_norm: the last ten digits */
   var CRM_PHONES = {}, CRM_EMAILS = {};
-  D.leads.forEach(function (l) { if (l.phone) CRM_PHONES[l.phone] = l; if (l.alt_phone) CRM_PHONES[l.alt_phone] = l; if (l.email) CRM_EMAILS[norm(l.email)] = l; });
+  D.leads.forEach(function (l) { if (l.phone) CRM_PHONES[phoneKey(l.phone)] = l; if (l.alt_phone) CRM_PHONES[phoneKey(l.alt_phone)] = l; if (l.email) CRM_EMAILS[norm(l.email)] = l; });
   var COURSE_NAMES = L.courses.map(function (c) { return c.name; }).concat(L.courses.map(function (c) { return c.short; }));
   var STAGE_NAMES = L.stages.map(function (s) { return s.name; });
   var ACTIVE = D.users.filter(function (u) { return u.is_active; });
 
+  /* one row, in live's order: name → phone → duplicate (phone OR email) → lookups (resolveRow) → phone warning → email warning */
   function importRow(r, sheetRow) {
-    var w = [], from = r._from;
-    function warn(f, v, msg) { w.push({ sheet_row: sheetRow, column: from[f] || FIELD_LABELS[f], value: v, message: msg }); }
+    var w = [];
+    function warn(f, v, msg) { w.push({ sheet_row: sheetRow, field: f, value: v, message: msg }); }
     if (!r.name) return { status: 'failed', message: 'Name is required' };
-    var phone = null;
-    if (r.phone) { phone = phoneOf(r.phone); if (!phone) warn('phone', r.phone, 'Phone "' + r.phone + '" is not a phone number — left empty, and kept in the lead\'s notes'); }
+    var typedPhone = r.phone || null, phone = typedPhone === null ? null : firstPhone(typedPhone), phoneWarning = null;
+    if (typedPhone !== null && !phoneTakenWhole(typedPhone, phone)) {
+      var leftOver = digitsIn(asciiDigits(typedPhone)) - digitsIn(phone || '');
+      if (phone === null) phoneWarning = 'Phone "' + typedPhone + '" is not a phone number — left empty, and kept in the lead\'s notes';
+      else if (leftOver >= 7) phoneWarning = 'Phone "' + typedPhone + '" holds more than one number — kept ' + phone + ', the rest is in the lead\'s notes';
+      else phoneWarning = 'Phone "' + typedPhone + '" had extra text around the number — saved as ' + phone + ', and the cell as typed is in the lead\'s notes';
+    }
     var email = r.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email) ? norm(r.email) : null;
-    if ((phone && CRM_PHONES[phone]) || (email && CRM_EMAILS[email])) return { status: 'duplicate' };
+    if ((phone && CRM_PHONES[phoneKey(phone)]) || (email && CRM_EMAILS[email])) return { status: 'duplicate' };
     if (r.platform && !inList(L.platforms, r.platform)) {
       if (inList(L.campaigns, r.platform) && !r.campaign) warn('platform', r.platform, '"' + r.platform + '" is a campaign, not a platform — saved as Campaign instead');
       else warn('platform', r.platform, 'Platform "' + r.platform + '" is not in the list — left empty');
@@ -520,12 +808,14 @@
     if (r.stage && !inList(STAGE_NAMES, r.stage)) warn('stage', r.stage, 'Stage "' + r.stage + '" is not in the list — lead starts at New');
     if (r.assigned) {
       var hits = ACTIVE.filter(function (u) { return norm(u.name) === norm(r.assigned); });
+      /* a counsellor's import is forced to herself (forceAssignee), so an unknown name gives no warning there */
+      if (!canSeeAll() && hits.length === 1 && hits[0].id !== me().id) warn('assigned', r.assigned, 'You can only import leads to yourself — assigned to you instead');
       if (hits.length > 1) warn('assigned', r.assigned, 'More than one active user is called "' + r.assigned + '" — left unassigned so it is not given to the wrong one');
-      else if (!hits.length) warn('assigned', r.assigned, 'No active user named "' + r.assigned + '" — lead left unassigned');
-      else if (!canSeeAll() && hits[0].id !== me().id) warn('assigned', r.assigned, 'You can only import leads to yourself — assigned to you instead');
+      else if (!hits.length && canSeeAll()) warn('assigned', r.assigned, 'No active user named "' + r.assigned + '" — lead left unassigned');
     }
     if (r.tier && !/^(a|b|city|village)$/i.test(r.tier.trim())) warn('tier', r.tier, 'Tier "' + r.tier + '" not recognised — expected A / B (or City / Village)');
     if (r.enquiry_date && !readDate(r.enquiry_date, dateOrder())) warn('enquiry_date', r.enquiry_date, 'Could not read the date "' + r.enquiry_date + '" — expected DD/MM/YYYY, DD-MM-YYYY or YYYY-MM-DD');
+    if (phoneWarning !== null) warn('phone', typedPhone, phoneWarning);
     if (r.email && !email) warn('email', r.email, 'Email "' + r.email + '" is not an email address — left empty');
     return { status: 'inserted', warnings: w };
   }
@@ -580,7 +870,7 @@
     var phone = H.isPhone();
     var bad = S.badFile ? '<div class="imp-badfile">' + note('error', [esc(S.badFile.title), 'In Excel or Google Sheets, use File → Download → CSV, then choose that file.']) + '</div>' : '';
     var who = canSeeAll() ? '' : '<p>' + ic('user') + '<span>Leads you import are assigned to you, whatever the Counsellor column says.</span></p>';
-    return '<section class="card" aria-labelledby="imp-up-t">' + cardHead('Upload CSV', 'The first row must be the column names.', '', 'imp-up-t') +
+    return '<section class="card" aria-labelledby="imp-up-t">' + cardHead('Upload CSV', '', '', 'imp-up-t') +
       '<div class="imp-drop' + (S.dragging ? ' is-over' : '') + (S.badFile ? ' is-bad' : '') + '" id="imp-drop" role="button" tabindex="0" data-fk="drop" aria-describedby="imp-drop-s">' +
         '<span class="icsq" aria-hidden="true">' + ic('upload') + '</span>' +
         '<span class="imp-drop__t">' + (phone ? 'Choose CSV file' : 'Drop your CSV file here') + '</span>' +
@@ -610,13 +900,16 @@
       '<div class="imp-dec__ctl"><div class="field">' + (H.isPhone() ? '' : '<span class="field__label" aria-hidden="true">Import as</span>') + fieldSelect(c, 'Import "' + c.header + '" as') + '</div>' + alt + ok + '</div>' +
     '</article>';
   }
+  /* Mapped and Ignored use one column plan (CSV column | Import as | Sample | Why) so the stacked tables line up; a sample is cut only when it really overflows */
   function colTable(list, withWhy, caption) {
-    return '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">' + caption + '</caption><thead><tr><th scope="col">CSV column</th><th scope="col">Sample</th><th scope="col">Import as</th>' +
+    return '<div class="imp-twrap"><table class="table imp-table imp-table--cols"><caption class="sr-only">' + caption + '</caption>' +
+      '<colgroup><col class="c-h"><col class="c-f"><col class="c-s">' + (withWhy ? '<col class="c-w">' : '') + '</colgroup>' +
+      '<thead><tr><th scope="col">CSV column</th><th scope="col">Import as</th><th scope="col">Sample</th>' +
       (withWhy ? '<th scope="col">Why</th>' : '') + '</tr></thead><tbody>' +
       list.map(function (c) {
         return '<tr><td><span class="imp-cell imp-cell--strong" title="' + esc(c.header) + '">' + esc(c.header) + '</span></td>' +
-          '<td><span class="imp-cell imp-cell--muted" title="' + esc(sampleText(c)) + '">' + esc(sampleText(c)) + '</span></td>' +
           '<td>' + fieldSelect(c, 'Map CSV column ' + c.header + ' to') + '</td>' +
+          '<td><span class="imp-cell imp-cell--muted" title="' + esc(sampleText(c)) + '">' + esc(sampleText(c)) + '</span></td>' +
           (withWhy ? '<td class="is-wrap">' + esc(c.reason) + '</td>' : '') + '</tr>';
       }).join('') + '</tbody></table></div>';
   }
@@ -638,7 +931,7 @@
     if (info.length) out.push(note('info', info));
 
     if (b.check.length) {
-      out.push('<section class="card" aria-labelledby="imp-check-t">' + cardHead('Check ' + plural(b.check.length, 'this column', 'these ' + n(b.check.length) + ' columns'),
+      out.push('<section class="card" aria-labelledby="imp-check-t">' + cardHead(b.check.length === 1 ? 'Check this column' : 'Check these ' + n(b.check.length) + ' columns',
         'The CRM could not decide these on its own. The ones marked Needs your decision are left out until you choose', '', 'imp-check-t') +
         '<div class="imp-decs">' + b.check.map(decCard).join('') + '</div></section>');
     }
@@ -651,8 +944,7 @@
         '<span class="imp-navrow__s">' + esc(b.ignored.map(function (c) { return c.header; }).join(', ')) + '</span></span>' + ic('chevron-right') + '</button>';
       if (rowsHtml) out.push('<section class="card card--tight" aria-label="Settled columns"><div class="imp-navrows">' + rowsHtml + '</div></section>');
     } else if (b.mapped.length || b.ignored.length) {
-      var two = b.mapped.length && b.ignored.length;
-      out.push('<div class="imp-maps' + (two ? ' imp-maps--2' : '') + '">' +
+      out.push('<div class="imp-maps">' +
         (b.mapped.length ? '<section class="card" aria-labelledby="imp-mapped-t">' + cardHead('Mapped (' + n(b.mapped.length) + ')', '', '', 'imp-mapped-t') + colTable(b.mapped, false, 'Mapped columns') + '</section>' : '') +
         (b.ignored.length ? '<section class="card" aria-labelledby="imp-ign-t">' + cardHead('Ignored (' + n(b.ignored.length) + ')', 'Nothing from these columns is saved anywhere. Pick a field if any of them should be', '', 'imp-ign-t') + colTable(b.ignored, true, 'Ignored columns') + '</section>' : '') +
       '</div>');
@@ -665,10 +957,10 @@
 
     var de = dateEvidence(), ord = dateOrder();
     if (de.ev.dayFirst + de.ev.monthFirst + de.ev.ambiguous > 0) {
-      /* live words; when the reading is overruled against certain evidence, the line says so in red instead of repeating "can only be read this way" */
-      var against = de.certain && ord !== de.order;
-      out.push('<div class="imp-date' + (de.certain && !against ? '' : ' is-unsure') + '" role="status"><span>Dates read as <strong>' + (ord === 'dmy' ? 'day/month/year' : 'month/day/year') + '</strong> — ' +
-        (de.certain ? n(Math.max(de.ev.dayFirst, de.ev.monthFirst)) + ' rows ' + (against ? 'cannot be read this way' : 'can only be read this way') : 'nothing in this file proves it either way, so check a row you know') +
+      /* live's words and colours (red only when nothing proves the order); "1 row" in the singular */
+      var proof = Math.max(de.ev.dayFirst, de.ev.monthFirst);
+      out.push('<div class="imp-date' + (de.certain ? '' : ' is-unsure') + '" role="status"><span>Dates read as <strong>' + (ord === 'dmy' ? 'day/month/year' : 'month/day/year') + '</strong> — ' +
+        (de.certain ? n(proof) + ' ' + plural(proof, 'row', 'rows') + ' can only be read this way' : 'nothing in this file proves it either way, so check a row you know') +
         (de.ev.ambiguous > 0 ? ', and ' + n(de.ev.ambiguous) + ' could be read both ways' : '') + '</span>' +
         '<button class="btn btn--sm" type="button" data-order data-fk="order">Read as ' + (ord === 'dmy' ? 'month/day/year' : 'day/month/year') + '</button></div>');
     }
@@ -680,7 +972,7 @@
       '<button class="btn btn--ghost" type="button" data-go="1" data-fk="back2">' + ic('arrow-left') + 'Back</button>' +
       '<span class="imp-bar__hint" id="imp-cont-hint">' + esc(hint || n(S.file.rows.length) + ' rows · ' + mappedFields().length + ' fields') + '</span>' +
       '<button class="btn btn--primary" type="button" data-go="3" data-fk="cont"' + (hint ? ' disabled title="' + esc(hint) + '" aria-describedby="imp-cont-hint"' : '') + '>Continue' + ic('arrow-right') + '</button>' +
-    '</div><div class="imp-bar-space" aria-hidden="true"></div>');
+    '</div>');
     return out.join('');
   }
   function cellVal(f, v) {
@@ -734,21 +1026,21 @@
         '<button class="btn btn--ghost" type="button" data-reset data-fk="fail-reset" title="Leave the imported rows alone and start from a fresh file">Start over</button></div>' +
       '</div></section>';
     }
-    var canResume = S.committed > 0 && S.runSig === signature(), stale = S.committed > 0 && !canResume;
+    var canResume = S.committed > 0 && S.runSig === signature(), stale = S.committed > 0 && !canResume, allIn = canResume && S.committed >= total;
     var title = canResume ? 'Resume import' : stale ? 'Start again' : 'Ready to import';
     return '<section class="card" aria-labelledby="imp-ready-t">' + cardHead(title, esc(S.file.name), '', 'imp-ready-t') +
       '<div class="imp-ready__body"><div class="imp-ready__figs"><span><b>' + n(total) + '</b> rows</span><span>Mapped: ' + esc(mappedFields().map(function (f) { return FIELD_LABELS[f]; }).join(', ')) + '</span></div>' +
-      (canResume ? '<p class="imp-grey">' + n(S.committed) + ' rows from this file are already in — the import carries on from sheet row ' + sheetRow(S.committed) + ' rather than starting again.</p>' : '') +
+      (allIn ? '<p class="imp-grey">Every row is in; the import only needs closing off.</p>'
+        : canResume ? '<p class="imp-grey">' + n(S.committed) + ' rows from this file are already in — the import carries on from sheet row ' + sheetRow(S.committed) + ' rather than starting again.</p>' : '') +
       (stale ? note('warn', ['<b>This will start again from the first row</b>', 'The mapping or the date order has changed since the run that imported ' + n(S.committed) + ' rows, so row numbers no longer mean the same thing and it cannot be continued. Those ' + n(S.committed) + ' leads are already in the CRM — importing the file again will reach them a second time, as duplicates; a row counts as an enquiry again only when its date is after the lead\'s latest enquiry.']) : '') +
-      (canSeeAll() ? '' : '<p class="imp-grey">Every lead in this file is assigned to you.</p>') +
       '<div class="btns imp-actions"><button class="btn" type="button" data-go="2" data-fk="ready-back">' + ic('arrow-left') + 'Back</button>' +
-      '<button class="btn btn--primary" type="button" data-run data-fk="ready-run">' + (canResume ? 'Resume import' : stale ? 'Start again from row 1' : 'Start import') + '</button></div></div></section>';
+      '<button class="btn btn--primary" type="button" data-run data-fk="ready-run">' + (allIn ? 'Finish import' : canResume ? 'Resume import' : stale ? 'Start again from row 1' : 'Start import') + '</button></div></div></section>';
   }
   function doneView() {
     var r = S.result, phone = H.isPhone(), out = [];
     var warnedRows = {}; r.warnings.forEach(function (w) { warnedRows[w.sheet_row] = 1; });
     var wr = Object.keys(warnedRows).length;
-    out.push('<section class="card" aria-labelledby="imp-done-t">' + cardHead('Import complete', esc(S.file.name) + ' · ' + D.fmt.when(D.NOW), '', 'imp-done-t') +
+    out.push('<section class="card" aria-label="Import result">' +
       '<div class="tiles tiles--4">' +
         '<div class="tile tile--good"><span class="tile__label">Inserted</span><span class="tile__num imp-tile-num">' + n(r.inserted) + '</span></div>' +
         '<div class="tile tile--warn"><span class="tile__label">Duplicates</span><span class="tile__num imp-tile-num">' + n(r.duplicates) + '</span></div>' +
@@ -761,16 +1053,16 @@
     if (r.errors.length) {
       cards.push('<section class="card" aria-labelledby="imp-err-t">' + cardHead('Errors', 'These rows did not save as new leads. Sheet row = the line number in your spreadsheet (header is row 1) — check that row before sending it again, so a row that half-saved is not imported twice', '', 'imp-err-t') +
         (phone ? '<div class="imp-list">' + r.errors.map(function (e) { return '<div class="imp-li"><span class="imp-li__t">Sheet row ' + e.sheet_row + '</span><span class="imp-li__b">' + esc(e.message) + '</span></div>'; }).join('') + '</div>'
-          : '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Failed rows</caption><thead><tr><th scope="col" class="num">Sheet row</th><th scope="col">Problem</th></tr></thead><tbody>' +
-            r.errors.map(function (e) { return '<tr><td class="num">' + e.sheet_row + '</td><td class="is-wrap">' + esc(e.message) + '</td></tr>'; }).join('') + '</tbody></table></div>') + '</section>');
+          : '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Failed rows</caption><colgroup><col class="sr-col"><col></colgroup><thead><tr><th scope="col" class="sr">Sheet row</th><th scope="col">Problem</th></tr></thead><tbody>' +
+            r.errors.map(function (e) { return '<tr><td class="sr">' + e.sheet_row + '</td><td class="is-wrap">' + esc(e.message) + '</td></tr>'; }).join('') + '</tbody></table></div>') + '</section>');
     }
     if (r.warnings.length) {
       cards.push('<section class="card" aria-labelledby="imp-warn-t">' + cardHead('Imported with warnings', 'These leads WERE saved, but a value in the file did not match anything in the CRM — check them so a whole column doesn\'t quietly end up empty', '', 'imp-warn-t') +
         (phone ? '<div class="imp-list" data-loadmore="10">' + r.warnings.map(function (w) {
-            return '<div class="imp-li"><span class="imp-li__t">Sheet row ' + w.sheet_row + ' · ' + esc(w.column) + '</span><span class="imp-li__s">' + esc(w.value) + '</span><span class="imp-li__b">' + esc(w.message) + '</span></div>';
+            return '<div class="imp-li"><span class="imp-li__t">Sheet row ' + w.sheet_row + ' · ' + esc(FIELD_LABELS[w.field]) + '</span><span class="imp-li__s">' + esc(w.value) + '</span><span class="imp-li__b">' + esc(w.message) + '</span></div>';
           }).join('') + '</div>'
-          : '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Rows with warnings</caption><thead><tr><th scope="col" class="num">Sheet row</th><th scope="col">Column</th><th scope="col">Value in file</th><th scope="col">What happened</th></tr></thead><tbody>' +
-            r.warnings.map(function (w) { return '<tr><td class="num">' + w.sheet_row + '</td><td><span class="imp-cell" title="' + esc(w.column) + '">' + esc(w.column) + '</span></td><td><span class="imp-cell" title="' + esc(w.value) + '">' + esc(w.value) + '</span></td><td class="is-wrap">' + esc(w.message) + '</td></tr>'; }).join('') +
+          : '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Rows with warnings</caption><colgroup><col class="sr-col"><col><col><col></colgroup><thead><tr><th scope="col" class="sr">Sheet row</th><th scope="col">Column</th><th scope="col">Value in file</th><th scope="col">What happened</th></tr></thead><tbody>' +
+            r.warnings.map(function (w) { return '<tr><td class="sr">' + w.sheet_row + '</td><td><span class="imp-cell" title="' + esc(FIELD_LABELS[w.field]) + '">' + esc(FIELD_LABELS[w.field]) + '</span></td><td><span class="imp-cell" title="' + esc(w.value) + '">' + esc(w.value) + '</span></td><td class="is-wrap">' + esc(w.message) + '</td></tr>'; }).join('') +
             '</tbody></table></div>') + '</section>');
     }
     if (cards.length) out.push('<div class="imp-results' + (cards.length === 2 ? ' imp-results--2' : '') + '">' + cards.join('') + '</div>');
@@ -785,14 +1077,14 @@
     var el = H.qs('#imp-history'), list = historyAll(), body;
     var head = cardHead('Import history', 'Press a Failed count to see why those rows did not save', '', 'imp-hist-t');
     if (HIST_STATE === 'loading') body = '<div class="imp-skel" aria-label="Loading imports"><span></span><span></span><span></span></div>';
-    else if (HIST_STATE === 'error') body = '<div class="state-block state-block--error"><span class="state-ic">' + ic('alert') + '</span><p class="state-title">Couldn\'t load history</p><button class="btn" type="button" data-retry data-fk="retry">' + ic('refresh') + 'Retry</button></div>';
-    else if (HIST_STATE === 'empty' || !list.length) body = '<div class="state-block state-block--empty"><span class="state-ic">' + ic('import') + '</span><p class="state-title">No imports yet</p><p class="state-text">' + (canSeeAll() ? 'Files imported here are listed with what each one added.' : 'Files you import are listed here.') + '</p></div>';
+    else if (HIST_STATE === 'error') body = '<div class="state-block state-block--error"><span class="state-ic">' + ic('alert') + '</span><p class="state-title">Couldn\'t load history</p><p class="state-text">Something went wrong</p><button class="btn" type="button" data-retry data-fk="retry">' + ic('refresh') + 'Retry</button></div>';
+    else if (HIST_STATE === 'empty' || !list.length) body = '<div class="state-block state-block--empty"><span class="state-ic">' + ic('import') + '</span><p class="state-title">No imports yet</p></div>';
     else {
       var page = list.slice(0, 20);
       if (H.isPhone()) {
         body = '<div class="imp-list">' + page.map(function (r) {
           return '<div class="imp-li"><span class="imp-li__t">' + esc(r.filename) + '</span><span class="imp-li__s">' + esc(D.fmt.when(r.created_at)) + ' · ' + esc(r.user_name) + '</span>' +
-            '<div class="imp-li__figs"><span class="imp-li__fig"><b>' + n(r.total_rows) + '</b><span>Total</span></span><span class="imp-li__fig is-good"><b>' + n(r.inserted) + '</b><span>Inserted</span></span>' +
+            '<div class="imp-li__figs"><span class="imp-li__fig"><b>' + n(r.total_rows) + '</b><span>Total</span></span><span class="imp-li__fig' + (r.inserted ? ' is-good' : '') + '"><b>' + n(r.inserted) + '</b><span>Inserted</span></span>' +
             '<span class="imp-li__fig"><b>' + n(r.duplicates) + '</b><span>Duplicates</span></span><span class="imp-li__fig' + (r.failed ? ' is-bad' : '') + '"><b>' + n(r.failed) + '</b><span>Failed</span></span></div>' +
             (r.failed ? whyBtn(r) : '') + '</div>';
         }).join('') + '</div>';
@@ -800,7 +1092,7 @@
         body = '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Import history</caption><thead><tr><th scope="col">File</th><th scope="col">User</th><th scope="col" class="num">Total</th><th scope="col" class="num">Inserted</th><th scope="col" class="num">Duplicates</th><th scope="col" class="num">Failed</th><th scope="col">Date</th></tr></thead><tbody>' +
           page.map(function (r) {
             return '<tr><td><span class="imp-cell imp-cell--strong" title="' + esc(r.filename) + '">' + esc(r.filename) + '</span></td><td>' + esc(r.user_name) + '</td><td class="num">' + n(r.total_rows) + '</td>' +
-              '<td class="num good">' + n(r.inserted) + '</td><td class="num">' + n(r.duplicates) + '</td><td class="num">' + (r.failed ? whyBtn(r) : '0') + '</td><td class="nowrap">' + esc(D.fmt.when(r.created_at)) + '</td></tr>';
+              '<td class="num' + (r.inserted ? ' good' : '') + '">' + n(r.inserted) + '</td><td class="num">' + n(r.duplicates) + '</td><td class="num">' + (r.failed ? whyBtn(r) : '0') + '</td><td class="nowrap">' + esc(D.fmt.when(r.created_at)) + '</td></tr>';
           }).join('') + '</tbody></table></div>';
       }
       if (list.length > 20) body += '<p class="imp-hist-foot">Showing the 20 most recent of ' + n(list.length) + '</p>';
@@ -810,8 +1102,10 @@
   function openWhy(id) {
     var r = historyAll().filter(function (x) { return String(x.id) === String(id); })[0]; if (!r) return;
     var body;
-    if (!r.problems) body = '<p class="imp-grey">The reasons for this import were not recorded</p>';
-    else if (!r.problems.length) body = '<p class="imp-grey">Couldn\'t load the reasons</p>';
+    function state(title, hint) { return '<div class="state-block state-block--error"><span class="state-ic">' + ic('alert') + '</span><p class="state-title">' + title + '</p><p class="state-text">' + hint + '</p></div>'; }
+    if (WHY_STATE === 'error') body = state('Couldn\'t load the reasons', 'Something went wrong');
+    else if (!r.problems) body = state('The reasons for this import were not recorded', 'This run happened before the CRM started keeping a per-row record of imports, so the count is all that survives. Anything imported from now on keeps its reasons.');
+    else if (!r.problems.length) body = '<p class="imp-grey">No reasons recorded</p>';
     else body = '<div class="imp-list">' + r.problems.map(function (p) { return '<div class="imp-li"><span class="imp-li__t">Sheet row ' + p.sheet_row + '</span><span class="imp-li__b">' + esc(p.message) + '</span></div>'; }).join('') + '</div>';
     H.sheet({ title: 'Why ' + n(r.failed) + ' ' + plural(r.failed, 'row', 'rows') + ' failed', sub: r.filename + ' · ' + D.fmt.when(r.created_at) + ' · ' + r.user_name, size: 'sm', body: body,
       footer: '<button class="btn btn--primary" type="button" data-sheet-close>Close</button>' });
@@ -855,9 +1149,20 @@
     body.innerHTML = S.step === 1 ? step1() : S.step === 2 ? step2() : step3();
     H.hydrate(body);
     document.documentElement.classList.toggle('imp-has-bar', S.step === 2);
+    watchBar(body.querySelector('.imp-bar'));
     renderHistory();
     if (listSheet && S.step === 2) listSheet.api.body.innerHTML = listBody(listSheet.kind);
     if (key) { var t = document.querySelector('[data-fk="' + key.replace(/"/g, '\\"') + '"]'); if (t && !t.disabled) try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+  }
+  /* the page end keeps the step-2 bar's real height clear (phone: fixed above the tab bar), and toasts lift by the same amount */
+  var barRO = null;
+  function watchBar(bar) {
+    if (barRO) { barRO.disconnect(); barRO = null; }
+    var root = document.documentElement;
+    if (!bar) { root.style.removeProperty('--imp-bar-h'); return; }
+    function set() { root.style.setProperty('--imp-bar-h', Math.ceil(bar.getBoundingClientRect().height) + 'px'); }
+    set();
+    if (window.ResizeObserver) { barRO = new ResizeObserver(set); barRO.observe(bar); }
   }
   function go(step) {
     S.step = step; render();
@@ -883,9 +1188,15 @@
     fr.onload = function () {
       var rows;
       try { rows = parseCsv(String(fr.result || '')); } catch (e) { render(); H.toast('Couldn\'t parse the CSV — please check the file', { type: 'error' }); return; }
-      if (!rows.length || !rows[0].some(function (h) { return h.trim() !== ''; })) { render(); H.toast('The CSV is empty or has no headers', { type: 'error' }); return; }
-      var headers = rows[0].map(function (h, i) { return h.trim() || 'Column ' + (i + 1); });
-      useFile({ name: file.name, size: file.size, headers: headers, rows: rows.slice(1) });
+      /* live (PapaParse header:true): blank headings are dropped, a repeated heading gets _1, _2; no heading or no data row → toast */
+      var keep = [], headers = [], seen = {};
+      (rows[0] || []).forEach(function (h, i) {
+        h = h.replace(/^\uFEFF/, ''); if (h.trim() === '') return;
+        var name = h.trim(), k = seen[name] || 0; seen[name] = k + 1; if (k) name += '_' + k;
+        keep.push(i); headers.push(name);
+      });
+      if (!headers.length || rows.length < 2) { render(); H.toast('The CSV is empty or has no headers', { type: 'error' }); return; }
+      useFile({ name: file.name, size: file.size, headers: headers, rows: rows.slice(1).map(function (r) { return keep.map(function (i) { return r[i] == null ? '' : r[i]; }); }) });
     };
     fr.readAsText(file);
   }
@@ -910,7 +1221,8 @@
     S.runSig = sig; S.phase = 'running'; S.progress = S.committed; render();
     window.addEventListener('beforeunload', leave);
     var t0 = Date.now(), from = S.committed, dur = Math.max(1400, Math.min(6000, (total - from) * 25));
-    var failAt = FAIL && !failedOnce ? (total > MAX_CHUNK ? MAX_CHUNK : total) : -1;
+    /* live fails at a chunk boundary (200 rows); the preview stops half-way so a small file can show Resume too */
+    var failAt = FAIL && !failedOnce && total - from > 1 ? from + (total - from > MAX_CHUNK ? MAX_CHUNK : Math.floor((total - from) / 2)) : -1;
     var timer = setInterval(function () {
       var target = Math.min(total, from + Math.round((Date.now() - t0) / dur * (total - from)));
       while (S.committed < target) {
@@ -998,7 +1310,7 @@
   var h = location.hash;
   if (h === '#step-2' || h === '#step-3' || h === '#done') {
     S.file = demoFile(); S.sug = suggest(S.file);
-    if (h !== '#step-2') { S.overrides.Contact = 'phone'; S.confirmed.Date = true; }
+    if (h !== '#step-2') { S.confirmed['Alternate Mobile'] = true; S.confirmed.Location = true; }
     S.step = h === '#step-2' ? 2 : 3;
     render();
     if (h === '#done') run();
