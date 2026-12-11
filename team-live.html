@@ -21,7 +21,7 @@
      One file, three tabs: Live · Working time · Access. Laptop (>= 1100 px): rich rows in one solid card per list.
      Below 1100 px: one card per person (2 columns on tablet, 1 on phone). Page-only styles; the rest is the shared system. */
   .tl-head .b-head__tools { gap: 12px; }
-  .tl-upd { font-variant-numeric: tabular-nums; }
+  .tl-upd { display: inline; gap: 0; font-variant-numeric: tabular-nums; }
   .tl-upd b { font-weight: 600; color: var(--ink-2); }
   .tl-upd__short { display: none; }
   @media (max-width: 767.98px) { .tl-upd { white-space: nowrap; } .tl-upd__long { display: none; } .tl-upd__short { display: inline; } .tl-dt { width: 80px; } }
@@ -80,8 +80,7 @@
   .tl-gh + .tl-row { border-top: 0; }
   .tl-cols-live { grid-template-columns: minmax(200px, 1.3fr) minmax(150px, .95fr) minmax(150px, 1fr) minmax(170px, 1.05fr) minmax(230px, 1.35fr); }
   .tl-today { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
-  .tl-today__figs { color: var(--ink); }
-  .tl-today__figs i { font-style: normal; color: var(--muted); }
+  .tl-today__figs { display: flex; flex-direction: column; color: var(--ink); }
 
   /* ---------- people cards (below 1100) */
   .tl-people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap, 16px); }
@@ -112,6 +111,30 @@
   .tl-todayblock__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .tl-todayblock__l { color: var(--muted); font-size: var(--fs-label); font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
   .tl-more { align-self: stretch; }
+  .tl-saved { font-size: var(--fs-label); line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* ---------- phone: compact person card (tap = person sheet; the Now on row = straight to the lead) */
+  .tl-pc { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  .tl-pc__open { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 14px 16px; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; border-radius: var(--r-card) var(--r-card) 0 0; }
+  .tl-pc:not(.has-now) .tl-pc__open { border-radius: var(--r-card); }
+  .tl-pc__row { display: flex; align-items: center; gap: 12px; min-width: 0; width: 100%; }
+  .tl-pc__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .tl-pc__top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tl-pc__top .tl-name { flex: 1; min-width: 0; }
+  .tl-pc__top .badge { flex: none; }
+  .tl-pc__sub { display: block; overflow-wrap: anywhere; }
+  .tl-pc__chev { flex: none; color: var(--muted); }
+  .tl-pc__open .tl-figs { width: 100%; }
+  .tl-pc__now { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border-top: 1px solid var(--line); font-size: var(--fs-body); color: var(--ink-2); text-decoration: none; }
+  .tl-pc__now .tl-dt { width: auto; }
+  .tl-pc__now .tl-pc__nowt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  a.tl-pc__now .tl-pc__nowt { color: var(--brand-text); font-weight: 600; }
+  a.tl-pc__now { border-radius: 0 0 var(--r-card) var(--r-card); }
+  @media (hover: hover) { .tl-pc__open:hover, a.tl-pc__now:hover { background: var(--tile); } .tl-pc__open:hover .tl-pc__chev, a.tl-pc__now:hover .tl-chev { color: var(--ink); } }
+  .tl-pc__open:focus-visible, a.tl-pc__now:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--brand-text); }
+  .tl-psheet { display: flex; flex-direction: column; gap: 14px; }
+  .tl-psheet .tl-lines { padding: 2px 0; }
+  .tl-psheet .tl-line--go { margin: 0 -10px; }
 
   /* ---------- Working time */
   .tl-filters { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
@@ -173,7 +196,7 @@
   .tl-pick button:focus-visible { outline: none; box-shadow: var(--ring); }
   .tl-pick__empty { padding: 12px; color: var(--muted); font-size: var(--fs-body); }
   .tl-sheetsearch { margin-bottom: 8px; }
-  .tl-datesheet .chips--grid { margin-bottom: 16px; }
+  .tl-datesheet .chips--grid { margin-bottom: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .tl-datesheet .tl-custom .field { flex: 1 1 140px; min-width: 0; }
 
   @media (max-width: 1099.98px) {
@@ -185,7 +208,7 @@
     .tl-note { margin-bottom: 16px; }
     .tl-how { min-height: 44px; margin: -6px -8px; }
     .tl-people { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    .tl-filters { display: none; }
+    .tl-filters, #tl-custom { display: none; }
     .tl-selrows { display: flex; flex-direction: column; gap: 10px; }
     .tl-list__head { padding: 18px 18px 10px; }
     .tl-list.is-cardsonphone .tl-th, .tl-list.is-cardsonphone .tl-rows { display: none; }
@@ -202,7 +225,12 @@
     .tl-seenas { width: 100%; }
     .tl-seenas .seg { width: 100%; }
     .tl-seenas .seg > * { flex: 1 1 0; }
+    /* the app bar already says Team live: the big title and the subtitle stay for screen readers only */
+    .tl-head { margin: 4px 0 8px; gap: 0; }
+    .tl-head .b-head__title, .tl-head .b-head__sub { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .tl-head .b-head__tools { flex-wrap: nowrap; justify-content: space-between; }
+    .tl-note__long { display: none; }
+    .tl-note { flex-wrap: nowrap; justify-content: space-between; }
     .tl-head .b-head__tools > .b-circle { flex: none; }
   }
 </style>
@@ -215,7 +243,7 @@
       <p class="b-head__sub">Who is working in the CRM now, and for how long</p>
     </div>
     <div class="b-head__tools">
-      <span class="updated tl-upd" id="tl-upd">Updated&nbsp;<b class="tl-nw" data-tl-upd>4:10 PM</b><span class="tl-upd__long">&nbsp;· refreshes every 20 seconds</span><span class="tl-upd__short">&nbsp;· every 20 s</span></span>
+      <span class="updated tl-upd" id="tl-upd">Updated <b class="tl-nw" data-tl-upd>4:10 PM</b><span class="tl-upd__long"> · refreshes every 20 seconds</span><span class="tl-upd__short"> · every 20 s</span></span>
       <button class="b-circle tl-refresh" type="button" id="tl-refresh" aria-label="Refresh now" data-tip="Refresh now" data-tip-pos="below"></button>
     </div>
   </header>
@@ -232,11 +260,14 @@
     <div class="tl-body" id="tl-live-body"></div>
   </section>
 
-  <section class="tl-panel" id="tl-time" role="tabpanel" aria-labelledby="tl-tab-time" hidden
-    data-state-host data-skeleton="list"
-    data-empty-title="No working time in this range" data-empty-text="Nothing has been recorded yet. Time is counted from the first time somebody opens the CRM."
-    data-error-title="Working time could not be loaded" data-error-text="Try again in a moment. Nothing saved is lost.">
-    <div class="tl-body" id="tl-time-body"></div>
+  <section class="tl-panel" id="tl-time" role="tabpanel" aria-labelledby="tl-tab-time" hidden>
+    <div class="tl-body" id="tl-time-filters"></div>
+    <div class="tl-panel" id="tl-time-results"
+      data-state-host data-skeleton="list"
+      data-empty-title="No working time in this range" data-empty-text="Nothing has been recorded yet. Time is counted from the first time somebody opens the CRM."
+      data-error-title="Working time could not be loaded" data-error-text="Try again in a moment. Nothing saved is lost.">
+      <div class="tl-body" id="tl-time-body"></div>
+    </div>
   </section>
 
   <section class="tl-panel" id="tl-access" role="tabpanel" aria-labelledby="tl-tab-access" hidden
@@ -270,6 +301,7 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
   var TODAY_TIP = "Active + idle + outside CRM = today's day so far, from its first to its last counted moment. Outside CRM: when the CRM was not on screen or not used (other tabs or apps, breaks, laptop closed). Idle counts for at most 30 minutes after each use (mouse, keyboard or a save in the CRM; on someone's very first day with no use at all, after the CRM opens).";
   var OUTSIDE_TIP = "Between the day's start and end, when the CRM was not on screen or not used: other tabs or apps, breaks, laptop closed.";
   var DAY_TIP = "From the first to the last moment counted that day, so Active + Idle + Outside CRM = Day. Idle counts for at most 30 minutes after each use (mouse, keyboard or a save in the CRM; on someone's very first day with no use at all, after the CRM opens), so the day can end after Last seen.";
+  var STATUS_TIP_SHORT = 'Active: used in the last 10 min. Idle: the CRM on screen, not used. Outside CRM: in today, now in another tab or app, or closed. Not in today: not opened today. Full rules: How it is counted.';
   var FULL_TEAM_TAKE_TIP = 'Only the owner can take Team live from a Full access admin';
   var NO_INPUT = 'No mouse/keyboard use';
   var ACTION_LABELS = { call: 'Call', status_change: 'Stage change', note: 'Note', followup_set: 'Follow-up set', followup_done: 'Follow-up done', assigned: 'Assigned', whatsapp: 'WhatsApp', email: 'Email', re_enquiry: 'Re-enquiry', system: 'System', created: 'Lead created', imported: 'Imported' };
@@ -348,7 +380,7 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
         : 'Give Team live to an admin or take it away. Only the owner chooses who can give it to others.';
       return;
     }
-    n.innerHTML = '<span>Based on mouse and keyboard use in the CRM. Indicative, not exact.</span>' +
+    n.innerHTML = '<span><span class="tl-note__long">Based on mouse and keyboard use in the CRM. </span>Indicative, not exact.</span>' +
       '<button class="tl-how" type="button" id="tl-how" aria-haspopup="dialog">' + ic('info') + 'How it is counted</button>';
   }
   doc.addEventListener('click', function (e) {
@@ -374,17 +406,19 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
     var order = { active: 0, idle: 1, outside: 2, notin: 3 };
     return t.users.map(function (u) {
       var st = statusOf(u);
-      /* Last action: her newest lead activity (presenceRepo: lead activities, not the audit log) */
-      var la = null;
-      if (u.lastAction && u.lastAction.lead) la = u.lastAction;
-      else {
-        var rows = D.activity.stream({ viewer: 1, user: u.user_id });
-        rows = Array.isArray(rows) ? rows : (rows.rows || rows.items || []);
-        var r = rows.filter(function (x) { return x.src !== 'audit' && x.lead_id; })[0];
-        if (r) la = { at: r.at, type: r.type || r.action, call_status: r.call_status || null, lead: { id: r.lead_id } };
-      }
-      return { u: u, st: st, g: order[st.key], la: la };
+      return { u: u, st: st, g: order[st.key], la: lastActionOf(u.user_id) };
     }).sort(function (a, b) { return a.g - b.g || a.u.name.localeCompare(b.u.name, 'en', { sensitivity: 'base' }) || a.u.user_id - b.u.user_id; });
+  }
+  /* Last action (live presenceRepo LAST_ACTION_SQL): her newest lead_activities row whose type is one of ACTION_TYPES,
+     by happened_at, the higher id breaking a tie. 'created', 'imported' and 're_enquiry' are not her act at that moment. */
+  var ACTION_TYPES = ['call', 'note', 'whatsapp', 'email', 'status_change', 'followup_set', 'followup_done', 'assigned', 'system'];
+  function actNum(x) { var m = /(\d+)$/.exec(String(x.id)); return m ? +m[1] : 0; }
+  function lastActionOf(userId) {
+    var rows = D.activity.stream({ viewer: 1, user: userId });
+    rows = Array.isArray(rows) ? rows : (rows.rows || rows.items || []);
+    var r = rows.filter(function (x) { return x.src === 'activity' && x.user_id === userId && x.lead_id && ACTION_TYPES.indexOf(x.type) >= 0; })
+      .sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : actNum(b) - actNum(a); })[0];
+    return r ? { at: r.at, type: r.type, call_status: r.call_status || null, lead: { id: r.lead_id } } : null;
   }
   function badge(st) {
     var cls = st.tone === 'good' ? 'badge badge--good badge--dot' : st.tone === 'warn' ? 'badge badge--warn badge--dot' : 'badge tl-badge-grey';
@@ -407,25 +441,40 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
     if (la.call_status) what.push(la.call_status);
     return { what: what.join(' · '), when: when(la.at), lead: la.lead && la.lead.id };
   }
-  function lastActionHTML(r, phoneLine) {
+  /* "Call · Connected · 3:15 PM": the dot before the time travels with the time, so a wrapped line never ends on a dot */
+  function whatWhen(p) { return esc(p.what) + ' <span class="tl-nw">· ' + esc(p.when) + '</span>'; }
+  function lastActionHTML(r) {
     var p = lastActionParts(r.la);
     if (!p) return '<span class="tl-dash">—</span>';
     var link = p.lead ? (canLeads() ? '<a class="tl-link" href="lead.html?id=' + p.lead + '">Lead #' + p.lead + '</a>' : '<span class="tl-sub">Lead #' + p.lead + '</span>') : '';
-    if (phoneLine) return '<span class="tl-num">' + esc(p.what) + ' · <span class="tl-nw">' + esc(p.when) + '</span></span>' + link;
-    return '<div class="tl-num">' + esc(p.what) + ' · <span class="tl-nw">' + esc(p.when) + '</span></div>' + (link ? '<div class="tl-cellsub">' + link + '</div>' : '');
+    return '<div class="tl-num">' + whatWhen(p) + '</div>' + (link ? '<div class="tl-cellsub">' + link + '</div>' : '');
   }
   function todayOf(u) {
     var a = mins(u.active_s_today), i = mins(u.idle_s_today), o = mins(u.outside_s_today), s = a + i + o;
-    var day = u.first_seen_today ? 'Day ' + clock(u.first_seen_today) + ' – ' + clock(NOW) + ' · ' + words(s) : null;
-    return { a: a, i: i, o: o, s: s, day: day };
+    /* the day starts at her first counted moment (live day_start_today; this data has no separate field, so First seen) */
+    var start = Object.prototype.hasOwnProperty.call(u, 'day_start_today') ? u.day_start_today : u.first_seen_today;
+    var day = start ? 'Day ' + clock(start) + ' – ' + clock(NOW) + ' · ' + words(s) : null;
+    return { a: a, i: i, o: o, s: s, day: day, saved: savedOnlyWords(u, start) };
+  }
+  /* live teamWords.savedOnlyWords: a row whose only sign of today is a save (no day row) says why its figures are 0 */
+  function savedOnlyWords(u, start) {
+    if (start || !u.first_seen_today) return null;
+    var first = clock(u.first_seen_today); if (first === '—') return null;
+    var last = u.last_seen_at && u.last_seen_at.slice(0, 10) === u.first_seen_today.slice(0, 10) ? clock(u.last_seen_at) : first;
+    return last === first || last === '—' ? 'Saved in the CRM at ' + first + ' · no time counted' : 'Saved in the CRM ' + first + ' – ' + last + ' · no time counted';
+  }
+  function figsHTML(t) {
+    return '<div class="tl-figs"><div class="tl-fig"><span class="tl-fig__l">Active</span><span class="tl-fig__n">' + words(t.a) + '</span></div>' +
+      '<div class="tl-fig"><span class="tl-fig__l">Idle</span><span class="tl-fig__n">' + words(t.i) + '</span></div>' +
+      '<div class="tl-fig"><span class="tl-fig__l">Outside CRM</span><span class="tl-fig__n">' + words(t.o) + '</span></div></div>';
   }
   function barHTML(a, i, o) { var s = a + i + o; if (!s) return ''; return '<div class="tl-bar" aria-hidden="true"><span class="a" style="width:' + (a / s * 100).toFixed(2) + '%"></span><span class="i" style="width:' + (i / s * 100).toFixed(2) + '%"></span><span class="o" style="width:' + (o / s * 100).toFixed(2) + '%"></span></div>'; }
   var GROUP_WORDS = ['Active', 'Idle', 'Outside CRM', 'Not in today'];
 
   function liveTable(rows) {
     var html = '<div class="card tl-list"><div class="tl-th tl-cols-live" role="row">' +
-      '<span role="columnheader">Person</span>' +
-      '<span role="columnheader" class="tl-thlabel">Status' + tipBtn(STATUS_TIP, 'Status') + '</span>' +
+      '<span role="columnheader">Name</span>' +
+      '<span role="columnheader" class="tl-thlabel">Status' + tipBtn(STATUS_TIP_SHORT, 'Status') + '</span>' +
       '<span role="columnheader">Now on</span><span role="columnheader">Last action</span>' +
       '<span role="columnheader" class="tl-thlabel">Today' + tipBtn(TODAY_TIP, 'Today') + '</span></div>';
     var g = -1;
@@ -443,8 +492,8 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
         '<div class="tl-status">' + badge(r.st) + (r.st.detail ? '<span class="tl-sub">' + esc(r.st.detail) + '</span>' : '') + '</div>' +
         '<div>' + nowOnHTML(r) + '</div>' +
         '<div>' + lastActionHTML(r) + '</div>' +
-        '<div class="tl-today"><span class="tl-today__figs"><span class="tl-nw">Active ' + words(t.a) + '</span> <i>·</i> <span class="tl-nw">Idle ' + words(t.i) + '</span> <i>·</i> <span class="tl-nw">Outside CRM ' + words(t.o) + '</span></span>' +
-          (t.day ? '<span class="tl-sub">' + esc(t.day) + '</span>' : '') + barHTML(t.a, t.i, t.o) + '</div>' +
+        '<div class="tl-today"><span class="tl-today__figs"><span class="tl-nw">Active ' + words(t.a) + '</span><span class="tl-nw">Idle ' + words(t.i) + '</span><span class="tl-nw">Outside CRM ' + words(t.o) + '</span></span>' +
+          (t.day ? '<span class="tl-sub">' + esc(t.day) + '</span>' : '') + (t.saved ? '<span class="tl-saved">' + esc(t.saved) + '</span>' : '') + barHTML(t.a, t.i, t.o) + '</div>' +
       '</div>';
     });
     return html + '</div>';
@@ -453,27 +502,69 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
     var inner = '<span class="tl-dt">' + label + '</span><span class="tl-dd"><span class="tl-ddmain"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + main + '</span>' + (sub ? '<span class="tl-ddsub">' + sub + '</span>' : '') + '</span>';
     return href ? '<a class="tl-line tl-line--go" href="' + href + '">' + inner + ic('chevron-right', 'ic--sm tl-chev') + '</a>' : '<div class="tl-line">' + inner + '</div>';
   }
-  function personCard(r) {
-    var u = r.u, fs = firstSeenOf(u), t = todayOf(u), p = lastActionParts(r.la), now, last;
+  function nowLastLines(r) {
+    var u = r.u, p = lastActionParts(r.la), now, last;
     if (r.st.key === 'outside' || r.st.key === 'notin') now = lineHTML('Now on', '<span class="tl-dash">—</span>');
     else if (u.lead) { var w = leadWords({ id: u.lead.id, name: u.lead.name_display || u.lead.name }); now = lineHTML('Now on', '<span class="tl-linktext">' + esc(w) + '</span>', null, canLeads() ? 'lead.html?id=' + u.lead.id : null, w); }
     else { var pg = PAGE_WORDS[u.page_key] || u.page_label; now = lineHTML('Now on', pg ? esc(pg) : '<span class="tl-dash">—</span>'); }
     last = !p ? lineHTML('Last action', '<span class="tl-dash">—</span>')
-      : lineHTML('Last action', esc(p.what) + ' · <span class="tl-nw">' + esc(p.when) + '</span>', p.lead ? 'Lead #' + p.lead : null, p.lead && canLeads() ? 'lead.html?id=' + p.lead : null, p.what + ' · ' + p.when);
+      : lineHTML('Last action', whatWhen(p), p.lead ? 'Lead #' + p.lead : null, p.lead && canLeads() ? 'lead.html?id=' + p.lead : null, p.what + ' · ' + p.when);
+    return '<div class="tl-lines">' + now + last + '</div>';
+  }
+  function todayBlock(t) {
+    return '<div class="tl-todayblock"><div class="tl-todayblock__top"><span class="tl-todayblock__l">Today' + tipBtn(TODAY_TIP, 'Today') + '</span>' +
+        (t.day ? '<span class="tl-sub">' + esc(t.day) + '</span>' : '') + '</div>' +
+        figsHTML(t) + (t.saved ? '<span class="tl-saved">' + esc(t.saved) + '</span>' : '') + '</div>';
+  }
+  function cap(x) { return x.charAt(0).toUpperCase() + x.slice(1); }
+  /* tablet (768-1099): the full card, two per row */
+  function personCard(r) {
+    var u = r.u, fs = firstSeenOf(u), t = todayOf(u);
     return '<article class="card tl-pcard" aria-label="' + esc(u.name + ', ' + r.st.label) + '">' +
       '<div class="tl-pcard__head"><span class="' + avatarCls(r.st) + ' avatar--lg" aria-hidden="true">' + esc(u.user.initials) + '</span>' +
         '<div class="tl-who__t"><div class="tl-pcard__top"><p class="tl-name" title="' + esc(u.name) + '">' + esc(u.name) + '</p>' +
-          '<div class="tl-pcard__st">' + badge(r.st) + tipBtn(STATUS_TIP, 'Status') + '</div></div>' +
+          '<div class="tl-pcard__st">' + badge(r.st) + tipBtn(STATUS_TIP_SHORT, 'Status') + '</div></div>' +
         '<p class="tl-sub">' + ROLE_WORDS[u.role] + (fs && !fs.muted ? ' · ' + esc(fs.text) : '') + '</p>' +
         (fs && fs.muted ? '<p class="tl-sub is-subtle">' + esc(fs.text) + '</p>' : '') +
-        (r.st.detail ? '<p class="tl-sub">' + esc(r.st.detail.charAt(0).toUpperCase() + r.st.detail.slice(1)) + '</p>' : '') + '</div></div>' +
-      '<div class="tl-lines">' + now + last + '</div>' +
-      '<div class="tl-todayblock"><div class="tl-todayblock__top"><span class="tl-todayblock__l">Today' + tipBtn(TODAY_TIP, 'Today') + '</span>' +
-        (t.day ? '<span class="tl-sub">' + esc(t.day) + '</span>' : '') + '</div>' +
-        '<div class="tl-figs"><div class="tl-fig"><span class="tl-fig__l">Active</span><span class="tl-fig__n">' + words(t.a) + '</span></div>' +
-        '<div class="tl-fig"><span class="tl-fig__l">Idle</span><span class="tl-fig__n">' + words(t.i) + '</span></div>' +
-        '<div class="tl-fig"><span class="tl-fig__l">Outside CRM</span><span class="tl-fig__n">' + words(t.o) + '</span></div></div></div>' +
+        (r.st.detail ? '<p class="tl-sub">' + esc(cap(r.st.detail)) + '</p>' : '') + '</div></div>' +
+      nowLastLines(r) + todayBlock(t) +
     '</article>';
+  }
+  /* phone: a compact card, three or four to a screen. A tap opens the person sheet (Last action, Day, the Today rules);
+     the Now on row goes straight to the lead she has open. */
+  function subWords(r) {
+    var u = r.u, fs = firstSeenOf(u), x = ROLE_WORDS[u.role];
+    if (r.st.detail) return x + ' · ' + cap(r.st.detail);
+    return fs ? x + ' · ' + fs.text : x;
+  }
+  function compactCard(r) {
+    var u = r.u, t = todayOf(u), sub = subWords(r), now = '';
+    if (r.st.key !== 'outside' && r.st.key !== 'notin') {
+      if (u.lead) {
+        var w = leadWords({ id: u.lead.id, name: u.lead.name_display || u.lead.name });
+        now = canLeads() ? '<a class="tl-pc__now" href="lead.html?id=' + u.lead.id + '"><span class="tl-dt">Now on</span><span class="tl-pc__nowt">' + esc(w) + '</span>' + ic('chevron-right', 'ic--sm tl-chev') + '</a>'
+          : '<div class="tl-pc__now"><span class="tl-dt">Now on</span><span class="tl-pc__nowt">' + esc(w) + '</span></div>';
+      } else {
+        var pg = PAGE_WORDS[u.page_key] || u.page_label;
+        now = '<div class="tl-pc__now"><span class="tl-dt">Now on</span><span class="tl-pc__nowt">' + (pg ? esc(pg) : '<span class="tl-dash">—</span>') + '</span></div>';
+      }
+    }
+    return '<article class="card tl-pc' + (now ? ' has-now' : '') + '">' +
+      '<button class="tl-pc__open" type="button" data-person="' + u.user_id + '" aria-haspopup="dialog">' +
+        '<span class="tl-pc__row"><span class="' + avatarCls(r.st) + ' avatar--lg" aria-hidden="true">' + esc(u.user.initials) + '</span>' +
+          '<span class="tl-pc__t"><span class="tl-pc__top"><span class="tl-name">' + esc(u.name) + '</span>' + badge(r.st) + '</span>' +
+          '<span class="tl-sub tl-pc__sub">' + esc(sub) + '</span></span>' + ic('chevron-right', 'ic--sm tl-pc__chev') + '</span>' +
+        figsHTML(t) + (t.saved ? '<span class="tl-saved">' + esc(t.saved) + '</span>' : '') +
+      '</button>' + now +
+    '</article>';
+  }
+  function personSheet(id) {
+    var r = liveRows().filter(function (x) { return x.u.user_id === id; })[0]; if (!r) return;
+    var u = r.u, fs = firstSeenOf(u), t = todayOf(u);
+    var status = '<div class="tl-status">' + badge(r.st) + (r.st.detail ? '<span class="tl-sub">' + esc(cap(r.st.detail)) + '</span>' : '') +
+      (fs ? '<span class="tl-sub' + (fs.muted ? ' is-subtle' : '') + '">' + esc(fs.text) + '</span>' : '') + '</div>';
+    H.sheet({ title: u.name, sub: ROLE_WORDS[u.role], id: 'tl-person-sheet',
+      body: '<div class="tl-psheet">' + status + nowLastLines(r) + todayBlock(t) + '</div>' });
   }
   function renderLive() {
     var body = $('#tl-live-body'), rows = liveRows(), html = '';
@@ -481,7 +572,7 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
     if (wide.matches) html += liveTable(rows);
     else {
       var cut = phone.matches && !showAllPhone ? 6 : rows.length;
-      html += '<div class="tl-people">' + rows.slice(0, cut).map(personCard).join('') + '</div>';
+      html += '<div class="tl-people">' + rows.slice(0, cut).map(phone.matches ? compactCard : personCard).join('') + '</div>';
       if (cut < rows.length) {
         var rest = rows.slice(cut), ws = [];
         [2, 3].forEach(function (g) { var n = rest.filter(function (x) { return x.g === g; }).length; if (n) ws.push(n + ' ' + GROUP_WORDS[g].toLowerCase().replace('crm', 'CRM')); });
@@ -491,7 +582,10 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
     }
     body.innerHTML = html;
   }
-  doc.addEventListener('click', function (e) { if (e.target.closest('#tl-showmore')) { showAllPhone = true; renderLive(); var c = $$('.tl-pcard')[6]; if (c) { var a = c.querySelector('a,button'); if (a) a.focus({ preventScroll: true }); } } });
+  doc.addEventListener('click', function (e) {
+    if (e.target.closest('#tl-showmore')) { showAllPhone = true; renderLive(); var c = $$('.tl-people > *')[6]; if (c) { var a = c.querySelector('a,button'); if (a) a.focus({ preventScroll: true }); } return; }
+    var o = e.target.closest('[data-person]'); if (o) personSheet(+o.getAttribute('data-person'));
+  });
 
   /* ================= WORKING TIME */
   var PRESETS = [{ k: 'today', label: 'Today' }, { k: 'yesterday', label: 'Yesterday' }, { k: '7d', label: '7 days' }, { k: '30d', label: '30 days' },
@@ -510,8 +604,12 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
     if (f !== null || t !== null) { if (YMD.test(f || '') && YMD.test(t || '')) { out.from = f; out.to = t; out.preset = 'custom'; } }
     if (u !== null && /^[1-9]\d{0,9}$/.test(u)) out.user = +u;
     if (out.preset === 'custom' && !(out.from && out.to)) { out.from = D.reports.range('7d').from; out.to = TODAY; }
+    /* a staff id nobody knows (deleted, or a hand-edited link): live answers 400 and drops it from the address and the
+       remembered filters, and shows everyone */
+    if (out.user && !D.user(out.user) && !(D.team.days({ from: TRACKED, to: TODAY }).rows || []).some(function (x) { return x.user_id === out.user; })) { out.user = null; out.dropped = true; }
     return out;
   })();
+  var tfDropped = !!tf.dropped; delete tf.dropped;
   var dayPage = 20;
   /* a phone sheet closes with history.back(), which lands after this; write the address again once it has */
   function saveTf() { try { localStorage.setItem(STORE_KEY(), JSON.stringify(tf)); } catch (e) { /* storage off */ } syncUrl(); setTimeout(syncUrl, 350); }
@@ -544,7 +642,8 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
     rows.forEach(function (x) { if (!list.some(function (y) { return y.id === x.user_id; })) { var uu = D.user(x.user_id); list.push({ id: x.user_id, name: uu ? uu.name : null, active: uu ? uu.is_active : true }); } });
     return list.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'en', { sensitivity: 'base' }); });
   }
-  function personWords(name, active, id) { var n = name && String(name).trim() ? name : 'User #' + id; return active ? n : n + ' (inactive)'; }
+  /* live teamWords.personWords: a row with no name reads "Unknown user" */
+  function personWords(name, active) { var n = name && String(name).trim() ? name : 'Unknown user'; return active ? n : n + ' (inactive)'; }
   function staffLabel() { if (!tf.user) return 'Everyone'; var u = D.user(tf.user); return u ? personWords(u.name, u.is_active) : 'User #' + tf.user; }
   function dayRows(r) {
     var res = D.team.days({ from: r.from, to: r.to });
@@ -577,12 +676,12 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
     var head = '<div class="tl-list__head"><div class="card__title">Totals<p class="card__sub">Each person over the whole range</p></div></div>';
     var th = '<div class="tl-th tl-cols-tot" role="row"><span role="columnheader">Name</span><span role="columnheader" class="tl-r">Days</span><span role="columnheader" class="tl-r">Active</span><span role="columnheader" class="tl-r">Idle</span><span role="columnheader" class="tl-r">Outside CRM' + tipBtn(OUTSIDE_TIP, 'Outside CRM') + '</span></div>';
     var rows = '<div class="tl-rows">' + tots.map(function (t) {
-      return '<div class="tl-row tl-cols-tot" role="row"><span class="tl-name" title="' + esc(personWords(t.name, t.is_active, t.user_id)) + '">' + esc(personWords(t.name, t.is_active, t.user_id)) + '</span>' +
+      return '<div class="tl-row tl-cols-tot" role="row"><span class="tl-name" title="' + esc(personWords(t.name, t.is_active)) + '">' + esc(personWords(t.name, t.is_active)) + '</span>' +
         '<span class="tl-r tl-num">' + t.days + '</span><span class="tl-r tl-num">' + words(t.a) + '</span><span class="tl-r tl-num">' + words(t.i) + '</span><span class="tl-r tl-num">' + words(t.o) + '</span></div>';
     }).join('') + '</div>';
     var lines = '<div class="tl-tlines">' + tots.map(function (t) {
-      return '<div class="tl-dcard"><div class="tl-dcard__top"><span class="tl-name">' + esc(personWords(t.name, t.is_active, t.user_id)) + '</span><span class="tl-sub">' + (t.days === 1 ? '1 day' : t.days + ' days') + '</span></div>' +
-        '<span class="tl-num"><span class="tl-nw">active ' + words(t.a) + '</span> · <span class="tl-nw">idle ' + words(t.i) + '</span> · <span class="tl-nw">outside CRM ' + words(t.o) + '</span></span></div>';
+      return '<div class="tl-dcard"><div class="tl-dcard__top"><span class="tl-name">' + esc(personWords(t.name, t.is_active)) + '</span><span class="tl-sub">' + (t.days === 1 ? '1 day' : t.days + ' days') + '</span></div>' +
+        '<span class="tl-num"><span class="tl-nw">active ' + words(t.a) + '</span> <span class="tl-nw">· idle ' + words(t.i) + '</span> <span class="tl-nw">· outside CRM ' + words(t.o) + '</span></span></div>';
     }).join('') + '</div>';
     return '<section class="card tl-list is-cardsonphone" aria-label="Totals">' + head + th + rows + lines + '</section>';
   }
@@ -596,15 +695,15 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
     rows.forEach(function (x) {
       if (x.date !== d) { d = x.date; var n = rows.filter(function (y) { return y.date === d; }).length; html += '<h3 class="tl-dgh">' + dayWords(d) + ' <span class="tl-sub">' + n + (n === 1 ? ' person' : ' people') + '</span></h3>'; }
       var seen = seenRange(x.first, x.last), win = x.start && x.end ? clock(x.start) + ' – ' + clock(x.end) : 'nothing counted';
-      html += '<div class="tl-row tl-cols-day" role="row"><span class="tl-name" title="' + esc(personWords(x.name, x.is_active, x.user_id)) + '">' + esc(personWords(x.name, x.is_active, x.user_id)) + '</span>' +
+      html += '<div class="tl-row tl-cols-day" role="row"><span class="tl-name" title="' + esc(personWords(x.name, x.is_active)) + '">' + esc(personWords(x.name, x.is_active)) + '</span>' +
         (seen ? '<span class="tl-num">' + seen + '</span>' : '<span class="tl-sub is-subtle">' + (x.a > 0 ? NO_INPUT + '; active carried over from earlier use' : NO_INPUT) + '</span>') +
         '<span class="tl-r tl-num">' + words(x.a) + '</span><span class="tl-r tl-num">' + words(x.i) + '</span><span class="tl-r tl-num">' + words(x.o) + '</span>' +
         '<span class="tl-r tl-num"><b class="tl-nw" style="font-weight:600;color:var(--ink)">' + words(x.s) + '</b><span class="tl-cellsub">' + win + '</span></span></div>';
     });
     var shown = rows.slice(0, dayPage);
     var cards = '<div class="tl-dcards">' + shown.map(function (x) {
-      var seen = seenRange(x.first, x.last), dayRest = x.start && x.end ? ' ' + clock(x.start) + ' – ' + clock(x.end) + ' · ' + words(x.s) : ': nothing counted';
-      return '<div class="tl-dcard"><div class="tl-dcard__top"><span class="tl-name">' + esc(personWords(x.name, x.is_active, x.user_id)) + '</span><span class="tl-sub">' + dayWords(x.date) + '</span></div>' +
+      var seen = seenRange(x.first, x.last), dayRest = x.start && x.end ? ' <span class="tl-nw">' + clock(x.start) + ' – ' + clock(x.end) + '</span> <span class="tl-nw">· ' + words(x.s) + '</span>' : ': nothing counted';
+      return '<div class="tl-dcard"><div class="tl-dcard__top"><span class="tl-name">' + esc(personWords(x.name, x.is_active)) + '</span><span class="tl-sub">' + dayWords(x.date) + '</span></div>' +
         (seen ? '<span class="tl-num">Seen ' + seen + '</span>' : '<span class="tl-sub is-subtle">' + NO_INPUT + '</span>') +
         '<span class="tl-num tl-dayl"><span class="tl-thlabel">Day' + tipBtn(DAY_TIP, 'Day') + '</span>' + dayRest + '</span>' +
         '<div class="tl-figs"><div class="tl-fig"><span class="tl-fig__l">Active</span><span class="tl-fig__n">' + words(x.a) + '</span></div>' +
@@ -615,7 +714,8 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
     return '<section class="card tl-list is-cardsonphone" aria-label="By day">' + head + th + '<div class="tl-rows">' + html + '</div>' + cards + more + '</section>';
   }
   function renderTime() {
-    var body = $('#tl-time-body'), r = rangeOf(), prob = rangeProblem(r), html = filtersHTML(r);
+    var body = $('#tl-time-body'), r = rangeOf(), prob = rangeProblem(r), html = '';
+    $('#tl-time-filters').innerHTML = filtersHTML(r);
     if (NOTE === 'range') prob = 'Pick 92 days or fewer.';
     if (prob) {
       html += '<div class="tl-alert tl-alert--warn" role="status">' + ic('alert') + '<span>' + esc(prob) + '</span></div>';
@@ -647,7 +747,7 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
   function staffSheet(fromId) {
     var r = rangeOf(), rows = rangeProblem(r) ? [] : dayRows({ from: r.from, to: r.to });
     var list = [{ id: null, name: 'Everyone', active: true }].concat(roster(rows));
-    var item = function (x) { var on = (tf.user || null) === x.id; var w = x.id ? personWords(x.name, x.active, x.id) : 'Everyone'; return '<li><button type="button" role="menuitemradio" aria-checked="' + on + '" data-uid="' + (x.id || '') + '" data-w="' + esc(w.toLowerCase()) + '"><span class="tl-pick__t">' + esc(w) + '</span>' + ic('check') + '</button></li>'; };
+    var item = function (x) { var on = (tf.user || null) === x.id; var w = x.id ? personWords(x.name, x.active) : 'Everyone'; return '<li><button type="button" role="menuitemradio" aria-checked="' + on + '" data-uid="' + (x.id || '') + '" data-w="' + esc(w.toLowerCase()) + '"><span class="tl-pick__t">' + esc(w) + '</span>' + ic('check') + '</button></li>'; };
     var api = H.sheet({ title: 'Staff', sub: 'Show one person, or everyone', size: 'sm', id: 'tl-staff-sheet',
       body: '<label class="search tl-sheetsearch">' + ic('search') + '<input class="input" type="search" id="tl-staffq" placeholder="Search staff" aria-label="Search staff" autocomplete="off"></label>' +
         '<ul class="tl-pick" role="menu" aria-label="Staff">' + list.map(item).join('') + '</ul><p class="tl-pick__empty" hidden>No staff match.</p>' });
@@ -662,12 +762,17 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
         '<div class="tl-custom" id="tl-dcustom"' + (draft.preset === 'custom' ? '' : ' hidden') + '><label class="field"><span class="field__label">From</span><input class="input" type="date" id="tl-dfrom" value="' + draft.from + '" max="' + TODAY + '"></label>' +
         '<label class="field"><span class="field__label">To</span><input class="input" type="date" id="tl-dto" value="' + draft.to + '" max="' + TODAY + '"></label></div></div>',
       footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-apply>Show</button>' });
+    /* a preset applies on its tap; the Cancel / Show footer is only for a custom range */
+    var foot = $('.sheet-foot', api.el);
+    function footFor(k) { if (foot) foot.style.display = k === 'custom' ? '' : 'none'; }
+    footFor(draft.preset);
     api.el.addEventListener('click', function (e) {
       var c = e.target.closest('[data-dp]');
       if (c) {
         draft.preset = c.getAttribute('data-dp');
         $$('[data-dp]', api.el).forEach(function (b) { b.setAttribute('aria-pressed', b === c); });
         $('#tl-dcustom', api.el).hidden = draft.preset !== 'custom';
+        footFor(draft.preset);
         if (draft.preset !== 'custom') { tf.preset = draft.preset; api.close('pick'); applyTime('#tl-datesel'); }
         return;
       }
@@ -788,6 +893,7 @@ HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { labe
   doc.addEventListener('hsim:role', function () { seen = 'owner'; drawTabs(); syncUrl(); render(); });
   window.addEventListener('popstate', function () { if (!H.sheetsOpen || !H.sheetsOpen()) setTimeout(syncUrl, 0); });
   drawTabs(); syncUrl(); render(); stamp();
+  if (tfDropped) saveTf();
 })();
 </script>
 <script src="assets/pwa.js"></script>
