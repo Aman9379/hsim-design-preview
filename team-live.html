@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>Team live · HSIM</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js"></script>
+<style>
+  /* Team live (live: web/src/pages/Team.tsx, lib/teamWords.ts, lib/teamAccess.ts, components/team/TeamAccessTab.tsx).
+     One file, three tabs: Live · Working time · Access. Laptop (>= 1100 px): rich rows in one solid card per list.
+     Below 1100 px: one card per person (2 columns on tablet, 1 on phone). Page-only styles; the rest is the shared system. */
+  .tl-head .b-head__tools { gap: 12px; }
+  .tl-upd { font-variant-numeric: tabular-nums; }
+  .tl-upd b { font-weight: 600; color: var(--ink-2); }
+  .tl-upd__short { display: none; }
+  @media (max-width: 767.98px) { .tl-upd { white-space: nowrap; } .tl-upd__long { display: none; } .tl-upd__short { display: inline; } .tl-dt { width: 80px; } }
+  .tl-refresh.is-spin .ic { animation: tl-spin .7s linear infinite; }
+  @keyframes tl-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .tl-refresh.is-spin .ic { animation: none; } }
+
+  .tl-tabsrow { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tl-note { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 20px; font-size: var(--fs-label); line-height: 1.45; color: var(--muted); }
+  .tl-how { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; margin: -4px -8px; border: 0; border-radius: var(--r-pill); background: none;
+    font: 600 var(--fs-label)/1.2 var(--font-text); color: var(--brand-text); cursor: pointer; }
+  .tl-how .ic { width: 16px; height: 16px; }
+  @media (hover: hover) { .tl-how:hover { background: var(--brand-tint); color: var(--brand-text-hover); } }
+  .tl-how:focus-visible { outline: none; box-shadow: var(--ring); }
+  .tl-panel { display: flex; flex-direction: column; gap: var(--gap, 16px); }
+  .tl-panel[hidden] { display: none; }
+  .tl-body { display: flex; flex-direction: column; gap: var(--gap, 16px); min-width: 0; }
+  .tl-alert { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: var(--r-tile); font-size: var(--fs-body); line-height: 1.45; }
+  .tl-alert .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+  .tl-alert--warn { background: var(--warn-tint); color: var(--warn); }
+  .tl-alert--info { background: var(--brand-tint); color: var(--ink-2); }
+  .tl-alert--info .ic { color: var(--brand-text); }
+  .tl-alert--bad { background: var(--bad-tint); color: var(--bad); }
+
+  /* ---------- shared bits */
+  .tl-name { font: 600 15px/1.3 var(--font-text); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tl-sub { font-size: var(--fs-label); line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tl-sub.is-subtle { color: var(--muted); font-style: italic; }
+  .tl-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .tl-who__t { min-width: 0; flex: 1; }
+  .tl-dash { color: var(--muted); }
+  .tl-num { font-variant-numeric: tabular-nums; }
+  .tl-nw { white-space: nowrap; }
+  .tl-thlabel { display: inline-flex; align-items: center; gap: 4px; }
+  .tl-badge-grey { background: var(--tile); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line); }
+  .tl-status { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+  .tl-link { color: var(--brand-text); font-weight: 600; text-decoration: none; border-radius: 6px; }
+  @media (hover: hover) { .tl-link:hover { color: var(--brand-text-hover); text-decoration: underline; text-underline-offset: 3px; } }
+  .tl-link:focus-visible { outline: none; box-shadow: var(--ring); }
+  .tl-ellip { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .tl-bar { display: flex; height: 6px; border-radius: var(--r-pill); overflow: hidden; background: var(--tile); margin-top: 8px; max-width: 280px; }
+  .tl-bar span { display: block; height: 100%; }
+  .tl-bar .a { background: var(--chart-1); } .tl-bar .i { background: var(--chart-2); } .tl-bar .o { background: #C9CED6; }
+
+  /* ---------- the list card (laptop) */
+  .tl-list { padding: 0; overflow: hidden; }
+  .tl-list__head { display: flex; align-items: center; gap: 12px; padding: 20px 24px 14px; }
+  .tl-list__head .card__title { flex: 1; min-width: 0; }
+  .tl-th, .tl-row { display: grid; gap: 16px; padding: 0 24px; align-items: start; }
+  .tl-th { padding-top: 10px; padding-bottom: 10px; background: var(--tile); font-size: var(--fs-label); font-weight: 600; color: var(--muted); align-items: center; }
+  .tl-row { padding-top: 14px; padding-bottom: 14px; border-top: 1px solid var(--line); transition: background var(--dur) ease; font-size: var(--fs-body); color: var(--ink-2); }
+  @media (hover: hover) { .tl-row:hover { background: #FAFBFC; } }
+  .tl-row > * { min-width: 0; }
+  .tl-gh { display: flex; align-items: center; gap: 8px; padding: 14px 24px 6px; border-top: 1px solid var(--line); font: 600 var(--fs-label)/1.3 var(--font-text); color: var(--ink); }
+  .tl-n { display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 7px; border-radius: var(--r-pill); background: var(--tile); color: var(--ink-2); font: 600 12px/1 var(--font-text); font-variant-numeric: tabular-nums; box-shadow: inset 0 0 0 1px var(--line); }
+  .tl-gh + .tl-row { border-top: 0; }
+  .tl-cols-live { grid-template-columns: minmax(200px, 1.3fr) minmax(150px, .95fr) minmax(150px, 1fr) minmax(170px, 1.05fr) minmax(230px, 1.35fr); }
+  .tl-today { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
+  .tl-today__figs { color: var(--ink); }
+  .tl-today__figs i { font-style: normal; color: var(--muted); }
+
+  /* ---------- people cards (below 1100) */
+  .tl-people { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap, 16px); }
+  .tl-pcard { display: flex; flex-direction: column; gap: 10px; }
+  .tl-pcard__head { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+  .tl-pcard__head .tl-who__t { padding-top: 1px; }
+  .tl-pcard__top { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px; }
+  .tl-pcard__top .tl-name { flex: 1; min-width: 0; }
+  .tl-pcard__st { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: none; }
+  .tl-lines { display: flex; flex-direction: column; padding: 4px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .tl-line { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 0; font-size: var(--fs-body); color: var(--ink-2); text-decoration: none; }
+  .tl-dt { flex: none; width: 88px; color: var(--muted); font-size: var(--fs-label); font-weight: 500; }
+  .tl-dd { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .tl-ddmain { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .tl-ddsub { font-size: var(--fs-label); color: var(--brand-text); font-weight: 600; }
+  .tl-line--go .tl-ddmain { color: var(--ink); }
+  .tl-line--go .tl-chev { flex: none; color: var(--muted); }
+  .tl-linktext { color: var(--brand-text); font-weight: 600; }
+  @media (hover: hover) { .tl-line--go:hover { background: var(--tile); } .tl-line--go:hover .tl-chev { color: var(--ink); } }
+  .tl-line--go { margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-radius: 10px; }
+  .tl-line--go:focus-visible { outline: none; box-shadow: var(--ring); }
+  .tl-status--end { align-items: flex-end; text-align: right; }
+  .tl-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .tl-fig { background: var(--tile); border-radius: 12px; padding: 6px 10px; min-width: 0; }
+  .tl-fig__l { display: block; font-size: 12px; color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-fig__n { display: block; font: 600 16px/1.25 var(--font-title); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tl-todayblock { display: flex; flex-direction: column; gap: 8px; }
+  .tl-todayblock__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tl-todayblock__l { color: var(--muted); font-size: var(--fs-label); font-weight: 500; display: inline-flex; align-items: center; gap: 4px; }
+  .tl-more { align-self: stretch; }
+
+  /* ---------- Working time */
+  .tl-filters { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
+  .tl-filters .chips { flex: 1 1 auto; }
+  .tl-custom { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+  .tl-custom .field { min-width: 160px; }
+  .tl-staffbtn { flex: none; }
+  .tl-staffbtn b { font-weight: 600; color: var(--ink); }
+  .tl-selrows { display: none; }
+  .tl-selrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-tile);
+    background: var(--card); font: 500 15px/1.3 var(--font-text); color: var(--ink-2); text-align: left; cursor: pointer; }
+  .tl-selrow b { font-weight: 600; color: var(--ink); }
+  .tl-selrow .tl-selrow__t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tl-selrow .ic { color: var(--muted); }
+  @media (hover: hover) { .tl-selrow:hover { background: var(--tile); border-color: var(--line-2); } }
+  .tl-selrow:focus-visible { outline: none; box-shadow: var(--ring); }
+  .tl-cols-tot { grid-template-columns: minmax(200px, 2fr) minmax(70px, .6fr) repeat(3, minmax(100px, 1fr)); }
+  .tl-cols-day { grid-template-columns: minmax(180px, 1.6fr) minmax(170px, 1.3fr) repeat(3, minmax(90px, .8fr)) minmax(170px, 1.3fr); }
+  .tl-r { text-align: right; justify-self: end; }
+  .tl-th .tl-r { display: inline-flex; align-items: center; gap: 4px; justify-content: flex-end; }
+  .tl-cellsub { display: block; font-size: var(--fs-label); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tl-dgh { display: flex; align-items: baseline; gap: 10px; padding: 14px 24px 8px; border-top: 1px solid var(--line); font: 600 var(--fs-body)/1.3 var(--font-title); color: var(--ink); }
+  .tl-dgh .tl-sub { font-family: var(--font-text); font-weight: 500; }
+  .tl-dgh + .tl-row { border-top: 0; }
+  .tl-list__foot { padding: 12px 24px 18px; border-top: 1px solid var(--line); display: flex; justify-content: center; }
+  .tl-dcards, .tl-tlines { display: none; }
+  @media (min-width: 768px) { .tl-dcards-foot { display: none; } }
+
+  /* ---------- Access */
+  .tl-cols-acc { grid-template-columns: minmax(240px, 2fr) minmax(170px, 1fr) minmax(200px, 1fr); align-items: center; }
+  .tl-cols-acc.is-giver { grid-template-columns: minmax(240px, 2fr) minmax(200px, 1fr); }
+  .tl-acc-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .tl-acc-err { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: var(--fs-label); color: var(--bad); font-weight: 500; }
+  .tl-acc-err .ic { width: 15px; height: 15px; }
+  .tl-swcell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+  .tl-sw .tl-sw__t { min-width: 56px; font-size: var(--fs-body); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .tl-sw input:disabled { cursor: not-allowed; opacity: .55; }
+  .tl-sw input:focus-visible { outline: none; box-shadow: var(--ring); }
+  .tl-sw .tl-spin { width: 14px; height: 14px; border: 2px solid var(--line-2); border-top-color: var(--brand-btn); border-radius: 50%; animation: tl-spin .7s linear infinite; display: inline-block; vertical-align: -2px; margin-right: 6px; }
+  .tl-swnote { font-size: var(--fs-label); color: var(--muted); line-height: 1.35; }
+  .tl-seenas { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--fs-label); color: var(--muted); }
+  .tl-seenas .ic { width: 16px; height: 16px; }
+  .tl-acc-cards { display: none; }
+  .tl-acard { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .tl-acard:first-child { border-top: 0; padding-top: 4px; }
+  .tl-acard__sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .tl-acard__sw > span { font-size: var(--fs-body); color: var(--ink-2); }
+  .tl-hsheet p { margin: 0 0 12px; line-height: 1.55; color: var(--ink-2); }
+  .tl-hsheet h3 { margin: 16px 0 6px; font: 600 15px/1.3 var(--font-text); color: var(--ink); }
+  .tl-hsheet h3:first-child { margin-top: 0; }
+  .tl-pick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .tl-pick button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: none; text-align: left;
+    font: 500 15px/1.3 var(--font-text); color: var(--ink-2); cursor: pointer; }
+  .tl-pick button .tl-pick__t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tl-pick button .ic { color: var(--brand-text); visibility: hidden; }
+  .tl-pick button[aria-checked='true'] { background: var(--brand-tint); color: var(--ink); font-weight: 600; }
+  .tl-pick button[aria-checked='true'] .ic { visibility: visible; }
+  @media (hover: hover) { .tl-pick button:hover { background: var(--tile); } .tl-pick button[aria-checked='true']:hover { background: var(--brand-tint-2); } }
+  .tl-pick button:focus-visible { outline: none; box-shadow: var(--ring); }
+  .tl-pick__empty { padding: 12px; color: var(--muted); font-size: var(--fs-body); }
+  .tl-sheetsearch { margin-bottom: 8px; }
+  .tl-datesheet .chips--grid { margin-bottom: 16px; }
+  .tl-datesheet .tl-custom .field { flex: 1 1 140px; min-width: 0; }
+
+  @media (max-width: 1099.98px) {
+    .tl-th, .tl-row, .tl-gh, .tl-dgh { /* the row lists become cards below 1100 */ }
+  }
+  @media (max-width: 767.98px) {
+    .tl-tabsrow .seg { width: 100%; }
+    .tl-tabsrow .seg > * { flex: 1 1 0; }
+    .tl-note { margin-bottom: 16px; }
+    .tl-how { min-height: 44px; margin: -6px -8px; }
+    .tl-people { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .tl-filters { display: none; }
+    .tl-selrows { display: flex; flex-direction: column; gap: 10px; }
+    .tl-list__head { padding: 18px 18px 10px; }
+    .tl-list.is-cardsonphone .tl-th, .tl-list.is-cardsonphone .tl-rows { display: none; }
+    .tl-dcards, .tl-tlines { display: flex; flex-direction: column; padding: 0 18px 6px; }
+    .tl-list__foot { padding: 12px 18px 16px; }
+    .tl-dcard { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-top: 1px solid var(--line); font-size: var(--fs-body); color: var(--ink-2); }
+    .tl-dcard:first-child { border-top: 0; padding-top: 4px; }
+    .tl-dcard__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+    .tl-dcard__top .tl-sub { flex: none; }
+    .tl-dcard .tl-figs { margin-top: 6px; }
+    .tl-dayl { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .tl-acc-rows, .tl-acc-th { display: none; }
+    .tl-acc-cards { display: flex; flex-direction: column; padding: 0 18px 8px; }
+    .tl-seenas { width: 100%; }
+    .tl-seenas .seg { width: 100%; }
+    .tl-seenas .seg > * { flex: 1 1 0; }
+    .tl-head .b-head__tools { flex-wrap: nowrap; justify-content: space-between; }
+    .tl-head .b-head__tools > .b-circle { flex: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="b-head tl-head">
+    <div class="b-head__text">
+      <h1 class="b-head__title">Team live</h1>
+      <p class="b-head__sub">Who is working in the CRM now, and for how long</p>
+    </div>
+    <div class="b-head__tools">
+      <span class="updated tl-upd" id="tl-upd">Updated&nbsp;<b class="tl-nw" data-tl-upd>4:10 PM</b><span class="tl-upd__long">&nbsp;· refreshes every 20 seconds</span><span class="tl-upd__short">&nbsp;· every 20 s</span></span>
+      <button class="b-circle tl-refresh" type="button" id="tl-refresh" aria-label="Refresh now" data-tip="Refresh now" data-tip-pos="below"></button>
+    </div>
+  </header>
+
+  <div class="tl-tabsrow">
+    <div class="seg" id="tl-tabs" role="tablist" aria-label="Team live views"></div>
+  </div>
+  <p class="tl-note" id="tl-note"></p>
+
+  <section class="tl-panel" id="tl-live" role="tabpanel" aria-labelledby="tl-tab-live" data-ptr
+    data-state-host data-skeleton="list"
+    data-empty-title="Nobody to show yet" data-empty-text="Everyone with an active account is listed here."
+    data-error-title="Team live could not be loaded" data-error-text="Try again in a moment. Nothing saved is lost.">
+    <div class="tl-body" id="tl-live-body"></div>
+  </section>
+
+  <section class="tl-panel" id="tl-time" role="tabpanel" aria-labelledby="tl-tab-time" hidden
+    data-state-host data-skeleton="list"
+    data-empty-title="No working time in this range" data-empty-text="Nothing has been recorded yet. Time is counted from the first time somebody opens the CRM."
+    data-error-title="Working time could not be loaded" data-error-text="Try again in a moment. Nothing saved is lost.">
+    <div class="tl-body" id="tl-time-body"></div>
+  </section>
+
+  <section class="tl-panel" id="tl-access" role="tabpanel" aria-labelledby="tl-tab-access" hidden
+    data-state-host data-skeleton="list"
+    data-empty-title="No active admins" data-empty-text="Team live can be given to admins only. Make somebody an Admin on the Users page first."
+    data-error-title="Access could not be loaded" data-error-text="Try again in a moment. Nothing saved is lost.">
+    <div class="tl-body" id="tl-access-body"></div>
+  </section>
+</main>
+
+<script>
+HSIM.mountShell({ active: 'more', page: 'team', title: 'Team live', back: { label: 'Home', href: 'home.html' } });
+
+(function () {
+  'use strict';
+  var H = window.HSIM, D = window.HSIM_DATA, doc = document;
+  var $ = function (s, r) { return (r || doc).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); };
+  var esc = H.esc, ic = function (n, c) { return H.icon(n, c); };
+  var params = new URLSearchParams(location.search);
+  var NOTE = params.get('note') || '';
+  var NOW = D.NOW, TODAY = D.TODAY, TRACKED = D.TRACKED_SINCE;
+  var wide = window.matchMedia('(min-width: 1100px)');
+  var phone = window.matchMedia('(max-width: 767.98px)');
+
+  /* ================= live words (lib/teamWords.ts, copied) */
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var INDICATIVE_LINE = 'Based on mouse and keyboard use in the CRM; a save in the CRM counts as use too. Each use counts as active for up to 10 minutes while the CRM stays on screen where it was used; after that, with the CRM on screen and unused, the time is idle for at most 30 minutes per spell, then Outside CRM. Other tabs, other apps and a closed laptop are Outside CRM. Indicative, not exact.';
+  var STATUS_TIP = 'Active: mouse/keyboard use in the last 10 minutes while that device still shows the CRM, or a save in the CRM in the last 10 minutes while the CRM stays on screen. Idle · N min: the CRM is on screen but has not been used for N minutes (Working time counts at most the first 10 of them as Active and at most 30 of them as Idle). Idle · no input today: the CRM is on screen but has not been used yet today. Outside CRM: in the CRM today (opened, used or a save), but now in another tab, another app or closed. Not in today: the CRM not opened today and nothing saved.';
+  var TODAY_TIP = "Active + idle + outside CRM = today's day so far, from its first to its last counted moment. Outside CRM: when the CRM was not on screen or not used (other tabs or apps, breaks, laptop closed). Idle counts for at most 30 minutes after each use (mouse, keyboard or a save in the CRM; on someone's very first day with no use at all, after the CRM opens).";
+  var OUTSIDE_TIP = "Between the day's start and end, when the CRM was not on screen or not used: other tabs or apps, breaks, laptop closed.";
+  var DAY_TIP = "From the first to the last moment counted that day, so Active + Idle + Outside CRM = Day. Idle counts for at most 30 minutes after each use (mouse, keyboard or a save in the CRM; on someone's very first day with no use at all, after the CRM opens), so the day can end after Last seen.";
+  var FULL_TEAM_TAKE_TIP = 'Only the owner can take Team live from a Full access admin';
+  var NO_INPUT = 'No mouse/keyboard use';
+  var ACTION_LABELS = { call: 'Call', status_change: 'Stage change', note: 'Note', followup_set: 'Follow-up set', followup_done: 'Follow-up done', assigned: 'Assigned', whatsapp: 'WhatsApp', email: 'Email', re_enquiry: 'Re-enquiry', system: 'System', created: 'Lead created', imported: 'Imported' };
+  var ROLE_WORDS = { owner: 'Owner', admin: 'Admin', counsellor: 'Counsellor' };
+  var PAGE_WORDS = { calling: 'Call queue' };   /* live presencePages label for the calling queue */
+
+  function mins(s) { return s > 0 ? Math.floor(s / 60) : 0; }
+  function words(m) { m = m > 0 ? Math.floor(m) : 0; var h = Math.floor(m / 60), r = m % 60; return h === 0 ? r + 'm' : h + 'h ' + r + 'm'; }
+  function clock(dt) { var m = /(\d{2}):(\d{2})/.exec((dt || '').slice(11)); if (!m) return '—'; var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + ' ' + (h >= 12 ? 'PM' : 'AM'); }
+  function shortDate(dt) { return +dt.slice(8, 10) + ' ' + MONTHS[+dt.slice(5, 7) - 1]; }
+  function dayWords(d) { var x = new Date(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))); return WEEKDAYS[x.getUTCDay()] + ' ' + (+d.slice(8, 10)) + ' ' + MONTHS[+d.slice(5, 7) - 1] + ' ' + d.slice(0, 4); }
+  function when(dt) { return !dt ? '—' : dt.slice(0, 10) === TODAY ? clock(dt) : shortDate(dt) + ', ' + clock(dt); }
+  function minsBetween(a, b) { var p = function (s) { return Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13), +s.slice(14, 16)); }; return Math.round((p(b) - p(a)) / 60000); }
+  function daysIn(from, to) { return Math.round((Date.UTC(+to.slice(0, 4), +to.slice(5, 7) - 1, +to.slice(8, 10)) - Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10))) / 86400000) + 1; }
+  function seenRange(a, b) { if (!a && !b) return null; var x = clock(a || b), y = clock(b || a); return x === y ? x : x + ' – ' + y; }
+  function idleWords(u) {
+    if (!u.first_seen_today || !u.last_seen_at) return 'Idle · no input today';
+    var s = minsBetween(u.last_seen_at, NOW) * 60;
+    if (s < 60) return 'Idle · <1 min';
+    var m = Math.floor(s / 60);
+    return m < 60 ? 'Idle · ' + m + ' min' : 'Idle · ' + Math.floor(m / 60) + ' h ' + (m % 60) + ' m';
+  }
+  function lastActiveWords(at) { return at ? 'last active ' + when(at) : null; }
+  function statusOf(u) {
+    if (u.status === 'active') return { key: 'active', label: 'Active', tone: 'good', detail: null };
+    if (u.status === 'idle') return { key: 'idle', label: idleWords(u), tone: 'warn', detail: null };
+    if (u.status === 'background' || (u.status === 'offline' && u.in_today)) return { key: 'outside', label: 'Outside CRM', tone: 'grey', detail: lastActiveWords(u.last_seen_at) || 'no mouse/keyboard use yet' };
+    return { key: 'notin', label: 'Not in today', tone: 'grey', detail: lastActiveWords(u.last_seen_at) };
+  }
+  function firstSeenOf(u) {
+    if (u.first_seen_today) return { text: 'First seen ' + clock(u.first_seen_today), muted: false };
+    if (!u.in_today) return null;
+    return u.status === 'active' || mins(u.active_s_today) > 0 ? { text: NO_INPUT + ' today; active carried over from earlier use', muted: true } : { text: NO_INPUT + ' today', muted: true };
+  }
+  function leadWords(l) { return l.name ? 'Lead #' + l.id + ' ' + l.name : 'Lead #' + l.id; }
+
+  /* ================= who is looking (prototype: owner, or the giver admin Manoj Bhatia; admin/counsellor previews show the
+     "admin with the Team live tick" view under the shell's role note) */
+  var GIVER_ID = (D.users.filter(function (u) { return u.role === 'admin' && u.effective_permissions.team && u.effective_permissions.team_grant; })[0] || {}).id;
+  var seen = params.get('seen') === 'giver' ? 'giver' : 'owner';
+  function role() { return H.role(); }
+  function editorIsOwner() { return role() === 'owner' && seen === 'owner'; }
+  function canAccessTab() { return role() === 'owner'; }   /* owner, or (seen as) a giver */
+  function meId() { return seen === 'giver' ? GIVER_ID : (H.person().id || 1); }
+  function canLeads() { return true; }   /* owner, giver and Team-live admins all hold Leads */
+
+  /* ================= tabs (in the address: Live = no key, ?tab=time, ?tab=access; not remembered, as on live) */
+  var TABS = [{ k: 'live', label: 'Live' }, { k: 'time', label: 'Working time' }, { k: 'access', label: 'Access' }];
+  var tab = params.get('tab') === 'time' ? 'time' : params.get('tab') === 'access' ? 'access' : 'live';
+  function drawTabs() {
+    if (tab === 'access' && !canAccessTab()) tab = 'live';
+    var list = $('#tl-tabs');
+    list.innerHTML = TABS.filter(function (t) { return t.k !== 'access' || canAccessTab(); }).map(function (t) {
+      var on = t.k === tab;
+      return '<button type="button" role="tab" id="tl-tab-' + t.k + '" aria-controls="tl-' + t.k + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '">' + esc(t.label) + '</button>';
+    }).join('');
+    TABS.forEach(function (t) { $('#tl-' + t.k).hidden = t.k !== tab; });
+    drawNote();
+  }
+  function setTab(k, focus) {
+    tab = k; drawTabs(); syncUrl();
+    if (focus) { var b = $('#tl-tab-' + k); if (b) b.focus(); }
+    render();
+  }
+  $('#tl-tabs').addEventListener('click', function (e) { var b = e.target.closest('[role="tab"]'); if (b) setTab(b.id.replace('tl-tab-', '')); });
+  $('#tl-tabs').addEventListener('keydown', function (e) {
+    var ts = $$('[role="tab"]', this), i = ts.indexOf(doc.activeElement); if (i < 0) return;
+    var n = e.key === 'ArrowRight' ? ts[(i + 1) % ts.length] : e.key === 'ArrowLeft' ? ts[(i - 1 + ts.length) % ts.length] : e.key === 'Home' ? ts[0] : e.key === 'End' ? ts[ts.length - 1] : null;
+    if (n) { e.preventDefault(); setTab(n.id.replace('tl-tab-', ''), true); }
+  });
+  function drawNote() {
+    var n = $('#tl-note');
+    if (tab === 'access') {
+      n.textContent = editorIsOwner()
+        ? 'Choose which admins can open Team live, and who among them can give it to other admins. Counsellors never see Team live.'
+        : 'Give Team live to an admin or take it away. Only the owner chooses who can give it to others.';
+      return;
+    }
+    n.innerHTML = '<span>Based on mouse and keyboard use in the CRM. Indicative, not exact.</span>' +
+      '<button class="tl-how" type="button" id="tl-how" aria-haspopup="dialog">' + ic('info') + 'How it is counted</button>';
+  }
+  doc.addEventListener('click', function (e) {
+    if (!e.target.closest('#tl-how')) return;
+    H.sheet({ title: 'How it is counted', id: 'tl-how-sheet', body: '<div class="tl-hsheet"><p>' + esc(INDICATIVE_LINE) + '</p>' +
+      '<h3>Status</h3><p>' + esc(STATUS_TIP) + '</p><h3>Today</h3><p>' + esc(TODAY_TIP) + '</p></div>',
+      footer: '<button class="sheet-btn sheet-btn--primary" type="button" data-sheet-close>Got it</button>' });
+  });
+
+  /* ================= tips: hover and keyboard focus on laptop (the shared tipbox); a tap on a phone opens a small sheet */
+  function tipBtn(text, label) { return '<button class="tip tl-tip" type="button" data-tip="' + esc(text) + '" data-tip-title="' + esc(label) + '" aria-label="' + esc(label + ': what it means') + '" aria-expanded="false">' + ic('info') + '</button>'; }
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest('.tl-tip'); if (!b || !phone.matches) return;
+    e.preventDefault(); e.stopPropagation(); if (H.tip) H.tip.hide();
+    H.sheet({ title: b.getAttribute('data-tip-title'), size: 'sm', body: '<div class="tl-hsheet"><p>' + esc(b.getAttribute('data-tip')) + '</p></div>',
+      footer: '<button class="sheet-btn sheet-btn--primary" type="button" data-sheet-close>Got it</button>' });
+  }, true);
+
+  /* ================= LIVE */
+  var showAllPhone = false;
+  function liveRows() {
+    var t = D.team.live();
+    var order = { active: 0, idle: 1, outside: 2, notin: 3 };
+    return t.users.map(function (u) {
+      var st = statusOf(u);
+      /* Last action: her newest lead activity (presenceRepo: lead activities, not the audit log) */
+      var la = null;
+      if (u.lastAction && u.lastAction.lead) la = u.lastAction;
+      else {
+        var rows = D.activity.stream({ viewer: 1, user: u.user_id });
+        rows = Array.isArray(rows) ? rows : (rows.rows || rows.items || []);
+        var r = rows.filter(function (x) { return x.src !== 'audit' && x.lead_id; })[0];
+        if (r) la = { at: r.at, type: r.type || r.action, call_status: r.call_status || null, lead: { id: r.lead_id } };
+      }
+      return { u: u, st: st, g: order[st.key], la: la };
+    }).sort(function (a, b) { return a.g - b.g || a.u.name.localeCompare(b.u.name, 'en', { sensitivity: 'base' }) || a.u.user_id - b.u.user_id; });
+  }
+  function badge(st) {
+    var cls = st.tone === 'good' ? 'badge badge--good badge--dot' : st.tone === 'warn' ? 'badge badge--warn badge--dot' : 'badge tl-badge-grey';
+    return '<span class="' + cls + '">' + esc(st.label) + '</span>';
+  }
+  function avatarCls(st) { return 'avatar' + (st.tone === 'good' ? ' avatar--good' : st.tone === 'warn' ? ' avatar--warn' : ' avatar--grey'); }
+  function nowOnHTML(r, block) {
+    var u = r.u;
+    if (r.st.key === 'outside' || r.st.key === 'notin') return '<span class="tl-dash" aria-label="Nowhere: not in the CRM now">—</span>';
+    if (u.lead) {
+      var w = leadWords({ id: u.lead.id, name: u.lead.name_display || u.lead.name });
+      return canLeads() ? '<a class="tl-link' + (block ? '' : ' tl-ellip') + '" href="lead.html?id=' + u.lead.id + '" title="' + esc(w) + '"><span>' + esc(w) + '</span></a>' : '<span class="tl-ellip" title="' + esc(w) + '">' + esc(w) + '</span>';
+    }
+    var page = PAGE_WORDS[u.page_key] || u.page_label;
+    return page ? '<span class="tl-ellip" title="' + esc(page) + '">' + esc(page) + '</span>' : '<span class="tl-dash">—</span>';
+  }
+  function lastActionParts(la) {
+    if (!la) return null;
+    var what = [ACTION_LABELS[la.type] || String(la.type).replace(/_+/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); })];
+    if (la.call_status) what.push(la.call_status);
+    return { what: what.join(' · '), when: when(la.at), lead: la.lead && la.lead.id };
+  }
+  function lastActionHTML(r, phoneLine) {
+    var p = lastActionParts(r.la);
+    if (!p) return '<span class="tl-dash">—</span>';
+    var link = p.lead ? (canLeads() ? '<a class="tl-link" href="lead.html?id=' + p.lead + '">Lead #' + p.lead + '</a>' : '<span class="tl-sub">Lead #' + p.lead + '</span>') : '';
+    if (phoneLine) return '<span class="tl-num">' + esc(p.what) + ' · <span class="tl-nw">' + esc(p.when) + '</span></span>' + link;
+    return '<div class="tl-num">' + esc(p.what) + ' · <span class="tl-nw">' + esc(p.when) + '</span></div>' + (link ? '<div class="tl-cellsub">' + link + '</div>' : '');
+  }
+  function todayOf(u) {
+    var a = mins(u.active_s_today), i = mins(u.idle_s_today), o = mins(u.outside_s_today), s = a + i + o;
+    var day = u.first_seen_today ? 'Day ' + clock(u.first_seen_today) + ' – ' + clock(NOW) + ' · ' + words(s) : null;
+    return { a: a, i: i, o: o, s: s, day: day };
+  }
+  function barHTML(a, i, o) { var s = a + i + o; if (!s) return ''; return '<div class="tl-bar" aria-hidden="true"><span class="a" style="width:' + (a / s * 100).toFixed(2) + '%"></span><span class="i" style="width:' + (i / s * 100).toFixed(2) + '%"></span><span class="o" style="width:' + (o / s * 100).toFixed(2) + '%"></span></div>'; }
+  var GROUP_WORDS = ['Active', 'Idle', 'Outside CRM', 'Not in today'];
+
+  function liveTable(rows) {
+    var html = '<div class="card tl-list"><div class="tl-th tl-cols-live" role="row">' +
+      '<span role="columnheader">Person</span>' +
+      '<span role="columnheader" class="tl-thlabel">Status' + tipBtn(STATUS_TIP, 'Status') + '</span>' +
+      '<span role="columnheader">Now on</span><span role="columnheader">Last action</span>' +
+      '<span role="columnheader" class="tl-thlabel">Today' + tipBtn(TODAY_TIP, 'Today') + '</span></div>';
+    var g = -1;
+    rows.forEach(function (r) {
+      if (r.g !== g) {
+        g = r.g;
+        var n = rows.filter(function (x) { return x.g === g; }).length;
+        html += '<h3 class="tl-gh">' + GROUP_WORDS[g] + ' <span class="tl-n">' + n + '</span></h3>';
+      }
+      var u = r.u, fs = firstSeenOf(u), t = todayOf(u);
+      html += '<div class="tl-row tl-cols-live" role="row">' +
+        '<div class="tl-who"><span class="' + avatarCls(r.st) + '" aria-hidden="true">' + esc(u.user.initials) + '</span><div class="tl-who__t">' +
+          '<p class="tl-name" title="' + esc(u.name) + '">' + esc(u.name) + '</p><p class="tl-sub">' + ROLE_WORDS[u.role] + '</p>' +
+          (fs ? '<p class="tl-sub' + (fs.muted ? ' is-subtle' : '') + '">' + esc(fs.text) + '</p>' : '') + '</div></div>' +
+        '<div class="tl-status">' + badge(r.st) + (r.st.detail ? '<span class="tl-sub">' + esc(r.st.detail) + '</span>' : '') + '</div>' +
+        '<div>' + nowOnHTML(r) + '</div>' +
+        '<div>' + lastActionHTML(r) + '</div>' +
+        '<div class="tl-today"><span class="tl-today__figs"><span class="tl-nw">Active ' + words(t.a) + '</span> <i>·</i> <span class="tl-nw">Idle ' + words(t.i) + '</span> <i>·</i> <span class="tl-nw">Outside CRM ' + words(t.o) + '</span></span>' +
+          (t.day ? '<span class="tl-sub">' + esc(t.day) + '</span>' : '') + barHTML(t.a, t.i, t.o) + '</div>' +
+      '</div>';
+    });
+    return html + '</div>';
+  }
+  function lineHTML(label, main, sub, href, title) {
+    var inner = '<span class="tl-dt">' + label + '</span><span class="tl-dd"><span class="tl-ddmain"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + main + '</span>' + (sub ? '<span class="tl-ddsub">' + sub + '</span>' : '') + '</span>';
+    return href ? '<a class="tl-line tl-line--go" href="' + href + '">' + inner + ic('chevron-right', 'ic--sm tl-chev') + '</a>' : '<div class="tl-line">' + inner + '</div>';
+  }
+  function personCard(r) {
+    var u = r.u, fs = firstSeenOf(u), t = todayOf(u), p = lastActionParts(r.la), now, last;
+    if (r.st.key === 'outside' || r.st.key === 'notin') now = lineHTML('Now on', '<span class="tl-dash">—</span>');
+    else if (u.lead) { var w = leadWords({ id: u.lead.id, name: u.lead.name_display || u.lead.name }); now = lineHTML('Now on', '<span class="tl-linktext">' + esc(w) + '</span>', null, canLeads() ? 'lead.html?id=' + u.lead.id : null, w); }
+    else { var pg = PAGE_WORDS[u.page_key] || u.page_label; now = lineHTML('Now on', pg ? esc(pg) : '<span class="tl-dash">—</span>'); }
+    last = !p ? lineHTML('Last action', '<span class="tl-dash">—</span>')
+      : lineHTML('Last action', esc(p.what) + ' · <span class="tl-nw">' + esc(p.when) + '</span>', p.lead ? 'Lead #' + p.lead : null, p.lead && canLeads() ? 'lead.html?id=' + p.lead : null, p.what + ' · ' + p.when);
+    return '<article class="card tl-pcard" aria-label="' + esc(u.name + ', ' + r.st.label) + '">' +
+      '<div class="tl-pcard__head"><span class="' + avatarCls(r.st) + ' avatar--lg" aria-hidden="true">' + esc(u.user.initials) + '</span>' +
+        '<div class="tl-who__t"><div class="tl-pcard__top"><p class="tl-name" title="' + esc(u.name) + '">' + esc(u.name) + '</p>' +
+          '<div class="tl-pcard__st">' + badge(r.st) + tipBtn(STATUS_TIP, 'Status') + '</div></div>' +
+        '<p class="tl-sub">' + ROLE_WORDS[u.role] + (fs && !fs.muted ? ' · ' + esc(fs.text) : '') + '</p>' +
+        (fs && fs.muted ? '<p class="tl-sub is-subtle">' + esc(fs.text) + '</p>' : '') +
+        (r.st.detail ? '<p class="tl-sub">' + esc(r.st.detail.charAt(0).toUpperCase() + r.st.detail.slice(1)) + '</p>' : '') + '</div></div>' +
+      '<div class="tl-lines">' + now + last + '</div>' +
+      '<div class="tl-todayblock"><div class="tl-todayblock__top"><span class="tl-todayblock__l">Today' + tipBtn(TODAY_TIP, 'Today') + '</span>' +
+        (t.day ? '<span class="tl-sub">' + esc(t.day) + '</span>' : '') + '</div>' +
+        '<div class="tl-figs"><div class="tl-fig"><span class="tl-fig__l">Active</span><span class="tl-fig__n">' + words(t.a) + '</span></div>' +
+        '<div class="tl-fig"><span class="tl-fig__l">Idle</span><span class="tl-fig__n">' + words(t.i) + '</span></div>' +
+        '<div class="tl-fig"><span class="tl-fig__l">Outside CRM</span><span class="tl-fig__n">' + words(t.o) + '</span></div></div></div>' +
+    '</article>';
+  }
+  function renderLive() {
+    var body = $('#tl-live-body'), rows = liveRows(), html = '';
+    if (NOTE === 'stale') html += '<div class="tl-alert tl-alert--warn" role="status">' + ic('alert') + '<span>The last refresh failed; these are the figures from ' + clock(NOW) + '.</span></div>';
+    if (wide.matches) html += liveTable(rows);
+    else {
+      var cut = phone.matches && !showAllPhone ? 6 : rows.length;
+      html += '<div class="tl-people">' + rows.slice(0, cut).map(personCard).join('') + '</div>';
+      if (cut < rows.length) {
+        var rest = rows.slice(cut), ws = [];
+        [2, 3].forEach(function (g) { var n = rest.filter(function (x) { return x.g === g; }).length; if (n) ws.push(n + ' ' + GROUP_WORDS[g].toLowerCase().replace('crm', 'CRM')); });
+        if (!ws.length) ws.push(rest.length + ' more');
+        html += '<button class="btn btn--block tl-more" type="button" id="tl-showmore">' + ic('chevron-down') + 'Show ' + rest.length + ' more (' + esc(ws.join(', ')) + ')</button>';
+      }
+    }
+    body.innerHTML = html;
+  }
+  doc.addEventListener('click', function (e) { if (e.target.closest('#tl-showmore')) { showAllPhone = true; renderLive(); var c = $$('.tl-pcard')[6]; if (c) { var a = c.querySelector('a,button'); if (a) a.focus({ preventScroll: true }); } } });
+
+  /* ================= WORKING TIME */
+  var PRESETS = [{ k: 'today', label: 'Today' }, { k: 'yesterday', label: 'Yesterday' }, { k: '7d', label: '7 days' }, { k: '30d', label: '30 days' },
+    { k: 'month', label: 'This month' }, { k: 'lastmonth', label: 'Last month' }, { k: 'custom', label: 'Custom' }];
+  var YMD = /^\d{4}-\d{2}-\d{2}$/;
+  var STORE_KEY = function () { return 'hsim.teamTime.' + meId(); };
+  var tf = (function () {
+    var s = {}; try { s = JSON.parse(localStorage.getItem(STORE_KEY()) || '{}') || {}; } catch (e) { s = {}; }
+    var out = { preset: 'today', from: null, to: null, user: null };
+    if (PRESETS.some(function (p) { return p.k === s.preset; })) out.preset = s.preset;
+    if (YMD.test(s.from || '') && YMD.test(s.to || '')) { out.from = s.from; out.to = s.to; }
+    if (/^[1-9]\d{0,9}$/.test(String(s.user || ''))) out.user = +s.user;
+    /* the address wins; a value it cannot use is cleaned out (lib/teamWords cleanTeamParams) */
+    var p = params.get('preset'), f = params.get('from'), t = params.get('to'), u = params.get('user');
+    if (p && PRESETS.some(function (x) { return x.k === p; })) out.preset = p;
+    if (f !== null || t !== null) { if (YMD.test(f || '') && YMD.test(t || '')) { out.from = f; out.to = t; out.preset = 'custom'; } }
+    if (u !== null && /^[1-9]\d{0,9}$/.test(u)) out.user = +u;
+    if (out.preset === 'custom' && !(out.from && out.to)) { out.from = D.reports.range('7d').from; out.to = TODAY; }
+    return out;
+  })();
+  var dayPage = 20;
+  /* a phone sheet closes with history.back(), which lands after this; write the address again once it has */
+  function saveTf() { try { localStorage.setItem(STORE_KEY(), JSON.stringify(tf)); } catch (e) { /* storage off */ } syncUrl(); setTimeout(syncUrl, 350); }
+  function syncUrl() {
+    var q = new URLSearchParams(location.search);
+    ['tab', 'preset', 'from', 'to', 'user'].forEach(function (k) { q.delete(k); });
+    if (tab !== 'live') q.set('tab', tab);
+    if (tab === 'time') {
+      if (tf.preset === 'custom') { q.set('from', tf.from); q.set('to', tf.to); } else if (tf.preset !== 'today') q.set('preset', tf.preset);
+      if (tf.user) q.set('user', tf.user);
+    }
+    history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
+  }
+  function rangeOf() {
+    if (tf.preset === 'custom') return { from: tf.from, to: tf.to, label: tf.from && tf.to ? shortDate(tf.from) + ' – ' + shortDate(tf.to) : 'Custom' };
+    var r = D.reports.range(tf.preset); return { from: r.from, to: r.to, label: PRESETS.filter(function (p) { return p.k === tf.preset; })[0].label };
+  }
+  function rangeProblem(r) {
+    if (!YMD.test(r.from || '') || !YMD.test(r.to || '')) return 'Pick a start and an end date.';
+    if (r.to < r.from) return 'The start date is after the end date.';
+    if (daysIn(r.from, r.to) > 92) return 'Pick 92 days or fewer.';
+    return null;
+  }
+  function trackedNote(r) {
+    if (!r.from || r.from >= TRACKED) return null;
+    return 'Tracking started on ' + (+TRACKED.slice(8, 10)) + ' ' + MONTHS[+TRACKED.slice(5, 7) - 1] + ' ' + TRACKED.slice(0, 4) + '; there are no figures before that day.';
+  }
+  function roster(rows) {
+    var list = D.users.filter(function (u) { return u.is_active; }).map(function (u) { return { id: u.id, name: u.name, active: true }; });
+    rows.forEach(function (x) { if (!list.some(function (y) { return y.id === x.user_id; })) { var uu = D.user(x.user_id); list.push({ id: x.user_id, name: uu ? uu.name : null, active: uu ? uu.is_active : true }); } });
+    return list.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'en', { sensitivity: 'base' }); });
+  }
+  function personWords(name, active, id) { var n = name && String(name).trim() ? name : 'User #' + id; return active ? n : n + ' (inactive)'; }
+  function staffLabel() { if (!tf.user) return 'Everyone'; var u = D.user(tf.user); return u ? personWords(u.name, u.is_active) : 'User #' + tf.user; }
+  function dayRows(r) {
+    var res = D.team.days({ from: r.from, to: r.to });
+    var rows = (res.rows || []).filter(function (x) { return x.date >= r.from && x.date <= r.to && (!tf.user || x.user_id === tf.user); }).map(function (x) {
+      var u = D.user(x.user_id);
+      return { date: x.date, user_id: x.user_id, name: x.name, is_active: u ? u.is_active : true, first: x.first_seen_at, last: x.last_seen_at,
+        start: x.first_seen_at, end: x.date === TODAY ? NOW : x.last_seen_at, a: mins(x.active_s), i: mins(x.idle_s), o: mins(x.outside_s), s: mins(x.span_s) };
+    });
+    rows.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }); });
+    return rows;
+  }
+  function totalsOf(rows) {
+    var by = {};
+    rows.forEach(function (x) { var t = by[x.user_id] || (by[x.user_id] = { user_id: x.user_id, name: x.name, is_active: x.is_active, days: 0, a: 0, i: 0, o: 0 }); t.days++; t.a += x.a; t.i += x.i; t.o += x.o; });
+    return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.a - a.a || a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || a.user_id - b.user_id; });
+  }
+  function filtersHTML(r) {
+    var chips = PRESETS.map(function (p) { return '<button class="chip" type="button" data-preset="' + p.k + '" aria-pressed="' + (tf.preset === p.k) + '">' + (p.k === 'custom' ? ic('calendar') : '') + esc(p.label) + '</button>'; }).join('');
+    var custom = tf.preset === 'custom' ? '<div class="tl-custom" id="tl-custom">' +
+      '<label class="field"><span class="field__label">From</span><input class="input" type="date" id="tl-from" value="' + esc(tf.from || '') + '" max="' + TODAY + '"></label>' +
+      '<label class="field"><span class="field__label">To</span><input class="input" type="date" id="tl-to" value="' + esc(tf.to || '') + '" max="' + TODAY + '"></label></div>' : '';
+    return '<div class="tl-filters"><div class="chips" role="group" aria-label="Dates">' + chips + '</div>' +
+      '<button class="pill tl-staffbtn" type="button" id="tl-staff" aria-haspopup="dialog">' + ic('users') + '<span>Staff: <b>' + esc(staffLabel()) + '</b></span>' + ic('chevron-down', 'ic--sm') + '</button></div>' + custom +
+      '<div class="tl-selrows">' +
+        '<button class="tl-selrow" type="button" id="tl-datesel" aria-haspopup="dialog">' + ic('calendar') + '<span class="tl-selrow__t">Dates: <b>' + esc(r.label) + '</b></span>' + ic('chevron-right') + '</button>' +
+        '<button class="tl-selrow" type="button" id="tl-staffsel" aria-haspopup="dialog">' + ic('users') + '<span class="tl-selrow__t">Staff: <b>' + esc(staffLabel()) + '</b></span>' + ic('chevron-right') + '</button>' +
+      '</div>';
+  }
+  function totalsHTML(tots) {
+    var head = '<div class="tl-list__head"><div class="card__title">Totals<p class="card__sub">Each person over the whole range</p></div></div>';
+    var th = '<div class="tl-th tl-cols-tot" role="row"><span role="columnheader">Name</span><span role="columnheader" class="tl-r">Days</span><span role="columnheader" class="tl-r">Active</span><span role="columnheader" class="tl-r">Idle</span><span role="columnheader" class="tl-r">Outside CRM' + tipBtn(OUTSIDE_TIP, 'Outside CRM') + '</span></div>';
+    var rows = '<div class="tl-rows">' + tots.map(function (t) {
+      return '<div class="tl-row tl-cols-tot" role="row"><span class="tl-name" title="' + esc(personWords(t.name, t.is_active, t.user_id)) + '">' + esc(personWords(t.name, t.is_active, t.user_id)) + '</span>' +
+        '<span class="tl-r tl-num">' + t.days + '</span><span class="tl-r tl-num">' + words(t.a) + '</span><span class="tl-r tl-num">' + words(t.i) + '</span><span class="tl-r tl-num">' + words(t.o) + '</span></div>';
+    }).join('') + '</div>';
+    var lines = '<div class="tl-tlines">' + tots.map(function (t) {
+      return '<div class="tl-dcard"><div class="tl-dcard__top"><span class="tl-name">' + esc(personWords(t.name, t.is_active, t.user_id)) + '</span><span class="tl-sub">' + (t.days === 1 ? '1 day' : t.days + ' days') + '</span></div>' +
+        '<span class="tl-num"><span class="tl-nw">active ' + words(t.a) + '</span> · <span class="tl-nw">idle ' + words(t.i) + '</span> · <span class="tl-nw">outside CRM ' + words(t.o) + '</span></span></div>';
+    }).join('') + '</div>';
+    return '<section class="card tl-list is-cardsonphone" aria-label="Totals">' + head + th + rows + lines + '</section>';
+  }
+  function byDayHTML(rows) {
+    var head = '<div class="tl-list__head"><div class="card__title">By day<p class="card__sub">Newest day first</p></div><span class="tl-n">' + rows.length + '</span></div>';
+    var th = '<div class="tl-th tl-cols-day" role="row"><span role="columnheader">Name</span><span role="columnheader">First seen – Last seen</span>' +
+      '<span role="columnheader" class="tl-r">Active</span><span role="columnheader" class="tl-r">Idle</span>' +
+      '<span role="columnheader" class="tl-r">Outside CRM' + tipBtn(OUTSIDE_TIP, 'Outside CRM') + '</span>' +
+      '<span role="columnheader" class="tl-r">Day' + tipBtn(DAY_TIP, 'Day') + '</span></div>';
+    var html = '', d = null;
+    rows.forEach(function (x) {
+      if (x.date !== d) { d = x.date; var n = rows.filter(function (y) { return y.date === d; }).length; html += '<h3 class="tl-dgh">' + dayWords(d) + ' <span class="tl-sub">' + n + (n === 1 ? ' person' : ' people') + '</span></h3>'; }
+      var seen = seenRange(x.first, x.last), win = x.start && x.end ? clock(x.start) + ' – ' + clock(x.end) : 'nothing counted';
+      html += '<div class="tl-row tl-cols-day" role="row"><span class="tl-name" title="' + esc(personWords(x.name, x.is_active, x.user_id)) + '">' + esc(personWords(x.name, x.is_active, x.user_id)) + '</span>' +
+        (seen ? '<span class="tl-num">' + seen + '</span>' : '<span class="tl-sub is-subtle">' + (x.a > 0 ? NO_INPUT + '; active carried over from earlier use' : NO_INPUT) + '</span>') +
+        '<span class="tl-r tl-num">' + words(x.a) + '</span><span class="tl-r tl-num">' + words(x.i) + '</span><span class="tl-r tl-num">' + words(x.o) + '</span>' +
+        '<span class="tl-r tl-num"><b class="tl-nw" style="font-weight:600;color:var(--ink)">' + words(x.s) + '</b><span class="tl-cellsub">' + win + '</span></span></div>';
+    });
+    var shown = rows.slice(0, dayPage);
+    var cards = '<div class="tl-dcards">' + shown.map(function (x) {
+      var seen = seenRange(x.first, x.last), dayRest = x.start && x.end ? ' ' + clock(x.start) + ' – ' + clock(x.end) + ' · ' + words(x.s) : ': nothing counted';
+      return '<div class="tl-dcard"><div class="tl-dcard__top"><span class="tl-name">' + esc(personWords(x.name, x.is_active, x.user_id)) + '</span><span class="tl-sub">' + dayWords(x.date) + '</span></div>' +
+        (seen ? '<span class="tl-num">Seen ' + seen + '</span>' : '<span class="tl-sub is-subtle">' + NO_INPUT + '</span>') +
+        '<span class="tl-num tl-dayl"><span class="tl-thlabel">Day' + tipBtn(DAY_TIP, 'Day') + '</span>' + dayRest + '</span>' +
+        '<div class="tl-figs"><div class="tl-fig"><span class="tl-fig__l">Active</span><span class="tl-fig__n">' + words(x.a) + '</span></div>' +
+        '<div class="tl-fig"><span class="tl-fig__l">Idle</span><span class="tl-fig__n">' + words(x.i) + '</span></div>' +
+        '<div class="tl-fig"><span class="tl-fig__l">Outside CRM</span><span class="tl-fig__n">' + words(x.o) + '</span></div></div></div>';
+    }).join('') + '</div>';
+    var more = rows.length > dayPage ? '<div class="tl-list__foot tl-dcards-foot"><button class="btn btn--block" type="button" id="tl-daymore">Load more · ' + (rows.length - dayPage) + ' more</button></div>' : '';
+    return '<section class="card tl-list is-cardsonphone" aria-label="By day">' + head + th + '<div class="tl-rows">' + html + '</div>' + cards + more + '</section>';
+  }
+  function renderTime() {
+    var body = $('#tl-time-body'), r = rangeOf(), prob = rangeProblem(r), html = filtersHTML(r);
+    if (NOTE === 'range') prob = 'Pick 92 days or fewer.';
+    if (prob) {
+      html += '<div class="tl-alert tl-alert--warn" role="status">' + ic('alert') + '<span>' + esc(prob) + '</span></div>';
+      body.innerHTML = html; return;
+    }
+    var tn = trackedNote(r);
+    if (tn) html += '<div class="tl-alert tl-alert--info" role="status">' + ic('info') + '<span>' + esc(tn) + '</span></div>';
+    var rows = dayRows(r);
+    if (!rows.length) {
+      html += '<div class="card"><div class="state-block state-block--empty" role="status"><div class="state-ic">' + H.partsIcon('inbox', 'state-ic-svg') + '</div><h2 class="state-title">No working time in this range</h2>' +
+        '<p class="state-text">' + (TRACKED > TODAY ? 'Nothing has been recorded yet. Time is counted from the first time somebody opens the CRM.' : 'Nobody had the CRM open on these days.') + '</p></div></div>';
+      body.innerHTML = html; return;
+    }
+    if (r.from !== r.to) html += totalsHTML(totalsOf(rows));
+    html += byDayHTML(rows);
+    body.innerHTML = html;
+  }
+  function applyTime(focusSel) { dayPage = 20; saveTf(); renderTime(); if (focusSel) { var el = $(focusSel); if (el) el.focus({ preventScroll: true }); } }
+  doc.addEventListener('click', function (e) {
+    var c = e.target.closest('#tl-time [data-preset]');
+    if (c) { tf.preset = c.getAttribute('data-preset'); if (tf.preset === 'custom' && !(tf.from && tf.to)) { tf.from = D.reports.range('7d').from; tf.to = TODAY; } applyTime('#tl-time [data-preset="' + tf.preset + '"]'); return; }
+    if (e.target.closest('#tl-staff, #tl-staffsel')) { staffSheet(e.target.closest('button').id); return; }
+    if (e.target.closest('#tl-datesel')) { dateSheet(); return; }
+    if (e.target.closest('#tl-daymore')) { var n = dayPage; dayPage += 20; renderTime(); var c2 = $$('.tl-dcard', $('#tl-time .tl-dcards'))[n]; if (c2) { c2.tabIndex = -1; c2.focus({ preventScroll: false }); } }
+  });
+  doc.addEventListener('change', function (e) {
+    if (e.target.id === 'tl-from' || e.target.id === 'tl-to') { tf.from = $('#tl-from').value; tf.to = $('#tl-to').value; tf.preset = 'custom'; applyTime('#' + e.target.id); }
+  });
+  function staffSheet(fromId) {
+    var r = rangeOf(), rows = rangeProblem(r) ? [] : dayRows({ from: r.from, to: r.to });
+    var list = [{ id: null, name: 'Everyone', active: true }].concat(roster(rows));
+    var item = function (x) { var on = (tf.user || null) === x.id; var w = x.id ? personWords(x.name, x.active, x.id) : 'Everyone'; return '<li><button type="button" role="menuitemradio" aria-checked="' + on + '" data-uid="' + (x.id || '') + '" data-w="' + esc(w.toLowerCase()) + '"><span class="tl-pick__t">' + esc(w) + '</span>' + ic('check') + '</button></li>'; };
+    var api = H.sheet({ title: 'Staff', sub: 'Show one person, or everyone', size: 'sm', id: 'tl-staff-sheet',
+      body: '<label class="search tl-sheetsearch">' + ic('search') + '<input class="input" type="search" id="tl-staffq" placeholder="Search staff" aria-label="Search staff" autocomplete="off"></label>' +
+        '<ul class="tl-pick" role="menu" aria-label="Staff">' + list.map(item).join('') + '</ul><p class="tl-pick__empty" hidden>No staff match.</p>' });
+    var q = $('#tl-staffq', api.el);
+    q.addEventListener('input', function () { var v = q.value.trim().toLowerCase(), any = false; $$('.tl-pick li', api.el).forEach(function (li) { var b = li.firstChild, show = !v || b.getAttribute('data-w').indexOf(v) >= 0 || !b.getAttribute('data-uid'); li.hidden = !show; if (show && b.getAttribute('data-uid')) any = true; }); $('.tl-pick__empty', api.el).hidden = any || !v; });
+    api.el.addEventListener('click', function (e) { var b = e.target.closest('[data-uid]'); if (!b) return; var v = b.getAttribute('data-uid'); tf.user = v ? +v : null; api.close('pick'); applyTime('#' + (phone.matches ? 'tl-staffsel' : 'tl-staff')); });
+  }
+  function dateSheet() {
+    var draft = { preset: tf.preset, from: tf.from || D.reports.range('7d').from, to: tf.to || TODAY };
+    var api = H.sheet({ title: 'Dates', size: 'sm', id: 'tl-date-sheet',
+      body: '<div class="tl-datesheet"><div class="chips chips--grid" role="group" aria-label="Dates">' + PRESETS.map(function (p) { return '<button class="chip" type="button" data-dp="' + p.k + '" aria-pressed="' + (draft.preset === p.k) + '">' + esc(p.label) + '</button>'; }).join('') + '</div>' +
+        '<div class="tl-custom" id="tl-dcustom"' + (draft.preset === 'custom' ? '' : ' hidden') + '><label class="field"><span class="field__label">From</span><input class="input" type="date" id="tl-dfrom" value="' + draft.from + '" max="' + TODAY + '"></label>' +
+        '<label class="field"><span class="field__label">To</span><input class="input" type="date" id="tl-dto" value="' + draft.to + '" max="' + TODAY + '"></label></div></div>',
+      footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-apply>Show</button>' });
+    api.el.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-dp]');
+      if (c) {
+        draft.preset = c.getAttribute('data-dp');
+        $$('[data-dp]', api.el).forEach(function (b) { b.setAttribute('aria-pressed', b === c); });
+        $('#tl-dcustom', api.el).hidden = draft.preset !== 'custom';
+        if (draft.preset !== 'custom') { tf.preset = draft.preset; api.close('pick'); applyTime('#tl-datesel'); }
+        return;
+      }
+      if (e.target.closest('[data-apply]')) {
+        tf.preset = draft.preset;
+        if (draft.preset === 'custom') { tf.from = $('#tl-dfrom', api.el).value; tf.to = $('#tl-dto', api.el).value; }
+        api.close('apply'); applyTime('#tl-datesel');
+      }
+    });
+  }
+
+  /* ================= ACCESS (Team live givers) */
+  var admins = D.team.access().admins.map(function (a) {
+    var u = D.user(a.user_id), eff = u.effective_permissions;
+    var others = D.modules.filter(function (m) { return !m.hidden && m.id !== 'team'; }).every(function (m) { return !!eff[m.id]; });
+    return { id: a.user_id, name: a.name, initials: u.initials, team: a.team, grant: a.team_grant, others: others };
+  }).sort(function (a, b) { return a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }); });
+  function fullOf(a) { return a.team && a.others; }   /* Full access = every section, Team live included (lib/fullAccess) */
+  var busy = {}, errs = {}, failedOnce = false;
+  function swHTML(a, field) {
+    var key = a.id + field, on = field === 'team' ? a.team : a.grant;
+    var lock = field === 'team' && !editorIsOwner() && fullOf(a) && a.team;
+    var lab = field === 'team' ? 'Team live for ' + a.name : 'Can give Team live to others: ' + a.name;
+    return '<label class="switch tl-sw"><input type="checkbox" role="switch" data-acc="' + field + '" data-id="' + a.id + '"' + (on ? ' checked' : '') + (busy[key] || lock ? ' disabled' : '') +
+      ' aria-label="' + esc(lab) + '"' + (lock ? ' aria-describedby="tl-lock-' + a.id + '"' : '') + (busy[key] ? ' aria-busy="true"' : '') + '>' +
+      '<span class="tl-sw__t" aria-hidden="true">' + (busy[key] ? '<span class="tl-spin"></span>Saving' : on ? 'On' : 'Off') + '</span></label>';
+  }
+  function nameHTML(a) {
+    var you = !editorIsOwner() && a.id === meId();
+    return '<div class="tl-who"><span class="avatar" aria-hidden="true">' + esc(a.initials) + '</span><div class="tl-who__t">' +
+      '<div class="tl-acc-name"><span class="tl-name" title="' + esc(a.name) + '">' + esc(a.name) + '</span>' + (you ? '<span class="badge">You</span>' : '') +
+      (fullOf(a) ? '<span class="badge badge--good" tabindex="0" data-tip="Every section, Team live included">Full access</span>' : '') + '</div>' +
+      '<p class="tl-sub">Admin</p>' + (errs[a.id] ? '<p class="tl-acc-err" role="alert">' + ic('alert') + esc(errs[a.id]) + '</p>' : '') + '</div></div>';
+  }
+  function teamCell(a, idp) {
+    var lock = !editorIsOwner() && fullOf(a) && a.team;
+    return '<div class="tl-swcell">' + swHTML(a, 'team') + (lock ? '<span class="tl-swnote" id="tl-lock-' + a.id + idp + '">' + FULL_TEAM_TAKE_TIP + '</span>' : '') + '</div>';
+  }
+  function grantCell(a) { return '<div class="tl-swcell">' + swHTML(a, 'grant') + (a.grant && !a.team ? '<span class="tl-swnote">Works only while Team live is on</span>' : '') + '</div>'; }
+  function renderAccess() {
+    var body = $('#tl-access-body'), owner = editorIsOwner(), cols = 'tl-cols-acc' + (owner ? '' : ' is-giver');
+    var giver = D.user(GIVER_ID);
+    var seenAs = role() === 'owner' && giver ? '<div class="tl-seenas">' + ic('eye') + '<span>Prototype only, seen as</span><div class="seg seg--sm" role="group" aria-label="Seen as">' +
+      '<button type="button" data-seen="owner" aria-pressed="' + (seen === 'owner') + '">Owner</button><button type="button" data-seen="giver" aria-pressed="' + (seen === 'giver') + '">' + esc(giver.name) + ' (giver)</button></div></div>' : '';
+    var head = '<div class="tl-list__head"><div class="card__title">Who can open Team live<p class="card__sub">Every active admin. Each switch saves at once.</p></div></div>';
+    var th = '<div class="tl-th tl-acc-th ' + cols + '" role="row"><span role="columnheader">Admin</span><span role="columnheader">Team live</span>' + (owner ? '<span role="columnheader">Can give to others</span>' : '') + '</div>';
+    var rows = '<div class="tl-acc-rows">' + admins.map(function (a) {
+      return '<div class="tl-row ' + cols + '" role="row">' + nameHTML(a) + teamCell(a, '') + (owner ? grantCell(a) : '') + '</div>';
+    }).join('') + '</div>';
+    var cards = '<div class="tl-acc-cards">' + admins.map(function (a) {
+      var lock = !owner && fullOf(a) && a.team;
+      return '<div class="tl-acard">' + nameHTML(a) +
+        '<div class="tl-acard__sw"><span>Team live</span>' + swHTML(a, 'team') + '</div>' + (lock ? '<span class="tl-swnote" id="tl-lock-' + a.id + '-c">' + FULL_TEAM_TAKE_TIP + '</span>' : '') +
+        (owner ? '<div class="tl-acard__sw"><span>Can give to others</span>' + swHTML(a, 'grant') + '</div>' + (a.grant && !a.team ? '<span class="tl-swnote">Works only while Team live is on</span>' : '') : '') + '</div>';
+    }).join('') + '</div>';
+    body.innerHTML = (seenAs ? seenAs : '') + (admins.length ? '<section class="card tl-list" aria-label="Admins">' + head + th + rows + cards + '</section>'
+      : '<div class="card"><div class="state-block state-block--empty" role="status"><div class="state-ic">' + H.partsIcon('inbox', 'state-ic-svg') + '</div><h2 class="state-title">No active admins</h2><p class="state-text">Team live can be given to admins only. Make somebody an Admin on the Users page first.</p></div></div>');
+    /* the giver locked on a Full access row: the note id is per layout, so point each switch at its own */
+    $$('.tl-acc-cards input[aria-describedby]', body).forEach(function (i) { i.setAttribute('aria-describedby', i.getAttribute('aria-describedby') + '-c'); });
+  }
+  function save(a, field, v, then) {
+    var key = a.id + field; busy[key] = 1; delete errs[a.id]; renderAccess();
+    setTimeout(function () {
+      delete busy[key];
+      if (NOTE === 'accesserror' && !failedOnce) { failedOnce = true; errs[a.id] = 'Could not save. Try again.'; renderAccess(); refocus(a, field); return; }
+      if (field === 'team') a.team = v; else a.grant = v;
+      renderAccess(); refocus(a, field);
+      H.toast('Saved', { type: 'success' });
+      if (then) then();
+    }, 650);
+  }
+  function refocus(a, field) { var el = $$('#tl-access-body input[data-acc="' + field + '"][data-id="' + a.id + '"]').filter(function (i) { return i.offsetParent !== null; })[0]; if (el && !el.disabled) el.focus({ preventScroll: true }); }
+  doc.addEventListener('change', function (e) {
+    var t = e.target.closest('#tl-access [data-acc]'); if (!t) return;
+    var a = admins.filter(function (x) { return x.id === +t.getAttribute('data-id'); })[0], field = t.getAttribute('data-acc'), v = t.checked;
+    t.checked = !v;   /* nothing changes until it is saved */
+    var owner = editorIsOwner();
+    if (field === 'team' && !owner && fullOf(a) && a.team) return;   /* locked */
+    if (field === 'team' && !v && !owner && a.id === meId()) {
+      return H.confirm({ title: 'Switch off your own Team live?', text: 'You will lose Team live. This page will close for you, and only the owner or another giver can give it back.', ok: 'Switch off', danger: true })
+        .then(function (yes) { if (yes) save(a, 'team', false, function () { setTimeout(function () { location.href = 'home.html'; }, 1200); }); else refocus(a, field); });
+    }
+    if (field === 'team' && !v && owner && fullOf(a)) {
+      return H.confirm({ title: 'Take Team live from ' + a.name + '?', text: a.name + ' has Full access. Without Team live they will no longer have it, and their sections will no longer be yours alone to change: other admins with the Users section can change them then.', ok: 'Take Team live', danger: true })
+        .then(function (yes) { if (yes) save(a, 'team', false); else refocus(a, field); });
+    }
+    if (field === 'team' && v && !owner && a.others && !a.team) {
+      return H.confirm({ title: 'Give Team live to ' + a.name + '?', text: a.name + ' has every other section, so with Team live they will have Full access. After that only the owner can take Team live back or change their sections.', ok: 'Give Team live' })
+        .then(function (yes) { if (yes) save(a, 'team', true); else refocus(a, field); });
+    }
+    save(a, field, v);
+  });
+  doc.addEventListener('click', function (e) {
+    var s = e.target.closest('[data-seen]'); if (!s) return;
+    seen = s.getAttribute('data-seen'); errs = {}; drawNote(); renderAccess();
+    var b = $('[data-seen="' + seen + '"]'); if (b) b.focus({ preventScroll: true });
+  });
+
+  /* ================= refresh: the button, pull-to-refresh on a phone, and the 20-second poll (the clock of this
+     prototype is fixed at the data's now, so the figures stay; only the stamp is re-read) */
+  var refreshBtn = $('#tl-refresh'); refreshBtn.innerHTML = ic('refresh');
+  function stamp() { $$('[data-tl-upd]').forEach(function (b) { b.textContent = clock(NOW); }); }
+  function refresh(done) {
+    refreshBtn.classList.add('is-spin'); refreshBtn.setAttribute('aria-busy', 'true');
+    setTimeout(function () { refreshBtn.classList.remove('is-spin'); refreshBtn.removeAttribute('aria-busy'); render(); stamp(); if (done) done(); }, 600);
+  }
+  refreshBtn.addEventListener('click', function () { refresh(); });
+  if (H.pullToRefresh) H.pullToRefresh($('#tl-live'), function (done) { refresh(done); });
+  setInterval(function () { if (!doc.hidden && tab === 'live') stamp(); }, 20000);
+
+  /* ================= draw */
+  function render() {
+    if (tab === 'live') renderLive(); else if (tab === 'time') renderTime(); else renderAccess();
+    $('#tl-upd').hidden = tab === 'access'; refreshBtn.hidden = tab === 'access';
+  }
+  wide.addEventListener('change', function () { if (tab === 'live') renderLive(); });
+  phone.addEventListener('change', function () { if (tab === 'live') renderLive(); });
+  doc.addEventListener('hsim:role', function () { seen = 'owner'; drawTabs(); syncUrl(); render(); });
+  window.addEventListener('popstate', function () { if (!H.sheetsOpen || !H.sheetsOpen()) setTimeout(syncUrl, 0); });
+  drawTabs(); syncUrl(); render(); stamp();
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>
