@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>Login · HSIM CRM</title>
+<!-- Login is outside the shell (SYSTEM.md): no shell.css / shell.js, no mountShell. It uses the shared fonts, tokens,
+     core and parts styles, core.js for HSIM.icon, and data.js only for the team's emails and names. -->
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/core.css">
+<link rel="stylesheet" href="assets/parts.css">
+<script src="assets/core.js"></script>
+<script src="assets/data.js"></script>
+<style>
+/* login.html (direction B): page-only layout. Colours, type and radii come from tokens.css + core.css.
+   One solid white card on the soft glow canvas; the only glass is the floating prototype control. */
+.lg-body { min-height: 100vh; min-height: 100dvh; background: var(--canvas); }
+.lg-glow { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(620px 460px at 100% 0%, var(--glow-blue), rgba(23, 119, 255, 0) 70%),
+    radial-gradient(560px 420px at 0% 0%, var(--glow-orange), rgba(255, 138, 61, 0) 70%),
+    radial-gradient(620px 320px at 50% 100%, var(--glow-green), rgba(22, 199, 94, 0) 70%); }
+.lg { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+  padding: calc(var(--safe-t) + 32px) 24px calc(var(--safe-b) + 32px); }
+.lg__col { width: min(400px, 100%); display: flex; flex-direction: column; gap: 16px; }
+
+/* the card */
+.lg-card { padding: 32px; display: flex; flex-direction: column; gap: 24px; }
+.lg-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.lg-mark { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+  background: var(--brand-btn); color: #fff; font-family: var(--font-title); font-weight: 700; font-size: 22px; line-height: 1; }
+.lg-brand__name { font-family: var(--font-title); font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
+.lg-brand__sub { margin-top: 2px; font-size: 14px; color: var(--muted); }
+
+/* server-waiting banner (live: info Alert, role=status) */
+.lg-banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px;
+  background: var(--brand-tint); color: var(--ink); font-size: 14px; line-height: 1.5; }
+.lg-banner .ic { flex: none; margin-top: 2px; color: var(--brand-text); }
+
+/* forms */
+.lg-form { display: flex; flex-direction: column; gap: 16px; }
+.lg-input { min-height: 48px; font-size: 15px; }
+.lg-pw { display: flex; align-items: center; min-height: 48px; padding-right: 2px; border: 1px solid var(--line-2); border-radius: var(--r-ctl);
+  background: var(--card); transition: border-color var(--dur) ease, box-shadow var(--dur) ease, background var(--dur) ease; }
+@media (hover: hover) { .lg-pw:hover { border-color: #AEB5C0; } }
+.lg-pw:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(23,119,255,.18); }
+.lg-pw:has(.lg-pw__input:focus-visible) { outline: 2px solid var(--brand-text); outline-offset: 1px; }
+.lg-pw.is-disabled { background: #EEF0F3; }
+.lg-pw__input { flex: 1 1 auto; min-width: 0; height: 46px; padding: 0 12px; border: 0; background: transparent; color: var(--ink);
+  font-size: 15px; border-radius: var(--r-ctl); }
+.lg-pw__input:focus, .lg-pw__input:focus-visible { outline: none; }
+.lg-pw__input::placeholder { color: var(--muted); opacity: 1; }
+.lg-pw__input:disabled { color: var(--muted); cursor: not-allowed; }
+.lg-eye { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; padding: 0;
+  background: transparent; color: var(--ink-2); cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
+@media (hover: hover) { .lg-eye:hover { background: var(--tile-hover); color: var(--ink); } }
+.lg-eye:focus-visible { outline: 2px solid var(--brand-text); outline-offset: -2px; }
+.lg-eye:disabled { color: var(--muted); cursor: not-allowed; background: transparent; }
+
+.lg-err { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--bad); }
+.lg-err .ic { flex: none; margin-top: 1px; }
+.lg-notice { font-size: 14px; line-height: 1.45; color: var(--muted); }
+.lg-btn { min-height: 48px; }
+.lg-btn.btn--primary { font-size: 16px; }
+.lg-forgot { font-size: 14px; line-height: 1.45; color: var(--muted); text-align: center; }
+
+.lg-sent { font-size: 14px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
+.lg-sent strong { color: var(--ink); font-weight: 600; }
+.lg-code { min-height: 56px; font-family: var(--font-title); font-size: 24px; font-weight: 600; text-align: center;
+  letter-spacing: .3em; text-indent: .3em; font-variant-numeric: tabular-nums; }
+.lg-code::placeholder { letter-spacing: .3em; font-weight: 500; }
+.lg-remember { min-height: 44px; align-self: flex-start; font-size: 14px; padding-right: 4px; }
+.lg-actions { display: flex; flex-direction: column; gap: 8px; }
+
+.lg-foot { text-align: center; font-size: 13px; color: var(--muted); }
+
+/* prototype-only control: floating glass panel, clearly marked, away from the form */
+.lg-proto { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px;
+  background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+  border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow);
+  --muted: var(--glass-muted); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lg-proto { background: var(--glass-bg-solid); } }
+@media (prefers-reduced-transparency: reduce) { .lg-proto { background: #FBFBFC; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.lg-proto__head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink-2); letter-spacing: .02em; }
+.lg-proto__tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill);
+  background: var(--warn-tint); color: var(--warn); font-size: 12px; font-weight: 700; }
+.lg-proto .select { min-height: 44px; font-size: 14px; background-color: var(--card); }
+.lg-proto__fill { display: flex; flex-wrap: wrap; gap: 8px; }
+.lg-proto__fill .chip { min-height: 36px; }
+.lg-proto__hint { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.lg-proto__hint b { color: var(--ink-2); font-weight: 600; }
+.lg-proto__forget { align-self: flex-start; }
+.lg-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+
+@media (min-width: 1100px) {
+  .lg-proto { position: fixed; right: 24px; bottom: calc(var(--safe-b) + 24px); width: 300px; }
+}
+
+/* phone: full-width card in the top third (keyboard-safe), 16 px gutters, 44 px targets */
+@media (max-width: 767.98px) {
+  .lg { place-items: start stretch; padding: calc(var(--safe-t) + 28px) 16px calc(var(--safe-b) + 24px); }
+  .lg__col { width: 100%; }
+  .lg-card { padding: 22px 18px; gap: 20px; }
+  .lg-brand__name { font-size: 22px; }
+  .lg-input, .lg-pw__input { font-size: 16px; } /* 16 px stops the phone zooming in on focus (core.css rule) */
+  .lg-proto__fill .chip { min-height: 44px; }
+  .lg-proto__forget { min-height: 44px; }
+  .lg-proto__hint { font-size: 14px; }
+}
+</style>
+</head>
+<body class="lg-body">
+<div class="lg-glow" aria-hidden="true"></div>
+<main class="lg" id="main">
+  <div class="lg__col">
+    <section class="card lg-card" aria-labelledby="lg-title">
+      <header class="lg-brand">
+        <span class="lg-mark" aria-hidden="true">H</span>
+        <div>
+          <h1 class="lg-brand__name" id="lg-title">HSIM CRM</h1>
+          <p class="lg-brand__sub" data-sub>Sign in to continue</p>
+        </div>
+      </header>
+
+      <div class="lg-banner" role="status" data-waiting hidden>
+        <i data-i="info"></i>
+        <p data-waiting-text></p>
+      </div>
+
+      <!-- step 1: email + password (live Login.tsx :220-256) -->
+      <form class="lg-form" data-step="password">
+        <div class="field">
+          <label class="field__label" for="lg-email">Email</label>
+          <input class="input lg-input" id="lg-email" name="email" type="email" autocomplete="email" placeholder="you@hsim.in" required autofocus>
+        </div>
+        <div class="field">
+          <label class="field__label" for="lg-pw">Password</label>
+          <div class="lg-pw" data-pw-box>
+            <input class="lg-pw__input" id="lg-pw" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+            <button class="lg-eye" type="button" data-eye aria-label="Show password" aria-pressed="false" aria-controls="lg-pw"><i data-i="eye"></i></button>
+          </div>
+        </div>
+        <p class="lg-err" role="alert" data-err="password" hidden></p>
+        <button class="btn btn--primary btn--block lg-btn" type="submit" data-login><span>Login</span></button>
+        <p class="lg-forgot">Forgot your password? Ask an owner or admin to set a new one.</p>
+      </form>
+
+      <!-- step 2: the emailed 6-digit code (live Login.tsx :257-347) -->
+      <form class="lg-form" data-step="code" hidden>
+        <p class="lg-sent">We sent a 6-digit code to <strong data-sent-to></strong>. It works for five minutes.</p>
+        <div class="field">
+          <label class="field__label" for="lg-code">Code</label>
+          <input class="input lg-code" id="lg-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" required>
+        </div>
+        <label class="check lg-remember"><input type="checkbox" data-remember> Remember this device for 30 days</label>
+        <p class="lg-err" role="alert" data-err="code" hidden></p>
+        <p class="lg-notice" role="status" data-notice hidden></p>
+        <div class="lg-actions">
+          <button class="btn btn--primary btn--block lg-btn" type="submit" data-verify><span>Verify and sign in</span></button>
+          <button class="btn btn--ghost btn--block lg-btn" type="button" data-resend disabled><span data-resend-label>Resend code in 60s</span></button>
+          <button class="btn btn--ghost btn--block lg-btn" type="button" data-back><span>Back</span></button>
+        </div>
+      </form>
+    </section>
+    <p class="lg-foot">HSIM Institute · CRM</p>
+
+    <aside class="lg-proto" aria-label="Prototype controls">
+      <div class="lg-proto__head"><span class="lg-proto__tag">Prototype</span> Not part of the app</div>
+      <div class="field">
+        <label class="lg-label" for="lg-state">Show a state</label>
+        <select class="select" id="lg-state" data-state>
+          <optgroup label="Sign in">
+            <option value="signin">Sign in (also after Log out)</option>
+            <option value="wrong">Wrong email or password</option>
+            <option value="locked">Too many tries for this account</option>
+            <option value="ratelimit">Too many tries from this browser</option>
+            <option value="mailfail">Code email could not be sent</option>
+            <option value="generic">Something went wrong</option>
+          </optgroup>
+          <optgroup label="Server cannot be reached">
+            <option value="waiting">Still signed in as a person</option>
+            <option value="waiting-anon">Still signed in (no name)</option>
+          </optgroup>
+          <optgroup label="Code step">
+            <option value="code">Code step (resend counting down)</option>
+            <option value="code-ready">Code step (resend ready)</option>
+            <option value="resent">New code sent</option>
+            <option value="code-wrong">Wrong or expired code</option>
+            <option value="code-expired">Code expired</option>
+            <option value="attempt-expired">Sign-in attempt expired</option>
+            <option value="code-many">Too many code tries</option>
+            <option value="inactive">Account no longer active</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="lg-proto__fill" data-fill role="group" aria-label="Fill a team email"></div>
+      <p class="lg-proto__hint" data-hint></p>
+      <button class="btn btn--sm lg-proto__forget" type="button" data-forget hidden>Forget remembered devices</button>
+    </aside>
+  </div>
+</main>
+
+<script>
+/* login.html: prototype behaviour. Nothing is sent anywhere. Rules follow live Login.tsx + server/src:
+   - any team email from HSIM_DATA.users that is active, any password -> the code step (Security's code is on),
+     unless this browser was remembered for that email in the last 30 days; an unknown or inactive email says the
+     same "Incorrect email or password" as live (loginService.js:222, 263);
+   - the code: digits only, auto-submits at 6; 000000 is the prototype's wrong code; a wrong code clears the field;
+   - Resend waits 60 s (RESEND_COOLDOWN_SEC) and replaces the code;
+   - after sign-in it opens ?next=<page>.html when that page is one of the app's own, else home.html, as the
+     person's role (localStorage hsim.viewAs, which the shell reads). */
+(function () {
+  'use strict';
+  var H = window.HSIM || {}, D = window.HSIM_DATA || {};
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var esc = H.esc || function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var icon = function (n) { return H.icon ? H.icon(n) : ''; };
+  if (H.hydrate) H.hydrate(document);
+
+  var CODE_LENGTH = 6, COOLDOWN = 60, TRUST_DAYS = 30, TRUST_KEY = 'hsim.trustedDevice';
+  var WORDS = {
+    wrong: 'Incorrect email or password',
+    locked: 'Too many failed attempts for this account. Try again in 15 minutes.',
+    ratelimit: 'Too many login attempts. Try again in a minute.',
+    mailfail: 'We could not send your sign-in code. Try again in a minute; if it keeps failing, ask an administrator to check the email settings.',
+    generic: 'Something went wrong — please try again',
+    'code-wrong': 'That code is wrong or has expired',
+    'code-expired': 'That code has expired — please sign in again',
+    'attempt-expired': 'That sign-in attempt has expired — please sign in again',
+    'code-many': 'Too many code attempts. Try again in 15 minutes.',
+    inactive: 'This account is no longer active',
+    resent: 'A new code is on its way. The previous one no longer works.'
+  };
+  /* the app's own pages that ?next= may return to (live: KNOWN_ROUTES + safeFrom) */
+  var KNOWN = ['home', 'followups', 'leads', 'leads-board', 'lead', 'lead-new', 'calling', 'reports', 'team-live', 'ad-spend',
+    'users', 'settings', 'email-templates', 'activity-log', 'live-feed', 'import', 'profile', 'install'];
+
+  var users = (D.users || []);
+  var personas = D.personas || {};
+  var owner = personas.owner || users[0] || { name: 'the owner', email: '' };
+
+  var pwForm = $('[data-step="password"]'), codeForm = $('[data-step="code"]');
+  var email = $('#lg-email'), pw = $('#lg-pw'), pwBox = $('[data-pw-box]'), eye = $('[data-eye]'), loginBtn = $('[data-login]');
+  var code = $('#lg-code'), remember = $('[data-remember]'), verifyBtn = $('[data-verify]'), resendBtn = $('[data-resend]'), backBtn = $('[data-back]');
+  var resendLabel = $('[data-resend-label]'), notice = $('[data-notice]'), sub = $('[data-sub]');
+  var stateSel = $('[data-state]');
+  var loading = false, cooldown = 0, timer = null, who = null;
+
+  function next() {
+    var m = location.search.match(/[?&]next=([a-z-]+)\.html(%3F[^&#]*)?/i);
+    if (m && KNOWN.indexOf(m[1].toLowerCase()) > -1) return m[1].toLowerCase() + '.html' + (m[2] ? decodeURIComponent(m[2]) : '');
+    return 'home.html';
+  }
+  function setErr(which, key) {
+    var el = $('[data-err="' + which + '"]');
+    if (!key) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = icon('alert') + '<span>' + esc(WORDS[key] || key) + '</span>';
+  }
+  function setNotice(text) { notice.hidden = !text; notice.textContent = text || ''; }
+  function setWaiting(mode) {
+    var box = $('[data-waiting]'), t = $('[data-waiting-text]');
+    if (!mode) { box.hidden = true; return; }
+    box.hidden = false;
+    t.textContent = mode === 'anon'
+      ? 'You are still signed in. The server cannot be reached right now: the app opens by itself as soon as it can, and calls saved in this browser send themselves then.'
+      : 'Still signed in as ' + owner.name + '. The server cannot be reached right now: the app opens by itself as soon as it can, and calls saved in this browser under this login send themselves then.';
+  }
+  function busy(on, btn) {
+    loading = on;
+    btn.classList.toggle('is-loading', on);
+    btn.setAttribute('aria-busy', on ? 'true' : 'false');
+    [email, pw, eye, code, remember, backBtn].forEach(function (el) { el.disabled = on; });
+    pwBox.classList.toggle('is-disabled', on);
+    syncResend();
+  }
+
+  /* ---- step switching */
+  function show(step) {
+    var isCode = step === 'code';
+    pwForm.hidden = isCode; codeForm.hidden = !isCode;
+    sub.textContent = isCode ? 'Check your email' : 'Sign in to continue';
+    if (!isCode) { clearInterval(timer); cooldown = 0; }
+  }
+  function openCode(person) {
+    who = person;
+    $('[data-sent-to]').textContent = person.email;   /* in full, never masked (§00i) */
+    code.value = ''; setErr('code'); setNotice('');
+    show('code');
+    startCooldown(COOLDOWN);
+    try { code.focus({ preventScroll: true }); } catch (e) { code.focus(); }
+  }
+
+  /* ---- resend cooldown (live :70, :336) */
+  function syncResend() {
+    resendBtn.disabled = loading || cooldown > 0;
+    resendLabel.textContent = cooldown > 0 ? 'Resend code in ' + cooldown + 's' : 'Resend code';
+  }
+  function startCooldown(s) {
+    clearInterval(timer); cooldown = s; syncResend();
+    if (s <= 0) return;
+    timer = setInterval(function () { cooldown = cooldown <= 1 ? 0 : cooldown - 1; syncResend(); if (!cooldown) clearInterval(timer); }, 1000);
+  }
+
+  /* ---- trusted device (30 days, server auth.routes.js:98) */
+  function trusted() { try { return JSON.parse(localStorage.getItem(TRUST_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function isTrusted(mail) { var t = trusted()[mail.toLowerCase()]; return !!t && Date.now() - t < TRUST_DAYS * 864e5; }
+  function trust(mail) { var t = trusted(); t[mail.toLowerCase()] = Date.now(); try { localStorage.setItem(TRUST_KEY, JSON.stringify(t)); } catch (e) { /* private mode */ } syncForget(); }
+  function syncForget() { $('[data-forget]').hidden = !Object.keys(trusted()).length; }
+
+  function finish(person) {
+    try { localStorage.setItem('hsim.viewAs', person.role === 'owner' || person.role === 'admin' ? person.role : 'counsellor'); } catch (e) { /* ignore */ }
+    location.href = next();
+  }
+
+  /* ---- step 1 */
+  eye.addEventListener('click', function () {
+    var on = pw.type === 'password';
+    pw.type = on ? 'text' : 'password';
+    eye.setAttribute('aria-pressed', on ? 'true' : 'false');
+    eye.setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+    eye.innerHTML = icon(on ? 'eye-off' : 'eye');
+  });
+  pwForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (loading) return;
+    setErr('password');
+    var mail = email.value.trim().toLowerCase();
+    busy(true, loginBtn);
+    setTimeout(function () {
+      busy(false, loginBtn);
+      var person = users.filter(function (u) { return String(u.email).toLowerCase() === mail; })[0];
+      if (!person || !person.is_active || !pw.value) { setErr('password', 'wrong'); pw.focus(); return; }
+      if (isTrusted(mail)) { busy(true, loginBtn); finish(person); return; }
+      openCode(person);
+    }, 650);
+  });
+
+  /* ---- step 2 */
+  function verify(value) {
+    if (loading || !who) return;
+    setErr('code'); setNotice('');
+    busy(true, verifyBtn);
+    setTimeout(function () {
+      if (value === '000000') {
+        busy(false, verifyBtn);
+        setErr('code', 'code-wrong'); code.value = ''; code.focus(); return;
+      }
+      if (remember.checked) trust(who.email);
+      finish(who);
+    }, 650);
+  }
+  code.addEventListener('input', function () {
+    var digits = code.value.replace(/\D/g, '').slice(0, CODE_LENGTH);
+    if (code.value !== digits) code.value = digits;
+    if (digits.length === CODE_LENGTH) verify(digits);
+  });
+  /* maxlength would cut "Code: 042917" before the strip above sees it: take a paste whole */
+  code.addEventListener('paste', function (e) {
+    var t = ((e.clipboardData || window.clipboardData) || { getData: function () { return ''; } }).getData('text');
+    if (!t) return;
+    e.preventDefault();
+    code.value = t.replace(/\D/g, '').slice(0, CODE_LENGTH);
+    code.dispatchEvent(new Event('input'));
+  });
+  codeForm.addEventListener('submit', function (e) { e.preventDefault(); verify(code.value); });
+  resendBtn.addEventListener('click', function () {
+    if (loading || cooldown > 0) return;
+    setErr('code'); setNotice('');
+    resendBtn.classList.add('is-loading');
+    setTimeout(function () {
+      resendBtn.classList.remove('is-loading');
+      code.value = ''; startCooldown(COOLDOWN); setNotice(WORDS.resent); code.focus();
+    }, 500);
+  });
+  backBtn.addEventListener('click', function () {
+    show('password'); code.value = ''; setErr('code'); setNotice('');   /* the email stays, as on live */
+    pw.value = ''; pw.focus();
+  });
+
+  /* ---- prototype control */
+  var fill = $('[data-fill]');
+  ['owner', 'admin', 'counsellor'].forEach(function (r) {
+    var p = personas[r]; if (!p) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = p.label || r;
+    b.setAttribute('aria-label', 'Fill ' + p.name + "'s email (" + (p.label || r) + ')');
+    b.addEventListener('click', function () { email.value = p.email; pw.value = 'prototype'; show('password'); setErr('password'); loginBtn.focus(); });
+    fill.appendChild(b);
+  });
+  $('[data-hint]').innerHTML = 'Any active email from Users with any password signs in, e.g. <b>' + esc(owner.email) + '</b>. Code <b>000000</b> is the wrong code; any other 6 digits signs in.';
+  $('[data-forget]').addEventListener('click', function () { try { localStorage.removeItem(TRUST_KEY); } catch (e) { /* ignore */ } syncForget(); });
+  syncForget();
+
+  function samplePerson() { return personas.owner || users[0]; }
+  function applyState(v) {
+    clearInterval(timer); cooldown = 0;
+    busy(false, loginBtn); busy(false, verifyBtn);
+    setErr('password'); setErr('code'); setNotice(''); setWaiting(null);
+    if (v === 'waiting') { show('password'); setWaiting('named'); return; }
+    if (v === 'waiting-anon') { show('password'); setWaiting('anon'); return; }
+    if (['wrong', 'locked', 'ratelimit', 'mailfail', 'generic'].indexOf(v) > -1) {
+      show('password');
+      if (!email.value) email.value = samplePerson().email;
+      setErr('password', v); return;
+    }
+    if (v && v.indexOf('code') === 0 || ['resent', 'attempt-expired', 'inactive'].indexOf(v) > -1) {
+      var p = who || samplePerson();
+      if (!email.value) email.value = p.email;
+      openCode(p);
+      if (v === 'code-ready') startCooldown(0);
+      if (v === 'resent') setNotice(WORDS.resent);
+      if (WORDS[v] && v !== 'resent') setErr('code', v);
+      return;
+    }
+    show('password');
+  }
+  stateSel.addEventListener('change', function () {
+    applyState(stateSel.value);
+    try {
+      var q = new URLSearchParams(location.search);
+      if (stateSel.value === 'signin') q.delete('state'); else q.set('state', stateSel.value);
+      var qs = q.toString();
+      history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+    } catch (e) { /* ignore */ }
+  });
+  var st = (location.search.match(/[?&]state=([a-z-]+)/) || [])[1];
+  if (st && $('option[value="' + st + '"]', stateSel)) { stateSel.value = st; applyState(st); }
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>
