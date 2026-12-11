@@ -15,16 +15,19 @@
 <meta name="apple-mobile-web-app-title" content="HSIM">
 <title>Login · HSIM CRM</title>
 <!-- Login is outside the shell (SYSTEM.md): no shell.css / shell.js, no mountShell. It uses the shared fonts, tokens,
-     core and parts styles, core.js for HSIM.icon, and data.js only for the team's emails and names. -->
+     core and parts styles, core.js for HSIM.icon, parts.js for the phone sheet, and data.js only for the team's emails and names. -->
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/tokens.css">
 <link rel="stylesheet" href="assets/core.css">
 <link rel="stylesheet" href="assets/parts.css">
 <script src="assets/core.js"></script>
+<script src="assets/parts.js"></script>
 <script src="assets/data.js"></script>
 <style>
 /* login.html (direction B): page-only layout. Colours, type and radii come from tokens.css + core.css.
-   One solid white card on the soft glow canvas; the only glass is the floating prototype control. */
+   Laptop (>= 1024): two parts, a glass HSIM brand side with a soft product glimpse (the page's one glass hero surface)
+   and a solid white sign-in side. Tablet: one white card. Phone: no card, the form is the screen (full-screen app sign-in).
+   Prototype-only controls live in ONE collapsed "Demo" pill (brief §00y): popover on laptop/tablet, bottom sheet on phone. */
 .lg-body { min-height: 100vh; min-height: 100dvh; background: var(--canvas); }
 .lg-glow { position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
@@ -33,15 +36,23 @@
     radial-gradient(620px 320px at 50% 100%, var(--glow-green), rgba(22, 199, 94, 0) 70%); }
 .lg { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
   padding: calc(var(--safe-t) + 32px) 24px calc(var(--safe-b) + 32px); }
-.lg__col { width: min(400px, 100%); display: flex; flex-direction: column; gap: 16px; }
 
-/* the card */
-.lg-card { padding: 32px; display: flex; flex-direction: column; gap: 24px; }
-.lg-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.lg-mark { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
-  background: var(--brand-btn); color: #fff; font-family: var(--font-title); font-weight: 700; font-size: 22px; line-height: 1; }
-.lg-brand__name { font-family: var(--font-title); font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
-.lg-brand__sub { margin-top: 2px; font-size: 14px; color: var(--muted); }
+/* the H mark: the same gradient tile as the shell's .b-logo__mark (shell.css), scaled */
+.lg-mark { flex: none; width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; color: #fff;
+  background-color: var(--brand-btn); background-image: linear-gradient(145deg, #3D8CFF, var(--brand-btn) 55%, #0B55BF);
+  font: 700 23px/1 var(--font-title); letter-spacing: -.02em;
+  box-shadow: 0 6px 16px rgba(23, 119, 255, .28), inset 0 1px 0 rgba(255, 255, 255, .25); }
+
+/* ---- brand side (laptop only) */
+.lg-hero { display: none; }
+
+/* ---- sign-in side */
+.lg-pane { width: min(460px, 100%); display: flex; flex-direction: column; gap: 16px; }
+.lg-box { display: flex; flex-direction: column; gap: 24px; padding: 36px; border-radius: var(--r-card); background: var(--card); box-shadow: var(--shadow-card); }
+.lg-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0; }
+.lg-head .lg-mark { margin-bottom: 16px; }
+.lg-head__name { font-family: var(--font-title); font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; color: var(--ink); }
+.lg-head__step { margin-top: 6px; font-size: 15px; line-height: 1.4; color: var(--muted); }
 
 /* server-waiting banner (live: info Alert, role=status) */
 .lg-banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px;
@@ -60,7 +71,6 @@
 .lg-pw__input { flex: 1 1 auto; min-width: 0; height: 46px; padding: 0 12px; border: 0; background: transparent; color: var(--ink);
   font-size: 15px; border-radius: var(--r-ctl); }
 .lg-pw__input:focus, .lg-pw__input:focus-visible { outline: none; }
-.lg-pw__input::placeholder { color: var(--muted); opacity: 1; }
 .lg-pw__input:disabled { color: var(--muted); cursor: not-allowed; }
 .lg-eye { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; padding: 0;
   background: transparent; color: var(--ink-2); cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
@@ -80,57 +90,197 @@
 .lg-code { min-height: 56px; font-family: var(--font-title); font-size: 24px; font-weight: 600; text-align: center;
   letter-spacing: .3em; text-indent: .3em; font-variant-numeric: tabular-nums; }
 .lg-code::placeholder { letter-spacing: .3em; font-weight: 500; }
+.lg-code[aria-invalid='true'] { border-color: var(--bad); }
+.lg-codefield { display: flex; flex-direction: column; gap: 8px; }
 .lg-remember { min-height: 44px; align-self: flex-start; font-size: 14px; padding-right: 4px; }
 .lg-actions { display: flex; flex-direction: column; gap: 8px; }
 
 .lg-foot { text-align: center; font-size: 13px; color: var(--muted); }
 
-/* prototype-only control: floating glass panel, clearly marked, away from the form */
-.lg-proto { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px;
+/* ---- Demo: one quiet collapsed pill (prototype only), dashed like the shell's "Preview as" */
+.lg-demo { position: fixed; z-index: 40; left: 24px; bottom: calc(var(--safe-b) + 24px);
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 12px; border: 1px dashed #8C95A3; border-radius: var(--r-pill);
+  background: var(--card); color: var(--ink-2); font: 600 13px/1 var(--font-text); cursor: pointer; white-space: nowrap;
+  transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease; }
+.lg-demo .ic { width: 16px; height: 16px; }
+@media (hover: hover) { .lg-demo:hover { background: var(--tile); border-color: var(--ink-2); border-style: solid; color: var(--ink); } }
+.lg-demo[aria-expanded='true'] { background: var(--tile); border-style: solid; border-color: var(--ink-2); color: var(--ink); }
+@media (hover: hover) { .lg-demo[aria-expanded='true']:hover { background: var(--tile-hover); border-color: var(--ink); } }
+
+/* laptop / tablet popover: glass, like the shell's menus */
+.lg-pop { position: fixed; z-index: 41; left: 24px; bottom: calc(var(--safe-b) + 24px + 40px + 8px); width: 320px; max-height: calc(100dvh - 120px); overflow-y: auto;
+  padding: 18px; border-radius: 20px; display: flex; flex-direction: column; gap: 14px;
   background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
-  border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow);
-  --muted: var(--glass-muted); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lg-proto { background: var(--glass-bg-solid); } }
-@media (prefers-reduced-transparency: reduce) { .lg-proto { background: #FBFBFC; -webkit-backdrop-filter: none; backdrop-filter: none; } }
-.lg-proto__head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink-2); letter-spacing: .02em; }
-.lg-proto__tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill);
-  background: var(--warn-tint); color: var(--warn); font-size: 12px; font-weight: 700; }
-.lg-proto .select { min-height: 44px; font-size: 14px; background-color: var(--card); }
-.lg-proto__fill { display: flex; flex-wrap: wrap; gap: 8px; }
-.lg-proto__fill .chip { min-height: 36px; }
-.lg-proto__hint { font-size: 13px; line-height: 1.45; color: var(--muted); }
-.lg-proto__hint b { color: var(--ink-2); font-weight: 600; }
-.lg-proto__forget { align-self: flex-start; }
+  border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow), var(--shadow-pop);
+  --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); animation: lg-pop .14s var(--ease); }
+.lg-pop[hidden] { display: none; }
+.lg-pop:focus, .lg-pop:focus-visible { outline: none; } /* a tabindex=-1 container: its controls carry the rings */
+@keyframes lg-pop { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lg-pop { background: var(--glass-bg-solid); } }
+@media (prefers-reduced-transparency: reduce) { .lg-pop { background: var(--glass-bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-reduced-motion: reduce) { .lg-pop { animation: none; } }
+.lg-pop__title { font: 600 16px/1.3 var(--font-title); color: var(--ink); }
+
+/* demo body (popover and phone sheet share it) */
+.lg-dm { display: flex; flex-direction: column; gap: 14px; }
+.sheet-body .lg-dm { margin-top: 0; }
+.lg-dm .select { min-height: 44px; background-color: var(--card); }
+.lg-dm__fill { display: flex; flex-wrap: wrap; gap: 8px; }
+.lg-dm__hint { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.lg-dm__hint b { color: var(--ink-2); font-weight: 600; }
+.lg-dm__forget { align-self: flex-start; }
 .lg-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
 
-@media (min-width: 1100px) {
-  .lg-proto { position: fixed; right: 24px; bottom: calc(var(--safe-b) + 24px); width: 300px; }
+/* ---- tablet: one white card, centred */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .lg-pane { gap: 20px; }
 }
 
-/* phone: full-width card in the top third (keyboard-safe), 16 px gutters, 44 px targets */
+/* ---- laptop: two parts, full width */
+@media (min-width: 1024px) {
+  .lg { grid-template-columns: minmax(0, 1.15fr) minmax(460px, 1fr); place-items: stretch; gap: 20px; padding: calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + 20px); }
+  .lg-glow { background:
+      radial-gradient(520px 420px at 14% 18%, rgba(23, 119, 255, .20), rgba(23, 119, 255, 0) 70%),
+      radial-gradient(460px 380px at 46% 86%, rgba(255, 138, 61, .14), rgba(255, 138, 61, 0) 70%),
+      radial-gradient(420px 360px at 4% 92%, rgba(22, 199, 94, .10), rgba(22, 199, 94, 0) 70%),
+      radial-gradient(620px 460px at 100% 0%, var(--glow-blue), rgba(23, 119, 255, 0) 70%); }
+
+  .lg-hero { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: 36px 40px;
+    border-radius: 28px; background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+    border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow);
+    --muted: var(--glass-muted); }
+  .lg-hero__brand { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; }
+  .lg-hero__name { font: 600 26px/1.1 var(--font-title); letter-spacing: -.02em; color: var(--ink); }
+  .lg-hero__sub { margin-top: 4px; font-size: 14px; color: var(--muted); }
+
+  .lg-pane { width: auto; min-width: 0; display: grid; place-items: center; padding: 48px; border-radius: 28px; background: var(--card); box-shadow: var(--shadow-card); }
+  .lg-box { width: min(400px, 100%); padding: 0; border-radius: 0; background: none; box-shadow: none; gap: 28px; }
+  .lg-head { align-items: flex-start; text-align: left; }
+  .lg-head .lg-mark, .lg-head__name { display: none; }
+  .lg-head__step { margin-top: 0; font: 600 30px/1.15 var(--font-title); letter-spacing: -.02em; color: var(--ink); }
+  .lg-pane .lg-foot { display: none; }
+
+  /* the Demo pill sits in the brand side's bottom-left corner, clear of the form */
+  .lg-demo { left: 52px; bottom: calc(var(--safe-b) + 48px); }
+  .lg-pop { left: 52px; bottom: calc(var(--safe-b) + 48px + 40px + 8px); }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lg-hero { background: var(--glass-bg-solid); } }
+@media (prefers-reduced-transparency: reduce) { .lg-hero { background: var(--glass-bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* ---- the product glimpse: a soft, text-free, scaled-down Home (decorative, aria-hidden) */
+.gl { position: absolute; left: 40px; right: -72px; top: 132px; bottom: 0; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 50%, rgba(0,0,0,0) 86%); mask-image: linear-gradient(180deg, #000 50%, rgba(0,0,0,0) 86%); }
+.gl-win { position: absolute; inset: 0; display: flex; gap: 14px; padding: 16px; border-radius: 22px; background: rgba(243, 244, 246, .92);
+  border: 1px solid rgba(255,255,255,.9); box-shadow: 0 24px 60px rgba(15, 23, 42, .14), 0 0 0 1px rgba(15, 23, 42, .05); }
+.gl-dock { flex: none; width: 52px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 0; border-radius: 26px; background: #fff;
+  box-shadow: 0 1px 2px rgba(17,24,39,.05); }
+.gl-dock i { width: 30px; height: 30px; border-radius: 50%; background: #EEF0F3; }
+.gl-dock i.on { background: var(--black); }
+.gl-dock i.av { margin-top: auto; background: #DCE8FF; }
+.gl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.gl-top { display: flex; align-items: center; gap: 10px; }
+.gl-search { flex: 0 1 300px; height: 34px; border-radius: 999px; background: #fff; border: 1px solid #E6E8EC; }
+.gl-pill { margin-left: auto; width: 110px; height: 34px; border-radius: 999px; background: var(--black); }
+.gl-circ { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid #E6E8EC; }
+.gl-t1 { width: 46%; height: 20px; border-radius: 8px; background: #D9DDE3; margin-top: 6px; }
+.gl-t2 { width: 64%; height: 10px; border-radius: 6px; background: #E4E7EB; }
+.gl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.gl-tile { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(17,24,39,.05); }
+.gl-tile b { width: 44%; height: 18px; border-radius: 6px; background: var(--c, #1777FF); opacity: .9; }
+.gl-tile span { width: 72%; height: 8px; border-radius: 4px; background: #E4E7EB; }
+.gl-prog { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #1777FF 0 42%, #FF8A3D 42% 61%, #16C75E 61% 74%, #E4E7EB 74% 100%); }
+.gl-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px; flex: 1 1 auto; min-height: 230px; }
+.gl-card { display: flex; flex-direction: column; gap: 12px; overflow: hidden; padding: 14px; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(17,24,39,.05); }
+.gl-row { display: flex; align-items: center; gap: 10px; }
+.gl-row i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #DCE8FF; }
+.gl-row:nth-child(2n) i { background: #FFE6D5; }
+.gl-row:nth-child(3n) i { background: #D6F5E3; }
+.gl-row span { flex: 1; height: 9px; border-radius: 5px; background: #E4E7EB; max-width: 58%; }
+.gl-row em { margin-left: auto; width: 52px; height: 22px; border-radius: 999px; background: #EEF4FF; }
+.gl-bars { flex: none; height: 200px; display: flex; align-items: flex-end; gap: 8px; padding-top: 8px; }
+.gl-card--chart { gap: 24px; }
+.gl-donut { width: 120px; height: 120px; border-radius: 50%; align-self: center; margin-top: 6px;
+  background: radial-gradient(circle, #fff 0 52%, transparent 53%), conic-gradient(#1777FF 0 46%, #FF8A3D 46% 70%, #16C75E 70% 86%, #E4E7EB 86% 100%); }
+.gl-bars b { flex: 1; border-radius: 6px 6px 2px 2px; background: #1777FF; opacity: .85; }
+.gl-bars b:nth-child(3n) { background: #FF8A3D; }
+.gl-bars b:nth-child(4n) { background: #16C75E; }
+@media (max-height: 899.98px) { .gl-donut { display: none; } }
+
+/* ---- phone: no card frame, the form is the screen; logo on top; 16 px gutters; 48 px inputs; safe areas */
 @media (max-width: 767.98px) {
-  .lg { place-items: start stretch; padding: calc(var(--safe-t) + 28px) 16px calc(var(--safe-b) + 24px); }
-  .lg__col { width: 100%; }
-  .lg-card { padding: 22px 18px; gap: 20px; }
-  .lg-brand__name { font-size: 22px; }
+  .lg-body { background: var(--card); }
+  .lg { display: block; padding: calc(var(--safe-t) + 64px) 16px calc(var(--safe-b) + 20px); }
+  .lg-pane { width: 100%; min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 84px); gap: 24px; }
+  .lg-box { padding: 0; border-radius: 0; background: none; box-shadow: none; gap: 24px; }
+  .lg-mark { width: 60px; height: 60px; border-radius: 19px; font-size: 28px; }
+  .lg-head .lg-mark { margin-bottom: 18px; }
+  .lg-head__name { font-size: 28px; }
   .lg-input, .lg-pw__input { font-size: 16px; } /* 16 px stops the phone zooming in on focus (core.css rule) */
-  .lg-proto__fill .chip { min-height: 44px; }
-  .lg-proto__forget { min-height: 44px; }
-  .lg-proto__hint { font-size: 14px; }
+  .lg-pane .lg-foot { margin-top: auto; padding-top: 8px; }
+  /* Demo pill: a small quiet pill in the top-right corner below the status bar, away from the form and the keyboard */
+  .lg-demo { left: auto; right: 16px; top: calc(var(--safe-t) + 12px); bottom: auto; min-height: 34px; padding: 0 12px 0 10px; }
+  .lg-demo::before { content: ''; position: absolute; inset: -5px -4px; } /* 44 px tap area */
+  .lg-dm__fill .chip, .lg-dm__forget { min-height: 44px; }
+  .lg-dm__hint { font-size: 14px; }
 }
 </style>
 </head>
 <body class="lg-body">
 <div class="lg-glow" aria-hidden="true"></div>
 <main class="lg" id="main">
-  <div class="lg__col">
-    <section class="card lg-card" aria-labelledby="lg-title">
-      <header class="lg-brand">
-        <span class="lg-mark" aria-hidden="true">H</span>
-        <div>
-          <h1 class="lg-brand__name" id="lg-title">HSIM CRM</h1>
-          <p class="lg-brand__sub" data-sub>Sign in to continue</p>
+  <!-- brand side (laptop): the page's one glass hero surface -->
+  <aside class="lg-hero" aria-label="HSIM CRM">
+    <div class="lg-hero__brand">
+      <span class="lg-mark" aria-hidden="true">H</span>
+      <div>
+        <h1 class="lg-hero__name">HSIM CRM</h1>
+        <p class="lg-hero__sub">HSIM Institute · CRM</p>
+      </div>
+    </div>
+    <div class="gl" aria-hidden="true">
+      <div class="gl-win">
+        <div class="gl-dock"><i class="on"></i><i></i><i></i><i></i><i></i><i class="av"></i></div>
+        <div class="gl-main">
+          <div class="gl-top"><span class="gl-search"></span><span class="gl-pill"></span><span class="gl-circ"></span></div>
+          <div class="gl-t1"></div>
+          <div class="gl-t2"></div>
+          <div class="gl-tiles">
+            <div class="gl-tile"><b style="--c:#1777FF"></b><span></span></div>
+            <div class="gl-tile"><b style="--c:#FF8A3D"></b><span></span></div>
+            <div class="gl-tile"><b style="--c:#16C75E"></b><span></span></div>
+            <div class="gl-tile"><b style="--c:#111827"></b><span></span></div>
+          </div>
+          <div class="gl-prog"></div>
+          <div class="gl-cols">
+            <div class="gl-card">
+              <div class="gl-row"><i></i><span></span><em></em></div>
+              <div class="gl-row"><i></i><span></span><em></em></div>
+              <div class="gl-row"><i></i><span></span><em></em></div>
+              <div class="gl-row"><i></i><span></span><em></em></div>
+              <div class="gl-row"><i></i><span></span><em></em></div>
+              <div class="gl-row"><i></i><span></span><em></em></div>
+              <div class="gl-row"><i></i><span></span><em></em></div>
+              <div class="gl-row"><i></i><span></span><em></em></div>
+              <div class="gl-row"><i></i><span></span><em></em></div>
+              <div class="gl-row"><i></i><span></span><em></em></div>
+            </div>
+            <div class="gl-card gl-card--chart">
+              <div class="gl-donut"></div>
+              <div class="gl-bars"><b style="height:46%"></b><b style="height:72%"></b><b style="height:58%"></b><b style="height:88%"></b><b style="height:64%"></b><b style="height:40%"></b></div>
+            </div>
+          </div>
         </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- sign-in side -->
+  <section class="lg-pane" aria-labelledby="lg-step-title">
+    <div class="lg-box">
+      <header class="lg-head">
+        <span class="lg-mark" aria-hidden="true">H</span>
+        <h1 class="lg-head__name">HSIM CRM</h1>
+        <p class="lg-head__step" id="lg-step-title" data-sub>Sign in to continue</p>
       </header>
 
       <div class="lg-banner" role="status" data-waiting hidden>
@@ -147,7 +297,7 @@
         <div class="field">
           <label class="field__label" for="lg-pw">Password</label>
           <div class="lg-pw" data-pw-box>
-            <input class="lg-pw__input" id="lg-pw" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+            <input class="lg-pw__input" id="lg-pw" name="password" type="password" autocomplete="current-password" required>
             <button class="lg-eye" type="button" data-eye aria-label="Show password" aria-pressed="false" aria-controls="lg-pw"><i data-i="eye"></i></button>
           </div>
         </div>
@@ -156,93 +306,98 @@
         <p class="lg-forgot">Forgot your password? Ask an owner or admin to set a new one.</p>
       </form>
 
-      <!-- step 2: the emailed 6-digit code (live Login.tsx :257-347) -->
+      <!-- step 2: the emailed 6-digit code (live Login.tsx :257-347); the error and the resend notice sit right under the field -->
       <form class="lg-form" data-step="code" hidden>
         <p class="lg-sent">We sent a 6-digit code to <strong data-sent-to></strong>. It works for five minutes.</p>
-        <div class="field">
-          <label class="field__label" for="lg-code">Code</label>
-          <input class="input lg-code" id="lg-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" required>
+        <div class="lg-codefield">
+          <div class="field">
+            <label class="field__label" for="lg-code">Code</label>
+            <input class="input lg-code" id="lg-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" required aria-describedby="lg-code-err">
+          </div>
+          <p class="lg-err" role="alert" id="lg-code-err" data-err="code" hidden></p>
+          <p class="lg-notice" role="status" data-notice hidden></p>
         </div>
         <label class="check lg-remember"><input type="checkbox" data-remember> Remember this device for 30 days</label>
-        <p class="lg-err" role="alert" data-err="code" hidden></p>
-        <p class="lg-notice" role="status" data-notice hidden></p>
         <div class="lg-actions">
           <button class="btn btn--primary btn--block lg-btn" type="submit" data-verify><span>Verify and sign in</span></button>
           <button class="btn btn--ghost btn--block lg-btn" type="button" data-resend disabled><span data-resend-label>Resend code in 60s</span></button>
           <button class="btn btn--ghost btn--block lg-btn" type="button" data-back><span>Back</span></button>
         </div>
       </form>
-    </section>
+    </div>
     <p class="lg-foot">HSIM Institute · CRM</p>
-
-    <aside class="lg-proto" aria-label="Prototype controls">
-      <div class="lg-proto__head"><span class="lg-proto__tag">Prototype</span> Not part of the app</div>
-      <div class="field">
-        <label class="lg-label" for="lg-state">Show a state</label>
-        <select class="select" id="lg-state" data-state>
-          <optgroup label="Sign in">
-            <option value="signin">Sign in (also after Log out)</option>
-            <option value="wrong">Wrong email or password</option>
-            <option value="locked">Too many tries for this account</option>
-            <option value="ratelimit">Too many tries from this browser</option>
-            <option value="mailfail">Code email could not be sent</option>
-            <option value="generic">Something went wrong</option>
-          </optgroup>
-          <optgroup label="Server cannot be reached">
-            <option value="waiting">Still signed in as a person</option>
-            <option value="waiting-anon">Still signed in (no name)</option>
-          </optgroup>
-          <optgroup label="Code step">
-            <option value="code">Code step (resend counting down)</option>
-            <option value="code-ready">Code step (resend ready)</option>
-            <option value="resent">New code sent</option>
-            <option value="code-wrong">Wrong or expired code</option>
-            <option value="code-expired">Code expired</option>
-            <option value="attempt-expired">Sign-in attempt expired</option>
-            <option value="code-many">Too many code tries</option>
-            <option value="inactive">Account no longer active</option>
-          </optgroup>
-        </select>
-      </div>
-      <div class="lg-proto__fill" data-fill role="group" aria-label="Fill a team email"></div>
-      <p class="lg-proto__hint" data-hint></p>
-      <button class="btn btn--sm lg-proto__forget" type="button" data-forget hidden>Forget remembered devices</button>
-    </aside>
-  </div>
+  </section>
 </main>
+
+<!-- prototype-only: ONE collapsed control (brief §00y). Opens a popover (laptop/tablet) or a bottom sheet (phone). -->
+<button class="lg-demo" type="button" data-demo aria-haspopup="dialog" aria-expanded="false"><i data-i="layers"></i><span>Demo</span></button>
+<div class="lg-pop" id="lg-pop" role="dialog" aria-labelledby="lg-pop-t" tabindex="-1" hidden>
+  <p class="lg-pop__title" id="lg-pop-t">Demo</p>
+</div>
 
 <script>
 /* login.html: prototype behaviour. Nothing is sent anywhere. Rules follow live Login.tsx + server/src:
-   - any team email from HSIM_DATA.users that is active, any password -> the code step (Security's code is on),
-     unless this browser was remembered for that email in the last 30 days; an unknown or inactive email says the
-     same "Incorrect email or password" as live (loginService.js:222, 263);
+   - any team email from HSIM_DATA.users that is active, with any password except "wrong" -> the code step (Security's
+     code is on), unless this browser was remembered for that email in the last 30 days; an unknown or inactive email,
+     or the password "wrong", says the same "Incorrect email or password" as live (loginService.js:222, 263);
    - the code: digits only, auto-submits at 6; 000000 is the prototype's wrong code; a wrong code clears the field;
    - Resend waits 60 s (RESEND_COOLDOWN_SEC) and replaces the code;
+   - Back keeps the email and the password, as live backToPassword() does;
    - after sign-in it opens ?next=<page>.html when that page is one of the app's own, else home.html, as the
-     person's role (localStorage hsim.viewAs, which the shell reads). */
+     person's role (localStorage hsim.viewAs, which the shell reads).
+   Prototype-only: ?state=<state> opens a state; ?demo=1 opens the Demo control. */
 (function () {
   'use strict';
   var H = window.HSIM || {}, D = window.HSIM_DATA || {};
   var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var esc = H.esc || function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var icon = function (n) { return H.icon ? H.icon(n) : ''; };
   if (H.hydrate) H.hydrate(document);
 
-  var CODE_LENGTH = 6, COOLDOWN = 60, TRUST_DAYS = 30, TRUST_KEY = 'hsim.trustedDevice';
+  var CODE_LENGTH = 6, COOLDOWN = 60, TRUST_DAYS = 30, TRUST_KEY = 'hsim.trustedDevice', WRONG_PW = 'wrong';
   var WORDS = {
     wrong: 'Incorrect email or password',
     locked: 'Too many failed attempts for this account. Try again in 15 minutes.',
     ratelimit: 'Too many login attempts. Try again in a minute.',
+    'pw-code-many': 'Too many code attempts. Try again in 15 minutes.',
     mailfail: 'We could not send your sign-in code. Try again in a minute; if it keeps failing, ask an administrator to check the email settings.',
     generic: 'Something went wrong — please try again',
     'code-wrong': 'That code is wrong or has expired',
     'code-expired': 'That code has expired — please sign in again',
     'attempt-expired': 'That sign-in attempt has expired — please sign in again',
     'code-many': 'Too many code attempts. Try again in 15 minutes.',
+    'code-ratelimit': 'Too many attempts. Try again in a minute.',
+    'resend-fail': 'Could not send another code',
     inactive: 'This account is no longer active',
     resent: 'A new code is on its way. The previous one no longer works.'
   };
+  var STATES = [
+    ['Sign in', [
+      ['signin', 'Sign in (also after Log out)'],
+      ['wrong', 'Wrong email or password'],
+      ['locked', 'Too many tries for this account'],
+      ['ratelimit', 'Too many tries from this browser'],
+      ['pw-code-many', 'Too many code tries (at sign-in)'],
+      ['mailfail', 'Code email could not be sent'],
+      ['generic', 'Something went wrong']]],
+    ['Server cannot be reached', [
+      ['waiting', 'Still signed in as a person'],
+      ['waiting-anon', 'Still signed in (no name)']]],
+    ['Code step', [
+      ['code', 'Code step (resend counting down)'],
+      ['code-ready', 'Code step (resend ready)'],
+      ['resent', 'New code sent'],
+      ['resend-fail', 'New code could not be sent'],
+      ['code-wrong', 'Wrong or expired code'],
+      ['code-expired', 'Code expired'],
+      ['attempt-expired', 'Sign-in attempt expired'],
+      ['code-many', 'Too many code tries'],
+      ['code-ratelimit', 'Too many tries from this browser'],
+      ['inactive', 'Account no longer active']]]
+  ];
+  var VALID = {}; STATES.forEach(function (g) { g[1].forEach(function (o) { VALID[o[0]] = true; }); });
+  var PW_STATES = ['wrong', 'locked', 'ratelimit', 'pw-code-many', 'mailfail', 'generic'];
+  var CODE_STATES = ['code', 'code-ready', 'resent', 'resend-fail', 'code-wrong', 'code-expired', 'attempt-expired', 'code-many', 'code-ratelimit', 'inactive'];
   /* the app's own pages that ?next= may return to (live: KNOWN_ROUTES + safeFrom) */
   var KNOWN = ['home', 'followups', 'leads', 'leads-board', 'lead', 'lead-new', 'calling', 'reports', 'team-live', 'ad-spend',
     'users', 'settings', 'email-templates', 'activity-log', 'live-feed', 'import', 'profile', 'install'];
@@ -255,8 +410,7 @@
   var email = $('#lg-email'), pw = $('#lg-pw'), pwBox = $('[data-pw-box]'), eye = $('[data-eye]'), loginBtn = $('[data-login]');
   var code = $('#lg-code'), remember = $('[data-remember]'), verifyBtn = $('[data-verify]'), resendBtn = $('[data-resend]'), backBtn = $('[data-back]');
   var resendLabel = $('[data-resend-label]'), notice = $('[data-notice]'), sub = $('[data-sub]');
-  var stateSel = $('[data-state]');
-  var loading = false, cooldown = 0, timer = null, who = null;
+  var loading = false, cooldown = 0, timer = null, who = null, current = 'signin';
 
   function next() {
     var m = location.search.match(/[?&]next=([a-z-]+)\.html(%3F[^&#]*)?/i);
@@ -265,6 +419,8 @@
   }
   function setErr(which, key) {
     var el = $('[data-err="' + which + '"]');
+    /* the field turns red only when the refusal is about the code typed in it, not for resend or rate-limit lines */
+    if (which === 'code') { if (key === 'code-wrong' || key === 'code-expired') code.setAttribute('aria-invalid', 'true'); else code.removeAttribute('aria-invalid'); }
     if (!key) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
     el.innerHTML = icon('alert') + '<span>' + esc(WORDS[key] || key) + '</span>';
@@ -317,8 +473,7 @@
   /* ---- trusted device (30 days, server auth.routes.js:98) */
   function trusted() { try { return JSON.parse(localStorage.getItem(TRUST_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function isTrusted(mail) { var t = trusted()[mail.toLowerCase()]; return !!t && Date.now() - t < TRUST_DAYS * 864e5; }
-  function trust(mail) { var t = trusted(); t[mail.toLowerCase()] = Date.now(); try { localStorage.setItem(TRUST_KEY, JSON.stringify(t)); } catch (e) { /* private mode */ } syncForget(); }
-  function syncForget() { $('[data-forget]').hidden = !Object.keys(trusted()).length; }
+  function trust(mail) { var t = trusted(); t[mail.toLowerCase()] = Date.now(); try { localStorage.setItem(TRUST_KEY, JSON.stringify(t)); } catch (e) { /* private mode */ } }
 
   function finish(person) {
     try { localStorage.setItem('hsim.viewAs', person.role === 'owner' || person.role === 'admin' ? person.role : 'counsellor'); } catch (e) { /* ignore */ }
@@ -342,7 +497,7 @@
     setTimeout(function () {
       busy(false, loginBtn);
       var person = users.filter(function (u) { return String(u.email).toLowerCase() === mail; })[0];
-      if (!person || !person.is_active || !pw.value) { setErr('password', 'wrong'); pw.focus(); return; }
+      if (!person || !person.is_active || !pw.value || pw.value === WRONG_PW) { setErr('password', 'wrong'); pw.focus(); return; }
       if (isTrusted(mail)) { busy(true, loginBtn); finish(person); return; }
       openCode(person);
     }, 650);
@@ -386,58 +541,140 @@
     }, 500);
   });
   backBtn.addEventListener('click', function () {
-    show('password'); code.value = ''; setErr('code'); setNotice('');   /* the email stays, as on live */
-    pw.value = ''; pw.focus();
+    /* live backToPassword(): the challenge, code and error go; the email and the password stay, so Back then Login is one tap */
+    show('password'); code.value = ''; setErr('code'); setNotice('');
+    loginBtn.focus();
   });
 
-  /* ---- prototype control */
-  var fill = $('[data-fill]');
-  ['owner', 'admin', 'counsellor'].forEach(function (r) {
-    var p = personas[r]; if (!p) return;
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip'; b.textContent = p.label || r;
-    b.setAttribute('aria-label', 'Fill ' + p.name + "'s email (" + (p.label || r) + ')');
-    b.addEventListener('click', function () { email.value = p.email; pw.value = 'prototype'; show('password'); setErr('password'); loginBtn.focus(); });
-    fill.appendChild(b);
-  });
-  $('[data-hint]').innerHTML = 'Any active email from Users with any password signs in, e.g. <b>' + esc(owner.email) + '</b>. Code <b>000000</b> is the wrong code; any other 6 digits signs in.';
-  $('[data-forget]').addEventListener('click', function () { try { localStorage.removeItem(TRUST_KEY); } catch (e) { /* ignore */ } syncForget(); });
-  syncForget();
-
+  /* ---- states (?state= deep links and the Demo control) */
   function samplePerson() { return personas.owner || users[0]; }
   function applyState(v) {
+    current = VALID[v] ? v : 'signin';
     clearInterval(timer); cooldown = 0;
     busy(false, loginBtn); busy(false, verifyBtn);
     setErr('password'); setErr('code'); setNotice(''); setWaiting(null);
     if (v === 'waiting') { show('password'); setWaiting('named'); return; }
     if (v === 'waiting-anon') { show('password'); setWaiting('anon'); return; }
-    if (['wrong', 'locked', 'ratelimit', 'mailfail', 'generic'].indexOf(v) > -1) {
+    if (PW_STATES.indexOf(v) > -1) {
       show('password');
       if (!email.value) email.value = samplePerson().email;
       setErr('password', v); return;
     }
-    if (v && v.indexOf('code') === 0 || ['resent', 'attempt-expired', 'inactive'].indexOf(v) > -1) {
+    if (CODE_STATES.indexOf(v) > -1) {
       var p = who || samplePerson();
       if (!email.value) email.value = p.email;
       openCode(p);
-      if (v === 'code-ready') startCooldown(0);
+      if (v === 'code-ready' || v === 'resend-fail') startCooldown(0);
       if (v === 'resent') setNotice(WORDS.resent);
       if (WORDS[v] && v !== 'resent') setErr('code', v);
       return;
     }
     show('password');
   }
-  stateSel.addEventListener('change', function () {
-    applyState(stateSel.value);
-    try {
-      var q = new URLSearchParams(location.search);
-      if (stateSel.value === 'signin') q.delete('state'); else q.set('state', stateSel.value);
-      var qs = q.toString();
-      history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
-    } catch (e) { /* ignore */ }
+  /* the phone sheet adds a history entry and its close goes back one (parts.js); that back lands AFTER a replaceState made in
+     the same tick and would undo it, so the URL is written once the sheet's back has happened */
+  var popPending = false, popQueue = null;
+  function flushPop() { popPending = false; var f = popQueue; popQueue = null; if (f) f(); }
+  function editQuery(change) {
+    var run = function () {
+      try {
+        var q = new URLSearchParams(location.search);
+        change(q);
+        var qs = q.toString();
+        history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+      } catch (e) { /* ignore */ }
+    };
+    if (popPending) popQueue = run; else run();
+  }
+  function saveState(v) { editQuery(function (q) { if (v === 'signin') q.delete('state'); else q.set('state', v); q.delete('demo'); }); }
+
+  /* ---- Demo control: one collapsed pill; popover on laptop/tablet, bottom sheet on phone */
+  var demoBtn = $('[data-demo]'), pop = $('#lg-pop'), sheetApi = null;
+  function isPhone() { return H.isPhone ? H.isPhone() : window.matchMedia('(max-width: 767.98px)').matches; }
+  function demoBody() {
+    var box = document.createElement('div');
+    box.className = 'lg-dm';
+    var opts = STATES.map(function (g) {
+      return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (o) {
+        return '<option value="' + o[0] + '"' + (o[0] === current ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+      }).join('') + '</optgroup>';
+    }).join('');
+    box.innerHTML =
+      '<div class="field"><label class="lg-label" for="lg-state">Show a state</label><select class="select" id="lg-state" data-state>' + opts + '</select></div>' +
+      '<div class="field"><span class="lg-label" id="lg-fill-l">Fill a team login</span><div class="lg-dm__fill" role="group" aria-labelledby="lg-fill-l" data-fill></div></div>' +
+      '<p class="lg-dm__hint">Any active email from Users signs in with any password except <b>' + WRONG_PW + '</b>, e.g. <b>' + esc(owner.email) + '</b>. Code <b>000000</b> is the wrong code; any other 6 digits signs in.</p>' +
+      (Object.keys(trusted()).length ? '<button class="btn btn--sm lg-dm__forget" type="button" data-forget>Forget remembered devices</button>' : '');
+    var fill = $('[data-fill]', box);
+    ['owner', 'admin', 'counsellor'].forEach(function (r) {
+      var p = personas[r]; if (!p) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = p.label || r;
+      b.setAttribute('aria-label', 'Fill ' + p.name + "'s email (" + (p.label || r) + ')');
+      b.addEventListener('click', function () {
+        closeDemo(false);
+        applyState('signin'); saveState('signin');
+        email.value = p.email; pw.value = 'hsim1234';
+        loginBtn.focus();
+      });
+      fill.appendChild(b);
+    });
+    $('[data-state]', box).addEventListener('change', function (e) {
+      var v = e.target.value;
+      if (isPhone()) closeDemo(false);
+      applyState(v); saveState(v);
+    });
+    var fg = $('[data-forget]', box);
+    if (fg) fg.addEventListener('click', function () {
+      try { localStorage.removeItem(TRUST_KEY); } catch (x) { /* ignore */ }
+      fg.remove(); demoBtn.focus(); closeDemo(true);
+      if (H.toast) H.toast('Remembered devices forgotten', { type: 'success' });
+    });
+    return box;
+  }
+  function openDemo() {
+    demoBtn.setAttribute('aria-expanded', 'true');
+    if (isPhone() && H.sheet) {
+      sheetApi = H.sheet({ id: 'lg-demo-sheet', title: 'Demo', sub: 'Try each sign-in state', size: 'sm', body: demoBody(),
+        onClose: function () { sheetApi = null; demoBtn.setAttribute('aria-expanded', 'false'); } });
+      return;
+    }
+    var old = $('.lg-dm', pop); if (old) old.remove();
+    pop.appendChild(demoBody());
+    pop.hidden = false;
+    /* focus the popover itself (not the select), so Tab walks its controls in order and Esc closes it */
+    try { pop.focus({ preventScroll: true }); } catch (e) { pop.focus(); }
+  }
+  function closeDemo(refocus) {
+    demoBtn.setAttribute('aria-expanded', 'false');
+    if (sheetApi) {
+      var a = sheetApi; sheetApi = null;
+      popPending = true;
+      window.addEventListener('popstate', function () { setTimeout(flushPop, 0); }, { once: true });
+      setTimeout(function () { if (popPending) flushPop(); }, 800);   /* no back happened (no history entry): write anyway */
+      a.close('close');
+      return;
+    }
+    if (pop.hidden) return;
+    pop.hidden = true;
+    if (refocus) demoBtn.focus();
+  }
+  demoBtn.addEventListener('click', function () {
+    if (demoBtn.getAttribute('aria-expanded') === 'true') closeDemo(true); else openDemo();
   });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { e.preventDefault(); closeDemo(true); } });
+  document.addEventListener('pointerdown', function (e) {
+    if (pop.hidden || pop.contains(e.target) || demoBtn.contains(e.target)) return;
+    closeDemo(false);
+  });
+  /* a width change across the phone line closes whichever form the control had */
+  window.addEventListener('resize', function () {
+    if (!pop.hidden && isPhone()) closeDemo(false);
+    else if (sheetApi && !isPhone()) closeDemo(false);
+  });
+
   var st = (location.search.match(/[?&]state=([a-z-]+)/) || [])[1];
-  if (st && $('option[value="' + st + '"]', stateSel)) { stateSel.value = st; applyState(st); }
+  if (st && VALID[st]) applyState(st);
+  if (/[?&]demo=1(&|$)/.test(location.search)) { editQuery(function (q) { q.delete('demo'); }); openDemo(); }
 })();
 </script>
 <script src="assets/pwa.js"></script>
