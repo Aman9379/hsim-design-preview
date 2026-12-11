@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>Email Templates · HSIM</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js"></script>
+<style>
+  /* Email Templates (live: web/src/pages/EmailTemplates.tsx). Page-only styles; tokens and parts come from the shared system.
+     Laptop/tablet: one editor card per template (2 columns from 1180 px). Phone: one list card of rows, the editor is a full sheet. */
+  .et-banner { display: flex; align-items: flex-start; gap: 14px; background: var(--warn-tint); box-shadow: none; margin-bottom: var(--gap); }
+  .et-banner__text { flex: 1; min-width: 0; }
+  .et-banner__title { font: 600 16px/1.35 var(--font-text); color: var(--ink); }
+  .et-banner__desc { margin-top: 4px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  .et-banner__act { margin-top: 12px; }
+
+  .et-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  @media (min-width: 1180px) { .et-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .et-card { display: flex; flex-direction: column; gap: 16px; }
+  .et-card .card__head { margin-bottom: 0; align-items: flex-start; }
+  .et-card .card__head .badge { margin-top: 4px; }
+  .et-ic { width: 40px; height: 40px; border-radius: 12px; }
+  .et-ic .ic { width: 18px; height: 18px; }
+
+  .et-switch { align-self: flex-start; min-height: 36px; color: var(--ink); font-weight: 500; }
+  /* hovering the label text moves the track too, like hovering the track itself (core.css .switch input:hover) */
+  @media (hover: hover) {
+    .et-switch:hover input:not(:disabled), .et-sheet-sw .switch:hover input:not(:disabled) { background: #9AA2AE; }
+    .et-switch:hover input:checked:not(:disabled), .et-sheet-sw .switch:hover input:checked:not(:disabled) { background: var(--brand-btn-hover); }
+  }
+
+  .et-field .field__hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .et-ph { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 6px; background: var(--tile); color: var(--ink-2);
+    font: 500 12.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .et-field .textarea { min-height: 0; }
+
+  .et-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .et-status { font-size: var(--fs-label); color: var(--muted); }
+  .et-status.is-dirty { color: var(--warn); font-weight: 600; }
+  .et-foot .et-prev { margin-left: auto; }
+
+  .et-preview { padding: 16px; border-radius: var(--r-tile); background: var(--tile); border: 1px solid var(--line); min-width: 0; }
+  .et-preview__subject { font-weight: 600; color: var(--ink); margin-bottom: 6px; overflow-wrap: anywhere; }
+  .et-preview__body { white-space: pre-wrap; font-size: var(--fs-sm); line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; }
+  .et-preview__note { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+
+  /* phone list */
+  .et-list { padding-top: 6px; padding-bottom: 6px; }
+  .et-rows { display: flex; flex-direction: column; }
+  .et-row { display: flex; align-items: center; gap: 12px; min-height: 72px; }
+  .et-row + .et-row { border-top: 1px solid var(--line); }
+  .et-row__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 0; border: 0; background: none;
+    text-align: left; color: var(--ink); cursor: pointer; border-radius: 12px; font: inherit; }
+  .et-row__main { margin-left: -8px; padding-left: 8px; padding-right: 8px; transition: background-color .15s; }
+  .et-row__main:hover, .et-row__main:active { background: var(--tile); }
+  .et-row__main:hover .et-row__title { color: var(--brand-text); }
+  .et-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .et-row__title { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
+  .et-row__hint { font-size: 14px; line-height: 1.4; color: var(--muted); }
+  .et-row__dirty { font-size: 13px; font-weight: 600; color: var(--warn); }
+  .et-row__sw { flex: none; min-width: 44px; min-height: 44px; justify-content: flex-end; }
+
+  /* phone editor sheet */
+  .et-sheet-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .et-sheet .seg { margin-top: 16px; }
+  .et-pane { display: flex; flex-direction: column; gap: 16px; }
+  .et-sheet .et-status { flex: 0 1 auto; }
+
+  .et-skel-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
+  @media (min-width: 1180px) { .et-skel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  @media (max-width: 767.98px) {
+    .et-banner { flex-direction: column; gap: 10px; }
+    .et-banner__act { width: 100%; }
+    .et-banner__act .btn { width: 100%; min-height: 44px; }
+    .b-head__tools .badge { min-height: 30px; font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<main id="main">
+  <div id="et-page">
+    <header class="b-head">
+      <div class="b-head__text">
+        <h1 class="b-head__title">Email Templates</h1>
+        <p class="b-head__sub">Sent to students automatically. Everything is off until you switch it on.</p>
+      </div>
+      <div class="b-head__tools"><span class="badge" id="et-count" hidden></span></div>
+    </header>
+
+    <div id="et-body" data-state-host data-skeleton="list" data-error-title="Could not load the templates" data-error-text="Something went wrong">
+      <div id="et-banner-slot"></div>
+      <div class="et-grid hide-phone" id="et-grid"></div>
+      <section class="card et-list only-phone" aria-label="Email templates">
+        <ul class="et-rows" id="et-rows"></ul>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  var H = window.HSIM, D = window.HSIM_DATA;
+  HSIM.mountShell({ active: 'more', title: 'Email Templates', page: 'email-templates', back: { label: 'Home', href: 'home.html' } });
+
+  var params = new URLSearchParams(location.search);
+  var MAX_SUBJECT = 200, MAX_BODY = 4000;
+  var FAIL = params.get('fail') === '1';
+  /* mail_ready comes from Settings → Email (Zoho / SMTP). data.js says Zoho is connected; ?mail=0 shows the no-mailbox state. */
+  var MAIL_READY = params.get('mail') === '0' ? false : params.get('mail') === '1' ? true : D.mailReady !== false;
+
+  /* live icons (EmailTemplates.tsx:47-52), drawn in the shared line style */
+  var GLYPH = {
+    welcome: '<path d="M4 20 9.5 6.5l8 8Z"/><path d="M14 4.5c.6 1.2.4 2.4-.6 3.4M18.5 9c1.1-.4 2.2-.2 3 .6M17 3v1.5M21 7h-1.5M19.5 4.5l-1 1"/>',
+    followup_scheduled: null, /* calendar from core */
+    demo_booked: '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 5.5 3.5-5.5 3.5Z"/>',
+    admission: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
+    inbox: '<path d="M3 13.5 5.5 5h13l2.5 8.5V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/>'
+  };
+  function icon(key) {
+    if (key === 'followup_scheduled') return H.icon('calendar');
+    var g = GLYPH[key] || GLYPH.inbox;
+    return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + g + '</svg>';
+  }
+  var TONE = { welcome: 'icsq--orange', followup_scheduled: '', demo_booked: 'icsq--grey', admission: 'icsq--good' };
+
+  /* Sample values for the preview only (EmailTemplates.tsx:57-66). Unknown placeholders stay as written. */
+  var SAMPLE = { name: 'Ramesh', course: 'Digital Marketing', lead_id: 'HSIM-000123', date: 'Tue, 12 Aug, 11:00 AM' };
+  function fill(text) { return text.replace(/\{(\w+)\}/g, function (whole, k) { return Object.prototype.hasOwnProperty.call(SAMPLE, k) ? SAMPLE[k] : whole; }); }
+  var esc = H.esc;
+
+  /* ------------------------------------------------------------------ state: stored (what the "server" holds) + local (switch, draft) */
+  var src = D.emailTemplates || [];
+  var T = src.map(function (t) {
+    return { key: t.key, label: t.label, hint: t.hint, placeholders: ['{name}', '{course}', '{lead_id}'].concat(t.extras || []),
+      stored: { enabled: !!t.enabled, subject: t.subject, body: t.body } };
+  });
+  var BY = {}; T.forEach(function (t) { BY[t.key] = t; t.enabled = t.stored.enabled; t.subject = t.stored.subject; t.body = t.stored.body; t.saving = false; t.preview = false; });
+
+  function dirty(t) { return t.enabled !== t.stored.enabled || t.subject !== t.stored.subject || t.body !== t.stored.body; }
+  function valid(t) { return t.subject.trim() !== '' && t.body.trim() !== ''; }
+  function whyDisabled(t) {
+    if (t.subject.trim() === '') return 'A subject is required';
+    if (t.body.trim() === '') return 'A message is required';
+    if (!dirty(t)) return 'Nothing to save';
+    return '';
+  }
+
+  /* ------------------------------------------------------------------ markup */
+  function counterSubject(t) { return t.subject.length + '/' + MAX_SUBJECT; }
+  function counterBody(t) {
+    return '<span>' + t.body.length + '/' + MAX_BODY + ' ·</span>' + t.placeholders.map(function (p) { return '<code class="et-ph">' + esc(p) + '</code>'; }).join('  ');
+  }
+  function fields(t, ctx) {
+    var id = 'et-' + ctx + '-' + t.key;
+    return '<div class="field et-field">' +
+        '<label class="field__label" for="' + id + '-s">Subject</label>' +
+        '<input class="input" id="' + id + '-s" type="text" maxlength="' + MAX_SUBJECT + '" data-k="' + t.key + '" data-f="subject" aria-describedby="' + id + '-sh ' + id + '-se">' +
+        '<p class="field__hint" id="' + id + '-sh" data-hint="subject" data-k="' + t.key + '"></p>' +
+        '<p class="field__err" id="' + id + '-se" data-err="subject" data-k="' + t.key + '" hidden>A subject is required</p>' +
+      '</div>' +
+      '<div class="field et-field">' +
+        '<label class="field__label" for="' + id + '-b">Message</label>' +
+        '<textarea class="textarea" id="' + id + '-b" rows="9" maxlength="' + MAX_BODY + '" data-k="' + t.key + '" data-f="body" aria-describedby="' + id + '-bh ' + id + '-be"></textarea>' +
+        '<p class="field__hint" id="' + id + '-bh" data-hint="body" data-k="' + t.key + '"></p>' +
+        '<p class="field__err" id="' + id + '-be" data-err="body" data-k="' + t.key + '" hidden>A message is required</p>' +
+      '</div>';
+  }
+  function previewHTML(t) {
+    return '<div class="et-preview__subject">' + esc(fill(t.subject)) + '</div><div class="et-preview__body">' + esc(fill(t.body)) + '</div>';
+  }
+  function switchHTML(t, label, cls) {
+    return '<label class="switch ' + (cls || '') + '"><input type="checkbox" role="switch" data-k="' + t.key + '" data-sw' +
+      (label ? '' : ' aria-label="Send the ' + esc(t.label) + ' email automatically"') + '>' + (label ? '<span>' + label + '</span>' : '') + '</label>';
+  }
+  function cardHTML(t) {
+    return '<article class="card et-card" data-card="' + t.key + '" aria-labelledby="et-t-' + t.key + '">' +
+      '<div class="card__head">' +
+        '<span class="icsq et-ic ' + (TONE[t.key] || '') + '">' + icon(t.key) + '</span>' +
+        '<div class="card__titles"><h2 class="card__title" id="et-t-' + t.key + '">' + esc(t.label) + '</h2><p class="card__sub">' + esc(t.hint) + '</p></div>' +
+        '<span class="badge" data-onoff="' + t.key + '"></span>' +
+      '</div>' +
+      switchHTML(t, 'Send this email automatically', 'et-switch') +
+      fields(t, 'c') +
+      '<div class="et-foot">' +
+        '<button class="btn btn--primary btn--sm" type="button" data-save="' + t.key + '"><span>Save wording</span></button>' +
+        '<span class="et-status" data-status="' + t.key + '" aria-live="polite"></span>' +
+        '<button class="btn btn--ghost btn--sm et-prev" type="button" data-prev="' + t.key + '" aria-expanded="false" aria-controls="et-pv-' + t.key + '">' + H.icon('eye', 'ic--sm') + '<span>Preview</span></button>' +
+      '</div>' +
+      '<div class="et-preview" id="et-pv-' + t.key + '" data-pv="' + t.key + '" hidden></div>' +
+    '</article>';
+  }
+  function rowHTML(t) {
+    return '<li class="et-row" data-row="' + t.key + '">' +
+      '<button class="et-row__main" type="button" data-open="' + t.key + '" aria-haspopup="dialog">' +
+        '<span class="icsq et-ic ' + (TONE[t.key] || '') + '">' + icon(t.key) + '</span>' +
+        '<span class="et-row__text"><span class="et-row__title">' + esc(t.label) + '</span><span class="et-row__hint clamp-2">' + esc(t.hint) + '</span>' +
+        '<span class="et-row__dirty" data-rowdirty="' + t.key + '" hidden>Not saved yet</span></span>' +
+      '</button>' +
+      switchHTML(t, '', 'et-row__sw') +
+    '</li>';
+  }
+  function bannerHTML() {
+    if (MAIL_READY) return '';
+    var setup = H.canOpen('settings') ? '<div class="et-banner__act"><a class="btn btn--sm" href="' + 'settings.html#email' + '">' + H.icon('settings', 'ic--sm') + '<span>Set up email</span></a></div>' : '';
+    return '<section class="card et-banner" role="alert">' +
+      '<span class="icsq icsq--warn et-ic">' + H.icon('alert') + '</span>' +
+      '<div class="et-banner__text"><p class="et-banner__title">No email is being sent — this CRM has no mailbox configured</p>' +
+      '<p class="et-banner__desc">These switches decide WHICH emails would go out. Until Settings → Email is set up, none of them are delivered, and a template being on says nothing about a student receiving it.</p>' +
+      setup + '</div></section>';
+  }
+
+  /* ------------------------------------------------------------------ paint: values into every view of a template (laptop card, phone row, open sheet) */
+  function each(sel, fn) { H.qsa(sel).forEach(fn); }
+  function paint(key) {
+    var t = BY[key]; if (!t) return;
+    var isDirty = dirty(t), ok = valid(t), why = whyDisabled(t);
+    each('[data-k="' + key + '"][data-sw]', function (i) { i.checked = t.enabled; i.disabled = t.saving; });
+    each('[data-k="' + key + '"][data-f]', function (i) { var v = t[i.getAttribute('data-f')]; if (i.value !== v && document.activeElement !== i) i.value = v; i.setAttribute('aria-invalid', t[i.getAttribute('data-f')].trim() === '' ? 'true' : 'false'); });
+    each('[data-hint="subject"][data-k="' + key + '"]', function (p) { p.textContent = counterSubject(t); });
+    each('[data-hint="body"][data-k="' + key + '"]', function (p) { p.innerHTML = counterBody(t); });
+    each('[data-err="subject"][data-k="' + key + '"]', function (p) { p.hidden = t.subject.trim() !== ''; });
+    each('[data-err="body"][data-k="' + key + '"]', function (p) { p.hidden = t.body.trim() !== ''; });
+    each('[data-onoff="' + key + '"]', function (b) { b.textContent = t.enabled ? 'On' : 'Off'; b.className = 'badge' + (t.enabled ? ' badge--good' : ''); });
+    each('[data-status="' + key + '"]', function (s) { s.textContent = isDirty ? 'Not saved yet' : 'Saved'; s.classList.toggle('is-dirty', isDirty); });
+    each('[data-save="' + key + '"]', function (b) {
+      b.disabled = !isDirty || !ok;
+      if (b.disabled) b.title = why; else b.removeAttribute('title');
+      b.classList.toggle('is-loading', t.saving);
+      b.setAttribute('aria-busy', t.saving ? 'true' : 'false');
+    });
+    each('[data-prev="' + key + '"]', function (b) { b.setAttribute('aria-expanded', t.preview ? 'true' : 'false'); b.querySelector('span').textContent = t.preview ? 'Hide preview' : 'Preview'; });
+    each('[data-pv="' + key + '"]', function (p) {
+      var inSheet = !!p.closest('.et-sheet');
+      if (!inSheet) p.hidden = !t.preview;
+      if (inSheet || t.preview) p.innerHTML = previewHTML(t);
+    });
+    each('[data-rowdirty="' + key + '"]', function (s) { s.hidden = !(t.subject !== t.stored.subject || t.body !== t.stored.body); });
+  }
+  function paintCount() {
+    var c = document.getElementById('et-count');
+    var st = H.state && H.state.current ? H.state.current() : '';
+    if (!T.length || st === 'loading' || st === 'error') { c.hidden = true; return; }
+    var n = T.filter(function (t) { return t.stored.enabled; }).length;
+    c.hidden = false; c.textContent = n + ' of ' + T.length + ' on'; c.className = 'badge' + (n > 0 ? ' badge--good' : '');
+  }
+  function render() {
+    var page = document.getElementById('et-page');
+    var allowed = H.canOpen('email-templates');
+    page.hidden = !allowed;
+    if (!allowed) { if (openSheet) openSheet.close(); return; }
+    document.getElementById('et-banner-slot').innerHTML = bannerHTML();
+    document.getElementById('et-grid').innerHTML = T.map(cardHTML).join('');
+    document.getElementById('et-rows').innerHTML = T.map(rowHTML).join('');
+    H.hydrate(document.getElementById('et-body'));
+    T.forEach(function (t) { paint(t.key); });
+    paintCount();
+  }
+
+  /* ------------------------------------------------------------------ saving (PUT /api/email-templates with one template; the server keeps the others) */
+  function save(t, next, onError) {
+    t.saving = true; paint(t.key);
+    setTimeout(function () {
+      t.saving = false;
+      if (FAIL) {
+        if (onError) onError();
+        paint(t.key);
+        H.toast('Could not save — please try again', { type: 'error' });
+        return;
+      }
+      t.stored = { enabled: next.enabled, subject: next.subject, body: next.body };
+      t.enabled = next.enabled;
+      /* keep the in-memory world in step (prototype only, lasts until reload) */
+      (D.emailTemplates || []).forEach(function (x) { if (x.key === t.key) { x.enabled = next.enabled; x.subject = next.subject; x.body = next.body; } });
+      paint(t.key); paintCount();
+      H.toast('Email template saved');
+    }, 650);
+  }
+  /* The switch saves itself with the STORED wording, never the draft; a failed save rolls it back (EmailTemplates.tsx:104-118). */
+  function toggle(key, on) {
+    var t = BY[key]; if (!t || t.saving) return;
+    t.enabled = on; paint(key);
+    save(t, { enabled: on, subject: t.stored.subject, body: t.stored.body }, function () { t.enabled = !on; });
+  }
+  function saveWording(key) {
+    var t = BY[key]; if (!t || t.saving || !dirty(t) || !valid(t)) return;
+    save(t, { enabled: t.enabled, subject: t.subject, body: t.body });
+  }
+
+  /* ------------------------------------------------------------------ phone editor: a full-height sheet, Edit | Preview */
+  var openSheet = null;
+  function openEditor(key) {
+    var t = BY[key]; if (!t) return;
+    var body =
+      '<div class="et-sheet" data-sheet-for="' + key + '">' +
+        '<div class="et-sheet-sw">' + switchHTML(t, 'Send this email automatically', '') + '<span class="badge" data-onoff="' + key + '"></span></div>' +
+        '<div class="seg seg--block" role="tablist" aria-label="Edit or preview">' +
+          '<button type="button" role="tab" id="et-tab-edit" aria-selected="true" aria-controls="et-pane-edit" data-pane="edit">Edit</button>' +
+          '<button type="button" role="tab" id="et-tab-prev" aria-selected="false" aria-controls="et-pane-prev" data-pane="prev" tabindex="-1">Preview</button>' +
+        '</div>' +
+        '<div class="et-pane" id="et-pane-edit" role="tabpanel" aria-labelledby="et-tab-edit" style="margin-top:16px">' + fields(t, 's') + '</div>' +
+        '<div class="et-pane" id="et-pane-prev" role="tabpanel" aria-labelledby="et-tab-prev" style="margin-top:16px" hidden>' +
+          '<div class="et-preview" data-pv="' + key + '"></div>' +
+          '<p class="et-preview__note">Filled in with a sample student. Nothing is sent from here.</p>' +
+        '</div>' +
+      '</div>';
+    var foot = '<span class="et-status" data-status="' + key + '" aria-live="polite"></span>' +
+      '<button class="btn btn--primary" type="button" data-save="' + key + '"><span>Save wording</span></button>';
+    openSheet = H.sheet({ id: 'et-editor', title: t.label, sub: t.hint, body: body, footer: foot, size: 'full',
+      onClose: function () { openSheet = null; paint(key); } });
+    openSheet.el.querySelector('.sheet-panel').classList.add('et-sheet');
+    paint(key);
+  }
+  function showPane(btn) {
+    var sheet = btn.closest('.et-sheet'); if (!sheet) return;
+    var which = btn.getAttribute('data-pane');
+    H.qsa('[data-pane]', sheet).forEach(function (b) { var on = b === btn; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+    sheet.querySelector('#et-pane-edit').hidden = which !== 'edit';
+    sheet.querySelector('#et-pane-prev').hidden = which !== 'prev';
+    var k = sheet.querySelector('[data-sheet-for]') ? sheet.querySelector('[data-sheet-for]').getAttribute('data-sheet-for') : null;
+    if (k) paint(k);
+  }
+
+  /* ------------------------------------------------------------------ events (delegated) */
+  document.addEventListener('change', function (e) {
+    var sw = e.target.closest && e.target.closest('[data-sw]'); if (!sw) return;
+    toggle(sw.getAttribute('data-k'), sw.checked);
+  });
+  document.addEventListener('input', function (e) {
+    var f = e.target.closest && e.target.closest('[data-f][data-k]'); if (!f) return;
+    var t = BY[f.getAttribute('data-k')]; if (!t) return;
+    t[f.getAttribute('data-f')] = f.value; paint(t.key);
+  });
+  document.addEventListener('click', function (e) {
+    var b;
+    if (!e.target.closest) return;
+    if ((b = e.target.closest('[data-save]'))) { saveWording(b.getAttribute('data-save')); return; }
+    if ((b = e.target.closest('[data-prev]'))) { var t = BY[b.getAttribute('data-prev')]; t.preview = !t.preview; paint(t.key); return; }
+    if ((b = e.target.closest('[data-open]'))) { openEditor(b.getAttribute('data-open')); return; }
+    if ((b = e.target.closest('.et-sheet [data-pane]'))) { showPane(b); return; }
+    if (e.target.closest('[data-state-retry]')) setTimeout(paintCount, 800);
+  });
+  document.addEventListener('keydown', function (e) {
+    var b = e.target.closest && e.target.closest('.et-sheet [data-pane]'); if (!b) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      var tabs = H.qsa('[data-pane]', b.parentNode), i = tabs.indexOf(b);
+      var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      e.preventDefault(); n.focus(); showPane(n);
+    }
+  });
+  /* the editor sheet is the phone's; if the window grows to laptop width the card editor takes over with the same draft */
+  document.addEventListener('hsim:bp', function () { if (openSheet && !H.isPhone()) openSheet.close(); });
+  document.addEventListener('hsim:role', render);
+
+  render();
+
+  /* Loading = 4 skeleton cards; Error = "Could not load the templates" + Retry (EmailTemplates.tsx:278-293). parts.js draws the
+     state block from ?state=; this adjusts it to the live shape once parts has run. */
+  function adjustState() {
+    var st = H.state && H.state.current ? H.state.current() : '';
+    var slot = document.querySelector('#et-body > .state-slot');
+    if (st === 'loading' && slot) {
+      var card = '<div class="state-skel-card"><div class="state-skel state-skel--w40"></div><div class="state-skel state-skel--w80"></div><div class="state-skel"></div><div class="state-skel"></div></div>';
+      slot.innerHTML = '<div class="et-skel-grid">' + card + card + card + card + '</div>';
+    }
+    if (st === 'error' && slot) {
+      var btn = slot.querySelector('[data-state-retry]');
+      if (btn) { var svg = btn.querySelector('svg'); btn.textContent = 'Retry'; if (svg) btn.insertBefore(svg, btn.firstChild); }
+    }
+    paintCount();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', adjustState); else adjustState();
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>
