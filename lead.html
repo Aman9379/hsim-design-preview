@@ -45,13 +45,17 @@
   .ld-tone-bad { background: var(--bad-tint); color: var(--bad); }
   .ld-tone-purple { background: #F1ECFE; color: #5B3BB8; }
   .ld-meta { display: flex; flex-wrap: wrap; gap: 4px 0; margin-top: 12px; color: var(--ink-2); font-size: var(--fs-body); }
-  .ld-meta > span { white-space: nowrap; }
-  .ld-meta > span:not(:last-child)::after { content: '·'; margin: 0 8px; color: var(--muted); }
-  .ld-meta .ld-meta__form { max-width: 260px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; display: inline-block; }
+  .ld-meta + .ld-meta { margin-top: 4px; }
+  .ld-meta > span { white-space: nowrap; min-width: 0; }
+  .ld-meta > span + span::before { content: '·'; margin: 0 8px; color: var(--muted); }
+  .ld-meta > span.is-lead::before { content: none; }   /* an item that wrapped to a new line starts clean (metaWrap) */
+  .ld-meta--2 { color: var(--muted); font-size: var(--fs-sm); }
+  .ld-meta--2 b { font-weight: 600; color: var(--ink-2); }
+  .ld-meta .ld-meta__form { max-width: 340px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; display: inline-block; }
   .ld-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; font-size: var(--fs-label); color: var(--muted); }
   .ld-line b { font-weight: 600; color: var(--ink-2); }
   .ld-line > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-  .ld-tag { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border-radius: 6px; background: var(--tile); color: var(--ink-2); font: 700 11px/1 var(--font-text); letter-spacing: .04em; text-transform: uppercase; }
+  .ld-tag { flex: none; display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border-radius: 6px; background: var(--tile); color: var(--ink-2); font: 700 12px/1 var(--font-text); letter-spacing: .04em; text-transform: uppercase; }
   .ld-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
   .ld-fact { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: var(--r-pill); background: var(--tile); color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
   .ld-fact .ic { width: 15px; height: 15px; }
@@ -187,6 +191,7 @@
   .ld-tl__dot.t-re_enquiry { background: var(--warn); }
   .ld-tl__line { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
   .ld-tl__line.is-old { font-style: italic; font-weight: 500; }
+  .ld-tl__line span { font-weight: 500; color: var(--ink-2); }
   .ld-tl__meta { margin-top: 2px; font-size: var(--fs-label); color: var(--muted); }
   .ld-tl__note { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--tile); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; overflow-wrap: anywhere; }
   .ld-tl__more { margin-top: 16px; }
@@ -241,6 +246,16 @@
   .ld-cand__t { flex: 1 1 180px; min-width: 0; }
   .ld-cand__t b { display: block; }
   .ld-cand__t span { font-size: var(--fs-label); color: var(--muted); }
+  .ld-cand__why { flex: 1 1 100%; margin: 0; font-size: var(--fs-label); color: var(--ink-2); }
+  .ld-nw { white-space: nowrap; }
+  .ld-cmp td.ld-nw { overflow-wrap: normal; }
+  .ld-cmpc { display: none; }
+  .ld-cmpc__b { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); }
+  .ld-cmpc__b + .ld-cmpc__b { margin-top: 10px; }
+  .ld-cmpc__h { margin: 0 0 8px; font-size: var(--fs-label); font-weight: 700; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+  .ld-cmpc dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: var(--fs-sm); }
+  .ld-cmpc dt { color: var(--muted); }
+  .ld-cmpc dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
   .ld-formsd { border-radius: var(--r-tile); background: var(--card); border: 1px solid var(--line); }
   .ld-formsd summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; cursor: pointer; list-style: none; font-weight: 600; color: var(--ink); border-radius: var(--r-tile); transition: background var(--dur) ease; }
   .ld-formsd summary::-webkit-details-marker { display: none; }
@@ -276,6 +291,12 @@
     .ld-acts { justify-content: flex-start; }
     .ld-name { font-size: 32px; }
   }
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .ld-steps { flex-wrap: wrap; gap: 14px; }
+    .ld-track { flex: 1 1 100%; }
+    .ld-ends { flex: 1 1 100%; padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--line); justify-content: flex-end; }
+    .ld-step { font-size: 12px; }
+  }
 
   /* ---------- phone */
   @media (max-width: 767.98px) {
@@ -298,7 +319,7 @@
     .ld-dupbtn { display: flex; width: 100%; justify-content: space-between; min-height: 48px; padding: 0; background: none; border: 0; text-align: left; color: var(--ink); font-weight: 600; cursor: pointer; gap: 10px; border-radius: 12px; }
     .ld-dupbtn .ic { color: var(--warn); flex: none; }
     .ld-dupbtn:focus-visible { outline: none; box-shadow: var(--ring); }
-    .ld-tabs { position: sticky; top: var(--shell-top); z-index: 6; align-self: stretch; margin: 0 -16px; padding: 8px 16px; background: var(--canvas); border-radius: 0; }
+    .ld-tabs { position: sticky; top: var(--shell-top); z-index: 6; align-self: stretch; width: auto; max-width: none; margin: 0 -16px; padding: 8px 16px; background: var(--canvas); border-radius: 0; }
     .ld-tabs.seg { display: flex; }
     .ld-tabs > [role='tab'] { flex: 1 1 0; }
     .ld-log-card { display: none; }
@@ -315,6 +336,9 @@
     .ld-lfoot { position: static; margin-top: 0; padding-top: 0; border-top: 0; flex-wrap: wrap; }
     .ld-lfoot .btn { flex: 1 1 100%; }
     .ld-tl__note { font-size: 14px; }
+    .ld-cmp { display: none; }
+    .ld-cmpc { display: block; margin-top: 12px; }
+    .ld-fuadd { padding-bottom: 12px; }
   }
   @media (prefers-reduced-motion: reduce) { .ld-sk { animation: none; } }
 </style>
@@ -452,11 +476,12 @@
       var late = L.follow_up_at < NOW;
       out.push('<span class="ld-fact' + (late ? ' ld-fact--bad' : '') + '" data-tip="' + esc(full(L.follow_up_at)) + '" tabindex="0">' + (late ? ic('alert') : ic('clock')) + 'Next call ' + esc(dueLabel(L.follow_up_at)) + '</span>');
     } else out.push('<span class="ld-fact">' + ic('clock') + 'No next call</span>');
-    out.push('<span class="ld-fact">' + ic('phone') + (L.last_contacted_at ? 'Last contact ' + esc(F.ago(L.last_contacted_at)) : 'Never contacted') + '</span>');
+    out.push(L.last_contacted_at ? '<span class="ld-fact" data-tip="' + esc(full(L.last_contacted_at)) + '" tabindex="0">' + ic('phone') + 'Last contact ' + esc(F.ago(L.last_contacted_at)) + '</span>'
+      : '<span class="ld-fact">' + ic('phone') + 'Never contacted</span>');
     var n = L.days_in_stage || 0;
-    out.push('<span class="ld-fact' + (n >= 14 ? ' ld-fact--bad' : n >= 7 ? ' ld-fact--warn' : '') + '" data-tip="' + n + ' days in ' + esc(L.stage) + ' — counted from the last stage move" tabindex="0">' + n + 'd in ' + esc(L.stage) + '</span>');
+    out.push('<span class="ld-fact' + (n >= 14 ? ' ld-fact--bad' : n >= 7 ? ' ld-fact--warn' : '') + '" data-tip="' + plural(n, 'day') + ' in ' + esc(L.stage) + ' — counted from the last stage move" tabindex="0">' + n + 'd in ' + esc(L.stage) + '</span>');
     if (L.missed_calls >= 1) out.push('<span class="ld-fact' + (L.missed_calls >= 3 ? ' ld-fact--bad' : '') + '" data-tip="Calls logged with no answer since the last one that connected — a connected call resets it to zero" tabindex="0">' + plural(L.missed_calls, 'try', 'tries') + ', no answer</span>');
-    if (L.demo_at && L.isOpen) out.push('<span class="ld-fact ld-fact--blue" data-tip="' + esc(full(L.demo_at)) + '" tabindex="0">' + ic('calendar') + 'Demo ' + esc(F.when(L.demo_at)) + '</span>');
+    if (L.demo_at) out.push('<span class="ld-fact ld-fact--blue" data-tip="' + esc(full(L.demo_at)) + '" tabindex="0">' + ic('calendar') + 'Demo ' + esc(dateYear(L.demo_at)) + '</span>');   /* LD:2895 fmtDate */
     return out.join('');
   }
 
@@ -487,7 +512,7 @@
     h += '<div class="ld-panel" id="p-details" role="tabpanel" aria-labelledby="t-details"' + (UI.tab === 'details' ? '' : ' hidden') + '>' + detailsHTML(d) + '</div>';
     h += '</div>';
     h += '<div class="ld-side' + (UI.tab === 'overview' ? '' : ' is-off') + '" id="ld-side">';
-    h += '<section class="card ld-log ld-log-card" id="ld-log" aria-labelledby="ld-log-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-log-t">Log call</h2><p class="card__sub">What was said, where it goes next — saved together</p></div></div><div id="ld-logbody"></div><div id="ld-logfoot"></div></section>';
+    h += '<section class="card ld-log ld-log-card" id="ld-log" aria-labelledby="ld-log-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-log-t">Log interaction</h2><p class="card__sub">What was said, where it goes next — saved together</p></div></div><div id="ld-logbody"></div><div id="ld-logfoot"></div></section>';
     if (CAN_DEMO) h += demoHTML(d);
     h += '</div></div>';
     root.innerHTML = h;
@@ -496,7 +521,22 @@
     if (UI.logSheet) renderLog(UI.logSheet.body, UI.logSheet.foot);
     syncDet();
     renderBar(d);
+    metaWrap();
   }
+  /* the meta separators sit before each item; one that starts a new line drops its dot */
+  function metaWrap() {
+    document.querySelectorAll('.ld-meta').forEach(function (m) {
+      var prev = null;
+      Array.prototype.forEach.call(m.children, function (c) { c.classList.remove('is-lead'); });
+      var lead = Array.prototype.filter.call(m.children, function (c) { var y = prev && c.offsetTop > prev.offsetTop + 2; prev = c; return y; });
+      lead.forEach(function (c) { c.classList.add('is-lead'); });
+      /* dropping the dot narrows the item; if that pulled it back up a line, give the dot back */
+      lead.forEach(function (c) { var p = c.previousElementSibling; if (p && c.offsetTop <= p.offsetTop + 2) c.classList.remove('is-lead'); });
+    });
+  }
+  var mwRaf = 0;
+  window.addEventListener('resize', function () { cancelAnimationFrame(mwRaf); mwRaf = requestAnimationFrame(metaWrap); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { metaWrap(); });
   function tabBtn(k, label, n) {
     return '<button type="button" role="tab" id="t-' + k + '" aria-controls="p-' + k + '" aria-selected="' + (UI.tab === k) + '" tabindex="' + (UI.tab === k ? 0 : -1) + '" data-tab="' + k + '">' + label + (n != null ? ' <span class="chip__count">' + n + '</span>' : '') + '</button>';
   }
@@ -509,9 +549,9 @@
   function heroHTML(d) {
     var L = d.L, sms = smsLine(L, d.smsByAd, d.hasAd);
     var meta = [esc(L.code), L.phone ? esc(F.phone(L.phone)) : 'No phone', esc(L.city || ''), esc(L.course || '')];
-    var metaH = meta.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join('');
-    if (L.form_name) metaH += '<span><span class="ld-meta__form" data-tip="' + esc(L.form_name) + '" tabindex="0">' + esc(L.form_name) + '</span></span>';
-    metaH += '<span>Created ' + esc(full(L.created_at)) + '</span>';
+    var metaH = '<div class="ld-meta">' + meta.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>';
+    metaH += '<div class="ld-meta ld-meta--2">' + (L.form_name ? '<span>Form <b class="ld-meta__form" data-tip="' + esc(L.form_name) + '" tabindex="0">' + esc(L.form_name) + '</b></span>' : '') +
+      '<span>Created ' + esc(full(L.created_at)) + '</span></div>';
     var badges = stageBadge(L.stage, true) + scoreBadge(L) +
       '<span class="badge">' + esc(SRC_BADGE[L.source] || L.sourceLabel || 'Manual') + '</span>' +
       (L.fb_page_slot ? '<span class="badge badge--blue" data-tip="Came from the Facebook page of ' + esc(L.pageCity) + '" tabindex="0">' + esc(L.pageCity) + '</span>' : '') +
@@ -530,11 +570,11 @@
       (L.name_display && L.name_display !== L.name ? '<p class="ld-typed">Typed as ' + esc(L.name) + '</p>' : '') +
       '<div class="ld-badges">' + badges + '</div>' +
       '<p class="ld-phone only-phone">' + (L.phone ? esc(F.phone(L.phone)) : 'No phone') + '</p>' +
-      '<div class="ld-meta">' + metaH + '</div>' + laterLine(d.touches) +
+      metaH + laterLine(d.touches) +
       '</div></div><div class="ld-acts">' + acts + '</div></div>';
     h += '<button type="button" class="btn btn--icon ld-more-ph only-phone" data-go="more" aria-label="More actions">' + ic('dots') + '</button>';
     h += '<div class="ld-facts strip-ph">' + factsHTML(d) + '</div>';
-    if (L.missed_calls >= 3 && L.isOpen) h += '<p class="ld-nudge">' + ic('whatsapp') + 'Not picking up — try WhatsApp instead</p>';
+    if (L.missed_calls >= 3) h += '<p class="ld-nudge">' + ic('whatsapp') + 'Not picking up — try WhatsApp instead</p>';
     if (L.ad_name) h += '<div class="ld-line"><span class="ld-tag">Ad</span><span><b>' + esc(L.ad_name) + '</b>' + (L.ad_campaign_name ? ' · ' + esc(L.ad_campaign_name) : '') + '</span></div>';
     if (sms) h += '<div class="ld-line"><span class="ld-tag">SMS</span><span><b>' + esc(sms.word) + '</b> · ' + esc(sms.why) + '</span></div>';
     h += '<button type="button" class="btn btn--soft btn--block ld-srcbtn" data-go="source">Source details' + ic('chevron-right') + '</button>';
@@ -583,7 +623,7 @@
     }).join('');
     var more = total > 3 ? '<button type="button" class="btn btn--sm btn--ghost only-phone" data-go="formsall" style="margin-top:12px">Show all ' + total + ' answers</button>' : '';
     if (mode === 'details') return '<details class="ld-formsd"><summary>' + ic('list') + '<span>Form answers (' + total + ')</span>' + ic('chevron-down') + '</summary><div class="ld-formsd__b">' + body.replace(/ data-more hidden/g, '') + '</div></details>';
-    return '<section class="card" aria-labelledby="ld-fa-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-fa-t">Form answers</h2><p class="card__sub">What they told us on the form, before the first call</p></div></div>' + body + more + '</section>';
+    return '<section class="card" aria-labelledby="ld-fa-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-fa-t">Form answers</h2></div></div>' + body + more + '</section>';
   }
   function fuStatus(f) {
     if (f.status === 'pending') return '<span class="badge badge--warn">Pending</span>';
@@ -611,7 +651,7 @@
   }
   function comingHTML(d) {
     var L = d.L;
-    var h = '<section class="card" aria-labelledby="ld-cu-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-cu-t">Coming up</h2><p class="card__sub">Follow-ups for this lead</p></div>' +
+    var h = '<section class="card" aria-labelledby="ld-cu-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-cu-t">Follow-ups</h2></div>' +
       '<div class="card__actions"><button type="button" class="btn btn--sm" data-go="fuall">All follow-ups (' + d.fus.length + ')</button></div></div>';
     if (d.pend.length) h += d.pend.map(function (f) { return fuRow(f, true); }).join('');
     else h += '<p class="ld-empty">' + (L.isOpen ? 'No follow-up set — add one below so this lead comes back to you' : 'No follow-up needed — this lead is closed') + '</p>';
@@ -637,17 +677,26 @@
 
   /* ---------- Demo */
   function demoHTML(d) {
-    var L = d.L, at = L.demo_at, started = L.demo_started_at && L.stage === 'Demo Initiated';
-    var state;
-    if (started) {
+    return '<section class="card" id="ld-demo" aria-labelledby="ld-dm-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-dm-t">Demo class</h2><p class="card__sub">Every student takes a 3-day demo before admission</p></div></div>' + demoBody(d.L, 'ld-demo-at', true) + '</section>';
+  }
+  var DEMO_HINT = 'Booking a demo moves the lead to Demo Booked — a lead already on Visit Booked or Visit Done keeps its stage. It does not create a follow-up — set one above if you also want a reminder call.';
+  function demoState(L) {
+    var at = L.demo_at, h;
+    /* red only while the class has not started (LD:3686) */
+    h = at ? '<div class="ld-demo__state' + (!L.demo_started_at && at < NOW ? ' is-late' : '') + '">' + ic('calendar') + 'Booked for ' + esc(full(at)) + '</div>'
+      : '<div class="ld-demo__state is-none">' + ic('calendar') + 'No class booked yet</div>';
+    if (L.demo_started_at) {      /* "Running" whenever the class has started (LD:3697) */
       var day = Math.max(1, dayDiff(NOW, L.demo_started_at) + 1);
-      state = day > 3 ? '<div class="ld-demo__state is-late">' + ic('alert') + 'Overdue — Day ' + day + '</div>' : '<div class="ld-demo__state">' + ic('activity') + 'Day ' + day + ' of 3 · started ' + esc(F.dayShort(L.demo_started_at)) + '</div>';
-    } else if (at) state = '<div class="ld-demo__state' + (at < NOW ? ' is-late' : '') + '">' + ic('calendar') + 'Booked for ' + esc(full(at)) + '</div>';
-    else state = '<div class="ld-demo__state is-none">' + ic('calendar') + 'No class booked yet</div>';
-    return '<section class="card" id="ld-demo" aria-labelledby="ld-dm-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-dm-t">Demo class</h2><p class="card__sub">Every student takes a 3-day demo before admission</p></div></div>' + state +
-      '<div class="ld-demo__row"><div class="field"><label class="field__label" for="ld-demo-at">' + (at ? 'Move the class to' : 'Book the class for') + '</label><input class="input" type="datetime-local" id="ld-demo-at" min="' + MIN + '" value="' + toIn(at && at > NOW ? at : '') + '"></div>' +
-      '<button type="button" class="btn btn--black" data-go="demosave">' + (at ? 'Reschedule demo' : 'Schedule demo') + '</button></div>' +
-      '<p class="ld-hint">Booking a demo moves the lead to Demo Booked — a lead already on Visit Booked or Visit Done keeps its stage. It does not create a follow-up — set one above if you also want a reminder call.</p></section>';
+      h += '<div class="ld-demo__state' + (day > 3 ? ' is-late' : '') + '" style="margin-top:8px">' + ic(day > 3 ? 'alert' : 'activity') + 'Running · ' + (day > 3 ? 'Overdue — Day ' + day : 'Day ' + day + ' of 3') + ' · started ' + esc(dateYear(L.demo_started_at)) + '</div>';
+    }
+    return h;
+  }
+  function demoBody(L, inId, withBtn) {
+    var at = L.demo_at;
+    return demoState(L) +
+      '<div class="ld-demo__row"><div class="field"><label class="field__label" for="' + inId + '">' + (at ? 'Move the class to' : 'Book the class for') + '</label><input class="input" type="datetime-local" id="' + inId + '" data-demoin min="' + MIN + '" value=""></div>' +
+      (withBtn ? '<button type="button" class="btn btn--black" data-go="demosave" disabled data-tip="' + (at ? 'Move this demo to another day or time' : 'Book the class so somebody is expecting the student') + '">' + (at ? 'Reschedule demo' : 'Schedule demo') + '</button>' : '') + '</div>' +
+      '<p class="ld-hint">' + DEMO_HINT + '</p>';
   }
 
   /* ---------- Timeline (LD:112-145 activityLine) */
@@ -671,7 +720,8 @@
     if (a.type === 'status_change' && a.lost_reason) return 'Lost reason: ' + a.lost_reason + (a.note ? ' — ' + a.note : '');
     if (a.type === 'whatsapp') return (a.template ? 'Template: ' + a.template : 'Chat opened without a message') + (a.unconfirmed ? ' · not confirmed sent' : '');
     if (a.type === 'email') return a.subject || a.template || '';
-    if (a.type === 'followup_set' && a.due_at) return 'For ' + full(a.due_at);
+    if (a.type === 'followup_set' && a.due_at) return a.note || '';
+    if (a.type === 'note' && a.next_action) return [a.note, 'Next action: ' + a.next_action].filter(Boolean).join(' · ');
     return a.note || '';
   }
   function timelineHTML(d) {
@@ -683,7 +733,8 @@
         var day = a.at.slice(0, 10), when = day !== prev ? F.when(a.at) : F.time(a.at); prev = day;
         var by = a.by || (a.byId && D.user(a.byId) ? D.user(a.byId).name : '');
         var n = noteOf(a);
-        return '<li class="ld-tl__item"><span class="ld-tl__dot t-' + esc(a.type) + '" aria-hidden="true"></span><div><p class="ld-tl__line' + (a.type === 'imported' ? ' is-old' : '') + '">' + esc(line(a)) + '</p><p class="ld-tl__meta">' + esc(when) + (by ? ' · ' + esc(by) : '') + '</p>' + (n ? '<p class="ld-tl__note">' + esc(n) + '</p>' : '') + '</div></li>';
+        var ttl = esc(line(a)) + (a.type === 'followup_set' && a.due_at ? ' <span>for ' + esc(full(a.due_at)) + '</span>' : '');
+        return '<li class="ld-tl__item"><span class="ld-tl__dot t-' + esc(a.type) + '" aria-hidden="true"></span><div><p class="ld-tl__line' + (a.type === 'imported' ? ' is-old' : '') + '">' + ttl + '</p><p class="ld-tl__meta">' + esc(when) + (by ? ' · ' + esc(by) : '') + '</p>' + (n ? '<p class="ld-tl__note">' + esc(n) + '</p>' : '') + '</div></li>';
       }).join('') + '</ol>';
       if (acts.length > 10) h += '<div class="ld-tl__more"><button type="button" class="btn btn--sm" data-go="tlmore">' + (UI.tlAll ? 'Show less' : 'Show ' + (acts.length - 10) + ' earlier entries') + '</button></div>';
     }
@@ -763,7 +814,7 @@
   }
 
   /* ---------------------------------------------------------------- Log call (LD:3126-3495) */
-  function lastPh(L, k) { if (!L.last_call_at && !L.last_contacted_at) return 'Not Initiated'; var v = L[k]; return v ? 'Last: ' + v : ''; }
+  function lastPh(L, k) { var v = L[k]; if (v) return 'Last: ' + v; return k === 'last_call_status' && !L.last_call_at && !L.last_contacted_at ? 'Not Initiated' : '—'; }
   function rule(d) {
     var L = d.L, isCall = !!(LOG.status || LOG.outcome), moved = LOG.stage && LOG.stage !== L.stage, after = moved ? LOG.stage : L.stage;
     var need = (isCall || moved) && OPEN_END.indexOf(after) < 0 && !(D.isClosedStage(after));
@@ -798,7 +849,7 @@
       D.lookups.stages.map(function (s) { return '<option value="' + esc(s.name) + '"' + (s.name === (LOG.stage || L.stage) ? ' selected' : '') + '>' + esc(s.name) + (s.name === L.stage ? ' (now)' : '') + '</option>'; }).join('') + '</select></div>';
     h += '<div class="ld-lgrp"><span class="ld-lgrp__l" id="' + host.id + '-ob">Online batch</span><div class="chips" role="group" aria-labelledby="' + host.id + '-ob" style="margin-top:8px">' +
       [[true, 'Yes'], [false, 'No']].map(function (o) { return '<button type="button" class="chip" data-lg="batch" data-v="' + o[0] + '" aria-pressed="' + (LOG.batch === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
-      '<p class="ld-lnext">' + (LOG.batch == null ? 'Not asked yet' : 'Interested in the online batch?') + '</p></div></div>';
+      '<p class="ld-lnext">Interested in the online batch?</p></div></div>';
     if (r.moved && r.after === 'Lost') h += '<div class="ld-lgrp"><label class="ld-lgrp__l" for="' + host.id + '-lost">Lost reason<span class="req" aria-hidden="true">*</span></label><select class="select" id="' + host.id + '-lost" data-lgin="lost"' + (r.noLost ? ' aria-invalid="true"' : '') + '><option value="">Pick a reason</option>' +
       D.lookups.lostReasons.map(function (x) { return '<option' + (LOG.lost === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>';
     if (r.moved) h += '<p class="ld-hint">Not saved yet — press Save changes. Until then this lead stays in ' + esc(L.stage) + ' on Pipeline.</p>';
@@ -813,7 +864,7 @@
     if (r.missingNext) h += '<div class="ld-alert ld-alert--warn" role="alert"><b>Pick the next call — ' + esc(r.after) + ' is still being chased.</b>A logged call or a stage move has to say when to call next — a date booked earlier does not count, because this call or move is what decides the next one. If the lead should stop being chased, move it to Admission, Lost or Demo Initiated instead.</div>';
     if (r.moved) h += '<div class="ld-alert ld-alert--info"><b>Save changes will move ' + esc(L.name) + ' from ' + esc(L.stage) + ' to ' + esc(r.after) + '.</b>' + (r.noLost ? 'Pick a lost reason above first — the server will not close a lead without one.' : '') + '</div>';
     if (r.after === 'Demo Initiated' && LOG.next) h += '<div class="ld-alert ld-alert--warn"><b>Saving this will not set the next call for ' + esc(full(LOG.next)) + '.</b>The next call for ' + esc(full(LOG.next)) + ' will not be saved: a lead in a running demo is chased by the demo alerts. Clear it, or put the date in the note.</div>';
-    h += '<p class="ld-kind">' + (r.isCall ? 'Saves as a call' : 'Saves as a note — pick a call status to record a call') + '</p>';
+    if (r.dirty && (r.isCall || LOG.note.trim() || LOG.action)) h += '<p class="ld-kind">' + (r.isCall ? 'Saves as a call' : 'Saves as a note — pick a call status to record a call') + '</p>';
     w.innerHTML = h;
   }
   function renderFoot(foot, d) {
@@ -821,11 +872,11 @@
     var hint = '', cls = '';
     if (r.noLost) { hint = 'Pick a lost reason to close this lead'; cls = 'is-bad'; }
     else if (r.noStatus) { hint = 'Pick a call status for this call'; cls = 'is-bad'; }
-    else if (r.missingNext) { hint = 'Pick the next follow-up'; cls = 'is-bad'; }
-    else if (r.dirty) hint = 'Not saved yet — press Save changes';
-    else if (LOG.justLogged) { hint = 'Call logged. Change anything here to log another.'; cls = 'is-good'; }
-    else hint = 'Pick what happened, then Save changes';
     var ok = r.dirty && !r.noLost && !r.missingNext && !r.noStatus;
+    if (!hint) {     /* live LD:2304, 3424-3474: no line when there is nothing to say; the next-call rule lives in its alert */
+      if (ok) hint = 'Not saved yet — press Save changes';
+      else if (LOG.justLogged && !r.dirty) { hint = 'Call logged. Change anything here to log another.'; cls = 'is-good'; }
+    }
     foot.innerHTML = '<div class="ld-lfoot"><p class="ld-lfoot__hint ' + cls + '" aria-live="polite">' + esc(hint) + '</p><button type="button" class="btn btn--primary" data-go="logsave"' + (ok ? '' : ' disabled') + '>Save changes</button></div>';
   }
   function relog() {
@@ -866,7 +917,7 @@
     var status = kind.indexOf('call:') === 0 ? kind.slice(5) : LOG.status;
     var isCall = kind !== 'note' && !!status;
     var moved = r.moved, after = r.after, keepDate = LOG.next && OPEN_END.indexOf(after) < 0 && !D.isClosedStage(after);
-    var notice = null;
+    var notice = null, wrote = false;
     if (LOG.next && !keepDate && (isCall || moved || LOG.next)) notice = after === 'Demo Initiated'
       ? 'Saved — the next call was not set: a lead in a running demo is chased by the demo alerts. Set one when the demo ends.'
       : 'Saved — the next call was not set: a closed lead is never reminded about one. Reopen it if that call still has to happen.';
@@ -878,7 +929,9 @@
       }
     } else {
       if (moved) applyStage(after, { next: keepDate ? LOG.next : '', lost: LOG.lost, note: LOG.note.trim() });
-      else if (LOG.note.trim()) D.mutate.note(ID, LOG.note.trim());
+      /* leadService saysNothing: a note row is written when the save carries a note or a next action */
+      if (LOG.action) { addAct({ type: 'note', note: moved ? null : (LOG.note.trim() || null), next_action: LOG.action }); wrote = true; }
+      else if (!moved && LOG.note.trim()) { D.mutate.note(ID, LOG.note.trim()); wrote = true; }
       if (!moved && keepDate) setDate(d, LOG.next);
     }
     if (LOG.batch !== L.online_batch) OV.fields.online_batch = LOG.batch;
@@ -889,7 +942,7 @@
     render();
     if (!offlineToast()) {
       if (notice) H.toast(notice, { type: 'info' });
-      else H.toast(isCall ? 'Call logged' : (moved || !r.dirty ? 'Changes saved' : (LOG.note || kind === 'note') ? 'Note saved' : 'Changes saved'));
+      else H.toast(isCall ? 'Call logged' : wrote ? 'Note saved' : 'Changes saved');     /* LD:1419-1424 */
     }
     if (UI.logSheet) UI.logSheet.api.close('saved');
   }
@@ -934,7 +987,11 @@
   function openWA() {
     var d = get(), L = d.L; if (!L.phone) return;
     var me = D.user(ME) || {};
-    var fill = function (t) { return t.replace(/\{name\}/g, L.first || L.name).replace(/\{course\}/g, L.course || '').replace(/\{counsellor\}/g, (D.user(L.ownerId) || me).first || me.first || '').replace(/\{date\}/g, L.demo_at ? full(L.demo_at) : ''); };
+    /* WhatsAppButton.tsx:240-267 — the sender signs (the signed-in user), an empty {course} reads "course",
+       any other empty tag stays as the tag so it can be typed in, and only known keys are filled */
+    var shown = (L.name_display || L.name || '').trim();
+    var vals = { name: shown.split(/\s+/)[0] || shown, course: (L.course || '').trim() || 'course', counsellor: (me.name || '').trim(), date: '' };   /* the lead page passes no date (LD:2975) */
+    var fill = function (t) { return t.replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(vals, k) && vals[k] !== '' ? vals[k] : m; }); };
     var tpls = D.waTemplates || [];
     var body = tpls.length ? '<ul class="ld-wa">' + tpls.map(function (t, i) { return '<li><button type="button" data-wa="' + i + '"><b>' + esc(t.name) + '</b><span>' + esc(fill(t.text)) + '</span></button></li>'; }).join('') +
       '<li class="ld-wa__div" role="separator"></li><li><button type="button" class="ld-wa__open" data-wa="open">' + ic('whatsapp') + '<b>Open chat without a message</b></button></li></ul>'
@@ -978,11 +1035,12 @@
       host.innerHTML = h + '</ul>'; foot.innerHTML = '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button>';
     }
     function step2() {
-      var lost = S.stage === 'Lost', q = quick(), h = '<p class="ld-alert ld-alert--info" style="margin-top:0"><b>Save changes will move ' + esc(L.name) + ' from ' + esc(L.stage) + ' to ' + esc(S.stage) + '.</b>' + (lost ? 'Pick a lost reason first — the server will not close a lead without one.' : 'Say when to call next: ' + esc(S.stage) + ' is still being chased.') + '</p>';
+      var lost = S.stage === 'Lost', q = quick(), h = '';
       if (lost) h += '<div class="ld-lgrp"><span class="ld-lgrp__l">Lost reason<span class="req" aria-hidden="true">*</span></span><div class="chips" style="margin-top:8px">' + D.lookups.lostReasons.map(function (x) { return '<button type="button" class="chip" data-s="lost" data-v="' + esc(x) + '" aria-pressed="' + (S.lost === x) + '">' + esc(x) + '</button>'; }).join('') + '</div></div>';
       else h += '<div class="ld-lgrp"><label class="ld-lgrp__l" for="ld-stg-next">Next follow-up<span class="req" aria-hidden="true">*</span></label><div class="chips" style="margin-top:8px">' + q.map(function (c) { return '<button type="button" class="chip" data-s="next" data-v="' + c.v + '" aria-pressed="' + (S.next === c.v) + '" data-tip="' + esc(full(c.v)) + '">' + c.l + '</button>'; }).join('') + '</div><input class="input" type="datetime-local" id="ld-stg-next" min="' + MIN + '" value="' + toIn(S.next) + '" style="margin-top:10px">' + (S.next ? '<p class="ld-lnext">Next call: <b>' + esc(F.when(S.next)) + '</b></p>' : '') + '</div>';
-      host.innerHTML = h; H.hydrate(host);
       var ok = lost ? !!S.lost : !!S.next;
+      h += '<div class="ld-alert ld-alert--info"><b>Save changes will move ' + esc(L.name) + ' from ' + esc(L.stage) + ' to ' + esc(S.stage) + '.</b>' + (ok ? '' : lost ? 'Pick a lost reason above first — the server will not close a lead without one.' : 'Pick the next call — ' + esc(S.stage) + ' is still being chased.') + '</div>';
+      host.innerHTML = h; H.hydrate(host);
       foot.innerHTML = '<button class="sheet-btn sheet-btn--ghost" type="button" data-s="back">Back</button><button class="sheet-btn sheet-btn--primary" type="button" data-s="save"' + (ok ? '' : ' disabled') + '>Save changes</button>';
     }
     function quickSave(stage) {
@@ -1017,7 +1075,7 @@
     if (CAN_DEMO) a.push({ label: 'Book or move demo…', icon: 'clock', fn: openDemo });
     if (SEESALL) a.push({ label: 'Share with…', icon: 'share', fn: openShare });
     if (ADMIN) a.push({ label: 'Merge duplicate…', sub: 'Merge a duplicate record into this lead', icon: 'inbox', fn: openMerge });
-    if (AUDIT) a.push({ label: 'Full history', sub: 'Every field edit on this lead', icon: 'arrowR', href: 'activity-log.html?lead=' + L.id });
+    if (AUDIT) a.push({ label: 'Full history', icon: 'arrowR', href: 'activity-log.html?lead=' + L.id });
     if (ADMIN) a.push({ label: 'Delete lead', sub: 'Move this lead to Trash', icon: 'x', tone: 'bad', fn: doDelete });
     a.forEach(function (x) { if (x.fn) { var f = x.fn; x.fn = function () { later(f); }; } });
     H.actionSheet({ title: L.name, sub: L.code, actions: a });
@@ -1038,9 +1096,11 @@
   function openFollowups(focusAdd) {
     var d = get(), L = d.L;
     var rows = d.pend.concat(d.fus.filter(function (f) { return f.status !== 'pending' || !L.isOpen; }).sort(function (a, b) { return a.due_at < b.due_at ? 1 : -1; }));
-    var h = rows.length ? rows.map(function (f) { return fuRow(f, false); }).join('') : '<p class="ld-empty">' + (L.isOpen ? 'No follow-up set — add one below so this lead comes back to you' : 'No follow-up needed — this lead is closed') + '</p>';
-    if (L.isOpen) h += '<div class="ld-group"><p class="ld-group__t">Add follow-up</p><div class="field"><label class="field__label" for="ld-fu-at">Date and time</label><input class="input" type="datetime-local" id="ld-fu-at" min="' + MIN + '"></div>' +
-      '<div class="field" style="margin-top:12px"><label class="field__label" for="ld-fu-why">Reason</label><input class="input" id="ld-fu-why" placeholder="Optional"></div></div>';
+    var hist = rows.length ? rows.map(function (f) { return fuRow(f, false); }).join('') : '<p class="ld-empty">' + (L.isOpen ? 'No follow-up set — add one below so this lead comes back to you' : 'No follow-up needed — this lead is closed') + '</p>';
+    var add = L.isOpen ? '<div class="ld-group ld-fuadd"><p class="ld-group__t">Add follow-up</p><div class="field"><label class="field__label" for="ld-fu-at">Date and time</label><input class="input" type="datetime-local" id="ld-fu-at" min="' + MIN + '"></div>' +
+      '<div class="field" style="margin-top:12px"><label class="field__label" for="ld-fu-why">Reason</label><input class="input" id="ld-fu-why" placeholder="Optional"></div></div>' : '';
+    /* opened to add one: the two fields come first, the history underneath */
+    var h = focusAdd && add ? add + '<div class="ld-group"><p class="ld-group__t">All follow-ups</p>' + (rows.length ? hist : '<p class="ld-empty">None yet</p>') + '</div>' : hist + add;
     var api = H.panel({ title: 'Follow-ups', sub: L.name + ' · ' + plural(d.fus.length, 'follow-up'), body: h,
       footer: L.isOpen ? '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Close</button><button class="sheet-btn sheet-btn--primary" type="button" data-fuadd disabled>+ Add follow-up</button>' : '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Close</button>' });
     var at = api.el.querySelector('#ld-fu-at'), btn = api.el.querySelector('[data-fuadd]');
@@ -1088,7 +1148,7 @@
       return;
     }
     if (k === 'resched') {
-      var api = H.sheet({ title: 'Reschedule follow-up', size: 'sm', body: '<div class="field"><label class="field__label" for="ld-rs-at">New date &amp; time</label><input class="input" type="datetime-local" id="ld-rs-at" min="' + MIN + '" value="' + toIn(f.due_at > NOW ? f.due_at : '') + '"></div>' +
+      var api = H.sheet({ title: 'Reschedule follow-up', size: 'sm', body: '<div class="field"><label class="field__label" for="ld-rs-at">New date &amp; time</label><input class="input" type="datetime-local" id="ld-rs-at" min="' + MIN + '" value="' + toIn(f.due_at) + '"></div>' +
         '<div class="chips" style="margin-top:12px">' + chips(f).map(function (c) { return '<button type="button" class="chip" data-rs="' + c.v + '" data-tip="' + esc(full(c.v)) + '">' + c.l + '</button>'; }).join('') + '</div>',
         footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-rsave>Save</button>' });
       var inp = api.el.querySelector('#ld-rs-at');
@@ -1100,14 +1160,19 @@
   }
   function openDemo() {
     if (!H.isPhone()) { var c = document.getElementById('ld-demo'); if (c) { if (UI.tab !== 'overview' && window.innerWidth < 1180) setTab('overview'); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { var i = document.getElementById('ld-demo-at'); if (i) i.focus({ preventScroll: true }); }, 350); } return; }
-    if (UI.tab !== 'overview') setTab('overview');
-    setTimeout(function () { var c = document.getElementById('ld-demo'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); var i = document.getElementById('ld-demo-at'); if (i) setTimeout(function () { i.focus({ preventScroll: true }); }, 300); } }, 60);
+    var L = get().L;
+    var api = H.sheet({ title: 'Demo class', sub: L.name + ' · every student takes a 3-day demo before admission', body: demoBody(L, 'ld-demo-sh', false),
+      footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-demosave disabled>' + (L.demo_at ? 'Reschedule demo' : 'Schedule demo') + '</button>' });
+    var inp = api.el.querySelector('#ld-demo-sh'), btn = api.el.querySelector('[data-demosave]');
+    inp.addEventListener('input', function () { btn.disabled = !inp.value; });
+    inp.addEventListener('change', function () { btn.disabled = !inp.value; });
+    btn.addEventListener('click', function () { var v = fromIn(inp.value); if (!v) return; api.close('saved'); saveDemoAt(v); });
   }
-  function saveDemo() {
-    var inp = document.getElementById('ld-demo-at'), v = fromIn(inp.value);
+  function saveDemoAt(v) {
     var d = get(), L = d.L;
-    if (!v) { if (L.demo_at) { OV.demo = null; render(); H.toast('Demo slot cleared'); } else { inp.setAttribute('aria-invalid', 'true'); inp.focus(); } return; }
-    var keep = ['Visit Booked', 'Visit Done', 'Demo Booked', 'Demo Initiated', 'Admission', 'Lost'].indexOf(L.stage) >= 0;
+    if (!v) return;
+    /* only Visit Booked / Visit Done (held) and a demo already booked or running keep their stage — Admission and Lost move too */
+    var keep = ['Visit Booked', 'Visit Done', 'Demo Booked', 'Demo Initiated'].indexOf(L.stage) >= 0;
     if (!keep) applyStage('Demo Booked', {});
     OV.demo = v;
     render(); if (!offlineToast()) H.toast('Demo booked — ' + full(v));
@@ -1116,7 +1181,11 @@
     var d = get();
     var api = H.sheet({ title: 'Shared with', sub: 'They can open and edit this lead. It still belongs to its owner and counts on their card only.', body: shareBody(d, 'sheet'),
       footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Discard</button><button class="sheet-btn sheet-btn--primary" type="button" data-shsave>Save sharing</button>' });
-    api.el.querySelector('[data-shsave]').addEventListener('click', function () { saveShare(api.el.querySelector('[data-share]')); api.close('saved'); });
+    var sv = api.el.querySelector('[data-shsave]'), box = api.el.querySelector('[data-share]');
+    var start = function () { return Array.prototype.map.call(box.querySelectorAll('input:checked'), function (i) { return i.value; }).join(','); }, was = start();
+    sv.disabled = true;
+    box.addEventListener('change', function () { sv.disabled = start() === was; });
+    sv.addEventListener('click', function () { if (sv.disabled) return; saveShare(box); api.close('saved'); });
   }
   function saveShare(box) {
     var ids = Array.prototype.map.call(box.querySelectorAll('input:checked'), function (i) { return +i.value; });
@@ -1129,9 +1198,9 @@
     var api = H.sheet({ title: 'Merge duplicate', size: 'lg', body: '<div id="ld-mg"></div>', footer: '<div id="ld-mgf" style="display:contents"></div>' });
     var host = api.el.querySelector('#ld-mg'), foot = api.el.querySelector('#ld-mgf'), q = '';
     function cand(x) {
-      var first = x.created_at < L.created_at;
+      var first = x.created_at < L.created_at || (x.created_at === L.created_at && x.id < L.id);   /* mergePlan.ts cameFirst */
       return '<li><span class="ld-cand__t"><b>' + esc(x.name) + '</b><span>' + esc(x.code) + ' · ' + esc(F.phone(x.phone)) + '</span></span>' + stageBadge(x.stage) +
-        (first ? '<span class="badge badge--warn">Came first</span><a class="btn btn--sm" href="lead.html?id=' + x.id + '">Open ' + esc(x.code) + '</a>' : '<button type="button" class="btn btn--sm btn--soft" data-mg="' + x.id + '">Choose</button>') + '</li>';
+        (first ? '<span class="badge badge--warn">Came first</span><a class="btn btn--sm" href="lead.html?id=' + x.id + '">Open ' + esc(x.code) + '</a><p class="ld-cand__why">' + esc(x.code) + ' came first — open it and merge this one into it.</p>' : '<button type="button" class="btn btn--sm btn--soft" data-mg="' + x.id + '">Choose</button>') + '</li>';
     }
     function pick() {
       var res = q.length >= 2 ? D.search(q, { user: ME }).map(function (x) { return D.lead(x.id || x) || x; }).filter(function (x) { return x && x.id !== L.id; }).slice(0, 8) : [];
@@ -1142,12 +1211,15 @@
       host.innerHTML = h; foot.innerHTML = '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button>';
     }
     function compare(x) {
-      var row = function (lbl, a, b) { return '<tr><th scope="row">' + lbl + '</th><td>' + esc(a) + '</td><td>' + esc(b) + '</td></tr>'; };
-      host.innerHTML = '<p style="margin:0">' + esc(x.code) + ' will be merged into this lead, ' + esc(L.code) + ', which came first and stays.</p>' +
+      var rows = [['Lead', L.code, x.code, 1], ['Name', L.name, x.name], ['Phone', F.phone(L.phone), F.phone(x.phone), 1], ['Stage', L.stage, x.stage],
+        ['Owner', L.assigned_name || 'Unassigned', x.assigned_name || 'Unassigned'], ['Arrived', full(L.created_at), full(x.created_at), 1], ['Channel', L.platform, x.platform]];
+      var nw = function (t) { return '<span class="ld-nw">' + esc(t) + '</span>'; };
+      var card = function (title, i) { return '<div class="ld-cmpc__b"><p class="ld-cmpc__h">' + title + '</p><dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + (r[3] ? nw(r[i]) : esc(r[i])) + '</dd>'; }).join('') + '</dl></div>'; };
+      host.innerHTML = '<p style="margin:0">' + nw(x.code) + ' will be merged into this lead, ' + nw(L.code) + ', which came first and stays.</p>' +
         '<table class="ld-cmp"><thead><tr><th></th><th>Stays</th><th>Merged in, then deleted</th></tr></thead><tbody>' +
-        row('Lead', L.code, x.code) + row('Name', L.name, x.name) + row('Phone', F.phone(L.phone), F.phone(x.phone)) + row('Stage', L.stage, x.stage) +
-        row('Owner', L.assigned_name || 'Unassigned', x.assigned_name || 'Unassigned') + row('Arrived', full(L.created_at), full(x.created_at)) + row('Channel', L.platform, x.platform) + '</tbody></table>' +
-        '<p class="ld-hint">The stage stays ' + esc(L.stage) + '. Its calls, notes and follow-ups move onto ' + esc(L.code) + '.</p>';
+        rows.map(function (r) { var c = r[3] ? ' class="ld-nw"' : ''; return '<tr><th scope="row">' + r[0] + '</th><td' + c + '>' + esc(r[1]) + '</td><td' + c + '>' + esc(r[2]) + '</td></tr>'; }).join('') + '</tbody></table>' +
+        '<div class="ld-cmpc">' + card('Stays', 1) + card('Merged in, then deleted', 2) + '</div>' +
+        '<p class="ld-hint">' + esc(x.code) + '’s calls and follow-ups move onto ' + esc(L.code) + ', empty fields there fill in from it, and ' + esc(x.code) + ' is deleted — you can restore it any time from Recently deleted.</p>';   /* mergePlan.ts movesLine */
       foot.innerHTML = '<button class="sheet-btn sheet-btn--ghost" type="button" data-mgback>Back</button><button class="sheet-btn sheet-btn--danger" type="button" data-mgdo="' + x.id + '">Merge</button>';
     }
     api.el.addEventListener('input', function (e) { if (e.target.id === 'ld-mg-q') { q = e.target.value.trim(); var pos = e.target.selectionStart; pick(); var n = host.querySelector('#ld-mg-q'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) { /* ignore */ } } });
@@ -1195,7 +1267,7 @@
     abEl.innerHTML = (L.phone ? '<a class="row-ab-btn row-ab-btn--call" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone', 'row-ic') + '<span>Call</span></a>' : '<button type="button" class="row-ab-btn" disabled>' + ic('phone', 'row-ic') + '<span>No phone</span></button>') +
       (L.phone ? '<button type="button" class="row-ab-btn row-ab-btn--wa" data-go="wa">' + ic('whatsapp', 'row-ic') + '<span>WhatsApp</span></button>' : '') +
       '<button type="button" class="row-ab-btn row-ab-btn--primary" data-go="log">' + ic('note', 'row-ic') + '<span>Log call</span></button>' +
-      '<button type="button" class="row-ab-btn" data-go="stage">' + ic('arrow-right', 'row-ic') + '<span>Next stage</span></button>';
+      '<button type="button" class="row-ab-btn" data-go="stage">' + ic('arrow-right', 'row-ic') + '<span>' + (L.isOpen ? 'Next stage' : 'Move stage') + '</span></button>';
     abEl.hidden = false;
     H.actionbar(abEl);
   }
@@ -1235,7 +1307,7 @@
     else if (go === 'dups') openDups();
     else if (go === 'fuall') openFollowups(false);
     else if (go === 'fuadd') openFollowups(true);
-    else if (go === 'demosave') saveDemo();
+    else if (go === 'demosave') { var di = document.getElementById('ld-demo-at'); if (di && di.value) saveDemoAt(fromIn(di.value)); }
     else if (go === 'logsave') saveLog();
     else if (go === 'noticex') { LOG.notice = null; relog(); }
     else if (go === 'tlmore') { UI.tlAll = !UI.tlAll; var p = document.getElementById('p-timeline'); p.innerHTML = timelineHTML(get()); H.hydrate(p); }
@@ -1249,10 +1321,12 @@
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (t.matches('[data-lgin="note"]')) { LOG.note = t.value; LOG.justLogged = false; refoot(); return; }
+    if (t.matches('#ld-demo-at')) { var db = document.querySelector('#ld-demo [data-go="demosave"]'); if (db) db.disabled = !t.value; return; }
     if (t.matches('[data-df]')) { DET.vals[t.getAttribute('data-df')] = t.value; DET.failed = false; var err = document.getElementById(t.id + '-err'); if (err) { err.hidden = true; t.removeAttribute('aria-invalid'); } syncDet(); return; }
   });
   document.addEventListener('change', function (e) {
     var t = e.target;
+    if (t.matches('#ld-demo-at')) { var db2 = document.querySelector('#ld-demo [data-go="demosave"]'); if (db2) db2.disabled = !t.value; return; }
     if (t.matches('[data-lgin="next"]')) { LOG.next = fromIn(t.value); LOG.justLogged = false; LOG.notice = null; relog(); return; }
     if (t.matches('[data-lgin="stage"]')) { LOG.stage = t.value; if (t.value !== 'Lost') LOG.lost = ''; LOG.justLogged = false; relog(); return; }
     if (t.matches('[data-lgin="lost"]')) { LOG.lost = t.value; relog(); return; }
@@ -1293,13 +1367,14 @@
   function unsaved() { var d = get(); if (!d) return false; return rule(d).dirty || detChanges(d.L).length > 0; }
   window.addEventListener('beforeunload', function (e) { if (!OV.deleted && unsaved()) { e.preventDefault(); e.returnValue = ''; } });
   document.addEventListener('click', function (e) {
-    var a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || a.target === '_blank' || e.metaKey || e.ctrlKey) return;
-    var href = a.getAttribute('href'); if (!href || href.charAt(0) === '#' || /^(tel|mailto|javascript):/.test(href)) return;
+    var back = e.target.closest('[data-back]');
+    var a = back || e.target.closest('a[href]'); if (!a || e.defaultPrevented || a.target === '_blank' || e.metaKey || e.ctrlKey) return;
+    if (!back) { var href = a.getAttribute('href'); if (!href || href.charAt(0) === '#' || /^(tel|mailto|javascript):/.test(href)) return; }
     if (!unsaved()) return;
     e.preventDefault(); e.stopPropagation();
     var d = get(), r = rule(d);
     var text = r.moved ? d.L.name + ' has NOT been moved to ' + r.after + ' — that pick is still only on this screen, and Pipeline shows ' + d.L.stage + '. Leaving now discards it, and anything else unsaved on this page.' : 'This lead has changes that have not been saved. Leaving now discards them.';
-    H.confirm({ title: 'Leave without saving?', text: text, ok: 'Leave', cancel: 'Stay', danger: true }).then(function (y) { if (y) { resetLog(d.L); LOG._id = ID; resetDet(); later(function () { location.href = a.href; }); } });
+    H.confirm({ title: 'Leave without saving?', text: text, ok: 'Leave', cancel: 'Stay', danger: true }).then(function (y) { if (y) { resetLog(d.L); LOG._id = ID; resetDet(); later(function () { if (back) back.click(); else location.href = a.href; }); } });   /* nothing unsaved now, so the shell's Back runs */
   }, true);
 
   /* ---------------------------------------------------------------- start */
