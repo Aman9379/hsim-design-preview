@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>Import leads · HSIM</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js"></script>
+<style>
+  /* Import leads (live: web/src/pages/Import.tsx, server/src/services/importService.js). Page-only styles.
+     One file for laptop and phone: laptop = full-width steps + tables + a floating glass bar; phone = segmented stepper,
+     one column, sheets for every "Import as" choice, card lists instead of tables, a sticky Back/Continue bar above the tabs. */
+  .imp { display: flex; flex-direction: column; gap: var(--gap); }
+  .imp-head .badge { min-height: 30px; padding: 0 12px; font-size: 14px; }
+
+  /* stepper: three pills, back by tap, forward only by the buttons */
+  .imp-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 6px; list-style: none; background: var(--frame); border-radius: var(--r-pill); }
+  .imp-step { width: 100%; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 14px; border: 0; border-radius: var(--r-pill);
+    background: transparent; color: var(--muted); font: 600 14px/1.2 var(--font-text); cursor: default; }
+  .imp-step__n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--ink-2); font: 600 13px/1 var(--font-title); font-variant-numeric: tabular-nums; }
+  .imp-step__n .ic { width: 15px; height: 15px; stroke-width: 2.4; }
+  .imp-step__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .imp-step__c { flex: none; min-width: 24px; height: 22px; padding: 0 7px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .7); color: var(--ink-2); font: 600 12px/22px var(--font-text); font-variant-numeric: tabular-nums; }
+  .imp-step[aria-current='step'] { background: var(--black); color: #fff; }
+  .imp-step[aria-current='step'] .imp-step__n { background: rgba(255, 255, 255, .16); color: #fff; }
+  .imp-step[aria-current='step'] .imp-step__c { background: rgba(255, 255, 255, .16); color: #fff; }
+  .imp-step.is-done { background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 1px 2px rgba(17, 24, 39, .06); }
+  .imp-step.is-done .imp-step__n { background: var(--good-tint); color: var(--good); }
+  .imp-step:disabled { opacity: 1; }
+  @media (hover: hover) { .imp-step.is-done:not(:disabled):hover { background: var(--tile-hover); color: var(--ink); } }
+  .imp-step:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+
+  /* step 1 */
+  .imp-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 260px; padding: 40px 24px; border: 2px dashed var(--line-2); border-radius: var(--r-tile);
+    background: var(--tile); text-align: center; cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease; }
+  .imp-drop .icsq { width: 56px; height: 56px; border-radius: 18px; }
+  .imp-drop .icsq .ic { width: 26px; height: 26px; }
+  .imp-drop__t { font: 500 22px/1.25 var(--font-title); color: var(--ink); }
+  .imp-drop__s { font-size: var(--fs-body); color: var(--muted); }
+  .imp-drop.is-over { border-color: var(--brand); background: var(--brand-tint); }
+  .imp-drop.is-bad { border-color: var(--bad); }
+  @media (hover: hover) { .imp-drop:hover { border-color: var(--brand); background: var(--brand-tint); } }
+  .imp-drop:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 3px; }
+  .imp-badfile { margin-top: 12px; }
+  .imp-facts { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  .imp-facts p { display: flex; gap: 8px; align-items: flex-start; }
+  .imp-facts .ic { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--brand-text); }
+  .imp-try { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: var(--fs-body); color: var(--muted); }
+
+  /* notes (alerts) */
+  .imp-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: var(--r-tile); font-size: var(--fs-body); line-height: 1.5; }
+  .imp-note > .ic { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+  .imp-note__list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .imp-note--info { background: var(--brand-tint); color: var(--ink); }
+  .imp-note--info > .ic { color: var(--brand-text); }
+  .imp-note--warn { background: var(--warn-tint); color: #6B3D00; }
+  .imp-note--warn > .ic { color: var(--warn); }
+  .imp-note--error { background: var(--bad-tint); color: #8E1F1F; }
+  .imp-note--error > .ic { color: var(--bad); }
+  .imp-grey { font-size: var(--fs-sm); color: var(--muted); }
+
+  /* step 2: summary */
+  .imp-sum { display: flex; align-items: center; gap: 12px 28px; flex-wrap: wrap; }
+  .imp-fig { display: flex; align-items: baseline; gap: 8px; }
+  .imp-fig b { font: 600 var(--fs-num-sm)/1 var(--font-title); font-variant-numeric: tabular-nums; color: var(--ink); }
+  .imp-fig span { font-size: var(--fs-body); color: var(--muted); }
+  .imp-fig.is-warn b, .imp-fig.is-warn span { color: var(--warn); }
+
+  /* decision cards */
+  .imp-decs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  @media (min-width: 1024px) { .imp-decs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .imp-dec { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px; border-radius: var(--r-tile); background: var(--tile); }
+  .imp-dec__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+  .imp-dec__h { min-width: 0; font: 600 16px/1.3 var(--font-text); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .imp-dec__s { font-size: var(--fs-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .imp-dec__why { font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  .imp-dec__warn { font-size: var(--fs-sm); line-height: 1.45; color: var(--warn); }
+  .imp-dec__ctl { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .imp-dec__ctl .field { flex: 1 1 200px; min-width: 0; }
+  .imp-dec .select { background-color: #fff; }
+
+  /* tables (laptop) */
+  .imp-twrap { overflow-x: auto; margin: 0 -8px; padding: 0 8px; }
+  .imp-table { table-layout: auto; }
+  .imp-table td { font-variant-numeric: tabular-nums; }
+  .imp-table .imp-cell { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .imp-table .imp-cell--strong { font-weight: 600; color: var(--ink); }
+  .imp-table .imp-cell--muted { color: var(--muted); }
+  .imp-table td.is-wrap { white-space: normal; min-width: 220px; line-height: 1.45; color: var(--ink-2); }
+  .imp-table .select { width: 200px; height: var(--ctl-h-sm); font-size: 14px; }
+  .imp-table th.num, .imp-table td.num { text-align: right; }
+  .imp-dash { color: var(--muted); }
+  .imp-maps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  @media (min-width: 1600px) { .imp-maps--2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+  /* date order line */
+  .imp-date { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--r-tile); background: var(--card); box-shadow: var(--shadow-card); font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  .imp-date > span { flex: 1 1 320px; min-width: 0; }
+  .imp-date.is-unsure { background: var(--bad-tint); box-shadow: none; color: #8E1F1F; }
+
+  /* floating glass bar (step 2) */
+  .imp-bar { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; border-radius: 20px;
+    background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--chrome-filter, var(--glass-filter)); backdrop-filter: var(--chrome-filter, var(--glass-filter));
+    border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline, rgba(15, 23, 42, .06)), var(--glass-shadow);
+    --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); }
+  .imp-bar__hint { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--muted); }
+  .imp-bar .btn--primary { min-width: 150px; }
+  .imp-bar-space { display: none; }
+
+  /* step 3 */
+  .imp-ready__figs { display: flex; align-items: baseline; gap: 8px 20px; flex-wrap: wrap; font-size: var(--fs-body); color: var(--muted); }
+  .imp-ready__figs b { font: 600 var(--fs-num-sm)/1 var(--font-title); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .imp-ready__body { display: flex; flex-direction: column; gap: 14px; }
+  .imp-progress { display: flex; flex-direction: column; gap: 10px; }
+  .imp-progress__n { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .imp-fail { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 16px 0 4px; }
+  .imp-fail .icsq { width: 56px; height: 56px; border-radius: 50%; }
+  .imp-fail__t { font: 500 22px/1.3 var(--font-title); color: var(--ink); }
+  .imp-fail__s { max-width: 620px; font-size: var(--fs-body); line-height: 1.55; color: var(--ink-2); }
+  .imp-fail .btns { justify-content: center; margin-top: 6px; }
+  .imp-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  @media (min-width: 1180px) { .imp-results--2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
+  .imp-tile-num { font-variant-numeric: tabular-nums; }
+
+  /* history */
+  .imp-why { white-space: nowrap; }
+  .imp-hist-foot { margin-top: 12px; font-size: var(--fs-sm); color: var(--muted); }
+  .imp-skel { display: flex; flex-direction: column; gap: 10px; }
+  .imp-skel span { display: block; height: 18px; border-radius: 8px; background: var(--tile); }
+
+  /* phone lists (one inset per card: rows start at the card padding) */
+  .imp-list { display: flex; flex-direction: column; }
+  .imp-li { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; min-width: 0; }
+  .imp-li + .imp-li { border-top: 1px solid var(--line); }
+  .imp-li:first-child { padding-top: 2px; }
+  .imp-li:last-child { padding-bottom: 2px; }
+  .imp-li__t { font: 600 15px/1.35 var(--font-text); color: var(--ink); overflow-wrap: anywhere; }
+  .imp-li__s { font-size: 14px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+  .imp-li__b { font-size: 14px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+  .imp-li__figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+  .imp-li__fig { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .imp-li__fig b { font: 600 18px/1.1 var(--font-title); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .imp-li__fig span { font-size: 12px; color: var(--muted); }
+  .imp-li__fig.is-good b { color: var(--good); } .imp-li__fig.is-warn b { color: var(--warn); } .imp-li__fig.is-bad b { color: var(--bad); }
+  .imp-li .imp-why { align-self: flex-start; margin-top: 6px; }
+  .imp-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; font-size: 14px; line-height: 1.45; }
+  .imp-kv dt { color: var(--muted); }
+  .imp-kv dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .imp-pcard { padding: 14px 16px; border-radius: var(--r-tile); background: var(--tile); display: flex; flex-direction: column; gap: 8px; }
+  .imp-pcard__t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: 600 15px/1.35 var(--font-text); color: var(--ink); }
+  .imp-pcard__t small { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .imp-pcards { display: flex; flex-direction: column; gap: 10px; }
+
+  /* phone "Import as" picker and its sheet */
+  .imp-pick { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: var(--r-ctl);
+    background: #fff; color: var(--ink); font: 500 16px/1.2 var(--font-text); text-align: left; cursor: pointer; }
+  .imp-pick__l { font-size: 14px; color: var(--muted); font-weight: 400; flex: none; }
+  .imp-pick__v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .imp-pick .ic { flex: none; width: 18px; height: 18px; color: var(--muted); }
+  .imp-pick:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+  @media (hover: hover) { .imp-pick:hover { border-color: var(--ink-2); } }
+  .imp-opts { display: flex; flex-direction: column; gap: 4px; }
+  .imp-opt { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .7);
+    color: var(--ink); font: 500 16px/1.2 var(--font-text); text-align: left; cursor: pointer; }
+  .imp-opt span { flex: 1; min-width: 0; }
+  .imp-opt .ic { flex: none; width: 20px; height: 20px; color: #fff; opacity: 0; }
+  .imp-opt[aria-pressed='true'] { background: var(--black); color: #fff; }
+  .imp-opt[aria-pressed='true'] .ic { opacity: 1; }
+  @media (hover: hover) { .imp-opt:hover { background: #fff; } .imp-opt[aria-pressed='true']:hover { background: var(--black-hover); color: #fff; } }
+  .imp-opt:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+  .imp-navrows { display: flex; flex-direction: column; }
+  .imp-navrow { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 10px 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; border-radius: 12px; }
+  .imp-navrow + .imp-navrow { border-top: 1px solid var(--line); border-radius: 0; }
+  .imp-navrow__x { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .imp-navrow__t { font: 600 16px/1.3 var(--font-text); }
+  .imp-navrow__s { font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .imp-navrow > .ic { flex: none; width: 20px; height: 20px; color: var(--muted); }
+  .imp-navrow:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+  .imp-sheetcol { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; }
+  .imp-sheetcol + .imp-sheetcol { border-top: 1px solid rgba(15, 23, 42, .08); }
+  .imp-sheetcol .imp-pick { background: #fff; }
+
+  @media (max-width: 767.98px) {
+    .imp-head .b-head__tools { width: 100%; }
+    .imp-head .b-head__tools .btn { flex: 1 1 auto; min-height: 44px; }
+    .imp-steps { padding: 4px; gap: 8px; }
+    .imp-step { gap: 8px; padding: 0 8px; font-size: 14px; }
+    .imp-step__c, .imp-step__long { display: none; }
+    .imp-drop { min-height: 0; padding: 28px 18px; gap: 8px; }
+    .imp-drop__t { font-size: 20px; }
+    .imp-sum { gap: 10px 20px; }
+    .imp-dec__ctl .btn { flex: 1 1 auto; min-height: 44px; }
+    .imp-bar { position: fixed; left: 0; right: 0; bottom: var(--shell-bottom, 0px); z-index: calc(var(--z-bar, 40) + 1); flex-wrap: wrap; gap: 8px 10px;
+      padding: 10px 16px; border-radius: 0; border-width: 1px 0 0; box-shadow: 0 -6px 24px rgba(15, 23, 42, .06); }
+    html.sheet-lock .imp-bar, html.b-pal-lock .imp-bar { background: var(--glass-bg-solid); }
+    .imp-bar__hint { flex: 1 1 100%; order: -1; font-size: 14px; }
+    .imp-maphead { flex-wrap: wrap; }
+    .imp-maphead .card__actions { margin-left: 0; width: 100%; }
+    .imp-maphead .card__actions .btn { width: 100%; min-height: 44px; }
+    .imp-bar .btn { min-height: 48px; }
+    .imp-bar .btn--primary { flex: 1 1 auto; min-width: 0; }
+    .imp-bar-space { display: block; height: 96px; }
+    html.imp-has-bar { --toast-offset: 96px; }
+    .imp-fail__t { font-size: 20px; }
+    .imp-fail .btns .btn { flex: 1 1 auto; min-height: 44px; }
+    .imp-actions .btn { flex: 1 1 auto; min-height: 48px; }
+    .imp-why { min-height: 44px; }
+    .imp-try .btn { min-height: 44px; }
+  }
+  @media (max-width: 339.98px) { .imp-li__figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="imp" id="imp">
+    <header class="b-head imp-head">
+      <div class="b-head__text">
+        <h1 class="b-head__title" id="imp-title" tabindex="-1">Import leads</h1>
+        <p class="b-head__sub">Bring a spreadsheet in. Nothing is written until the last step.</p>
+      </div>
+      <div class="b-head__tools">
+        <span class="badge" id="imp-count" hidden></span>
+        <button class="btn" type="button" id="imp-sample"></button>
+      </div>
+    </header>
+
+    <nav aria-label="Import steps"><ol class="imp-steps" id="imp-steps"></ol></nav>
+
+    <div class="imp" id="imp-body"></div>
+
+    <section class="card" id="imp-history" aria-labelledby="imp-hist-t"></section>
+  </div>
+  <input type="file" id="imp-file" accept=".csv" hidden>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var H = window.HSIM, D = window.HSIM_DATA, esc = H.esc, ic = H.icon;
+  HSIM.mountShell({ active: 'more', title: 'Import leads', page: 'import', back: { label: 'Home', href: 'home.html' } });
+
+  var params = new URLSearchParams(location.search);
+  var FAIL = params.get('fail') === '1';               /* ?fail=1 shows the failed run and Resume / Finish import */
+  var HIST_STATE = params.get('history') || '';        /* ?history=error | empty | loading */
+
+  /* ------------------------------------------------------------------ live vocabulary (lib/columnMatch.ts FIELD_LABELS, UI_FIELDS order) */
+  var FIELD_LABELS = {
+    name: 'Name', name_last: 'Last name (joined to Name)', phone: 'Phone', email: 'Email', city: 'City', tier: 'Tier (A/B)',
+    platform: 'Platform', campaign: 'Campaign', course: 'Course', stage: 'Stage', assigned: 'Counsellor',
+    enquiry_date: 'Enquiry date', follow_up_at: 'Follow-up date', notes: 'Notes'
+  };
+  var UI_FIELDS = ['name', 'name_last', 'phone', 'email', 'city', 'course', 'platform', 'campaign', 'stage', 'assigned', 'tier', 'enquiry_date', 'follow_up_at', 'notes'];
+  var FIELD_OPTIONS = [{ value: 'skip', label: '— Skip —' }].concat(UI_FIELDS.map(function (f) { return { value: f, label: FIELD_LABELS[f] }; }));
+  var FIELD_MAX = { name: 150, email: 190, city: 100 };
+  var SAMPLE_FIELDS = ['name', 'phone', 'email', 'city', 'course', 'platform', 'stage', 'assigned', 'enquiry_date', 'follow_up_at', 'notes'];
+  var MAX_CHUNK = 200;
+  var L = D.lookups;
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function n(x) { return H.fmt.num(x); }
+  function plural(k, one, many) { return k === 1 ? one : many; }
+  function label(f) { return f === 'skip' ? '— Skip —' : FIELD_LABELS[f]; }
+
+  /* ------------------------------------------------------------------ who is looking (live: canSeeAll → owner/admin; a counsellor needs the Import tick) */
+  function me() { return H.person(); }
+  function canSeeAll() { return H.role() !== 'counsellor'; }
+
+  /* ------------------------------------------------------------------ history: D.imports + the runs made on this page (memory only) */
+  var madeHere = [];
+  function historyAll() {
+    var all = madeHere.concat(D.imports || []);
+    return canSeeAll() ? all : all.filter(function (r) { return r.user_name === me().name; });
+  }
+
+  /* ------------------------------------------------------------------ CSV in and out */
+  function parseCsv(text) {
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    var rows = [], row = [], cell = '', q = false, i = 0, c;
+    for (; i < text.length; i++) {
+      c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else if (c === '"' && cell === '') q = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+      else cell += c;
+    }
+    if (q) throw new Error('unterminated quote');
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (v) { return v.trim() !== ''; }); });
+  }
+  function toCsv(head, rows) {
+    function q(v) { v = v == null ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    return [head].concat(rows).map(function (r) { return r.map(q).join(','); }).join('\r\n');
+  }
+
+  /* ------------------------------------------------------------------ the example file: leads-dec.csv, 48 rows, built from HSIM_DATA */
+  function demoFile() {
+    var FIRST = ['Ritika', 'Aarav', 'Sneha', 'Harpreet', 'Mohit', 'Ishaan', 'Tanya', 'Gurpreet', 'Nikhil', 'Anjali', 'Rohan', 'Muskan', 'Deepak', 'Sahil',
+      'Neelam', 'Karan', 'Simranjeet', 'Vivek', 'Payal', 'Arjun', 'Jasleen', 'Manish', 'Shalini', 'Yash', 'Ritu', 'Abhishek', 'Kirti', 'Lakshay',
+      'Nandini', 'Tarun', 'Megha', 'Varun', 'Preeti', 'Himanshu', 'Sakshi', 'Gaurav', 'Ankita', 'Jatin', 'Divya', 'Rajat', 'Bhumika', 'Chirag'];
+    var LAST = ['Sharma', 'Gupta', 'Saini', 'Gill', 'Kamboj', 'Chauhan', 'Malhotra', 'Bansal', 'Arora', 'Sandhu', 'Goyal', 'Rawat', 'Ahuja'];
+    var REMARKS = ['Asked about weekend batch', '', 'Wants the fee in instalments', '', 'Call after 6 PM', 'Met at the DAV seminar stall', ''];
+    var counsellors = D.counsellors().map(function (u) { return u.name; });
+    var dupes = D.leads.filter(function (l) { return l.isOpen && l.phone; }).slice(0, 4);
+    var DUPE_AT = { 4: 0, 16: 1, 23: 2, 42: 3 }, FAIL_AT = { 10: 1, 38: 1 };
+    var rows = [], k = 0;
+    for (var i = 0; i < 48; i++) {
+      var day = 2 + Math.floor(i * 38 / 48), mon = day > 30 ? 12 : 11, dd = day > 30 ? day - 30 : day;
+      var date = (dd < 10 ? '0' : '') + dd + '/' + mon + '/2026';
+      var name = '', phone = '', email = '';
+      if (DUPE_AT[i] != null) { var l = dupes[DUPE_AT[i]]; name = l.name; phone = H.fmt.phone(l.phone).replace('+91 ', ''); }
+      else if (!FAIL_AT[i]) {
+        var f = FIRST[k], s = LAST[(k * 5) % LAST.length]; k++;
+        name = f + ' ' + s; phone = '90000 ' + (13001 + i);
+        if (i % 3 === 0) email = (f + '.' + s).toLowerCase() + '@example.in';
+      } else { phone = '90000 ' + (13001 + i); }
+      if (i === 7) phone = '90000 1384';                           /* sheet row 9: nine digits */
+      var course = i === 25 ? 'Video Editing' : L.courses[i % L.courses.length].name;   /* sheet row 27 */
+      if (i === 31) date = '31/31/2026';                           /* sheet row 33 */
+      rows.push([name, phone, email, L.cities[i % 6], course, i % 5 === 4 ? '' : counsellors[i % counsellors.length], date, REMARKS[i % REMARKS.length], 'AD-' + (2291 + (i % 5))]);
+    }
+    var headers = ['Name', 'Contact', 'Email ID', 'City', 'Course', 'Counsellor', 'Date', 'Remarks', 'Ad ID'];
+    return { name: 'leads-dec.csv', size: toCsv(headers, rows).length, headers: headers, rows: rows };
+  }
+
+  /* ------------------------------------------------------------------ column suggestions (live buckets: confident / review / ask / unknown) */
+  var HEAD_RULES = [
+    ['name_last', /^(sur ?name|last ?name|family ?name)$/],
+    ['name', /^((full |student |lead |candidate )?name|naam|first ?name)$/],
+    ['phone', /(phone|mobile|mob\.?( no)?|whats ?app( no)?|contact (no|number)|cell)/],
+    ['email', /e-?mail/],
+    ['city', /^(city|location|place|district|town)$/],
+    ['course', /(course|program+e?|interested in)/],
+    ['platform', /^(platform|source|lead source)$/],
+    ['campaign', /campaign/],
+    ['stage', /^(stage|status|lead status)$/],
+    ['assigned', /(counsell?or|assigned( to)?|telecaller|owner|handled by)/],
+    ['tier', /^tier$/],
+    ['follow_up_at', /(follow ?-?up|next call|agli call|call ?back)/],
+    ['enquiry_date', /(enquiry|inquiry|created|lead date|timestamp)/],
+    ['notes', /(remark|note|comment|message|feedback)/]
+  ];
+  function profile(rows, idx) {
+    var vals = rows.map(function (r) { return (r[idx] || '').trim(); }).filter(function (v) { return v !== ''; });
+    var seen = {}, samples = [];
+    vals.forEach(function (v) { if (samples.length < 3 && !seen[v]) { seen[v] = 1; samples.push(v); } });
+    var phoneLike = vals.filter(function (v) { return /^\+?[\d\s-]{9,15}$/.test(v); }).length;
+    var dateLike = vals.filter(function (v) { return /^\d{1,4}[\/.-]\d{1,2}[\/.-]\d{1,4}$/.test(v); }).length;
+    return { count: vals.length, samples: samples, phoneLike: vals.length ? phoneLike / vals.length : 0, dateLike: vals.length ? dateLike / vals.length : 0 };
+  }
+  function suggest(file) {
+    var cols = [], taken = {};
+    file.headers.forEach(function (h, idx) {
+      var key = h.trim().toLowerCase().replace(/[_]+/g, ' ').replace(/\s+/g, ' ');
+      var prof = profile(file.rows, idx), hit = null;
+      for (var i = 0; i < HEAD_RULES.length; i++) if (HEAD_RULES[i][1].test(key)) { hit = HEAD_RULES[i][0]; break; }
+      var c = { header: h, idx: idx, samples: prof.samples, valueNotes: [], alternative: null };
+      if (hit && !taken[hit]) {
+        taken[hit] = h;
+        c.field = hit; c.confidence = 'confident'; c.reason = FIELD_LABELS[hit] + ' — from the column heading.';
+      } else if (hit && taken[hit]) {
+        c.field = 'skip'; c.confidence = 'unknown';
+        c.reason = 'Also looks like ' + FIELD_LABELS[hit] + ', but "' + taken[hit] + '" is the better ' + FIELD_LABELS[hit] + ' column. Left out so it cannot overwrite that one — switch it if this is the one you meant.';
+      } else if (key === 'contact' || (prof.phoneLike >= 0.8 && !taken.phone)) {
+        c.field = 'skip'; c.confidence = 'ask'; c.alternative = 'phone';
+        c.reason = 'Phone — the values look like mobile numbers, but the heading does not say phone. Pick it if this is the number to call; the CRM matches duplicates on it.';
+      } else if (/^(date|dated|day)$/.test(key) || (prof.dateLike >= 0.8 && !taken.enquiry_date)) {
+        c.field = 'enquiry_date'; c.confidence = 'review';
+        c.reason = 'Enquiry date — the values are dates, but the heading does not say which date. Switch it to Follow-up date if these are next-call dates.';
+      } else {
+        c.field = 'skip'; c.confidence = 'unknown';
+        c.reason = 'Not recognised' + (prof.samples.length ? ' (values look like "' + prof.samples[0] + '")' : '') + ' — nothing from this column will be imported unless you pick a field.';
+      }
+      if (c.field === 'enquiry_date' || c.field === 'phone') taken[c.field] = taken[c.field] || h;
+      if (prof.count === 0 && c.confidence === 'confident') { c.confidence = 'review'; c.reason += ' Every cell in this column is empty.'; }
+      cols.push(c);
+    });
+    /* a split name: both halves are joined with a space (columnMatch.ts) */
+    var parts = cols.filter(function (c) { return c.field === 'name' || c.field === 'name_last'; });
+    if (parts.length > 1) parts.forEach(function (c) {
+      c.confidence = 'review';
+      c.reason = FIELD_LABELS[c.field] + ' — this file splits the name across ' + parts.length + ' columns (' + parts.map(function (p) { return p.header; }).join(', ') + '); they are joined with a space.';
+    });
+    var notices = [];
+    if (!file.rows.length) notices.push('This file has headings but no data rows.');
+    return { columns: cols, notices: notices };
+  }
+
+  /* ------------------------------------------------------------------ dates: the order is said out loud (Import.tsx 1670-1693) */
+  function dateEvidence() {
+    var ev = { dayFirst: 0, monthFirst: 0, ambiguous: 0 };
+    S.file.headers.forEach(function (h, idx) {
+      var f = mapping()[h]; if (f !== 'enquiry_date' && f !== 'follow_up_at') return;
+      S.file.rows.forEach(function (r) {
+        var m = (r[idx] || '').trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if (!m) return;
+        var a = +m[1], b = +m[2];
+        if (a > 12 && b <= 12) ev.dayFirst++; else if (b > 12 && a <= 12) ev.monthFirst++; else if (a <= 12 && b <= 12 && a >= 1 && b >= 1) ev.ambiguous++;
+      });
+    });
+    var certain = (ev.dayFirst > 0) !== (ev.monthFirst > 0);
+    return { ev: ev, certain: certain, order: ev.monthFirst > ev.dayFirst ? 'mdy' : 'dmy' };
+  }
+  function readDate(v, order) {
+    v = (v || '').trim(); if (!v) return null;
+    var m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/), y, mo, d;
+    if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else {
+      m = v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); if (!m) return null;
+      y = +m[3]; if (order === 'mdy') { mo = +m[1]; d = +m[2]; } else { d = +m[1]; mo = +m[2]; }
+    }
+    if (mo < 1 || mo > 12 || d < 1 || d > new Date(y, mo, 0).getDate()) return null;
+    return y + '-' + (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
+  }
+  function showDate(iso) { var p = iso.split('-'); return +p[2] + ' ' + MON[+p[1] - 1] + ' ' + p[0]; }
+
+  /* ------------------------------------------------------------------ page state */
+  var S = {
+    step: 1, file: null, sug: null, overrides: {}, confirmed: {}, orderChoice: null,
+    phase: 'ready', progress: 0, committed: 0, runSig: null, runId: null, result: null, error: null, badFile: null, dragging: false
+  };
+  function mapping() {
+    var out = {}; (S.sug ? S.sug.columns : []).forEach(function (c) { out[c.header] = S.overrides[c.header] !== undefined ? S.overrides[c.header] : c.field; });
+    return out;
+  }
+  function buckets() {
+    var check = [], mapped = [], ignored = [], m = mapping();
+    S.sug.columns.forEach(function (c) {
+      var settled = S.overrides[c.header] !== undefined || S.confirmed[c.header] === true;
+      if (!settled && (c.confidence === 'ask' || c.confidence === 'review')) check.push(c);
+      else if (m[c.header] === 'skip') ignored.push(c); else mapped.push(c);
+    });
+    check.sort(function (a, b) { return a.confidence === b.confidence ? 0 : a.confidence === 'ask' ? -1 : 1; });
+    return { check: check, mapped: mapped, ignored: ignored };
+  }
+  function pendingAsk() {
+    return S.sug.columns.filter(function (c) { return c.confidence === 'ask' && S.overrides[c.header] === undefined && S.confirmed[c.header] !== true; }).length;
+  }
+  function anyField(f) { var m = mapping(); return Object.keys(m).some(function (h) { return f.indexOf(m[h]) >= 0; }); }
+  function dateOrder() { return S.orderChoice || dateEvidence().order; }
+  function mappedFields() {
+    var seen = [], m = mapping();
+    S.file.headers.forEach(function (h) { var f = m[h]; if (!f || f === 'skip') return; if (f === 'name_last') f = 'name'; if (seen.indexOf(f) < 0) seen.push(f); });
+    return seen;
+  }
+  function signature() { return JSON.stringify([mapping(), dateOrder()]); }
+
+  /* buildLeadRows (columnMatch.ts): first non-empty wins, notes accumulate, Last name joins Name, values clipped to the column widths */
+  function built() {
+    var m = mapping(), heads = S.file.headers, notesCols = heads.filter(function (h) { return m[h] === 'notes'; }), clippedBy = {}, clipped = 0;
+    var rows = S.file.rows.map(function (raw) {
+      var row = {}, first = [], last = [], notes = [], from = {};
+      heads.forEach(function (h, idx) {
+        var f = m[h]; if (!f || f === 'skip') return;
+        var v = (raw[idx] || '').trim(); if (v === '') return;
+        if (f === 'name') { first.push(v); if (!from.name) from.name = h; return; }
+        if (f === 'name_last') { last.push(v); if (!from.name) from.name = h; return; }
+        if (f === 'notes') { notes.push(notesCols.length > 1 ? h + ': ' + v : v); from.notes = h; return; }
+        if (row[f] !== undefined) return;
+        row[f] = v; from[f] = h;
+      });
+      var full = [first[0] || '', last[0] || ''].filter(Boolean).join(' ');
+      if (full) row.name = full;
+      if (notes.length) row.notes = notes.join('\n');
+      Object.keys(FIELD_MAX).forEach(function (f) {
+        if (row[f] && row[f].length > FIELD_MAX[f]) { row[f] = row[f].slice(0, FIELD_MAX[f]); clipped++; clippedBy[from[f]] = (clippedBy[from[f]] || 0) + 1; }
+      });
+      row._from = from;
+      return row;
+    });
+    return { rows: rows, clipped: clipped, clippedBy: clippedBy };
+  }
+  function clashes() {
+    var m = mapping(), by = {};
+    S.file.headers.forEach(function (h) { var f = m[h]; if (!f || f === 'skip' || f === 'notes' || f === 'name_last') return; (by[f] = by[f] || []).push(h); });
+    return Object.keys(by).filter(function (f) { return by[f].length > 1; }).map(function (f) { return [f, by[f]]; });
+  }
+
+  /* ------------------------------------------------------------------ the server side, in the browser (importService.js) */
+  function norm(s) { return String(s || '').trim().toLowerCase(); }
+  function inList(list, v) { v = norm(v); return list.some(function (x) { return norm(x) === v; }); }
+  function phoneOf(typed) {
+    var d = String(typed).replace(/\D/g, '');
+    if (d.length === 12 && d.slice(0, 2) === '91') d = d.slice(2); else if (d.length === 11 && d[0] === '0') d = d.slice(1);
+    return /^[6-9]\d{9}$/.test(d) ? d : null;
+  }
+  var CRM_PHONES = {}, CRM_EMAILS = {};
+  D.leads.forEach(function (l) { if (l.phone) CRM_PHONES[l.phone] = l; if (l.alt_phone) CRM_PHONES[l.alt_phone] = l; if (l.email) CRM_EMAILS[norm(l.email)] = l; });
+  var COURSE_NAMES = L.courses.map(function (c) { return c.name; }).concat(L.courses.map(function (c) { return c.short; }));
+  var STAGE_NAMES = L.stages.map(function (s) { return s.name; });
+  var ACTIVE = D.users.filter(function (u) { return u.is_active; });
+
+  function importRow(r, sheetRow) {
+    var w = [], from = r._from;
+    function warn(f, v, msg) { w.push({ sheet_row: sheetRow, column: from[f] || FIELD_LABELS[f], value: v, message: msg }); }
+    if (!r.name) return { status: 'failed', message: 'Name is required' };
+    var phone = null;
+    if (r.phone) { phone = phoneOf(r.phone); if (!phone) warn('phone', r.phone, 'Phone "' + r.phone + '" is not a phone number — left empty, and kept in the lead\'s notes'); }
+    var email = r.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email) ? norm(r.email) : null;
+    if ((phone && CRM_PHONES[phone]) || (email && CRM_EMAILS[email])) return { status: 'duplicate' };
+    if (r.platform && !inList(L.platforms, r.platform)) {
+      if (inList(L.campaigns, r.platform) && !r.campaign) warn('platform', r.platform, '"' + r.platform + '" is a campaign, not a platform — saved as Campaign instead');
+      else warn('platform', r.platform, 'Platform "' + r.platform + '" is not in the list — left empty');
+    }
+    if (r.campaign && !inList(L.campaigns, r.campaign)) {
+      if (inList(L.platforms, r.campaign) && !r.platform) warn('campaign', r.campaign, '"' + r.campaign + '" is a platform, not a campaign — saved as Platform instead');
+      else warn('campaign', r.campaign, 'Campaign "' + r.campaign + '" is not in the list — left empty');
+    }
+    if (r.course && !inList(COURSE_NAMES, r.course)) warn('course', r.course, 'Course "' + r.course + '" is not in the list — left empty');
+    if (r.stage && !inList(STAGE_NAMES, r.stage)) warn('stage', r.stage, 'Stage "' + r.stage + '" is not in the list — lead starts at New');
+    if (r.assigned) {
+      var hits = ACTIVE.filter(function (u) { return norm(u.name) === norm(r.assigned); });
+      if (hits.length > 1) warn('assigned', r.assigned, 'More than one active user is called "' + r.assigned + '" — left unassigned so it is not given to the wrong one');
+      else if (!hits.length) warn('assigned', r.assigned, 'No active user named "' + r.assigned + '" — lead left unassigned');
+      else if (!canSeeAll() && hits[0].id !== me().id) warn('assigned', r.assigned, 'You can only import leads to yourself — assigned to you instead');
+    }
+    if (r.tier && !/^(a|b|city|village)$/i.test(r.tier.trim())) warn('tier', r.tier, 'Tier "' + r.tier + '" not recognised — expected A / B (or City / Village)');
+    if (r.enquiry_date && !readDate(r.enquiry_date, dateOrder())) warn('enquiry_date', r.enquiry_date, 'Could not read the date "' + r.enquiry_date + '" — expected DD/MM/YYYY, DD-MM-YYYY or YYYY-MM-DD');
+    if (r.email && !email) warn('email', r.email, 'Email "' + r.email + '" is not an email address — left empty');
+    return { status: 'inserted', warnings: w };
+  }
+
+  /* ------------------------------------------------------------------ small renderers */
+  function note(kind, items) {
+    var icon = kind === 'error' ? 'x-circle' : kind === 'warn' ? 'alert' : 'info';
+    return '<div class="imp-note imp-note--' + kind + '" role="' + (kind === 'error' ? 'alert' : 'status') + '">' + ic(icon) +
+      '<div class="imp-note__list">' + items.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div></div>';
+  }
+  function cardHead(title, sub, actions, id, cls) {
+    return '<div class="card__head' + (cls ? ' ' + cls : '') + '"><div class="card__titles"><h2 class="card__title"' + (id ? ' id="' + id + '"' : '') + '>' + title + '</h2>' +
+      (sub ? '<p class="card__sub">' + sub + '</p>' : '') + '</div>' + (actions ? '<div class="card__actions">' + actions + '</div>' : '') + '</div>';
+  }
+  function sampleText(c) { return c.samples.length ? c.samples.join(' · ') : '—'; }
+  function fieldSelect(c, aria) {
+    var v = mapping()[c.header] || 'skip';
+    if (H.isPhone()) {
+      return '<button class="imp-pick" type="button" data-pick="' + esc(c.header) + '" data-fk="pick:' + esc(c.header) + '" aria-label="' + esc(aria) + ', now ' + esc(label(v)) + '">' +
+        '<span class="imp-pick__l">Import as</span><span class="imp-pick__v">' + esc(label(v)) + '</span>' + ic('chevron-down') + '</button>';
+    }
+    return '<select class="select" data-map="' + esc(c.header) + '" data-fk="map:' + esc(c.header) + '" aria-label="' + esc(aria) + '">' +
+      FIELD_OPTIONS.map(function (o) { return '<option value="' + o.value + '"' + (o.value === v ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') + '</select>';
+  }
+
+  /* ------------------------------------------------------------------ head, stepper */
+  function renderHead() {
+    var cnt = H.qs('#imp-count'), total = historyAll().length;
+    cnt.hidden = HIST_STATE === 'error' || HIST_STATE === 'loading';
+    cnt.textContent = n(HIST_STATE === 'empty' ? 0 : total) + ' ' + plural(total, 'import', 'imports') + ' so far';
+    H.qs('#imp-sample').innerHTML = ic('download') + 'Download sample CSV';
+  }
+  function renderSteps() {
+    var running = S.phase === 'running';
+    var items = [
+      { k: 1, short: 'Upload', long: ' CSV' },
+      { k: 2, short: 'Map', long: ' columns', count: S.file ? S.file.rows.length : null },
+      { k: 3, short: 'Import', long: '' }
+    ];
+    H.qs('#imp-steps').innerHTML = items.map(function (it) {
+      var cur = it.k === S.step, done = it.k < S.step, canGo = done && !running;
+      return '<li><button class="imp-step' + (done ? ' is-done' : '') + '" type="button" data-step="' + it.k + '" data-fk="step:' + it.k + '"' +
+        (cur ? ' aria-current="step"' : '') + (canGo ? '' : ' disabled') + ' aria-label="Step ' + it.k + ', ' + it.short + it.long + (done ? ', done' : cur ? ', current' : '') + '">' +
+        '<span class="imp-step__n" aria-hidden="true">' + (done ? ic('check') : it.k) + '</span>' +
+        '<span class="imp-step__t">' + it.short + '<span class="imp-step__long">' + it.long + '</span></span>' +
+        (it.count != null ? '<span class="imp-step__c" aria-hidden="true">' + n(it.count) + '</span>' : '') + '</button></li>';
+    }).join('');
+  }
+
+  /* ------------------------------------------------------------------ step 1: upload */
+  function step1() {
+    var phone = H.isPhone();
+    var bad = S.badFile ? '<div class="imp-badfile">' + note('error', [esc(S.badFile.title), 'In Excel or Google Sheets, use File → Download → CSV, then choose that file.']) + '</div>' : '';
+    var who = canSeeAll() ? '' : '<p>' + ic('user') + '<span>Leads you import are assigned to you, whatever the Counsellor column says.</span></p>';
+    return '<section class="card" aria-labelledby="imp-up-t">' + cardHead('Upload CSV', 'The first row must be the column names.', '', 'imp-up-t') +
+      '<div class="imp-drop' + (S.dragging ? ' is-over' : '') + (S.badFile ? ' is-bad' : '') + '" id="imp-drop" role="button" tabindex="0" data-fk="drop" aria-describedby="imp-drop-s">' +
+        '<span class="icsq" aria-hidden="true">' + ic('upload') + '</span>' +
+        '<span class="imp-drop__t">' + (phone ? 'Choose CSV file' : 'Drop your CSV file here') + '</span>' +
+        '<span class="imp-drop__s" id="imp-drop-s">' + (phone ? '.csv only' : 'or click to choose — .csv only') + '</span>' +
+      '</div>' + bad +
+      '<div class="imp-facts">' +
+        '<p>' + ic('refresh') + '<span>A row whose phone or email is already in the CRM is not added again: it is logged on that lead and counted as a duplicate.</span></p>' + who +
+      '</div>' +
+      '<div class="imp-try"><span>No file at hand?</span><button class="btn btn--sm" type="button" data-demo data-fk="demo">' + ic('note') + 'Try leads-dec.csv · 48 rows</button></div>' +
+    '</section>';
+  }
+
+  /* ------------------------------------------------------------------ step 2: map columns */
+  function decCard(c) {
+    var v = mapping()[c.header] || 'skip', clipped = (built().clippedBy[c.header] || 0);
+    var alt = c.alternative && v !== c.alternative
+      ? '<button class="btn" type="button" data-use="' + esc(c.header) + '" data-fk="use:' + esc(c.header) + '" aria-label="Use &quot;' + esc(c.header) + '&quot; as ' + esc(FIELD_LABELS[c.alternative]) + '">Use as ' + esc(FIELD_LABELS[c.alternative]) + '</button>' : '';
+    var ok = '<button class="btn btn--ghost" type="button" data-ok="' + esc(c.header) + '" data-fk="ok:' + esc(c.header) + '" aria-label="' +
+      (v === 'skip' ? 'Leave &quot;' + esc(c.header) + '&quot; out' : '&quot;' + esc(c.header) + '&quot; looks right') + '">' + (v === 'skip' ? 'Leave out' : 'Looks right') + '</button>';
+    return '<article class="imp-dec">' +
+      '<div class="imp-dec__top"><h3 class="imp-dec__h" title="' + esc(c.header) + '">' + esc(c.header) + '</h3>' +
+        (c.confidence === 'ask' ? '<span class="badge badge--warn">Needs your decision</span>' : '<span class="badge">Check</span>') + '</div>' +
+      '<p class="imp-dec__s" title="' + esc(sampleText(c)) + '">' + esc(sampleText(c)) + '</p>' +
+      '<p class="imp-dec__why">' + esc(c.reason) + '</p>' +
+      c.valueNotes.map(function (t) { return '<p class="imp-dec__warn">' + esc(t) + '</p>'; }).join('') +
+      (clipped ? '<p class="imp-dec__warn">' + n(clipped) + ' ' + plural(clipped, 'value is', 'values are') + ' too long for this field and will be shortened to fit.</p>' : '') +
+      '<div class="imp-dec__ctl"><div class="field">' + (H.isPhone() ? '' : '<span class="field__label" aria-hidden="true">Import as</span>') + fieldSelect(c, 'Import "' + c.header + '" as') + '</div>' + alt + ok + '</div>' +
+    '</article>';
+  }
+  function colTable(list, withWhy, caption) {
+    return '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">' + caption + '</caption><thead><tr><th scope="col">CSV column</th><th scope="col">Sample</th><th scope="col">Import as</th>' +
+      (withWhy ? '<th scope="col">Why</th>' : '') + '</tr></thead><tbody>' +
+      list.map(function (c) {
+        return '<tr><td><span class="imp-cell imp-cell--strong" title="' + esc(c.header) + '">' + esc(c.header) + '</span></td>' +
+          '<td><span class="imp-cell imp-cell--muted" title="' + esc(sampleText(c)) + '">' + esc(sampleText(c)) + '</span></td>' +
+          '<td>' + fieldSelect(c, 'Map CSV column ' + c.header + ' to') + '</td>' +
+          (withWhy ? '<td class="is-wrap">' + esc(c.reason) + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function step2() {
+    var b = buckets(), pend = pendingAsk(), bl = built(), cl = clashes(), phone = H.isPhone();
+    var nameMapped = anyField(['name', 'name_last']), phoneMapped = anyField(['phone']);
+    var out = [];
+    out.push('<section class="card" aria-labelledby="imp-map-t">' +
+      cardHead('Column mapping', esc(S.file.name) + ' — ' + n(S.file.rows.length) + ' ' + plural(S.file.rows.length, 'row', 'rows') + ' · ' + n(S.file.headers.length) + ' columns · ' + Math.max(1, Math.round(S.file.size / 1024)) + ' KB',
+        '<button class="btn btn--sm" type="button" data-another data-fk="another">' + ic('upload') + 'Choose another file</button>', 'imp-map-t', 'imp-maphead') +
+      '<div class="imp-sum">' +
+        '<span class="imp-fig"><b>' + n(b.mapped.length) + '</b><span>mapped</span></span>' +
+        '<span class="imp-fig' + (b.check.length ? ' is-warn' : '') + '"><b>' + n(b.check.length) + '</b><span>need a look</span></span>' +
+        '<span class="imp-fig"><b>' + n(b.ignored.length) + '</b><span>ignored</span></span>' +
+      '</div></section>');
+    var info = [];
+    if (pend > 0) info.push(pend === 1 ? '1 column needs your decision — it is left out until you choose.' : n(pend) + ' columns need your decision — they are left out until you choose.');
+    S.sug.notices.forEach(function (t) { info.push(esc(t)); });
+    if (info.length) out.push(note('info', info));
+
+    if (b.check.length) {
+      out.push('<section class="card" aria-labelledby="imp-check-t">' + cardHead('Check ' + plural(b.check.length, 'this column', 'these ' + n(b.check.length) + ' columns'),
+        'The CRM could not decide these on its own. The ones marked Needs your decision are left out until you choose', '', 'imp-check-t') +
+        '<div class="imp-decs">' + b.check.map(decCard).join('') + '</div></section>');
+    }
+
+    if (phone) {
+      var rowsHtml = '';
+      if (b.mapped.length) rowsHtml += '<button class="imp-navrow" type="button" data-open-list="mapped" data-fk="list:mapped"><span class="imp-navrow__x"><span class="imp-navrow__t">Mapped (' + n(b.mapped.length) + ')</span>' +
+        '<span class="imp-navrow__s">' + esc(b.mapped.map(function (c) { return c.header; }).join(', ')) + '</span></span>' + ic('chevron-right') + '</button>';
+      if (b.ignored.length) rowsHtml += '<button class="imp-navrow" type="button" data-open-list="ignored" data-fk="list:ignored"><span class="imp-navrow__x"><span class="imp-navrow__t">Ignored (' + n(b.ignored.length) + ')</span>' +
+        '<span class="imp-navrow__s">' + esc(b.ignored.map(function (c) { return c.header; }).join(', ')) + '</span></span>' + ic('chevron-right') + '</button>';
+      if (rowsHtml) out.push('<section class="card card--tight" aria-label="Settled columns"><div class="imp-navrows">' + rowsHtml + '</div></section>');
+    } else if (b.mapped.length || b.ignored.length) {
+      var two = b.mapped.length && b.ignored.length;
+      out.push('<div class="imp-maps' + (two ? ' imp-maps--2' : '') + '">' +
+        (b.mapped.length ? '<section class="card" aria-labelledby="imp-mapped-t">' + cardHead('Mapped (' + n(b.mapped.length) + ')', '', '', 'imp-mapped-t') + colTable(b.mapped, false, 'Mapped columns') + '</section>' : '') +
+        (b.ignored.length ? '<section class="card" aria-labelledby="imp-ign-t">' + cardHead('Ignored (' + n(b.ignored.length) + ')', 'Nothing from these columns is saved anywhere. Pick a field if any of them should be', '', 'imp-ign-t') + colTable(b.ignored, true, 'Ignored columns') + '</section>' : '') +
+      '</div>');
+    }
+
+    if (!nameMapped) out.push(note('error', ['Mapping the Name column is required — leads without a name will not be imported.']));
+    if (nameMapped && !phoneMapped) out.push(note('warn', ['No Phone column is mapped. These leads will have no number to call, and because duplicates are matched on phone, importing this file again would create a second copy of every row.']));
+    if (cl.length) out.push(note('info', cl.map(function (x) { return '“' + x[1].map(esc).join('” and “') + '” are both set to <b>' + esc(FIELD_LABELS[x[0]]) + '</b> — only the first non-empty value in each row is kept, the other is dropped.'; })));
+    if (bl.clipped) out.push('<p class="imp-grey">' + n(bl.clipped) + ' ' + plural(bl.clipped, 'value is', 'values are') + ' longer than the CRM field allows and will be shortened to fit. Check you have not mapped a long message column onto Name.</p>');
+
+    var de = dateEvidence(), ord = dateOrder();
+    if (de.ev.dayFirst + de.ev.monthFirst + de.ev.ambiguous > 0) {
+      /* live words; when the reading is overruled against certain evidence, the line says so in red instead of repeating "can only be read this way" */
+      var against = de.certain && ord !== de.order;
+      out.push('<div class="imp-date' + (de.certain && !against ? '' : ' is-unsure') + '" role="status"><span>Dates read as <strong>' + (ord === 'dmy' ? 'day/month/year' : 'month/day/year') + '</strong> — ' +
+        (de.certain ? n(Math.max(de.ev.dayFirst, de.ev.monthFirst)) + ' rows ' + (against ? 'cannot be read this way' : 'can only be read this way') : 'nothing in this file proves it either way, so check a row you know') +
+        (de.ev.ambiguous > 0 ? ', and ' + n(de.ev.ambiguous) + ' could be read both ways' : '') + '</span>' +
+        '<button class="btn btn--sm" type="button" data-order data-fk="order">Read as ' + (ord === 'dmy' ? 'month/day/year' : 'day/month/year') + '</button></div>');
+    }
+
+    out.push(previewCard(bl.rows.slice(0, 5)));
+
+    var hint = !nameMapped ? 'Map the Name column first' : pend > 0 ? 'Answer the columns marked "Needs your decision" first' : '';
+    out.push('<div class="imp-bar" role="group" aria-label="Step 2 actions">' +
+      '<button class="btn btn--ghost" type="button" data-go="1" data-fk="back2">' + ic('arrow-left') + 'Back</button>' +
+      '<span class="imp-bar__hint" id="imp-cont-hint">' + esc(hint || n(S.file.rows.length) + ' rows · ' + mappedFields().length + ' fields') + '</span>' +
+      '<button class="btn btn--primary" type="button" data-go="3" data-fk="cont"' + (hint ? ' disabled title="' + esc(hint) + '" aria-describedby="imp-cont-hint"' : '') + '>Continue' + ic('arrow-right') + '</button>' +
+    '</div><div class="imp-bar-space" aria-hidden="true"></div>');
+    return out.join('');
+  }
+  function cellVal(f, v) {
+    if (v === undefined || v === '') return null;
+    if (f === 'enquiry_date' || f === 'follow_up_at') { var d = readDate(v, dateOrder()); return d ? showDate(d) : v; }
+    return v;
+  }
+  function previewCard(rows) {
+    var fields = mappedFields();
+    var body;
+    if (!rows.length) body = '<p class="imp-grey">No rows found</p>';
+    else if (H.isPhone()) {
+      body = '<div class="imp-pcards">' + rows.map(function (r, i) {
+        return '<article class="imp-pcard"><h3 class="imp-pcard__t"><span>' + (r.name ? esc(r.name) : '<span class="imp-dash">No name</span>') + '</span><small>#' + (i + 1) + '</small></h3><dl class="imp-kv">' +
+          fields.filter(function (f) { return f !== 'name'; }).map(function (f) { var v = cellVal(f, r[f]); return '<dt>' + esc(FIELD_LABELS[f]) + '</dt><dd>' + (v === null ? '<span class="imp-dash">—</span>' : esc(v)) + '</dd>'; }).join('') +
+          '</dl></article>';
+      }).join('') + '</div>';
+    } else {
+      body = '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">First 5 rows, as mapped</caption><thead><tr><th scope="col" class="num">#</th>' +
+        fields.map(function (f) { return '<th scope="col">' + esc(FIELD_LABELS[f]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        rows.map(function (r, i) {
+          return '<tr><td class="num imp-dash">' + (i + 1) + '</td>' + fields.map(function (f) {
+            var v = cellVal(f, r[f]); return '<td>' + (v === null ? '<span class="imp-dash">—</span>' : '<span class="imp-cell" title="' + esc(v) + '">' + esc(v) + '</span>') + '</td>';
+          }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+    return '<section class="card" aria-labelledby="imp-prev-t">' + cardHead('Preview', 'First 5 rows, as mapped', '', 'imp-prev-t') + body + '</section>';
+  }
+
+  /* ------------------------------------------------------------------ step 3: import */
+  function sheetRow(i) { return i + 2; }   /* header is row 1 */
+  function step3() {
+    var total = S.file.rows.length;
+    if (S.phase === 'done') return doneView();
+    if (S.phase === 'running') {
+      var pct = total ? Math.round(S.progress / total * 100) : 100;
+      return '<section class="card" aria-labelledby="imp-run-t">' + cardHead('Import in progress…', 'Please don\'t close this tab', '', 'imp-run-t') +
+        '<div class="imp-progress"><div class="bar" role="progressbar" aria-label="Rows imported" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + S.progress + '"><div class="bar__fill" style="width:' + pct + '%"></div></div>' +
+        '<p class="imp-progress__n" aria-live="polite">' + n(S.progress) + '/' + n(total) + ' rows</p></div></section>';
+    }
+    if (S.phase === 'failed') {
+      var c = S.committed, left = c < total;
+      return '<section class="card" aria-labelledby="imp-fail-t"><div class="imp-fail">' +
+        '<span class="icsq icsq--bad" aria-hidden="true">' + ic('alert') + '</span>' +
+        '<h2 class="imp-fail__t" id="imp-fail-t">Imported ' + n(c) + ' of ' + n(total) + ' rows before failing</h2>' +
+        '<p class="imp-fail__s">' + esc(S.error || 'Something went wrong') + (left
+          ? ' — those ' + n(c) + ' leads are saved. Resume carries the same import on from sheet row ' + sheetRow(c) + ', so nothing is imported twice.'
+          : ' — every row is in; the import only needs closing off.') + '</p>' +
+        '<div class="btns imp-actions"><button class="btn" type="button" data-go="2" data-fk="fail-back">' + ic('arrow-left') + 'Back</button>' +
+        '<button class="btn btn--primary" type="button" data-run data-fk="fail-run">' + (left ? 'Resume import' : 'Finish import') + '</button>' +
+        '<button class="btn btn--ghost" type="button" data-reset data-fk="fail-reset" title="Leave the imported rows alone and start from a fresh file">Start over</button></div>' +
+      '</div></section>';
+    }
+    var canResume = S.committed > 0 && S.runSig === signature(), stale = S.committed > 0 && !canResume;
+    var title = canResume ? 'Resume import' : stale ? 'Start again' : 'Ready to import';
+    return '<section class="card" aria-labelledby="imp-ready-t">' + cardHead(title, esc(S.file.name), '', 'imp-ready-t') +
+      '<div class="imp-ready__body"><div class="imp-ready__figs"><span><b>' + n(total) + '</b> rows</span><span>Mapped: ' + esc(mappedFields().map(function (f) { return FIELD_LABELS[f]; }).join(', ')) + '</span></div>' +
+      (canResume ? '<p class="imp-grey">' + n(S.committed) + ' rows from this file are already in — the import carries on from sheet row ' + sheetRow(S.committed) + ' rather than starting again.</p>' : '') +
+      (stale ? note('warn', ['<b>This will start again from the first row</b>', 'The mapping or the date order has changed since the run that imported ' + n(S.committed) + ' rows, so row numbers no longer mean the same thing and it cannot be continued. Those ' + n(S.committed) + ' leads are already in the CRM — importing the file again will reach them a second time, as duplicates; a row counts as an enquiry again only when its date is after the lead\'s latest enquiry.']) : '') +
+      (canSeeAll() ? '' : '<p class="imp-grey">Every lead in this file is assigned to you.</p>') +
+      '<div class="btns imp-actions"><button class="btn" type="button" data-go="2" data-fk="ready-back">' + ic('arrow-left') + 'Back</button>' +
+      '<button class="btn btn--primary" type="button" data-run data-fk="ready-run">' + (canResume ? 'Resume import' : stale ? 'Start again from row 1' : 'Start import') + '</button></div></div></section>';
+  }
+  function doneView() {
+    var r = S.result, phone = H.isPhone(), out = [];
+    var warnedRows = {}; r.warnings.forEach(function (w) { warnedRows[w.sheet_row] = 1; });
+    var wr = Object.keys(warnedRows).length;
+    out.push('<section class="card" aria-labelledby="imp-done-t">' + cardHead('Import complete', esc(S.file.name) + ' · ' + D.fmt.when(D.NOW), '', 'imp-done-t') +
+      '<div class="tiles tiles--4">' +
+        '<div class="tile tile--good"><span class="tile__label">Inserted</span><span class="tile__num imp-tile-num">' + n(r.inserted) + '</span></div>' +
+        '<div class="tile tile--warn"><span class="tile__label">Duplicates</span><span class="tile__num imp-tile-num">' + n(r.duplicates) + '</span></div>' +
+        '<div class="tile tile--bad"><span class="tile__label">Failed</span><span class="tile__num imp-tile-num">' + n(r.failed) + '</span></div>' +
+        '<div class="tile"><span class="tile__label">With warnings</span><span class="tile__num imp-tile-num">' + n(wr) + '</span></div>' +
+      '</div>' +
+      '<div class="card__foot btns imp-actions"><a class="btn btn--primary" href="leads.html" data-fk="view">' + ic('users') + 'View leads</a>' +
+      '<button class="btn" type="button" data-reset data-fk="new">' + ic('plus') + 'New import</button></div></section>');
+    var cards = [];
+    if (r.errors.length) {
+      cards.push('<section class="card" aria-labelledby="imp-err-t">' + cardHead('Errors', 'These rows did not save as new leads. Sheet row = the line number in your spreadsheet (header is row 1) — check that row before sending it again, so a row that half-saved is not imported twice', '', 'imp-err-t') +
+        (phone ? '<div class="imp-list">' + r.errors.map(function (e) { return '<div class="imp-li"><span class="imp-li__t">Sheet row ' + e.sheet_row + '</span><span class="imp-li__b">' + esc(e.message) + '</span></div>'; }).join('') + '</div>'
+          : '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Failed rows</caption><thead><tr><th scope="col" class="num">Sheet row</th><th scope="col">Problem</th></tr></thead><tbody>' +
+            r.errors.map(function (e) { return '<tr><td class="num">' + e.sheet_row + '</td><td class="is-wrap">' + esc(e.message) + '</td></tr>'; }).join('') + '</tbody></table></div>') + '</section>');
+    }
+    if (r.warnings.length) {
+      cards.push('<section class="card" aria-labelledby="imp-warn-t">' + cardHead('Imported with warnings', 'These leads WERE saved, but a value in the file did not match anything in the CRM — check them so a whole column doesn\'t quietly end up empty', '', 'imp-warn-t') +
+        (phone ? '<div class="imp-list" data-loadmore="10">' + r.warnings.map(function (w) {
+            return '<div class="imp-li"><span class="imp-li__t">Sheet row ' + w.sheet_row + ' · ' + esc(w.column) + '</span><span class="imp-li__s">' + esc(w.value) + '</span><span class="imp-li__b">' + esc(w.message) + '</span></div>';
+          }).join('') + '</div>'
+          : '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Rows with warnings</caption><thead><tr><th scope="col" class="num">Sheet row</th><th scope="col">Column</th><th scope="col">Value in file</th><th scope="col">What happened</th></tr></thead><tbody>' +
+            r.warnings.map(function (w) { return '<tr><td class="num">' + w.sheet_row + '</td><td><span class="imp-cell" title="' + esc(w.column) + '">' + esc(w.column) + '</span></td><td><span class="imp-cell" title="' + esc(w.value) + '">' + esc(w.value) + '</span></td><td class="is-wrap">' + esc(w.message) + '</td></tr>'; }).join('') +
+            '</tbody></table></div>') + '</section>');
+    }
+    if (cards.length) out.push('<div class="imp-results' + (cards.length === 2 ? ' imp-results--2' : '') + '">' + cards.join('') + '</div>');
+    return out.join('');
+  }
+
+  /* ------------------------------------------------------------------ history */
+  function whyBtn(r) {
+    return '<button class="btn btn--sm btn--danger-soft imp-why" type="button" data-why="' + r.id + '" data-fk="why:' + r.id + '" aria-label="' + n(r.failed) + ' failed in ' + esc(r.filename) + ': why?">' + n(r.failed) + ' Why?</button>';
+  }
+  function renderHistory() {
+    var el = H.qs('#imp-history'), list = historyAll(), body;
+    var head = cardHead('Import history', 'Press a Failed count to see why those rows did not save', '', 'imp-hist-t');
+    if (HIST_STATE === 'loading') body = '<div class="imp-skel" aria-label="Loading imports"><span></span><span></span><span></span></div>';
+    else if (HIST_STATE === 'error') body = '<div class="state-block state-block--error"><span class="state-ic">' + ic('alert') + '</span><p class="state-title">Couldn\'t load history</p><button class="btn" type="button" data-retry data-fk="retry">' + ic('refresh') + 'Retry</button></div>';
+    else if (HIST_STATE === 'empty' || !list.length) body = '<div class="state-block state-block--empty"><span class="state-ic">' + ic('import') + '</span><p class="state-title">No imports yet</p><p class="state-text">' + (canSeeAll() ? 'Files imported here are listed with what each one added.' : 'Files you import are listed here.') + '</p></div>';
+    else {
+      var page = list.slice(0, 20);
+      if (H.isPhone()) {
+        body = '<div class="imp-list">' + page.map(function (r) {
+          return '<div class="imp-li"><span class="imp-li__t">' + esc(r.filename) + '</span><span class="imp-li__s">' + esc(D.fmt.when(r.created_at)) + ' · ' + esc(r.user_name) + '</span>' +
+            '<div class="imp-li__figs"><span class="imp-li__fig"><b>' + n(r.total_rows) + '</b><span>Total</span></span><span class="imp-li__fig is-good"><b>' + n(r.inserted) + '</b><span>Inserted</span></span>' +
+            '<span class="imp-li__fig"><b>' + n(r.duplicates) + '</b><span>Duplicates</span></span><span class="imp-li__fig' + (r.failed ? ' is-bad' : '') + '"><b>' + n(r.failed) + '</b><span>Failed</span></span></div>' +
+            (r.failed ? whyBtn(r) : '') + '</div>';
+        }).join('') + '</div>';
+      } else {
+        body = '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Import history</caption><thead><tr><th scope="col">File</th><th scope="col">User</th><th scope="col" class="num">Total</th><th scope="col" class="num">Inserted</th><th scope="col" class="num">Duplicates</th><th scope="col" class="num">Failed</th><th scope="col">Date</th></tr></thead><tbody>' +
+          page.map(function (r) {
+            return '<tr><td><span class="imp-cell imp-cell--strong" title="' + esc(r.filename) + '">' + esc(r.filename) + '</span></td><td>' + esc(r.user_name) + '</td><td class="num">' + n(r.total_rows) + '</td>' +
+              '<td class="num good">' + n(r.inserted) + '</td><td class="num">' + n(r.duplicates) + '</td><td class="num">' + (r.failed ? whyBtn(r) : '0') + '</td><td class="nowrap">' + esc(D.fmt.when(r.created_at)) + '</td></tr>';
+          }).join('') + '</tbody></table></div>';
+      }
+      if (list.length > 20) body += '<p class="imp-hist-foot">Showing the 20 most recent of ' + n(list.length) + '</p>';
+    }
+    el.innerHTML = head + body;
+  }
+  function openWhy(id) {
+    var r = historyAll().filter(function (x) { return String(x.id) === String(id); })[0]; if (!r) return;
+    var body;
+    if (!r.problems) body = '<p class="imp-grey">The reasons for this import were not recorded</p>';
+    else if (!r.problems.length) body = '<p class="imp-grey">Couldn\'t load the reasons</p>';
+    else body = '<div class="imp-list">' + r.problems.map(function (p) { return '<div class="imp-li"><span class="imp-li__t">Sheet row ' + p.sheet_row + '</span><span class="imp-li__b">' + esc(p.message) + '</span></div>'; }).join('') + '</div>';
+    H.sheet({ title: 'Why ' + n(r.failed) + ' ' + plural(r.failed, 'row', 'rows') + ' failed', sub: r.filename + ' · ' + D.fmt.when(r.created_at) + ' · ' + r.user_name, size: 'sm', body: body,
+      footer: '<button class="btn btn--primary" type="button" data-sheet-close>Close</button>' });
+  }
+
+  /* ------------------------------------------------------------------ phone sheets: the field picker, Mapped / Ignored lists */
+  var listSheet = null;
+  function openPicker(header) {
+    var cur = mapping()[header] || 'skip';
+    var api = H.sheet({ title: 'Import as', sub: '“' + header + '”', body: '<div class="imp-opts" role="group" aria-label="Import ' + esc(header) + ' as">' + FIELD_OPTIONS.map(function (o) {
+      return '<button class="imp-opt" type="button" data-opt="' + o.value + '" aria-pressed="' + (o.value === cur) + '"' + (o.value === cur ? ' autofocus' : '') + '><span>' + esc(o.label) + '</span>' + ic('check') + '</button>';
+    }).join('') + '</div>' });
+    api.body.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-opt]'); if (!b) return;
+      setField(header, b.getAttribute('data-opt')); api.close('pick');
+    });
+  }
+  function listBody(kind) {
+    var b = buckets(), list = kind === 'mapped' ? b.mapped : b.ignored;
+    if (!list.length) return '<p class="imp-grey">' + (kind === 'mapped' ? 'No column is mapped.' : 'Nothing is ignored.') + '</p>';
+    return list.map(function (c) {
+      return '<div class="imp-sheetcol"><span class="imp-li__t">' + esc(c.header) + '</span><span class="imp-li__s">' + esc(sampleText(c)) + '</span>' +
+        (kind === 'ignored' ? '<span class="imp-li__b">' + esc(c.reason) + '</span>' : '') + fieldSelect(c, 'Map CSV column ' + c.header + ' to') + '</div>';
+    }).join('');
+  }
+  function openList(kind) {
+    var b = buckets();
+    listSheet = { kind: kind, api: H.sheet({
+      title: kind === 'mapped' ? 'Mapped (' + n(b.mapped.length) + ')' : 'Ignored (' + n(b.ignored.length) + ')',
+      sub: kind === 'ignored' ? 'Nothing from these columns is saved anywhere. Pick a field if any of them should be' : 'Each column and the CRM field it fills',
+      body: listBody(kind), footer: '<button class="btn btn--primary" type="button" data-sheet-close>Done</button>',
+      onClose: function () { listSheet = null; }
+    }) };
+  }
+
+  /* ------------------------------------------------------------------ render + focus keep */
+  function render() {
+    var a = document.activeElement, key = a && a.getAttribute && a.getAttribute('data-fk');
+    renderHead(); renderSteps();
+    var body = H.qs('#imp-body');
+    body.innerHTML = S.step === 1 ? step1() : S.step === 2 ? step2() : step3();
+    H.hydrate(body);
+    document.documentElement.classList.toggle('imp-has-bar', S.step === 2);
+    renderHistory();
+    if (listSheet && S.step === 2) listSheet.api.body.innerHTML = listBody(listSheet.kind);
+    if (key) { var t = document.querySelector('[data-fk="' + key.replace(/"/g, '\\"') + '"]'); if (t && !t.disabled) try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+  }
+  function go(step) {
+    S.step = step; render();
+    var t = H.qs('#imp-title'); try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  /* back by the step pills or Back; forward only by Continue. A failed run keeps its committed rows (Resume); a finished run starts a fresh mapping. */
+  function moveTo(step) {
+    if (S.phase === 'failed') S.phase = 'ready';
+    if (S.phase === 'done' && step < 3) { S.phase = 'ready'; S.committed = 0; S.result = null; S.runSig = null; }
+    go(step);
+  }
+  function setField(header, v) { S.overrides[header] = v; render(); }
+
+  /* ------------------------------------------------------------------ file intake (Import.tsx 800-837) */
+  function loadFile(file) {
+    S.badFile = null;
+    if (!/\.csv$/i.test(file.name)) {
+      S.badFile = { title: file.name + ' is not a CSV file' }; render(); H.toast('Only .csv files are supported', { type: 'error' }); return;
+    }
+    var fr = new FileReader();
+    fr.onerror = function () { render(); H.toast('Couldn\'t parse the CSV — please check the file', { type: 'error' }); };
+    fr.onload = function () {
+      var rows;
+      try { rows = parseCsv(String(fr.result || '')); } catch (e) { render(); H.toast('Couldn\'t parse the CSV — please check the file', { type: 'error' }); return; }
+      if (!rows.length || !rows[0].some(function (h) { return h.trim() !== ''; })) { render(); H.toast('The CSV is empty or has no headers', { type: 'error' }); return; }
+      var headers = rows[0].map(function (h, i) { return h.trim() || 'Column ' + (i + 1); });
+      useFile({ name: file.name, size: file.size, headers: headers, rows: rows.slice(1) });
+    };
+    fr.readAsText(file);
+  }
+  function useFile(f) {
+    S.file = f; S.sug = suggest(f); S.overrides = {}; S.confirmed = {}; S.orderChoice = null;
+    S.phase = 'ready'; S.progress = 0; S.committed = 0; S.runSig = null; S.result = null; S.error = null; S.badFile = null;
+    go(2);
+  }
+  function resetAll() {
+    S.file = null; S.sug = null; S.overrides = {}; S.confirmed = {}; S.orderChoice = null;
+    S.phase = 'ready'; S.progress = 0; S.committed = 0; S.runSig = null; S.result = null; S.error = null; S.badFile = null;
+    go(1);
+  }
+
+  /* ------------------------------------------------------------------ the run: /import/start → /chunk (200 rows) → /finish */
+  var failedOnce = false;
+  function leave(e) { e.preventDefault(); e.returnValue = ''; return ''; }
+  function run() {
+    var rows = built().rows, total = rows.length, sig = signature();
+    if (S.committed > 0 && S.runSig !== sig) { S.committed = 0; S.result = null; }     /* the mapping changed: start again from row 1 */
+    if (!S.result) S.result = { inserted: 0, duplicates: 0, failed: 0, errors: [], warnings: [] };
+    S.runSig = sig; S.phase = 'running'; S.progress = S.committed; render();
+    window.addEventListener('beforeunload', leave);
+    var t0 = Date.now(), from = S.committed, dur = Math.max(1400, Math.min(6000, (total - from) * 25));
+    var failAt = FAIL && !failedOnce ? (total > MAX_CHUNK ? MAX_CHUNK : total) : -1;
+    var timer = setInterval(function () {
+      var target = Math.min(total, from + Math.round((Date.now() - t0) / dur * (total - from)));
+      while (S.committed < target) {
+        var i = S.committed, res = importRow(rows[i], sheetRow(i));
+        if (res.status === 'failed') { S.result.failed++; S.result.errors.push({ sheet_row: sheetRow(i), message: res.message }); }
+        else if (res.status === 'duplicate') S.result.duplicates++;
+        else { S.result.inserted++; S.result.warnings = S.result.warnings.concat(res.warnings); }
+        S.committed++;
+        if (failAt >= 0 && S.committed === failAt) break;
+      }
+      S.progress = S.committed;
+      if (failAt >= 0 && S.committed === failAt) {
+        clearInterval(timer); failedOnce = true; window.removeEventListener('beforeunload', leave);
+        S.phase = 'failed'; S.error = 'Something went wrong'; render(); H.toast('Import failed', { type: 'error' }); return;
+      }
+      if (S.committed >= total) { clearInterval(timer); window.removeEventListener('beforeunload', leave); finish(); return; }
+      render();
+    }, 120);
+  }
+  function finish() {
+    var r = S.result;
+    S.runId = 'here-' + (madeHere.length + 1);
+    madeHere.unshift({ id: S.runId, filename: S.file.name, user_name: me().name, total_rows: S.file.rows.length, inserted: r.inserted, duplicates: r.duplicates, failed: r.failed,
+      status: 'done', created_at: D.NOW, problems: r.errors.map(function (e) { return { sheet_row: e.sheet_row, message: e.message }; }) });
+    S.phase = 'done'; render(); H.toast('Import complete');
+  }
+
+  /* ------------------------------------------------------------------ sample CSV (Import.tsx 247-290): 2 rows from the live vocabulary */
+  function sampleCsv() {
+    var today = D.TODAY, inDays = function (k) { return D.util.addDays(today, k); };
+    var first = D.counsellors()[0];
+    var rows = [
+      { name: 'Ritika Sharma', phone: '9000011001', email: 'ritika.sharma@example.in', city: 'Karnal', course: L.courses[0].name, platform: 'Instagram', stage: STAGE_NAMES[0], assigned: first ? first.name : '', enquiry_date: today, follow_up_at: inDays(2), notes: 'Asked about weekend batch' },
+      { name: 'Aarav Gupta', phone: '9000011002', email: '', city: 'Panipat', course: L.courses[0].name, platform: 'Facebook', stage: STAGE_NAMES[0], assigned: '', enquiry_date: inDays(-3), follow_up_at: '', notes: '' }
+    ];
+    return toCsv(SAMPLE_FIELDS.map(function (f) { return FIELD_LABELS[f]; }), rows.map(function (r) { return SAMPLE_FIELDS.map(function (f) { return r[f]; }); }));
+  }
+  function downloadSample() {
+    var blob = new Blob([sampleCsv()], { type: 'text/csv;charset=utf-8' }), url = URL.createObjectURL.call(URL, blob), a = document.createElement('a');
+    a.href = url; a.download = 'hsim-import-sample.csv'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL.call(URL, url); }, 1000);
+    H.toast('hsim-import-sample.csv saved', { type: 'info' });
+  }
+
+  /* ------------------------------------------------------------------ events */
+  var input = H.qs('#imp-file');
+  input.addEventListener('change', function () { var f = input.files && input.files[0]; input.value = ''; if (f) loadFile(f); });
+  H.qs('#imp-sample').addEventListener('click', downloadSample);
+  document.addEventListener('click', function (e) {
+    var t = e.target, el;
+    if (!t.closest) return;
+    if ((el = t.closest('#imp-drop')) || t.closest('[data-another]')) { input.click(); return; }
+    if (t.closest('[data-demo]')) { useFile(demoFile()); return; }
+    if ((el = t.closest('[data-step]')) && !el.disabled) { var k = +el.getAttribute('data-step'); if (k < S.step && S.phase !== 'running') moveTo(k); return; }
+    if ((el = t.closest('[data-go]')) && !el.disabled) { moveTo(+el.getAttribute('data-go')); return; }
+    if ((el = t.closest('[data-use]'))) { var c = S.sug.columns.filter(function (x) { return x.header === el.getAttribute('data-use'); })[0]; if (c) setField(c.header, c.alternative); return; }
+    if ((el = t.closest('[data-ok]'))) { S.confirmed[el.getAttribute('data-ok')] = true; render(); return; }
+    if (t.closest('[data-order]')) { S.orderChoice = dateOrder() === 'dmy' ? 'mdy' : 'dmy'; render(); return; }
+    if ((el = t.closest('[data-pick]'))) { openPicker(el.getAttribute('data-pick')); return; }
+    if ((el = t.closest('[data-open-list]'))) { openList(el.getAttribute('data-open-list')); return; }
+    if (t.closest('[data-run]')) { run(); return; }
+    if (t.closest('[data-reset]')) { resetAll(); return; }
+    if ((el = t.closest('[data-why]'))) { openWhy(el.getAttribute('data-why')); return; }
+    if ((el = t.closest('[data-retry]'))) { H.busy(el, 700, function () { HIST_STATE = ''; renderHead(); renderHistory(); H.toast('Loaded', { type: 'info' }); }); return; }
+  });
+  document.addEventListener('change', function (e) {
+    var s = e.target.closest && e.target.closest('[data-map]'); if (s) setField(s.getAttribute('data-map'), s.value);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.target.id === 'imp-drop' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); input.click(); }
+  });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { var d = e.target.closest && e.target.closest('#imp-drop'); if (!d) return; e.preventDefault(); if (!S.dragging) { S.dragging = true; d.classList.add('is-over'); } });
+  });
+  document.addEventListener('dragleave', function (e) { var d = e.target.closest && e.target.closest('#imp-drop'); if (d && !d.contains(e.relatedTarget)) { S.dragging = false; d.classList.remove('is-over'); } });
+  document.addEventListener('drop', function (e) {
+    var d = e.target.closest && e.target.closest('#imp-drop'); if (!d) return;
+    e.preventDefault(); S.dragging = false; d.classList.remove('is-over');
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadFile(f);
+  });
+  document.addEventListener('hsim:bp', function () { render(); });
+  document.addEventListener('hsim:role', function () { render(); });
+
+  /* deep links for review: #step-2 (the example file mapped), #step-3 (ready to import), #done */
+  var h = location.hash;
+  if (h === '#step-2' || h === '#step-3' || h === '#done') {
+    S.file = demoFile(); S.sug = suggest(S.file);
+    if (h !== '#step-2') { S.overrides.Contact = 'phone'; S.confirmed.Date = true; }
+    S.step = h === '#step-2' ? 2 : 3;
+    render();
+    if (h === '#done') run();
+  } else render();
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>

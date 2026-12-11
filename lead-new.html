@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>New lead · HSIM</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js"></script>
+<style>
+  /* New lead (live: the "New Lead" modal on Leads, web/src/pages/Leads.tsx:2780-3080 and 5647-5925).
+     Laptop (>= 1024): the Leads list sits dimmed behind, the form is a glass side sheet at the right (560 px).
+     Tablet (768-1023): the same sheet, full width, without the list behind.
+     Phone (< 768): a full-screen form in one column; the shell's app bar shows "New lead" with a close button,
+     and Cancel · Create Lead sit in a sticky glass bar above the safe area (no tab bar). */
+
+  /* ---------- the stage: list behind + sheet on top (laptop/tablet) ---------- */
+  .nl-stage { position: relative; display: grid; }
+  .nl-stage > * { grid-area: 1 / 1; min-width: 0; }
+  .nl-behind { display: none; }
+  @media (min-width: 768px) {
+    html.nl-page .b-main { padding-bottom: 24px; }
+    .nl-stage { height: max(520px, calc(100dvh - var(--nl-top, 132px) - 24px)); }
+    .nl-sheet {
+      justify-self: end; align-self: stretch; width: 100%; height: 100%; display: flex; flex-direction: column; min-height: 0;
+      border-radius: var(--r-card); background: var(--glass-bg-strong);
+      -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow), 0 24px 60px rgba(15, 23, 42, .14);
+      --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); --brand-text-hover: var(--glass-brand-text-hover);
+    }
+  }
+  @media (min-width: 1024px) {
+    .nl-sheet { width: min(560px, 100%); }
+    .nl-behind {
+      display: block; height: 100%; overflow: hidden; pointer-events: none; user-select: none; opacity: .5;
+      -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) { .nl-behind { opacity: .35; } }
+
+  /* the dimmed Leads list (decoration only: inert and hidden from assistive tech) */
+  .nl-behind .b-head { margin-top: 6px; }
+  .nl-list { padding: 8px 0; }
+  .nl-lrow { display: grid; grid-template-columns: 40px minmax(140px, 1.4fr) 150px minmax(110px, 1fr) 128px; align-items: center; gap: 14px;
+    padding: 12px var(--pad-card); border-top: 1px solid var(--line); }
+  .nl-lrow:first-child { border-top: 0; }
+  .nl-lrow b { display: block; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nl-lrow span { color: var(--muted); font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- sheet parts ---------- */
+  .nl-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 22px 16px 14px 28px; }
+  .nl-head__text { flex: 1; min-width: 0; }
+  .nl-title { font: 500 28px/1.15 var(--font-title); letter-spacing: -.02em; color: var(--ink); }
+  .nl-title:focus { outline: none; }
+  .nl-sub { margin-top: 6px; font-size: var(--fs-body); line-height: 1.45; color: var(--muted); }
+  .nl-x { flex: none; }
+  .nl-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 24px; }
+  .nl-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 28px 18px; border-top: 1px solid rgba(15, 23, 42, .08); }
+  .nl-foot__hint { margin-right: auto; font-size: var(--fs-label); color: var(--muted); }
+
+  /* ---------- the form ---------- */
+  .nl-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .nl-full { grid-column: 1 / -1; }
+  .nl-more[hidden] { display: none; }
+  .nl-paste .textarea { min-height: 0; resize: vertical; }
+  .nl-paste .field__hint { color: var(--warn); font-weight: 600; }
+  .nl-toggle { justify-self: start; margin-left: -10px; padding: 0 12px; }
+  .nl-toggle .ic { transition: transform var(--dur) ease; }
+  .nl-toggle[aria-expanded='true'] .ic { transform: rotate(180deg); }
+  .field__err[hidden] { display: none; }
+  .nl-sheet .field__err { align-items: flex-start; line-height: 1.4; }
+  .field__err .ic { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+  .nl-sep { grid-column: 1 / -1; height: 1px; background: rgba(15, 23, 42, .08); }
+
+  /* duplicate warning (live: yellow box under Phone and Email) */
+  .nl-dup:empty { display: none; }
+  .nl-dupbox { border-radius: var(--r-tile); background: var(--warn-tint); border: 1px solid rgba(147, 84, 0, .28); padding: 14px 16px 12px; color: var(--ink); }
+  .nl-dupbox__t { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--warn); }
+  .nl-dupbox__t .ic { width: 18px; height: 18px; flex: none; }
+  .nl-dupbox__x { margin-top: 4px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink); }
+  .nl-dupbox__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .nl-dupbox .check { margin-top: 8px; color: var(--ink); }
+  .nl-dupbox.is-flash { animation: nl-flash .6s ease 2; }
+  @keyframes nl-flash { 50% { box-shadow: 0 0 0 4px rgba(147, 84, 0, .22); } }
+  @media (prefers-reduced-motion: reduce) { .nl-dupbox.is-flash { animation: none; } }
+
+  /* success panel */
+  .nl-done { display: flex; flex-direction: column; align-items: flex-start; gap: 0; padding-top: 18px; }
+  .nl-done[hidden] { display: none; }
+  .nl-done__ic { width: 52px; height: 52px; border-radius: 16px; }
+  .nl-done__ic .ic { width: 24px; height: 24px; }
+  .nl-done__t { margin-top: 16px; font: 500 24px/1.2 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
+  .nl-done__t:focus { outline: none; }
+  .nl-done__s { margin-top: 6px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  .nl-done__dl { align-self: stretch; margin-top: 20px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 20px; border-top: 1px solid rgba(15, 23, 42, .08); }
+  .nl-done__dl dt, .nl-done__dl dd { padding: 12px 0; border-bottom: 1px solid rgba(15, 23, 42, .08); font-size: var(--fs-body); }
+  .nl-done__dl dt { color: var(--muted); }
+  .nl-done__dl dd { margin: 0; color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+
+  /* toasts sit over the sheet, just above its footer (laptop/tablet) */
+  @media (min-width: 768px) { html.nl-page .toasts { left: var(--nl-tx, 50%); bottom: var(--nl-tb, 24px); max-width: min(520px, calc(100vw - 24px)); } }
+
+  /* ---------- tablet ---------- */
+  @media (min-width: 768px) and (max-width: 1023.98px) { .nl-sheet { width: 100%; } }
+
+  /* ---------- phone ---------- */
+  @media (max-width: 767.98px) {
+    html.nl-page.b-notabs { --shell-bottom: calc(72px + var(--safe-b)); --toast-offset: 72px; }
+    .nl-sheet { background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow-card); margin-top: 8px; }
+    .nl-head { padding: 16px 18px 4px; }
+    .nl-head .nl-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .nl-sub { margin-top: 0; }
+    .nl-x { display: none; }
+    .nl-body { overflow: visible; padding: 12px 18px 20px; }
+    .nl-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .nl-toggle { margin-left: -12px; }
+    .nl-dupbox__acts .btn { width: 100%; white-space: normal; min-height: 44px; text-align: center; line-height: 1.25; padding: 8px 14px; }
+    .nl-foot {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar); justify-content: stretch; gap: 10px;
+      padding: 12px 16px calc(12px + var(--safe-b));
+      background: var(--chrome-bg, var(--glass-bg-strong)); -webkit-backdrop-filter: var(--chrome-filter, var(--glass-filter)); backdrop-filter: var(--chrome-filter, var(--glass-filter));
+      border-top: 1px solid var(--glass-border); box-shadow: 0 -1px 0 var(--glass-hairline), 0 -6px 24px rgba(15, 23, 42, .06);
+      --muted: var(--glass-muted);
+    }
+    .nl-foot__hint { display: none; }
+    .nl-foot .btn { min-height: 48px; }
+    .nl-foot .btn--primary { flex: 1 1 auto; }
+  }
+</style>
+</head>
+<body>
+<main id="main">
+  <div class="nl-stage" id="nl-stage">
+    <!-- Leads, dimmed behind the sheet (laptop only). Decoration: inert, hidden from screen readers. -->
+    <div class="nl-behind" id="nl-behind" inert aria-hidden="true"></div>
+
+    <section class="nl-sheet" id="nl-sheet" aria-labelledby="nl-title">
+      <header class="nl-head">
+        <div class="nl-head__text">
+          <h1 class="nl-title" id="nl-title" tabindex="-1">New lead</h1>
+          <p class="nl-sub">We check the number for duplicates as you type.</p>
+        </div>
+        <button class="sheet-x nl-x" type="button" data-nl-close aria-label="Close" data-tip="Close · Esc" data-tip-pos="below"><i data-i="close"></i></button>
+      </header>
+
+      <form class="nl-body" id="nl-form" novalidate autocomplete="off">
+        <div class="nl-grid">
+          <div class="field nl-paste nl-full">
+            <label class="field__label" for="nl-paste">Paste the lead</label>
+            <textarea class="textarea" id="nl-paste" rows="2" placeholder="Paste the lead — name, number, course…" aria-describedby="nl-paste-hint"></textarea>
+            <p class="field__hint" id="nl-paste-hint" hidden></p>
+          </div>
+
+          <div class="field nl-full" data-f="name">
+            <label class="field__label" for="nl-name">Name <span class="req" aria-hidden="true">*</span></label>
+            <input class="input" id="nl-name" name="name" placeholder="Student name" maxlength="200" enterkeyhint="next" aria-required="true">
+            <p class="field__err" id="nl-name-err" hidden></p>
+          </div>
+
+          <div class="field" data-f="phone">
+            <label class="field__label" for="nl-phone">Phone</label>
+            <input class="input" id="nl-phone" name="phone" type="tel" inputmode="tel" placeholder="98xxxxxxxx" enterkeyhint="next">
+            <p class="field__err" id="nl-phone-err" hidden></p>
+          </div>
+          <div class="field" data-f="email">
+            <label class="field__label" for="nl-email">Email</label>
+            <input class="input" id="nl-email" name="email" type="email" inputmode="email" enterkeyhint="next">
+            <p class="field__err" id="nl-email-err" hidden></p>
+          </div>
+
+          <div class="nl-dup nl-full" id="nl-dup" aria-live="polite"></div>
+
+          <div class="field" data-f="course_id">
+            <label class="field__label" for="nl-course">Course</label>
+            <select class="select" id="nl-course" name="course_id"></select>
+            <p class="field__err" id="nl-course-err" hidden></p>
+          </div>
+          <div class="field" data-f="follow_up_at">
+            <label class="field__label" for="nl-fu">Follow-up</label>
+            <input class="input" id="nl-fu" name="follow_up_at" type="datetime-local" step="300">
+            <p class="field__err" id="nl-fu-err" hidden></p>
+          </div>
+
+          <button class="btn btn--ghost btn--sm nl-toggle nl-full" type="button" id="nl-toggle" aria-expanded="false" aria-controls="nl-more"><span id="nl-toggle-t">More details</span><i data-i="chevron-down"></i></button>
+
+          <div class="nl-grid nl-more nl-full" id="nl-more" hidden>
+            <div class="field" data-f="city">
+              <label class="field__label" for="nl-city">City</label>
+              <input class="input" id="nl-city" name="city" enterkeyhint="next">
+              <p class="field__err" id="nl-city-err" hidden></p>
+            </div>
+            <div class="field" data-f="tier">
+              <label class="field__label" for="nl-tier">Tier</label>
+              <select class="select" id="nl-tier" name="tier"></select>
+              <p class="field__err" id="nl-tier-err" hidden></p>
+            </div>
+            <div class="field" data-f="platform_id">
+              <label class="field__label" for="nl-platform">Platform</label>
+              <select class="select" id="nl-platform" name="platform_id"></select>
+              <p class="field__err" id="nl-platform-err" hidden></p>
+            </div>
+            <div class="field" data-f="campaign_id">
+              <label class="field__label" for="nl-campaign">Campaign</label>
+              <select class="select" id="nl-campaign" name="campaign_id"></select>
+              <p class="field__err" id="nl-campaign-err" hidden></p>
+            </div>
+            <div class="field" data-f="assigned_to" id="nl-assigned-field" hidden>
+              <label class="field__label" for="nl-assigned">Assigned to</label>
+              <select class="select" id="nl-assigned" name="assigned_to" aria-describedby="nl-assigned-hint"></select>
+              <p class="field__hint" id="nl-assigned-hint"></p>
+              <p class="field__err" id="nl-assigned-err" hidden></p>
+            </div>
+            <div class="field" data-f="enquiry_date">
+              <label class="field__label" for="nl-enq">Enquiry date</label>
+              <input class="input" id="nl-enq" name="enquiry_date" type="date">
+              <p class="field__err" id="nl-enq-err" hidden></p>
+            </div>
+            <div class="nl-sep" aria-hidden="true"></div>
+            <div class="field" data-f="referral_name">
+              <label class="field__label" for="nl-ref-name">Referral name</label>
+              <input class="input" id="nl-ref-name" name="referral_name" placeholder="Who referred them?" enterkeyhint="next">
+              <p class="field__err" id="nl-ref-name-err" hidden></p>
+            </div>
+            <div class="field" data-f="referral_contact">
+              <label class="field__label" for="nl-ref-phone">Referral number</label>
+              <input class="input" id="nl-ref-phone" name="referral_contact" type="tel" inputmode="tel" placeholder="Their phone" enterkeyhint="next">
+              <p class="field__err" id="nl-ref-phone-err" hidden></p>
+            </div>
+            <div class="field" data-f="referral_email">
+              <label class="field__label" for="nl-ref-email">Referral email</label>
+              <input class="input" id="nl-ref-email" name="referral_email" type="email" inputmode="email" placeholder="Their email" enterkeyhint="next">
+              <p class="field__err" id="nl-ref-email-err" hidden></p>
+            </div>
+            <div class="field nl-full" data-f="notes">
+              <label class="field__label" for="nl-notes">Notes</label>
+              <textarea class="textarea" id="nl-notes" name="notes" rows="3" placeholder="Extra details…"></textarea>
+              <p class="field__err" id="nl-notes-err" hidden></p>
+            </div>
+          </div>
+        </div>
+        <!-- lets Enter in the last field submit the form -->
+        <button type="submit" hidden tabindex="-1" aria-hidden="true"></button>
+      </form>
+
+      <!-- after Create: shown while the shared world cannot open a lead made on another page (see the note in submit()) -->
+      <div class="nl-body nl-done" id="nl-done" hidden>
+        <span class="icsq icsq--good nl-done__ic"><i data-i="check"></i></span>
+        <h2 class="nl-done__t" id="nl-done-t" tabindex="-1">Lead created</h2>
+        <p class="nl-done__s" id="nl-done-s"></p>
+        <dl class="nl-done__dl" id="nl-done-dl"></dl>
+      </div>
+
+      <footer class="nl-foot">
+        <span class="nl-foot__hint">Esc closes</span>
+        <button class="btn" type="button" data-nl-close data-nl-form-act>Cancel</button>
+        <button class="btn btn--primary" type="button" id="nl-create" data-online-only data-nl-form-act>Create Lead</button>
+        <button class="btn" type="button" id="nl-again" hidden>Add another lead</button>
+        <button class="btn btn--primary" type="button" id="nl-done-btn" hidden>Done</button>
+      </footer>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var H = window.HSIM, D = window.HSIM_DATA, F = D.fmt;
+  var doc = document, root = doc.documentElement;
+  var $ = function (s, r) { return (r || doc).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); };
+  var esc = H.esc;
+
+  root.classList.add('nl-page');
+  H.mountShell({ active: 'leads', title: 'New lead', page: 'lead-new', back: { label: 'Leads', href: 'leads.html' }, tabs: false });
+
+  /* ================================================================ live rules copied here (read-only sources)
+     Tier labels: live server/src/services/metaService.js:107-110. Shared data.js still has the older wording (see open items).
+     Platforms: every one but WhatsApp Meta on the hand-add form (live lib/flowPlatform.ts:35-42).
+     Server validation (server/src/validate.js:4,15 and leads.routes.js:373-395). */
+  var TIERS = [{ value: 'A', label: 'A - City Students' }, { value: 'B', label: 'B - Village Students' }];
+  var PHONE_OK = /^[0-9+\-\s().]{7,20}$/;
+  var EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  var MAX = { name: 150, email: 190, city: 100, referral_name: 120, referral_contact: 40, referral_email: 190 };
+  var TERMINAL_FOLLOWUP_MSG = 'This lead is closed (Admission / Lost) — move it back to an open stage before setting a follow-up';
+  var DEMO_FOLLOWUP_DROPPED = 'Saved — the next call was not set: a lead in a running demo is chased by the demo alerts. Set one when the demo ends.';
+  var FIX = 'Please fix the highlighted fields';
+  /* fields that live behind "More details": an error on any of them opens the section (live Leads.tsx:2862-2866) */
+  var HIDDEN_FIELDS = ['city', 'tier', 'platform_id', 'campaign_id', 'assigned_to', 'enquiry_date', 'notes', 'referral_name', 'referral_contact', 'referral_email'];
+  var FIELD_EL = { name: 'nl-name', phone: 'nl-phone', email: 'nl-email', course_id: 'nl-course', follow_up_at: 'nl-fu', city: 'nl-city', tier: 'nl-tier',
+    platform_id: 'nl-platform', campaign_id: 'nl-campaign', assigned_to: 'nl-assigned', enquiry_date: 'nl-enq', notes: 'nl-notes',
+    referral_name: 'nl-ref-name', referral_contact: 'nl-ref-phone', referral_email: 'nl-ref-email' };
+
+  var el = {
+    form: $('#nl-form'), paste: $('#nl-paste'), pasteHint: $('#nl-paste-hint'), name: $('#nl-name'), phone: $('#nl-phone'), email: $('#nl-email'),
+    dup: $('#nl-dup'), course: $('#nl-course'), fu: $('#nl-fu'), toggle: $('#nl-toggle'), toggleT: $('#nl-toggle-t'), more: $('#nl-more'),
+    city: $('#nl-city'), tier: $('#nl-tier'), platform: $('#nl-platform'), campaign: $('#nl-campaign'), assignedField: $('#nl-assigned-field'),
+    assigned: $('#nl-assigned'), assignedHint: $('#nl-assigned-hint'), enq: $('#nl-enq'), refName: $('#nl-ref-name'), refPhone: $('#nl-ref-phone'),
+    refEmail: $('#nl-ref-email'), notes: $('#nl-notes'), create: $('#nl-create'), behind: $('#nl-behind'), stage: $('#nl-stage'), title: $('#nl-title')
+  };
+
+  var st = { moreOpen: false, force: false, errors: {}, dup: null, saving: false, timer: 0 };
+
+  function isAdmin() { var r = H.role(); return r === 'owner' || r === 'admin'; }
+  function opt(v, label) { return '<option value="' + esc(v) + '">' + esc(label) + '</option>'; }
+
+  /* ================================================================ selects (from HSIM_DATA) */
+  function fillSelects() {
+    var L = D.lookups;
+    el.course.innerHTML = opt('', '—') + L.courses.map(function (c) { return opt(c.key, c.name); }).join('');
+    el.tier.innerHTML = opt('', '—') + TIERS.map(function (t) { return opt(t.value, t.label); }).join('');
+    el.platform.innerHTML = opt('', '—') + L.platforms.filter(function (p) { return !/^whatsapp\s*meta$/i.test(p); }).map(function (p) { return opt(p, p); }).join('');
+    el.campaign.innerHTML = opt('', '—') + L.campaigns.map(function (c) { return opt(c, c); }).join('');
+    var a = D.settings.assignment || {};
+    el.assigned.innerHTML = opt('', 'Unassigned') + D.users.filter(function (u) { return u.is_active; }).map(function (u) { return opt(u.id, u.name); }).join('');
+    el.assignedHint.textContent = a.rule ? 'Left empty, the ' + a.rule.toLowerCase() + ' picks who gets it.' : 'Left empty, the assignment rule picks who gets it.';
+    el.fu.min = D.NOW.replace(' ', 'T');
+  }
+
+  function applyRole() {
+    el.assignedField.hidden = !isAdmin();
+    if (!isAdmin()) { el.assigned.value = ''; clearErr('assigned_to'); }
+    renderBehind();
+    runDupCheck(true);
+  }
+
+  /* ================================================================ the dimmed Leads list behind (laptop) */
+  function renderBehind() {
+    var list = D.leadList({ user: H.role(), sort: 'newest' });
+    var rows = list.slice(0, 12).map(function (l) {
+      var tone = D.stageTone(l.stage);
+      return '<div class="nl-lrow"><span class="avatar">' + esc(l.initials) + '</span>' +
+        '<div><b>' + esc(l.name_display || l.name) + '</b><span>' + esc(l.courseShort || l.course) + '</span></div>' +
+        '<span class="tabnum">' + esc(F.phone(l.phone)) + '</span>' +
+        '<span>' + esc(l.owner || 'Unassigned') + '</span>' +
+        '<span class="badge' + (tone ? ' badge--' + tone : '') + '">' + esc(l.stage) + '</span></div>';
+    }).join('');
+    el.behind.innerHTML = '<header class="b-head"><div class="b-head__text"><p class="b-head__title">Leads</p>' +
+      '<p class="b-head__sub">' + esc(F.num(list.length)) + ' ' + (list.length === 1 ? 'lead' : 'leads') + ', newest first</p></div></header>' +
+      '<div class="card card--flush nl-list">' + rows + '</div>';
+  }
+
+  /* ================================================================ field errors (every rejection under its own field) */
+  function errEl(k) { return $('#' + FIELD_EL[k] + '-err'); }
+  function setErr(k, msg) {
+    st.errors[k] = msg;
+    var input = $('#' + FIELD_EL[k]), e = errEl(k); if (!input || !e) return;
+    e.innerHTML = H.icon('alert') + '<span>' + esc(msg) + '</span>'; e.hidden = false;
+    input.setAttribute('aria-invalid', 'true');
+    var d = (input.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+    if (d.indexOf(e.id) < 0) d.push(e.id);
+    input.setAttribute('aria-describedby', d.join(' '));
+  }
+  function clearErr(k) {
+    if (st.errors[k] === undefined) return;
+    delete st.errors[k];
+    var input = $('#' + FIELD_EL[k]), e = errEl(k); if (!input || !e) return;
+    e.hidden = true; e.innerHTML = ''; input.removeAttribute('aria-invalid');
+    var d = (input.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && x !== e.id; });
+    if (d.length) input.setAttribute('aria-describedby', d.join(' ')); else input.removeAttribute('aria-describedby');
+  }
+  function clearAllErr() { Object.keys(st.errors).forEach(clearErr); }
+
+  /* ================================================================ More details (opens itself on a hidden-field error) */
+  function syncMore() {
+    var show = st.moreOpen || HIDDEN_FIELDS.some(function (k) { return st.errors[k] !== undefined; });
+    el.more.hidden = !show;
+    el.toggle.setAttribute('aria-expanded', show ? 'true' : 'false');
+    el.toggleT.textContent = show ? 'Hide extra details' : 'More details';
+  }
+  el.toggle.addEventListener('click', function () {
+    var shown = el.toggle.getAttribute('aria-expanded') === 'true';
+    st.moreOpen = !shown; syncMore();
+    if (st.moreOpen) setTimeout(function () { el.city.focus({ preventScroll: true }); el.more.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 30);
+  });
+
+  /* ================================================================ smart paste box (port of live lib/leadPaste.ts, "confident or silent") */
+  var P_EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+  var P_PHONE = /(?<!\d)(?:\+?91[\s.\-]{0,3}|0)?([6-9](?:[\s.\-]{0,2}\d){9})(?!\d)/;
+  var EDGE_TRIM = /^[\s,;:.\-–—·•|/*_~<>]+|[\s,;:.\-–—·•|/*_~<>]+$/g;
+  var FIELD_BREAK = /[,\r\n]+/;
+  var FIELD_LABEL = /^\s*(?:full\s*name|name|student(?:\s*name)?|phone(?:\s*(?:no|number))?|mobile(?:\s*(?:no|number))?|contact(?:\s*(?:no|number))?|number|e-?mail(?:\s*id)?|course|city|location)\s*[:\-–—]\s*/i;
+  var BARE_LABEL = /^(?:full\s*name|name|student(?:\s*name)?|phone(?:\s*(?:no|number))?|mobile(?:\s*(?:no|number))?|contact(?:\s*(?:no|number))?|number|e-?mail(?:\s*id)?|course|city|location)$/i;
+  function blank(s, a, b) { return s.slice(0, a) + '\u0000'.repeat(b - a) + s.slice(b); }
+  function trimEdges(s) { return s.replace(EDGE_TRIM, ''); }
+  function stripLabel(s) { return s.replace(FIELD_LABEL, ''); }
+  function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function wordCharAt(s, i) {
+    if (i < 0 || i >= s.length) return false;
+    var c = s.charCodeAt(i), ch;
+    if (c >= 0xd800 && c <= 0xdbff) ch = s.slice(i, i + 2); else if (c >= 0xdc00 && c <= 0xdfff) ch = s.slice(i - 1, i + 1); else ch = s[i];
+    return /[\p{L}\p{N}]/u.test(ch);
+  }
+  function endsTheField(m, end) {
+    for (var i = end; i < m.length; i++) { var ch = m[i]; if (ch === ',' || ch === '\n' || ch === '\r' || ch === '\u0000') return true; if (/[\p{L}\p{N}]/u.test(ch)) return false; }
+    return true;
+  }
+  function findCourseByPrefix(m, courses) {
+    var words = Array.from(m.matchAll(/\p{L}[\p{L}\p{M}]*/gu));
+    for (var len = Math.min(6, words.length); len >= 2; len--) for (var i = 0; i + len <= words.length; i++) {
+      var start = words[i].index, end = words[i + len - 1].index + words[i + len - 1][0].length;
+      var phrase = m.slice(start, end).trim().toLowerCase();
+      if (phrase.length < 4 || !endsTheField(m, end)) continue;
+      var hits = courses.filter(function (c) { return c.name.toLowerCase().indexOf(phrase) === 0; });
+      if (hits.length === 1) return { start: start, end: end, type: 'course', id: hits[0].key };
+    }
+    return null;
+  }
+  function findCourse(m, courses) {
+    var named = courses.filter(function (c) { return c.name.trim() !== ''; });
+    var byLen = named.slice().sort(function (a, b) { return b.name.length - a.name.length; });
+    for (var k = 0; k < byLen.length; k++) {
+      var re = new RegExp(escRe(byLen[k].name), 'gi'), x;
+      while ((x = re.exec(m)) !== null) { var s = x.index, e = s + x[0].length; if (!wordCharAt(m, s - 1) && !wordCharAt(m, e)) return { start: s, end: e, type: 'course', id: byLen[k].key }; }
+    }
+    return findCourseByPrefix(m, named);
+  }
+  function parsePaste(text, courses) {
+    var spans = [], masked = text, email = '', phone = '', course;
+    var em = P_EMAIL.exec(masked);
+    if (em) { email = em[0]; spans.push({ start: em.index, end: em.index + em[0].length, type: 'email' }); masked = blank(masked, em.index, em.index + em[0].length); }
+    var pm = P_PHONE.exec(masked);
+    if (pm) { phone = pm[0].replace(/\D/g, '').slice(-10); spans.push({ start: pm.index, end: pm.index + pm[0].length, type: 'phone' }); masked = blank(masked, pm.index, pm.index + pm[0].length); }
+    var ch = findCourse(masked, courses);
+    if (ch) { course = ch.id; spans.push(ch); }
+    spans.sort(function (a, b) { return a.start - b.start; });
+    var frags = [], pos = 0, contactSeen = false;
+    function emit(chunk, before, after) {
+      var parts = chunk.split(FIELD_BREAK);
+      for (var j = 0; j < parts.length; j++) {
+        var piece = trimEdges(stripLabel(trimEdges(parts[j])));
+        frags.push({ value: BARE_LABEL.test(piece) ? '' : piece, clean: !(j === 0 && before) && !(j === parts.length - 1 && after), afterContact: contactSeen });
+      }
+    }
+    for (var i = 0; i < spans.length; i++) { emit(text.slice(pos, spans[i].start), i > 0, true); if (spans[i].type !== 'course') contactSeen = true; pos = spans[i].end; }
+    emit(text.slice(pos), spans.length > 0, false);
+    var name = '', rest = [];
+    frags.forEach(function (f) { if (name === '' && f.value !== '') name = f.value; else if (f.value !== '') rest.push(f); });
+    var city;
+    if (text.split(FIELD_BREAK).length >= 3) {
+      var cand = rest.filter(function (f) { return f.clean && f.afterContact && !/[\d@]/.test(f.value) && f.value.split(/\s+/).length <= 3; });
+      if (cand.length === 1) { city = cand[0].value; rest.splice(rest.indexOf(cand[0]), 1); }
+    }
+    return { name: name, phone: phone, email: email, city: city, course: course, leftovers: rest.map(function (f) { return f.value; }).join(', ') };
+  }
+  /* FILL, NEVER CLEAR: only what the parser found is written; the fields stay editable */
+  el.paste.addEventListener('input', function () {
+    var raw = el.paste.value;
+    if (raw.trim() === '') { el.pasteHint.hidden = true; el.pasteHint.textContent = ''; return; }
+    var p = parsePaste(raw, D.lookups.courses);
+    el.pasteHint.hidden = p.leftovers === '';
+    el.pasteHint.textContent = p.leftovers ? 'Not understood: ' + p.leftovers : '';
+    if (p.name) { el.name.value = p.name; clearErr('name'); }
+    if (p.phone) { el.phone.value = p.phone; clearErr('phone'); }
+    if (p.email) { el.email.value = p.email; clearErr('email'); }
+    if (p.city !== undefined) { el.city.value = p.city; clearErr('city'); st.moreOpen = true; syncMore(); }
+    if (p.course !== undefined) { el.course.value = p.course; clearErr('course_id'); }
+    if (p.phone || p.email) scheduleDup();
+  });
+
+  /* ================================================================ duplicate check while typing (phone >= 7 digits, 300 ms) */
+  function digits(s) { return String(s || '').replace(/\D/g, ''); }
+  function findDup() {
+    var d = digits(el.phone.value);
+    if (d.length < 7) return null;
+    var norm = d.slice(-10), mail = el.email.value.trim().toLowerCase();
+    var all = D.leads.filter(function (l) {
+      return l.phone === norm || (l.alt_phone && l.alt_phone === norm) || (mail && l.email && l.email.toLowerCase() === mail);
+    });
+    if (!all.length) return null;
+    var scope = D.scopeFor(H.role());
+    if (scope === null) return { lead: all[0] };
+    var vis = all.filter(function (l) { return l.ownerId === scope || (l.sharedWithIds || []).indexOf(scope) >= 0; });
+    if (vis.length) return { lead: vis[0] };
+    return { restricted: all[0].owner || 'another counsellor' };
+  }
+  function scheduleDup() { clearTimeout(st.timer); st.timer = setTimeout(function () { runDupCheck(false); }, 300); }
+  function runDupCheck(keepForce) {
+    if (st.saving) return;   /* the saved lead must not match itself */
+    var next = findDup();
+    var same = (next && st.dup) && ((next.lead && st.dup.lead && next.lead.id === st.dup.lead.id) || (next.restricted && st.dup.restricted === next.restricted));
+    if (same) return;
+    if (!keepForce || !next) st.force = false;
+    st.dup = next; renderDup();
+  }
+  function renderDup() {
+    var d = st.dup;
+    if (!d) { el.dup.innerHTML = ''; return; }
+    var tick = '<label class="check"><input type="checkbox" id="nl-force"' + (st.force ? ' checked' : '') + '>Create anyway — this is a different person</label>';
+    if (d.lead) {
+      var l = d.lead;
+      el.dup.innerHTML = '<div class="nl-dupbox" role="group" aria-labelledby="nl-dup-t">' +
+        '<p class="nl-dupbox__t" id="nl-dup-t">' + H.icon('alert') + 'Duplicate lead</p>' +
+        '<p class="nl-dupbox__x">This lead already exists: <b>' + esc(l.name_display || l.name) + '</b> (' + esc(l.stage) + ', with ' + esc(l.owner || 'Unassigned') + ')</p>' +
+        '<div class="nl-dupbox__acts">' +
+          '<button class="btn btn--soft btn--sm" type="button" data-nl-open>Open existing lead</button>' +
+          '<button class="btn btn--sm" type="button" data-nl-reenq data-online-only data-tip="Same person enquiring again — keep everything on the existing lead">Log this enquiry on the existing lead</button>' +
+        '</div>' + tick + '</div>';
+    } else {
+      el.dup.innerHTML = '<div class="nl-dupbox" role="group" aria-labelledby="nl-dup-t">' +
+        '<p class="nl-dupbox__t" id="nl-dup-t">' + H.icon('alert') + 'Already in the CRM</p>' +
+        '<p class="nl-dupbox__x">This number is already on <b>' + esc(d.restricted) + '</b>’s list. Ask them before creating it again.</p>' + tick + '</div>';
+    }
+  }
+  el.dup.addEventListener('change', function (e) { if (e.target.id === 'nl-force') st.force = e.target.checked; });
+  el.dup.addEventListener('click', function (e) {
+    if (e.target.closest('[data-nl-open]') && st.dup && st.dup.lead) { leave('lead.html?id=' + st.dup.lead.id, true); return; }
+    if (e.target.closest('[data-nl-reenq]') && st.dup && st.dup.lead) logOnExisting(st.dup.lead, e.target.closest('[data-nl-reenq]'));
+  });
+
+  /* typing a field drops that field's error; phone/email re-run the duplicate check */
+  el.name.addEventListener('input', function () { clearErr('name'); });
+  el.phone.addEventListener('input', function () { clearErr('phone'); scheduleDup(); });
+  el.email.addEventListener('input', function () { clearErr('email'); scheduleDup(); });
+  el.fu.addEventListener('input', function () { clearErr('follow_up_at'); });
+  el.fu.addEventListener('change', function () { clearErr('follow_up_at'); });
+  [['course', 'course_id'], ['city', 'city'], ['tier', 'tier'], ['platform', 'platform_id'], ['campaign', 'campaign_id'], ['assigned', 'assigned_to'], ['enq', 'enquiry_date'],
+    ['refName', 'referral_name'], ['refPhone', 'referral_contact'], ['refEmail', 'referral_email'], ['notes', 'notes']].forEach(function (p) {
+    el[p[0]].addEventListener('input', function () { clearErr(p[1]); });
+    el[p[0]].addEventListener('change', function () { clearErr(p[1]); });
+  });
+
+  /* ================================================================ create (live submitNewLead + the server's checks) */
+  function value() {
+    return {
+      name: el.name.value.trim(), phone: el.phone.value.trim(), email: el.email.value.trim(), course_id: el.course.value, follow_up_at: el.fu.value,
+      city: el.city.value.trim(), tier: el.tier.value, platform_id: el.platform.value, campaign_id: el.campaign.value,
+      assigned_to: isAdmin() ? el.assigned.value : '', enquiry_date: el.enq.value, notes: el.notes.value.trim(),
+      referral_name: el.refName.value.trim(), referral_contact: el.refPhone.value.trim(), referral_email: el.refEmail.value.trim()
+    };
+  }
+  function serverCheck(v) {
+    var e = {};
+    if (v.name.length > MAX.name) e.name = 'Too long (max ' + MAX.name + ')';
+    if (v.phone && !PHONE_OK.test(v.phone)) e.phone = 'Invalid phone number';
+    if (v.email && !EMAIL_OK.test(v.email)) e.email = 'Invalid email';
+    else if (v.email.length > MAX.email) e.email = 'Too long (max ' + MAX.email + ')';
+    if (v.city.length > MAX.city) e.city = 'Too long (max ' + MAX.city + ')';
+    if (v.referral_name.length > MAX.referral_name) e.referral_name = 'Too long (max ' + MAX.referral_name + ')';
+    if (v.referral_contact.length > MAX.referral_contact) e.referral_contact = 'Too long (max ' + MAX.referral_contact + ')';
+    if (v.referral_email && !EMAIL_OK.test(v.referral_email)) e.referral_email = 'Invalid email';
+    if (v.follow_up_at && (el.fu.validity.badInput || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v.follow_up_at))) e.follow_up_at = 'Invalid date-time';
+    else if (v.follow_up_at && v.follow_up_at < el.fu.min) e.follow_up_at = 'Pick a time from ' + F.time(D.NOW) + ' today onwards';
+    if (v.enquiry_date && el.enq.validity.badInput) e.enquiry_date = 'Invalid date (use YYYY-MM-DD)';
+    if (v.assigned_to) { var u = D.user(+v.assigned_to); if (!u || !u.is_active) e.assigned_to = 'Pick an active user (or leave it unassigned)'; }
+    return e;
+  }
+  function showErrors(e) {
+    Object.keys(e).forEach(function (k) { setErr(k, e[k]); });
+    syncMore();
+    var first = Object.keys(FIELD_EL).filter(function (k) { return e[k]; })[0];
+    if (first) $('#' + FIELD_EL[first]).focus();
+  }
+  function autoPick() {
+    /* owner/admin left it blank: the New lead assignment rule places it (live pickAssignee: lightest open workload) */
+    var pool = (D.settings.assignment && D.settings.assignment.pool) || [];
+    var best = null;
+    pool.forEach(function (n) { var u = D.userBy(n); if (!u) return; var open = D.leads.filter(function (l) { return l.ownerId === u.id && l.isOpen; }).length; if (!best || open < best.open) best = { u: u, open: open }; });
+    return best ? best.u : null;
+  }
+  function submit() {
+    if (st.saving) return;
+    var v = value();
+    if (!v.name) { setErr('name', 'Name is required'); el.name.focus(); return; }
+    var e = serverCheck(v);
+    if (Object.keys(e).length) { showErrors(e); H.toast(FIX, { type: 'error' }); return; }
+    /* 409: a duplicate stops the save until "Create anyway" is ticked */
+    var dup = findDup();
+    if (dup && !(st.force && st.dup)) {
+      st.dup = dup; renderDup();
+      var box = $('.nl-dupbox', el.dup);
+      if (box) { box.classList.remove('is-flash'); void box.offsetWidth; box.classList.add('is-flash'); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+      return;
+    }
+    st.saving = true; clearTimeout(st.timer); el.create.classList.add('is-loading'); el.create.setAttribute('aria-busy', 'true');
+    var me = H.person(), ownerUser = !isAdmin() ? D.user(me.id) : (v.assigned_to ? D.user(+v.assigned_to) : autoPick());
+    var course = D.lookups.courses.filter(function (c) { return c.key === v.course_id; })[0];
+    var payload = { name: v.name, phone: v.phone, email: v.email, course: course ? course.key : '', platform: v.platform_id, campaign: v.campaign_id, tier: v.tier,
+      city: v.city, owner: ownerUser ? ownerUser.id : null, by: me.id, notes: v.notes, enquiry_date: v.enquiry_date,
+      follow_up_at: v.follow_up_at ? v.follow_up_at.replace('T', ' ') : '', referral_name: v.referral_name, referral_contact: v.referral_contact,
+      referral_email: v.referral_email, force: !!dup, at: D.NOW };
+    /* the shared mutate keeps this page's world in step when it can (10-digit phone, no duplicate); otherwise the next id is the new one */
+    var res = (!dup && digits(v.phone).length >= 10) ? D.mutate.addLead({ name: v.name, phone: digits(v.phone).slice(-10), course: payload.course || undefined,
+      platform: v.platform_id || 'Walk-in', owner: payload.owner, city: v.city || undefined, email: v.email || undefined, notes: v.notes || undefined, tier: v.tier || undefined, by: me.id }) : null;
+    var newId = res && res.ok ? res.lead.id : D.leads.reduce(function (m, l) { return Math.max(m, l.id); }, 0) + 1;
+    payload.id = newId;
+    handoff('created', payload, { msg: 'Lead created', type: 'success' });
+    setTimeout(function () {
+      H.toast('Lead created');
+      /* Live opens the new lead (Leads.tsx:2938-2945). The prototype's world lives in memory per page, so lead.html can
+         open it only once data.js replays this tab's hand-off (sessionStorage "hsim.added") and says so with
+         HSIM_DATA.sessionAdds === true (see open items). Until then the sheet shows what was saved instead of "Lead not found". */
+      if (D.sessionAdds === true) { leave('lead.html?id=' + newId, true, 650); return; }
+      showDone(payload, ownerUser);
+    }, 450);
+  }
+  function showDone(p, owner) {
+    st.saving = false; el.create.classList.remove('is-loading'); el.create.removeAttribute('aria-busy');
+    var course = D.lookups.courses.filter(function (c) { return c.key === p.course; })[0];
+    $('#nl-done-s').innerHTML = '<b>' + esc(p.name) + '</b> is in the CRM as ' + esc(F.code(p.id)) + ', on stage New.';
+    var rows = [['Phone', p.phone ? (digits(p.phone).length === 10 ? F.phone(digits(p.phone)) : p.phone) : 'Not given'],
+      ['Course', course ? course.name : 'Not set'],
+      ['Assigned to', owner ? owner.name + (isAdmin() && !el.assigned.value ? ' (auto-assigned)' : '') : 'Unassigned'],
+      ['Follow-up', p.follow_up_at ? F.when(p.follow_up_at) : 'Not set']];
+    if (p.platform) rows.push(['Platform', p.platform]);
+    $('#nl-done-dl').innerHTML = rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('');
+    el.form.hidden = true; $('#nl-done').hidden = false;
+    $$('[data-nl-form-act]').forEach(function (b) { b.hidden = true; });
+    $('#nl-again').hidden = false; $('#nl-done-btn').hidden = false;
+    $('.nl-foot__hint').hidden = true; $('.nl-sub').hidden = true;
+    $('#nl-done-t').focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+  $('#nl-again').addEventListener('click', function () {
+    el.form.reset(); el.paste.value = ''; el.pasteHint.hidden = true; clearAllErr(); st.force = false; st.dup = null; renderDup();
+    st.moreOpen = false; syncMore();
+    el.form.hidden = false; $('#nl-done').hidden = true;
+    $$('[data-nl-form-act]').forEach(function (b) { b.hidden = false; });
+    $('#nl-again').hidden = true; $('#nl-done-btn').hidden = true; $('.nl-foot__hint').hidden = false; $('.nl-sub').hidden = false;
+    el.name.focus();
+  });
+  $('#nl-done-btn').addEventListener('click', function () { leave(null, true); });
+  el.create.addEventListener('click', submit);
+  el.form.addEventListener('submit', function (e) { e.preventDefault(); submit(); });
+
+  /* Enter moves to the next field; in the last field it creates (textareas keep their new lines) */
+  el.form.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.isComposing || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) return;
+    var t = e.target; if (!t.matches('input:not([type=checkbox]):not([type=submit])')) return;
+    e.preventDefault();
+    var fields = $$('input:not([type=checkbox]):not([type=submit]), select, textarea', el.form).filter(function (x) { return x.id !== 'nl-paste' && x.offsetParent !== null && !x.disabled; });
+    var i = fields.indexOf(t);
+    if (i >= 0 && i < fields.length - 1) fields[i + 1].focus(); else submit();
+  });
+
+  /* ================================================================ re-enquiry: a note on the existing lead, then open it */
+  function logOnExisting(l, btn) {
+    if (st.saving) return;
+    var v = value();
+    var parts = ['Enquired again — logged from a new-lead form'];
+    if (v.city) parts.push('City: ' + v.city);
+    if (v.notes) parts.push(v.notes);
+    var note = parts.join(' · ');
+    if (v.follow_up_at && v.follow_up_at < el.fu.min) { setErr('follow_up_at', 'Pick a time from ' + F.time(D.NOW) + ' today onwards'); H.toast(FIX, { type: 'error' }); el.fu.focus(); return; }
+    /* a closed lead (Admission / Lost) refuses a follow-up, and the note with it (live leadService chaseEndedRule) */
+    if (v.follow_up_at && l.is_terminal) { setErr('follow_up_at', TERMINAL_FOLLOWUP_MSG); H.toast(FIX, { type: 'error' }); el.fu.focus(); return; }
+    var notice = (v.follow_up_at && l.stage === 'Demo Initiated') ? DEMO_FOLLOWUP_DROPPED : null;
+    st.saving = true; btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true');
+    D.mutate.note(l.id, note);
+    handoff('reenquiry', { id: l.id, note: note, follow_up_at: notice ? '' : (v.follow_up_at ? v.follow_up_at.replace('T', ' ') : ''), by: H.person().id, at: D.NOW },
+      { msg: notice || 'Enquiry logged on the existing lead', type: notice ? 'info' : 'success' });
+    setTimeout(function () {
+      H.toast(notice || 'Enquiry logged on the existing lead', { type: notice ? 'info' : 'success' });
+      leave('lead.html?id=' + l.id, true, notice ? 1600 : 900);
+    }, 450);
+  }
+
+  /* the in-memory world is rebuilt on every page; this hands the change and its toast to the next page (see open items) */
+  function handoff(kind, data, flash) {
+    try {
+      var k = 'hsim.added', list = JSON.parse(sessionStorage.getItem(k) || '[]');
+      list.push({ kind: kind, data: data }); sessionStorage.setItem(k, JSON.stringify(list));
+      sessionStorage.setItem('hsim.flash', JSON.stringify(flash));
+    } catch (e) { /* storage off: the toast on this page still says it */ }
+  }
+
+  /* ================================================================ close (✕, Cancel, Esc, the phone app bar) */
+  function dirty() {
+    if (!$('#nl-done').hidden) return false;
+    var v = value();
+    return !!(el.paste.value.trim() || Object.keys(v).some(function (k) { return v[k] && String(v[k]).trim() !== ''; }));
+  }
+  function leave(url, force, delay) {
+    var go = function () {
+      if (url) { location.href = url; return; }
+      var ref = null; if (doc.referrer) { ref = doc.createElement('a'); ref.href = doc.referrer; }   /* parsed by an anchor: origin + pathname */
+      if (ref && ref.origin === location.origin && ref.pathname !== location.pathname && history.length > 1) history.back();
+      else location.href = 'leads.html';
+    };
+    if (force || !dirty()) { if (delay) setTimeout(go, delay); else go(); return; }
+    H.confirm({ title: 'Discard this lead?', text: 'What you typed here is not saved.', ok: 'Discard', cancel: 'Keep editing', danger: true })
+      .then(function (yes) { if (yes) go(); });
+  }
+  doc.addEventListener('click', function (e) { if (e.target.closest('[data-nl-close]')) { e.preventDefault(); leave(); } });
+  /* the phone app bar: a close button for this full-screen form, guarded like Cancel */
+  var back = $('.b-appbar__back');
+  if (back) { back.innerHTML = H.icon('close'); back.setAttribute('aria-label', 'Close'); }
+  window.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.b-appbar [data-back]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation(); leave();
+  }, true);
+  doc.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if ((H.sheetsOpen && H.sheetsOpen()) || (H.shell && H.shell.overlayOpen && H.shell.overlayOpen())) return;
+    e.preventDefault(); leave();
+  });
+
+  /* ================================================================ size the stage to the window (laptop/tablet: no page scroll, the sheet scrolls) */
+  function sizeStage() {
+    if (H.isPhone()) { el.stage.style.removeProperty('--nl-top'); root.style.removeProperty('--nl-tx'); root.style.removeProperty('--nl-tb'); return; }
+    var top = el.stage.getBoundingClientRect().top + window.scrollY;
+    el.stage.style.setProperty('--nl-top', Math.round(top + 12) + 'px');
+    requestAnimationFrame(function () {
+      var sr = $('#nl-sheet').getBoundingClientRect(), fr = $('.nl-foot').getBoundingClientRect();
+      root.style.setProperty('--nl-tx', Math.round(sr.left + sr.width / 2) + 'px');
+      root.style.setProperty('--nl-tb', Math.max(24, Math.round(window.innerHeight - fr.top + 12)) + 'px');
+    });
+  }
+  window.addEventListener('resize', sizeStage);
+  doc.addEventListener('hsim:bp', sizeStage);
+
+  /* ================================================================ start */
+  fillSelects();
+  syncMore();
+  applyRole();
+  doc.addEventListener('hsim:role', applyRole);
+  /* palette hand-off: lead-new.html?phone=<digits> or ?name=<text> pre-fills (shell.js empty search state) */
+  var qp = H.params || new URLSearchParams(location.search);
+  if (qp.get('phone')) el.phone.value = qp.get('phone').slice(0, 20);
+  if (qp.get('name')) el.name.value = qp.get('name').slice(0, 150);
+  if (qp.get('phone')) runDupCheck(false);
+  sizeStage();
+  H.ready(function () {
+    sizeStage();
+    var first = qp.get('name') && !qp.get('phone') ? el.phone : el.name;
+    try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); }
+  });
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>
