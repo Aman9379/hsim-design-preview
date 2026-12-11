@@ -28,16 +28,12 @@
   @media (min-width: 768px) { .ix-only-ph { display: none !important; } }   /* phone-only lines and chips */
 
   /* What is new */
-  .ix-new.strip > .tile { width: 78%; max-width: 300px; }
-  .ix-new .tile { gap: 10px; padding: 18px; }
+  .ix-new { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ix-new .tile { gap: 10px; padding: 18px; min-width: 0; }
   .ix-new__t { font: 600 16px/1.3 var(--font-title); color: var(--ink); }
   .ix-new__d { font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
   .ix-foot { margin-top: 14px; font-size: 14px; line-height: 1.45; color: var(--muted); }
-  @media (min-width: 768px) {
-    .ix-new.strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; scroll-snap-type: none; }
-    .ix-new.strip > .tile { width: auto; max-width: none; }
-  }
-  @media (min-width: 1180px) { .ix-new.strip { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 1180px) { .ix-new { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
   /* Every screen: group cards with rich rows */
   .ix-groups { display: grid; gap: var(--gap); }
@@ -78,16 +74,14 @@
   .ix-date { font-size: 14px; color: var(--muted); white-space: nowrap; justify-self: end; text-align: right; }
   .ix-map .ix-li { grid-template-columns: minmax(150px, 220px) 20px minmax(0, 1fr); }
   .ix-map .ix-arrow { color: var(--muted); display: grid; place-items: center; }
-  .ix-chg .ix-li { grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1.1fr) 88px; }   /* fits "Live 10 Dec" (73 px) with room; fixed so every row's chips start on one line */
-  .ix-flow .ix-li { grid-template-columns: 32px minmax(0, 1fr) 150px minmax(0, 1.1fr); }
+  .ix-chg .ix-li { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1.1fr) 88px; }   /* fits "Live 10 Dec" (73 px) with room; fixed so every row's chips start on one line */
+  .ix-flow .ix-li { grid-template-columns: 30px minmax(0, 1fr) 150px minmax(0, 1.1fr); }   /* 30 + 16 gap = the title's start after the 34 px head icon + 12 */
   .ix-flowh { font: 600 13px/1.3 var(--font-text); letter-spacing: .02em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
   .ix-flow + .ix-flowh { margin-top: 22px; }
 
-  /* Secondary cards: always open on laptop; on phone a tap on the head opens them (closed at first) */
-  .ix-col__btn { position: static; display: inline; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-  .ix-col__btn::after { content: ''; position: absolute; inset: -18px; border-radius: var(--r-card); }
-  .ix-col__btn:focus-visible { outline: none; }
-  .ix-col__btn:focus-visible::after { outline: 2px solid var(--brand-text); outline-offset: -2px; }
+  /* Secondary cards: always open on laptop; on phone a tap on the head opens them (closed at first). Their heads carry an
+     icon tile like the group cards, so every card's title starts on one line. */
+  .ix-col .card__head { gap: 12px; }
 
   /* Install */
   .ix-inst { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
@@ -122,11 +116,10 @@
   /* Phone (< 768) */
   @media (max-width: 767.98px) {
     .ix-only-lap { display: none !important; }
-    .ix-chev.ix-only-ph { display: inline-flex; }
     .ix-group { padding: 0; }
     .ix-group__btn { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 64px; padding: 10px 18px; border: 0; background: none; text-align: left; cursor: pointer; border-radius: var(--r-card); color: inherit; font: inherit; }
     .ix-chev { flex: none; margin-left: auto; color: var(--muted); transition: transform var(--dur) ease; }
-    .ix-group__btn[aria-expanded='true'] .ix-chev, .ix-col.is-open .ix-chev { transform: rotate(180deg); }
+    .ix-group__btn[aria-expanded='true'] .ix-chev { transform: rotate(180deg); }
     .ix-group__btn:active { background: var(--tile); }
     .ix-group > .ix-rows { padding: 0 18px 18px; }
     .ix-group__head { margin-bottom: 0; }
@@ -138,18 +131,22 @@
     .ix-li__s, .ix-row__live, .ix-row__extra-l, .ix-chg .ix-date { font-size: 14px; }
     .ix-row__extra-l { width: 100%; }
     .ix-links .chip { min-height: 44px; padding: 0 14px; font-size: 14px; }
-    .ix-chg .ix-li, .ix-flow .ix-li { grid-template-columns: 28px minmax(0, 1fr); align-items: start; }
+    .ix-chg .ix-li, .ix-flow .ix-li { grid-template-columns: 36px minmax(0, 1fr); align-items: start; }   /* 36 + 16 = under the title, after the 40 px head icon + 12 */
     .ix-chg .ix-num, .ix-flow .ix-num { padding-top: 3px; }
     .ix-chg .ix-li > :nth-child(n+3) { grid-column: 2; }
     .ix-chg .ix-date { justify-self: start; text-align: left; }
     /* flows: step limit on the right of the title, links under it */
-    .ix-flow .ix-li { grid-template-columns: 28px minmax(0, 1fr) auto; }
+    .ix-flow .ix-li { grid-template-columns: 36px minmax(0, 1fr) auto; }
     .ix-flow .ix-li > .ix-step { grid-column: 3; grid-row: 1; justify-self: end; }
     .ix-flow .ix-li > .ix-links { grid-column: 2 / -1; }
-    .ix-col .card__head { position: relative; }
-    .ix-col:not(.is-open) .card__head { margin-bottom: 0; }
-    .ix-col.is-open .ix-col__btn::after { bottom: -10px; }
-    .ix-col__btn:active::after { background: rgba(15, 23, 42, .04); }
+    /* the same head as the group cards (cols() writes it): 18 px side inset, 64 px tall, the whole head is the button */
+    .ix-col { padding: 0; }
+    .ix-col .card__head { display: block; min-height: 0; margin: 0; }
+    .ix-col .card__head > h2 { font-weight: 400; }   /* the sub line must not inherit the heading's bold */
+    .ix-col__body { padding: 0 18px 18px; }
+    .ix-new .tile { padding: 14px; gap: 8px; }
+    .ix-new__t { font-size: 15px; }
+    .ix-new__d { font-size: 14px; }
     .ix-map .ix-arrow { display: none; }
     .ix-map .ix-li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 0; }
     .ix-map .ix-links { justify-content: flex-end; }
@@ -173,7 +170,7 @@
 
   <section class="card ix-sec" aria-labelledby="ix-new-t">
     <div class="card__head"><div class="card__titles"><h2 class="card__title" id="ix-new-t">Naya kya hai</h2><p class="card__sub">Chaar badi baatein</p></div></div>
-    <div class="strip ix-new" id="ix-new"></div>
+    <div class="ix-new" id="ix-new"></div>
     <p class="ix-foot">Glass sirf upar ki chrome pe · Figtree + IBM Plex Sans · HSIM blue #1777FF · selected cheez kaali</p>
   </section>
 
@@ -183,27 +180,27 @@
   </section>
 
   <section class="card ix-sec ix-col" data-col aria-labelledby="ix-map-t">
-    <div class="card__head"><div class="card__titles"><h2 class="card__title" id="ix-map-t">Live menu ab kahan hai</h2><p class="card__sub">Live ke 18 menu, Profile aur Calling: sab yahan hain</p></div><span class="ix-only-ph ix-chev" aria-hidden="true"><i data-i="chevron-down"></i></span></div>
+    <div class="card__head"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="menu"></i></span><div class="card__titles"><h2 class="card__title" id="ix-map-t">Live menu ab kahan hai</h2><p class="card__sub">Live ke 18 menu, Profile aur Calling: sab yahan hain</p></div></div>
     <div class="ix-col__body" id="ix-map-b"><ul class="ix-list ix-map" id="ix-map"></ul></div>
   </section>
 
   <section class="card ix-sec ix-col" data-col aria-labelledby="ix-chg-t">
-    <div class="card__head"><div class="card__titles"><h2 class="card__title" id="ix-chg-t">Live par 5–10 Dec ke 14 badlav</h2><p class="card__sub">Sab naye design mein hain. Link dabao, wahi jagah khulegi.</p></div><span class="ix-only-ph ix-chev" aria-hidden="true"><i data-i="chevron-down"></i></span></div>
+    <div class="card__head"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="history"></i></span><div class="card__titles"><h2 class="card__title" id="ix-chg-t">Live par 5–10 Dec ke 14 badlav</h2><p class="card__sub">Sab naye design mein hain. Link dabao, wahi jagah khulegi.</p></div></div>
     <div class="ix-col__body" id="ix-chg-b"><ol class="ix-list ix-chg" id="ix-chg"></ol></div>
   </section>
 
   <section class="card ix-sec ix-col" data-col aria-labelledby="ix-flow-t">
-    <div class="card__head"><div class="card__titles"><h2 class="card__title" id="ix-flow-t">Kaam kitne steps mein</h2><p class="card__sub">13 kaam, har ek ki hadd. Page kholo aur khud gin lo.</p></div><span class="ix-only-ph ix-chev" aria-hidden="true"><i data-i="chevron-down"></i></span></div>
+    <div class="card__head"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="list"></i></span><div class="card__titles"><h2 class="card__title" id="ix-flow-t">Kaam kitne steps mein</h2><p class="card__sub">13 kaam, har ek ki hadd. Page kholo aur khud gin lo.</p></div></div>
     <div class="ix-col__body" id="ix-flow-b"></div>
   </section>
 
   <section class="card ix-sec ix-col" data-col id="ix-install" aria-labelledby="ix-inst-t">
-    <div class="card__head"><div class="card__titles"><h2 class="card__title" id="ix-inst-t">App install kaise karein</h2><p class="card__sub">Phone aur laptop pe apne icon se khulti hai</p></div><span class="ix-only-ph ix-chev" aria-hidden="true"><i data-i="chevron-down"></i></span></div>
+    <div class="card__head"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="download"></i></span><div class="card__titles"><h2 class="card__title" id="ix-inst-t">App install kaise karein</h2><p class="card__sub">Phone aur laptop pe apne icon se khulti hai</p></div></div>
     <div class="ix-col__body ix-inst" id="ix-inst-b">
       <div>
         <p class="ix-done">App install ho chuki hai. Aap use apne icon se chala rahe hain.</p>
         <div class="ix-inst-steps">
-          <p class="ix-note"><i data-i="info"></i><span>Install as an app works only from a web address (http://localhost:8765/new/…), not from a file.</span></p>
+          <p class="ix-note"><i data-i="info"></i><span>App sirf web address (http://localhost:8765/new/…) se install hoti hai, file se nahi.</span></p>
           <div id="ix-plats"></div>
         </div>
       </div>
@@ -223,13 +220,13 @@
   </section>
 
   <section class="card ix-sec ix-col" data-col aria-labelledby="ix-open-t">
-    <div class="card__head"><div class="card__titles"><h2 class="card__title" id="ix-open-t">Kaise kholein</h2><p class="card__sub">Web address, screen size, role aur data</p></div><span class="ix-only-ph ix-chev" aria-hidden="true"><i data-i="chevron-down"></i></span></div>
+    <div class="card__head"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="help"></i></span><div class="card__titles"><h2 class="card__title" id="ix-open-t">Kaise kholein</h2><p class="card__sub">Web address, screen size, role aur data</p></div></div>
     <div class="ix-col__body" id="ix-open-b">
     <ul class="ix-bul">
       <li><i data-i="globe"></i><span>Web address se kholo: <b>http://localhost:8765/new/</b>. File se bhi khulta hai, par install aur offline nahi chalte.</span></li>
       <li><i data-i="monitor"></i><span>1366 × 768, 1280 × 800, 390 × 844 aur 360 × 780 par jaancha gaya.</span></li>
-      <li class="ix-only-lap"><i data-i="eye"></i><span>Upar <b>Preview as</b> se Owner, Admin ya Counsellor ki nazar se dekho. Har page wahi dikhata hai jo us role ko live par dikhta hai.</span></li>
-      <li class="ix-only-ph"><i data-i="eye"></i><span><b>Account menu › Preview as</b> se Owner, Admin ya Counsellor ki nazar se dekho. Har page wahi dikhata hai jo us role ko live par dikhta hai.</span></li>
+      <li class="ix-only-lap"><i data-i="eye"></i><span>Upar <b>Preview as</b> se Owner, Admin, Manoj (Admin + Team live) ya Counsellor ki nazar se dekho. Har page wahi dikhata hai jo us insaan ko live par dikhta hai. Usi menu mein us page ke haal (loading, khali, error) bhi hain.</span></li>
+      <li class="ix-only-ph"><i data-i="eye"></i><span><b>Account menu › Demo</b> (ya <b>More › Demo</b>) se Owner, Admin, Manoj (Admin + Team live) ya Counsellor ki nazar se dekho. Usi mein us page ke haal (loading, khali, error) bhi hain.</span></li>
       <li><i data-i="lock"></i><span>Sirf dikhane ke liye: koi data save nahi hota, crm.hsim.in ko haath nahi lagaya. Naam, phone aur email sab nakli hain.</span></li>
     </ul>
     </div>
@@ -252,6 +249,8 @@
   var LIVE = { home: 'Dashboard', demo: 'Demo page', calling: 'Calling', lead: 'Lead page' };
   var TICKED = { team: 'admin', import: 'counsellor', live: 'counsellor', settings: 'counsellor' };   /* open only if the owner ticks it */
   var NOSTATE = { install: 1, offline: 1, login: 1 };
+  /* page-only preview flags that are worth a line in the ⋯ sheet (each page also lists them in its own Demo control) */
+  var EXTRA_STATES = { 'email-templates': [{ label: 'Mailbox nahi juda', icon: 'mail', href: 'email-templates.html?mail=0' }] };
   /* ?state=empty only where the page designed its own empty screen; two pages keep theirs on a hash */
   var NOEMPTY = { lead: 1, 'lead-new': 1, profile: 1, settings: 1, 'import': 1, 'email-templates': 1 };
   var EMPTY_AT = { followups: 'followups.html#empty', 'ad-spend': 'ad-spend.html#empty' };
@@ -268,11 +267,18 @@
 
   /* -------------------------------------------------- head: start buttons and persona line (the role is switched only in the
      shell's own Preview as: top bar on laptop, account menu on phone; §00y keeps prototype controls out of the page) */
+  function viewAs() { return H.viewAs ? H.viewAs() : H.role(); }
+  /* the previewed person travels with every link the page writes for a frame (the shell keeps ?as= for this tab too) */
+  function withAs(file) {
+    var i = file.indexOf('#'), path = i < 0 ? file : file.slice(0, i), hash = i < 0 ? '' : file.slice(i);
+    if (/[?&]as=/.test(path)) return file;
+    return path + (path.indexOf('?') >= 0 ? '&' : '?') + 'as=' + viewAs() + hash;
+  }
   function head() {
-    var r = H.role();
-    $('ix-start').href = 'home.html?as=' + r;
-    $('ix-lead').href = 'lead.html?as=' + r;
-    var p = H.person(r);
+    var v = viewAs();
+    $('ix-start').href = 'home.html?as=' + v;
+    $('ix-lead').href = 'lead.html?as=' + v;
+    var p = H.person();
     $('ix-persona').innerHTML = ic('eye', 'ic--sm') + '<span>Aap dekh rahe hain: <b>' + esc(p.name) + '</b> · ' + esc(p.label) +
       (p.owed != null ? ' · aaj ' + esc(D.fmt && D.fmt.num ? D.fmt.num(p.owed) : p.owed) + ' follow-ups baaki (overdue + aaj ke)' : '') + '</span>';
   }
@@ -294,10 +300,14 @@
     { t: 'Leads', s: 'Saari leads, 5 saved views, Board, ek lead, nayi lead', icon: 'users', keys: ['leads', 'online-batch', 'visit-booked', 'demo', 'admissions', 'lost', 'pipeline', 'lead', 'lead-new'] },
     { t: 'More · Team aur paisa', s: 'Admin wale pages', icon: 'pulse', keys: ['team', 'live', 'ad-spend', 'audit', 'users'] },
     { t: 'More · Setup aur aap', s: 'Import, Email, Settings, Profile', icon: 'settings', keys: ['import', 'email-templates', 'settings', 'profile'] },
-    { t: 'App screens', s: 'Install, Offline, Sign-in', icon: 'smartphone', keys: ['install', 'offline', 'login'] }
+    { t: 'App screens', s: 'Install, Offline, Sign-in + Notifications', icon: 'smartphone', keys: ['install', 'offline', 'login', 'notify'] }
   ];
+  /* §00z notifications: not a page of its own (the bell, the Turn-on sheet, Profile and Settings), so the row is written here */
+  BY.notify = { key: 'notify', file: 'home.html?open=bell', label: 'Notifications', icon: 'bell', always: true,
+    desc: 'Bell mein Today / Earlier, phone aur laptop pe reminder. Turn on, test aur apni settings.' };
+  NOSTATE.notify = 1;
   function rowHTML(p) {
-    var r = H.role(), off = !H.canOpen(p.key, r);
+    var off = !p.always && !H.canOpen(p.key);   /* the previewed person, so Manoj (Team live giver) gets his own answer */
     var file = p.file;
     var extra = '';
     if (p.key === 'reports' && H.shell && H.shell.reportTabs) {
@@ -305,8 +315,15 @@
         return '<a class="chip" href="' + esc('reports.html#' + t.k) + '">' + esc(t.label) + '</a>';
       }).join('') + '</span></div>';
     }
+    if (p.key === 'notify') {
+      var nl = [['Bell kholo', 'home.html?open=bell'], ['Turn on', 'home.html?open=notify'], ['Profile › My notifications', 'profile.html#pf-notif']];
+      if (H.canOpen('settings')) nl.push(['Settings › App notifications', 'settings.html#notify']);
+      extra = '<div class="ix-row__extra"><span class="ix-row__extra-l">Naya: live par sirf bell hai.</span><span class="ix-links">' +
+        nl.map(function (l) { return '<a class="chip" href="' + esc(l[1]) + '">' + esc(l[0]) + '</a>'; }).join('') +
+        (H.notify && H.notify.simulate ? '<button class="chip" type="button" data-sim-note>' + ic('bell', 'ic--sm') + 'Ek abhi aaye</button>' : '') + '</span></div>';
+    }
     if (p.key === 'demo') extra = '<div class="ix-row__extra"><span class="ix-row__extra-l">Live par Demo alag page hai; yahan Leads ka ek tab, wahi demo gate.</span></div>';
-    var chips = roleChips(p) + (off ? '<span class="badge badge--warn">Is role ko nahi dikhta</span>' : '');
+    var chips = roleChips(p) + (off ? '<span class="badge badge--warn">' + esc(H.person().first) + ' ko nahi dikhta</span>' : '');
     return '<li class="ix-row' + (off ? ' is-off' : '') + (NOSTATE[p.key] ? ' ix-row--plain' : '') + '">' +
       '<a class="ix-row__main" href="' + esc(file) + '">' +
         '<span class="icsq icsq--sm' + (off ? ' icsq--grey' : '') + '">' + ic(p.icon) + '</span>' +
@@ -327,7 +344,7 @@
     var had = document.querySelector('#ix-groups [data-g]') != null;
     $('ix-groups').innerHTML = GROUPS.map(function (g, gi) {
       var rows = g.keys.filter(function (k) { return BY[k]; }).map(function (k) { return rowHTML(BY[k]); }).join('');
-      var n = g.keys.filter(function (k) { return BY[k]; }).length;
+      var n = g.keys.filter(function (k) { return BY[k] && k !== 'notify'; }).length;   /* Notifications is a feature, not a screen */
       var headIn = '<span class="icsq icsq--sm icsq--grey">' + ic(g.icon) + '</span><span class="ix-group__titles"><span class="card__title" role="heading" aria-level="3">' + esc(g.t) + '</span><span class="card__sub" style="display:block">' + esc(g.s) + ' · ' + n + ' screens</span></span>';
       if (ph) {
         var open = had ? keepOpen[gi] : gi === 0;
@@ -356,7 +373,7 @@
         NOEMPTY[p.key] ? null : { label: 'Khali (empty)', icon: 'inbox', href: EMPTY_AT[p.key] || withState(p.file, 'empty') },
         { label: 'Error', icon: 'alert', href: withState(p.file, 'error') },
         { label: 'Offline', icon: 'wifiOff', href: withState(p.file, 'offline') }
-      ].filter(Boolean)   /* parts.js icon names (actionSheet draws from the parts.js set) */
+      ].concat(EXTRA_STATES[p.key] || []).filter(Boolean)   /* parts.js icon names (actionSheet draws from the parts.js set) */
     });
   });
 
@@ -386,7 +403,11 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-phone]'); if (!b) return;
     e.preventDefault();
-    openPhone(b.getAttribute('data-phone'), b.getAttribute('data-label') || '');
+    openPhone(withAs(b.getAttribute('data-phone')), b.getAttribute('data-label') || '');
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-sim-note]') || !H.notify || !H.notify.simulate) return;
+    H.notify.simulate();
   });
 
   /* -------------------------------------------------- live menu → new design */
@@ -425,7 +446,7 @@
     ['Reports mein 12-hour time', [['Reports', 'reports.html']], '9 Dec'],
     ['Stage order: Visit pehle, Demo baad mein', [['Lead', 'lead.html'], ['Board', 'leads-board.html'], ['Funnel', 'reports.html#funnel']], '9 Dec'],
     ['Facebook Page padhne ka fix', [['Settings › Facebook pages', 'settings.html#facebook'], ['Ad Spend', 'ad-spend.html']], '9 Dec'],
-    ['Team live: kaun Team live de sakta hai', [['Team live (dene wale ki nazar)', 'team-live.html?seen=giver'], ['Team live › Access', 'team-live.html?tab=access'], ['Users (dene wala admin)', 'users.html?giver=1']], '9 Dec'],
+    ['Team live: kaun Team live de sakta hai', [['Team live (Manoj ki nazar)', 'team-live.html?as=giver'], ['Team live › Access', 'team-live.html?tab=access'], ['Users › Can give Team live', 'users.html'], ['Profile (Manoj)', 'profile.html?as=giver']], '9 Dec'],
     ['Follow-ups: “Not initiated – leads today”', [['Follow-ups › Not initiated', 'followups.html#not-initiated']], '9 Dec'],
     ['Kai Meta ad accounts', [['Settings › Ad accounts', 'settings.html#adaccounts'], ['Ad Spend', 'ad-spend.html'], ['Reports', 'reports.html']], '9 Dec'],
     ['Ad Spend mein mahina chuno', [['Ad Spend › By month', 'ad-spend.html?view=month']], '10 Dec'],
@@ -489,17 +510,24 @@
     '<a class="btn" href="install.html">Install screen</a><a class="btn" href="offline.html">Offline screen</a>';
 
   /* -------------------------------------------------- draw + redraw */
-  /* -------------------------------------------------- secondary cards: a tap on the head opens them on phone only */
+  /* -------------------------------------------------- secondary cards: a tap on the head opens them on phone only.
+     On phone the head becomes one button inside the h2 (icon, title, sub, chevron), the same as the group cards. */
+  var LAP_HEAD = {};
   function cols() {
     var ph = phone();
     document.querySelectorAll('[data-col]').forEach(function (sec) {
-      var h = sec.querySelector('.card__title'), body = sec.querySelector('.ix-col__body');
-      var text = h.getAttribute('data-t') || h.textContent; h.setAttribute('data-t', text);
+      var head = sec.querySelector('.card__head'), body = sec.querySelector('.ix-col__body');
+      var hid = sec.getAttribute('aria-labelledby');
+      if (!LAP_HEAD[hid]) LAP_HEAD[hid] = { html: head.innerHTML, icon: head.querySelector('.icsq i[data-i]').getAttribute('data-i'),
+        t: head.querySelector('.card__title').textContent, s: head.querySelector('.card__sub').textContent };
+      var L = LAP_HEAD[hid];
       if (ph) {
         var open = sec.classList.contains('is-open');
-        h.innerHTML = '<button type="button" class="ix-col__btn" aria-expanded="' + open + '" aria-controls="' + body.id + '">' + esc(text) + '</button>';
+        head.innerHTML = '<h2 id="' + esc(hid) + '"><button type="button" class="ix-group__head ix-group__btn ix-col__btn" aria-expanded="' + open + '" aria-controls="' + esc(body.id) + '">' +
+          '<span class="icsq icsq--sm icsq--grey" aria-hidden="true">' + ic(L.icon) + '</span><span class="ix-group__titles"><span class="card__title">' + esc(L.t) + '</span>' +
+          '<span class="card__sub" style="display:block">' + esc(L.s) + '</span></span>' + ic('chevron-down', 'ix-chev') + '</button></h2>';
         body.hidden = !open;
-      } else { h.textContent = text; body.hidden = false; }
+      } else { head.innerHTML = L.html; body.hidden = false; if (H.hydrate) H.hydrate(head); }
     });
   }
   document.addEventListener('click', function (e) {

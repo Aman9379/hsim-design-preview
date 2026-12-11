@@ -43,7 +43,6 @@
   .ld-tone-warn { background: var(--warn-tint); color: var(--warn); }
   .ld-tone-good { background: var(--good-tint); color: var(--good); }
   .ld-tone-bad { background: var(--bad-tint); color: var(--bad); }
-  .ld-tone-purple { background: #F1ECFE; color: #5B3BB8; }
   .ld-meta { display: flex; flex-wrap: wrap; gap: 4px 0; margin-top: 12px; color: var(--ink-2); font-size: var(--fs-body); }
   .ld-meta + .ld-meta { margin-top: 4px; }
   .ld-meta > span { white-space: nowrap; min-width: 0; }
@@ -57,6 +56,8 @@
   .ld-line > span:last-child { min-width: 0; overflow-wrap: anywhere; }
   .ld-tag { flex: none; display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border-radius: 6px; background: var(--tile); color: var(--ink-2); font: 700 12px/1 var(--font-text); letter-spacing: .04em; text-transform: uppercase; }
   .ld-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  /* laptop and tablet: everything under the name lines up on the name column (avatar 60 + gap 18), so the hero has one left edge */
+  @media (min-width: 768px) { .ld-hero > .ld-facts, .ld-hero > .ld-nudge, .ld-hero > .ld-line { margin-left: 78px; } }
   .ld-fact { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: var(--r-pill); background: var(--tile); color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
   .ld-fact .ic { width: 15px; height: 15px; }
   .ld-fact--bad { background: var(--bad-tint); color: var(--bad); }
@@ -69,6 +70,7 @@
   .btn--wa .ic { color: var(--good); }
   @media (hover: hover) { .btn--wa:hover { background: var(--good-tint); border-color: var(--good); color: var(--good); } }
   .ld-srcbtn { display: none; }
+  .ld-fu-done .ic { color: var(--good); }
 
   /* ---------- stepper (laptop and tablet) */
   .ld-steps { display: flex; align-items: stretch; gap: 16px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
@@ -272,7 +274,7 @@
   .ld-srcsheet dd { margin: 0; overflow-wrap: anywhere; }
 
   /* ---------- page states */
-  .ld-state { text-align: center; padding: 56px 24px; }
+  .ld-state { text-align: center; }
   .ld-state .state-title { margin-top: 12px; }
   .ld-state .btns { justify-content: center; margin-top: 18px; }
   .ld-skel { display: flex; flex-direction: column; gap: var(--gap); }
@@ -305,16 +307,16 @@
     .ld-hero__top { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .ld-id { gap: 12px; }
     .ld-av { display: none; }
-    .ld-name { font-size: 26px; padding-right: 52px; }
-    .ld-over { padding-right: 52px; }
-    .ld-more-ph { position: absolute; top: 12px; right: 12px; }
+    .ld-name { font-size: 26px; }
     .ld-acts, .ld-steps, .ld-meta, .ld-hero .ld-line, .ld-hero .ld-typed { display: none; }
     .ld-phone { margin-top: 10px; font-size: 16px; font-weight: 600; color: var(--ink); }
-    .ld-facts { flex-wrap: nowrap; margin: 14px calc(-1 * var(--pad-card)) 0; padding: 2px var(--pad-card) 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-padding-inline: var(--pad-card); }
-    .ld-facts::-webkit-scrollbar { display: none; }
-    .ld-facts > * { flex: none; }
+    /* only four or five facts: they wrap, so nothing sits cut at the card edge (the warning ones come first) */
+    .ld-facts { margin-top: 14px; }
     .ld-fact { min-height: 34px; font-size: 13.5px; }
-    .ld-srcbtn { display: flex; margin-top: 14px; }
+    /* Source details: a plain row under the facts, not a heavy blue block */
+    .ld-srcbtn { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; margin-top: 14px; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink-2); font: 600 15px/1.2 var(--font-text); text-align: left; cursor: pointer; transition: color var(--dur) ease; }
+    .ld-srcbtn .ic { width: 18px; height: 18px; color: var(--muted); flex: none; }
+    .ld-srcbtn:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 10px; }
     .ld-dup .ld-dup__rows, .ld-dup .ld-dup__t { display: none; }
     .ld-dupbtn { display: flex; width: 100%; justify-content: space-between; min-height: 48px; padding: 0; background: none; border: 0; text-align: left; color: var(--ink); font-weight: 600; cursor: pointer; gap: 10px; border-radius: 12px; }
     .ld-dupbtn .ic { color: var(--warn); flex: none; }
@@ -340,11 +342,20 @@
     .ld-cmpc { display: block; margin-top: 12px; }
     .ld-fuadd { padding-bottom: 12px; }
   }
+  @media (max-width: 767.98px) and (hover: hover) { .ld-srcbtn:hover { color: var(--ink); } }
+  /* the lead keeps the tab bar on phone (Follow-ups stays one tap away); its action bar sits on top of it, so the raised
+     Call button tucks into the bar instead of poking up through the lead's own Call · WhatsApp · Log call row */
+  @media (max-width: 767.98px) {
+    html.ld-hasab { --fab-rise: 0px; }
+    html.ld-hasab .b-tab__fab { width: 40px; height: 40px; margin-top: 0; box-shadow: none; background-image: none; }
+    html.ld-hasab .b-tab__fab .ic { width: 22px; height: 22px; }
+    html.ld-hasab .b-tab--call .b-tab__l { margin-top: 0; }
+  }
   @media (prefers-reduced-motion: reduce) { .ld-sk { animation: none; } }
 </style>
 </head>
 <body>
-<main>
+<main data-state-own data-offline-text="No signal — what you log here is kept on this phone and sends itself when the signal is back.">
   <div class="ld" id="ld-root" data-state-keep></div>
   <div class="row-actionbar ld-ab" id="ld-ab" role="toolbar" aria-label="Lead actions" hidden></div>
 </main>
@@ -357,8 +368,12 @@
 
   /* ---------------------------------------------------------------- constants (live words) */
   var OPEN_END = ['Admission', 'Lost', 'Demo Initiated'];          /* chaseRule.ts: no next call needed after these */
-  var TIERS = [{ value: 'A', label: 'A - City Students' }, { value: 'B', label: 'B - Village Students' }];   /* metaService.js:107-110 */
-  var NEXT_ACTIONS = D.lookups.nextActions.slice(0, 4);           /* 043: Call again, Send details, Book visit, Confirm visit */
+  var TIERS = D.lookups.tiers;                                     /* metaService.js:107-110: A - City Students, B - Village Students */
+  var NEXT_ACTIONS = D.lookups.nextActions;                        /* 043: Call again, Send details, Book visit, Confirm visit */
+  var EDITABLE = { name: 1, email: 1, alt_phone: 1, city: 1, tier: 1, notes: 1, referral_name: 1, campaign: 1, enquiry_date: 1, course: 1 };   /* data.js editLead (live PATCH) */
+  /* WhatsAppButton.tsx:283-293 — the two halves the live timeline writes */
+  function waOpenedNote(t) { return t ? 'WhatsApp opened with the "' + t + '" template — not confirmed sent' : 'WhatsApp opened with no message ready — not confirmed sent'; }
+  function waSentNote(t) { return t ? 'Template: ' + t + ' — confirmed sent' : 'Message typed in the chat — confirmed sent'; }
   var SRC_BADGE = { facebook: 'Facebook', sheet: 'Website', manual: 'Manual', csv: 'CSV', landing: 'Landing', whatsapp: 'WhatsApp form', api: 'API', test: 'Test' };
   var YN = [['', 'Not asked yet'], ['1', 'Yes'], ['0', 'No']];
 
@@ -373,6 +388,8 @@
   function atTime(s, hh, mm) { var d = pd(s); d.setHours(hh, mm || 0, 0, 0); return fd(d); }
   function dayDiff(a, b) { return Math.round((pd(a.slice(0, 10)) - pd(b.slice(0, 10))) / 864e5); }
   function full(at) { return F.day(at) + ', ' + F.time(at); }                 /* "Thu 10 Dec, 5:00 PM" */
+  /* demoService demoEmailDate: "Mon, 14 Dec 2026, 4:00 PM" */
+  function emailDate(s) { var d = pd(s); if (!d) return String(s || ''); var h = d.getHours(); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ', ' + dateYear(s) + ', ' + (h % 12 || 12) + ':' + p2(d.getMinutes()) + ' ' + (h >= 12 ? 'PM' : 'AM'); }
   function dateYear(s) { var d = pd(s); if (!d) return 'an earlier date'; return d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()] + ' ' + d.getFullYear(); }
   var NOW = D.NOW, MIN = toIn(D.TODAY + ' 00:00');
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
@@ -398,12 +415,18 @@
     AUDIT = ADMIN && D.can(ME, 'audit');
   }
 
-  /* ---------------------------------------------------------------- page-only changes the data module cannot hold
-     (details edits, sharing, demo slot, added follow-ups, the "not confirmed sent" WhatsApp row). In memory, like data.js. */
+  /* ---------------------------------------------------------------- page-only changes the data module cannot hold the live way
+     (phone, owner cleared, tracker yes/no, a demo slot on Visit Booked / Visit Done or a demo stage, the "WhatsApp opened" row,
+     a note with a next action). Everything else goes through D.mutate. In memory, like data.js. */
   var OV, LOG, DET, UI;
   function resetOV() {
-    OV = { fields: {}, acts: [], fus: [], shares: null, demo: undefined, stage: null, deleted: false, seq: 0 };
+    OV = { fields: {}, acts: [], demo: undefined, stage: null, deleted: false, seq: 0, mine: {} };
   }
+  /* D.mutate.note / whatsapp / cancelFollowup take no author, so data.js signs their row with the lead's owner. Note which
+     row this page wrote (its type and place among that type's rows of this minute) so get() can sign it with the person
+     who did it. */
+  function nowRows(type) { var dd = D.leadDetail(ID); return dd ? dd.activities.filter(function (a) { return a.type === type && a.at === NOW; }).length : 0; }
+  function asMe(type, fn) { var k = nowRows(type), res = fn(); if (nowRows(type) > k) OV.mine[type + '#' + k] = true; return res; }
   function resetLog(L) { LOG = { status: '', outcome: '', action: '', next: '', stage: L ? L.stage : '', lost: '', batch: L ? L.online_batch : null, note: '', justLogged: false, notice: null }; }
   function resetDet() { DET = { vals: {}, failed: false }; }
   UI = { tab: (P.get('tab') === 'timeline' || P.get('tab') === 'details') ? P.get('tab') : 'overview', tlAll: false, logSheet: null };
@@ -417,26 +440,37 @@
       if (L.stage === 'Lost') L.lost_reason = OV.stage.lost;
     }
     if (OV.demo !== undefined) L.demo_at = OV.demo;
-    var fus = d.followups.concat(OV.fus);
-    var acts = OV.acts.concat(d.activities).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+    var fus = d.followups;
+    /* newest first. Every save in this prototype lands on the same clock minute (D.NOW), so rows of one minute keep the order
+       they were written in: data.js rows by position (it lists a minute's rows newest first), a page row just after the data
+       rows that existed when it was written (addAct notes how many) */
+    var dacts = d.activities, n = dacts.length, seen = {}, meName = (D.user(ME) || {}).name;
+    for (var i = n - 1; i >= 0; i--) {
+      var a = dacts[i]; a._o = n - 1 - i;
+      if (a.at === NOW) { var nth = seen[a.type] || 0; seen[a.type] = nth + 1; if (OV.mine[a.type + '#' + nth]) { a.by = meName; a.byId = ME; } }
+      /* the demo email's subject keeps its {date} in data.js: fill it as live's sendFor does (demoEmailDate) */
+      if (a.type === 'email' && a.subject && a.subject.indexOf('{date}') >= 0) a.subject = a.subject.replace('{date}', d.lead.demo_at ? emailDate(d.lead.demo_at) : 'the booked date');
+    }
+    var acts = OV.acts.concat(dacts).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : b._o - a._o; });
     var pend = L.isOpen ? fus.filter(function (f) { return f.status === 'pending'; }).sort(function (a, b) { return a.due_at < b.due_at ? -1 : 1; }) : [];
     L.follow_up_at = pend.length ? pend[0].due_at : null;
-    var shares = OV.shares || d.shares || [];
+    var shares = d.shares || [];
     return { L: L, raw: d.lead, fus: fus, pend: pend, acts: acts, shares: shares, forms: d.form_answers || [], touches: d.touches || [], dups: dupsFor(d), smsByAd: d.sms_by_ad, hasAd: d.sms_has_ad };
   }
-  /* duplicate matches the viewer may see (DUP:391-417: a counsellor sees only her own or shared matches) */
+  /* duplicate matches the viewer may see (DUP:391-417: a counsellor sees only her own or shared matches).
+     data.js matches like live duplicateService: the same phone, alternate phone, a merged-away number or the same email. */
+  var MATCH = { phone: 'same phone', alt_phone: 'same number as their alternate', merged: 'number of a merged lead', email: 'same email' };
   function dupsFor(d) {
-    var list = (d.duplicates || []).slice();
-    if (location.hash === '#dup' && !list.length) {   /* prototype preview: the data world has no unmerged duplicates */
-      var sur = d.lead.name.split(' ').slice(-1)[0];
-      list = D.leads.filter(function (x) { return x.id !== d.lead.id && x.name.split(' ').slice(-1)[0] === sur; }).slice(0, 2);
-    }
-    list = list.map(function (x) { return D.lead(x.id) || x; }).filter(function (x) { return x && (SEESALL || x.ownerId === ME || (x.sharedWithIds || []).indexOf(ME) >= 0); });
-    return list.slice(0, 5);
+    return (d.duplicates || []).map(function (m) { var x = D.lead(m.id); return x ? { lead: x, match: m.match } : null; })
+      .filter(function (m) { var x = m && m.lead; return x && (SEESALL || x.ownerId === ME || (x.sharedWithIds || []).indexOf(ME) >= 0); })
+      .slice(0, 5);
   }
   function canOpen(L) { return SEESALL || L.ownerId === ME || (L.sharedWithIds || []).indexOf(ME) >= 0; }
 
   /* ---------------------------------------------------------------- small render helpers */
+  /* a hover / keyboard tip. On phone a tip never opens on tap (core.js: only the (i) button does), so there the chip is
+     plain text and not a focus stop. */
+  function tip(text) { return ' data-tip="' + esc(text) + '"' + (H.isPhone() ? '' : ' tabindex="0"'); }
   function toneCls(stage) { var t = D.stageTone(stage); return t ? 'ld-tone-' + t : ''; }
   function stageBadge(stage, btn) {
     if (!btn) return '<span class="badge ' + toneCls(stage).replace('ld-tone-', 'badge--') + '">' + esc(stage) + '</span>';
@@ -445,7 +479,7 @@
   function scoreBadge(L) {
     var band = L.score_band === 'hot' ? 'Hot' : L.score_band === 'warm' ? 'Warm' : 'Cold';
     var cls = L.score_band === 'hot' ? 'badge--bad' : L.score_band === 'warm' ? 'badge--warn' : '';
-    return '<span class="badge ' + cls + '" data-tip="Score ' + L.score + ' of 100" tabindex="0">' + (L.score_band === 'hot' ? ic('zap') : '') + band + ' · ' + L.score + '/100</span>';
+    return '<span class="badge ' + cls + '"' + tip('Score ' + L.score + ' of 100') + '>' + (L.score_band === 'hot' ? ic('zap') : '') + band + ' · ' + L.score + '/100</span>';
   }
   function smsLine(L, byAd, hasAd) {          /* lib/smsAdPeriods.ts leadSmsLine */
     if (L.source !== 'facebook') return null;
@@ -465,35 +499,36 @@
     if (!touches.length) return '';
     var g = [];
     touches.forEach(function (t) { var k = (t.platform || '') + '|' + (t.form_name || '') + '|' + (t.merged_lead_id || ''); var x = g.filter(function (y) { return y.k === k; })[0]; if (x) { x.n++; if (t.touched_at > x.at) x.at = t.touched_at; } else g.push({ k: k, p: t.platform, f: t.form_name, at: t.touched_at, n: 1, m: t.merged_lead_id }); });
-    return '<div class="ld-line"><span class="badge ld-tone-purple">Merged</span><span>Also enquired via ' + g.map(function (x) {
+    return '<div class="ld-line"><span class="badge badge--outline">Merged</span><span>Also enquired via ' + g.map(function (x) {
       var when = [x.n > 1 ? x.n + '×, last ' + F.dayShort(x.at) : F.dayShort(x.at), x.m ? 'merged ' + F.code(x.m) : null].filter(Boolean).join(', ');
       return '<b>' + esc([x.p || 'No platform', x.f].filter(Boolean).join(' · ')) + '</b> (' + esc(when) + ')';
     }).join(' · ') + '</span></div>';
   }
   function factsHTML(d) {
-    var L = d.L, out = [];
+    var L = d.L, out = [];     /* [rank, html]: red first, then amber, then the rest, so a warning is never the one at the end */
     if (L.follow_up_at) {
       var late = L.follow_up_at < NOW;
-      out.push('<span class="ld-fact' + (late ? ' ld-fact--bad' : '') + '" data-tip="' + esc(full(L.follow_up_at)) + '" tabindex="0">' + (late ? ic('alert') : ic('clock')) + 'Next call ' + esc(dueLabel(L.follow_up_at)) + '</span>');
-    } else out.push('<span class="ld-fact">' + ic('clock') + 'No next call</span>');
-    out.push(L.last_contacted_at ? '<span class="ld-fact" data-tip="' + esc(full(L.last_contacted_at)) + '" tabindex="0">' + ic('phone') + 'Last contact ' + esc(F.ago(L.last_contacted_at)) + '</span>'
-      : '<span class="ld-fact">' + ic('phone') + 'Never contacted</span>');
+      out.push([late ? 0 : 2, '<span class="ld-fact' + (late ? ' ld-fact--bad' : '') + '"' + tip(full(L.follow_up_at)) + '>' + (late ? ic('alert') : ic('clock')) + 'Next call ' + esc(dueLabel(L.follow_up_at)) + '</span>']);
+    } else out.push([2, '<span class="ld-fact">' + ic('clock') + 'No next call</span>']);
+    out.push([2, L.last_contacted_at ? '<span class="ld-fact"' + tip(full(L.last_contacted_at)) + '>' + ic('phone') + 'Last contact ' + esc(F.ago(L.last_contacted_at)) + '</span>'
+      : '<span class="ld-fact">' + ic('phone') + 'Never contacted</span>']);
     var n = L.days_in_stage || 0;
-    out.push('<span class="ld-fact' + (n >= 14 ? ' ld-fact--bad' : n >= 7 ? ' ld-fact--warn' : '') + '" data-tip="' + plural(n, 'day') + ' in ' + esc(L.stage) + ' — counted from the last stage move" tabindex="0">' + n + 'd in ' + esc(L.stage) + '</span>');
-    if (L.missed_calls >= 1) out.push('<span class="ld-fact' + (L.missed_calls >= 3 ? ' ld-fact--bad' : '') + '" data-tip="Calls logged with no answer since the last one that connected — a connected call resets it to zero" tabindex="0">' + plural(L.missed_calls, 'try', 'tries') + ', no answer</span>');
-    if (L.demo_at) out.push('<span class="ld-fact ld-fact--blue" data-tip="' + esc(full(L.demo_at)) + '" tabindex="0">' + ic('calendar') + 'Demo ' + esc(dateYear(L.demo_at)) + '</span>');   /* LD:2895 fmtDate */
-    return out.join('');
+    out.push([n >= 14 ? 0 : n >= 7 ? 1 : 2, '<span class="ld-fact' + (n >= 14 ? ' ld-fact--bad' : n >= 7 ? ' ld-fact--warn' : '') + '"' + tip(plural(n, 'day') + ' in ' + L.stage + ' — counted from the last stage move') + '>' + n + 'd in ' + esc(L.stage) + '</span>']);
+    if (L.missed_calls >= 1) out.push([L.missed_calls >= 3 ? 0 : 2, '<span class="ld-fact' + (L.missed_calls >= 3 ? ' ld-fact--bad' : '') + '"' + tip('Calls logged with no answer since the last one that connected — a connected call resets it to zero') + '>' + plural(L.missed_calls, 'try', 'tries') + ', no answer</span>']);
+    if (L.demo_at) out.push([2, '<span class="ld-fact ld-fact--blue"' + tip(full(L.demo_at)) + '>' + ic('calendar') + 'Demo ' + esc(dateYear(L.demo_at)) + '</span>']);   /* LD:2895 fmtDate */
+    return out.map(function (x, i) { return [x[0], i, x[1]]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; }).join('');
   }
 
   /* ---------------------------------------------------------------- the page */
   function render() {
     who();
-    var st = (location.hash || '').slice(1);
+    /* page states (Demo control → Page state writes ?state=; the old #hash forms still work). Offline is the shared banner. */
+    var st = P.get('state') || (location.hash || '').slice(1);
     if (st === 'loading') return renderSkeleton();
     if (st === 'error') return renderState('error');
     if (st === 'empty') return renderState('notfound');
-    if (st === 'merged') return renderState('merged');
     var d = get();
+    if (!d && D.mergedLead && D.mergedLead(ID)) return renderState('merged');
     if (!d || OV.deleted || !canOpen(d.L)) return renderState('notfound');
     var L = d.L;
     H.mountShell && (document.title = L.name + ' · HSIM');
@@ -548,21 +583,21 @@
 
   function heroHTML(d) {
     var L = d.L, sms = smsLine(L, d.smsByAd, d.hasAd);
-    var meta = [esc(L.code), L.phone ? esc(F.phone(L.phone)) : 'No phone', esc(L.city || ''), esc(L.course || '')];
+    var meta = [L.phone ? esc(F.phone(L.phone)) : 'No phone', esc(L.city || ''), esc(L.course || '')];   /* the code is in the eyebrow above the name */
     var metaH = '<div class="ld-meta">' + meta.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>';
-    metaH += '<div class="ld-meta ld-meta--2">' + (L.form_name ? '<span>Form <b class="ld-meta__form" data-tip="' + esc(L.form_name) + '" tabindex="0">' + esc(L.form_name) + '</b></span>' : '') +
+    metaH += '<div class="ld-meta ld-meta--2">' + (L.form_name ? '<span>Form <b class="ld-meta__form"' + tip(L.form_name) + '>' + esc(L.form_name) + '</b></span>' : '') +
       '<span>Created ' + esc(full(L.created_at)) + '</span></div>';
     var badges = stageBadge(L.stage, true) + scoreBadge(L) +
       '<span class="badge">' + esc(SRC_BADGE[L.source] || L.sourceLabel || 'Manual') + '</span>' +
-      (L.fb_page_slot ? '<span class="badge badge--blue" data-tip="Came from the Facebook page of ' + esc(L.pageCity) + '" tabindex="0">' + esc(L.pageCity) + '</span>' : '') +
-      (L.source === 'facebook' && L.sms_verified === 'verified' ? '<span class="badge badge--good" data-tip="This lead passed Facebook\'s SMS verification on the form" tabindex="0">' + ic('verified') + 'SMS verified</span>' : '') +
+      (L.fb_page_slot ? '<span class="badge"' + tip('Came from the Facebook page of ' + L.pageCity) + '>' + esc(L.pageCity) + '</span>' : '') +
+      (L.source === 'facebook' && L.sms_verified === 'verified' ? '<span class="badge badge--good"' + tip('This lead passed Facebook\'s SMS verification on the form') + '>' + ic('verified') + 'SMS verified</span>' : '') +
       (L.re_enquiry_count > 0 ? '<span class="badge badge--warn">x' + (L.re_enquiry_count + 1) + ' enquiry</span>' : '');
     var acts = '';
     if (L.phone) acts += '<button type="button" class="btn btn--wa" data-go="wa">' + ic('whatsapp') + 'WhatsApp</button>';
     acts += L.phone ? '<a class="btn btn--primary" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone') + 'Call</a>'
       : '<button type="button" class="btn btn--primary" disabled data-tip="No phone number">' + ic('phone') + 'Call</button>';
     acts += '<button type="button" class="btn" data-go="log">' + ic('note') + 'Log call</button>';
-    acts += '<button type="button" class="btn btn--icon" data-go="more" aria-label="More actions" data-tip="More actions">' + ic('dots') + '</button>';
+    acts += '<button type="button" class="btn btn--icon" data-go="more" aria-haspopup="menu" aria-label="More actions" data-tip="More actions">' + ic('dots') + '</button>';
     var h = '<section class="card ld-hero" aria-label="Lead">';
     h += '<div class="ld-hero__top"><div class="ld-id"><span class="ld-av" aria-hidden="true">' + esc(L.initials) + '</span><div class="ld-id__text">' +
       '<p class="ld-over">' + esc(L.code) + '<span class="hide-phone"> · ' + (L.assigned_name ? 'Owner ' + esc(L.assigned_name) : 'Unassigned') + '</span></p>' +
@@ -572,12 +607,11 @@
       '<p class="ld-phone only-phone">' + (L.phone ? esc(F.phone(L.phone)) : 'No phone') + '</p>' +
       metaH + laterLine(d.touches) +
       '</div></div><div class="ld-acts">' + acts + '</div></div>';
-    h += '<button type="button" class="btn btn--icon ld-more-ph only-phone" data-go="more" aria-label="More actions">' + ic('dots') + '</button>';
     h += '<div class="ld-facts strip-ph">' + factsHTML(d) + '</div>';
     if (L.missed_calls >= 3) h += '<p class="ld-nudge">' + ic('whatsapp') + 'Not picking up — try WhatsApp instead</p>';
     if (L.ad_name) h += '<div class="ld-line"><span class="ld-tag">Ad</span><span><b>' + esc(L.ad_name) + '</b>' + (L.ad_campaign_name ? ' · ' + esc(L.ad_campaign_name) : '') + '</span></div>';
     if (sms) h += '<div class="ld-line"><span class="ld-tag">SMS</span><span><b>' + esc(sms.word) + '</b> · ' + esc(sms.why) + '</span></div>';
-    h += '<button type="button" class="btn btn--soft btn--block ld-srcbtn" data-go="source">Source details' + ic('chevron-right') + '</button>';
+    h += '<button type="button" class="ld-srcbtn" data-go="source" aria-haspopup="dialog"><span>Source details</span>' + ic('chevron-right') + '</button>';
     h += stepperHTML(L);
     h += '</section>';
     return h;
@@ -597,7 +631,7 @@
   function dupHTML(d) {
     var n = d.dups.length, t = 'This may already be in the CRM — ' + plural(n, 'similar lead');
     return '<section class="card ld-dup" aria-label="Possible duplicates"><p class="ld-dup__t">' + ic('alert') + esc(t) + '</p><div class="ld-dup__rows">' +
-      d.dups.map(function (x) { return '<a class="ld-duprow" href="lead.html?id=' + x.id + '">' + esc(x.name) + ' ' + stageBadge(x.stage) + '<span>' + esc(F.phone(x.phone)) + '</span></a>'; }).join('') +
+      d.dups.map(function (m) { var x = m.lead; return '<a class="ld-duprow" href="lead.html?id=' + x.id + '">' + esc(x.name) + ' ' + stageBadge(x.stage) + '<span>' + esc(x.code) + ' · ' + esc(MATCH[m.match] || 'possible match') + '</span></a>'; }).join('') +
       '</div><button type="button" class="ld-dupbtn" data-go="dups">' + '<span>' + esc(t) + '</span>' + ic('chevron-right') + '</button></section>';
   }
 
@@ -638,7 +672,7 @@
     if (f.reason) h += '<p class="ld-fu__why">' + esc(f.reason) + '</p>';
     if (acts && f.status === 'pending') {
       h += '<div class="ld-fu__acts">' +
-        '<button type="button" class="btn btn--sm btn--good" data-fu="done" data-id="' + f.id + '">' + ic('check') + 'Done</button>' +
+        '<button type="button" class="btn btn--sm ld-fu-done" data-fu="done" data-id="' + f.id + '">' + ic('check') + 'Done</button>' +
         '<button type="button" class="btn btn--sm" data-fu="resched" data-id="' + f.id + '">' + ic('calendar') + 'Reschedule</button>' +
         chips(f).map(function (c) { return '<button type="button" class="btn btn--sm" data-fu="chip" data-id="' + f.id + '" data-at="' + c.v + '" data-tip="Reschedule to ' + esc(full(c.v)) + '">' + c.l + '</button>'; }).join('') +
         '<button type="button" class="btn btn--sm btn--ghost" data-fu="cancel" data-id="' + f.id + '">Cancel</button></div>';
@@ -718,7 +752,7 @@
   }
   function noteOf(a) {
     if (a.type === 'status_change' && a.lost_reason) return 'Lost reason: ' + a.lost_reason + (a.note ? ' — ' + a.note : '');
-    if (a.type === 'whatsapp') return (a.template ? 'Template: ' + a.template : 'Chat opened without a message') + (a.unconfirmed ? ' · not confirmed sent' : '');
+    if (a.type === 'whatsapp') return a.note || waSentNote(a.template);
     if (a.type === 'email') return a.subject || a.template || '';
     if (a.type === 'followup_set' && a.due_at) return a.note || '';
     if (a.type === 'note' && a.next_action) return [a.note, 'Next action: ' + a.next_action].filter(Boolean).join(' · ');
@@ -733,7 +767,7 @@
         var day = a.at.slice(0, 10), when = day !== prev ? F.when(a.at) : F.time(a.at); prev = day;
         var by = a.by || (a.byId && D.user(a.byId) ? D.user(a.byId).name : '');
         var n = noteOf(a);
-        var ttl = esc(line(a)) + (a.type === 'followup_set' && a.due_at ? ' <span>for ' + esc(full(a.due_at)) + '</span>' : '');
+        var ttl = esc(line(a)) + (a.type === 'followup_set' && a.due_at && !n ? ' <span>for ' + esc(full(a.due_at)) + '</span>' : '');   /* the note already says "Follow-up set for …" */
         return '<li class="ld-tl__item"><span class="ld-tl__dot t-' + esc(a.type) + '" aria-hidden="true"></span><div><p class="ld-tl__line' + (a.type === 'imported' ? ' is-old' : '') + '">' + ttl + '</p><p class="ld-tl__meta">' + esc(when) + (by ? ' · ' + esc(by) : '') + '</p>' + (n ? '<p class="ld-tl__note">' + esc(n) + '</p>' : '') + '</div></li>';
       }).join('') + '</ol>';
       if (acts.length > 10) h += '<div class="ld-tl__more"><button type="button" class="btn btn--sm" data-go="tlmore">' + (UI.tlAll ? 'Show less' : 'Show ' + (acts.length - 10) + ' earlier entries') + '</button></div>';
@@ -903,12 +937,19 @@
   }
   /* a phone sheet closes with history.back(); open the next one only after that pop has landed */
   function later(fn) { setTimeout(fn, H.isPhone() ? 380 : 60); }
-  function addAct(a) { a.id = 'ov' + (++OV.seq); a.lead_id = ID; a.by = a.by || (D.user(ME) || {}).name; a.byId = ME; a.at = a.at || NOW; OV.acts.unshift(a); }
+  function addAct(a) {
+    var dd = D.leadDetail(ID), seq = ++OV.seq;
+    a.id = 'ov' + seq; a.lead_id = ID; a.at = a.at || NOW;
+    if (a.by === undefined) { a.by = (D.user(ME) || {}).name; a.byId = ME; }      /* by: '' = the app (an email) */
+    a._o = (dd ? dd.activities.length : 0) - 0.5 + seq / 1e4;      /* see get(): after the data rows written before it */
+    OV.acts.unshift(a);
+  }
   function applyStage(stage, o) {
     var d = get(), base = d.raw.stage;
     var res = D.mutate.setStage(ID, stage, { next: o.next || '', lostReason: o.lost, note: o.note, by: ME });
     if (res && res.ok) { OV.stage = null; return; }
-    /* data.js asks for a date on Demo Initiated (live does not): keep the move on this page */
+    /* data.js refuses a move with no date and nothing booked (a closed lead whose demo is booked again, live demoService
+       moving it back to Demo Booked): keep that move on this page */
     OV.stage = { base: base, stage: stage, at: NOW, lost: o.lost };
     addAct({ type: 'status_change', from_stage: d.L.stage, to_stage: stage, lost_reason: o.lost || null, note: o.note || null });
   }
@@ -922,8 +963,8 @@
       ? 'Saved — the next call was not set: a lead in a running demo is chased by the demo alerts. Set one when the demo ends.'
       : 'Saved — the next call was not set: a closed lead is never reminded about one. Reopen it if that call still has to happen.';
     if (isCall) {
-      var res = D.mutate.logCall(ID, { status: status, outcome: LOG.outcome, note: LOG.note.trim(), next: keepDate ? LOG.next : '', stage: moved ? after : undefined, lostReason: LOG.lost, by: ME });
-      if (!res.ok) {      /* only Demo Initiated with no date reaches here (data.js rule differs from live) */
+      var res = D.mutate.logCall(ID, { status: status, outcome: LOG.outcome, note: LOG.note.trim(), next: keepDate ? LOG.next : '', nextAction: LOG.action || undefined, stage: moved ? after : undefined, lostReason: LOG.lost, by: ME });
+      if (!res.ok) {      /* the page rules stop every refusal first; kept so a call is never lost if one slips through */
         addAct({ type: 'call', call_status: status, outcome: LOG.outcome || null, note: LOG.note.trim() || null, next_action: LOG.action || null });
         if (moved) applyStage(after, { lost: LOG.lost });
       }
@@ -931,10 +972,10 @@
       if (moved) applyStage(after, { next: keepDate ? LOG.next : '', lost: LOG.lost, note: LOG.note.trim() });
       /* leadService saysNothing: a note row is written when the save carries a note or a next action */
       if (LOG.action) { addAct({ type: 'note', note: moved ? null : (LOG.note.trim() || null), next_action: LOG.action }); wrote = true; }
-      else if (!moved && LOG.note.trim()) { D.mutate.note(ID, LOG.note.trim()); wrote = true; }
+      else if (!moved && LOG.note.trim()) { asMe('note', function () { return D.mutate.note(ID, LOG.note.trim()); }); wrote = true; }
       if (!moved && keepDate) setDate(d, LOG.next);
     }
-    if (LOG.batch !== L.online_batch) OV.fields.online_batch = LOG.batch;
+    if (LOG.batch !== L.online_batch) D.mutate.editLead(ID, { online_batch: LOG.batch }, { by: ME });
     var dt = LOG.next;
     resetLog(get().L); LOG._id = ID;
     LOG.justLogged = isCall;
@@ -947,11 +988,8 @@
     if (UI.logSheet) UI.logSheet.api.close('saved');
   }
   function setDate(d, at) {
-    if (d.pend.length) {
-      var f = d.pend[0];
-      if (String(f.id).indexOf('ov') === 0) { f.due_at = at; return; }
-      D.mutate.snooze(ID, at);
-    } else OV.fus.push({ id: 'ov' + (++OV.seq), lead_id: ID, due_at: at, status: 'pending', reason: 'Call again', done_at: null, created_at: NOW });
+    if (d.pend.length) D.mutate.snooze(ID, at, { by: ME });
+    else D.mutate.addFollowup(ID, { at: at, by: ME });
   }
   function saveLog() {
     var d = get(), r = rule(d);
@@ -1001,22 +1039,21 @@
       var b = e.target.closest('[data-wa]'); if (!b) return;
       var k = b.getAttribute('data-wa'), t = k === 'open' ? null : tpls[+k];
       api.close('pick');
-      addAct({ type: 'whatsapp', template: t ? t.name : null, unconfirmed: true });
+      /* live writes this row the moment WhatsApp opens, and it stays — a Yes adds the 'whatsapp' row beside it */
+      addAct({ type: 'system', note: waOpenedNote(t ? t.name : '') });
       render();
       later(function () { askSent(L, t); });
     });
   }
   function askSent(L, t) {
-    var done = false;
     var api = H.sheet({ title: 'Did the message go?', size: 'sm',
       body: '<p style="margin:0">WhatsApp is open for ' + esc(L.name) + '. Tap Yes only if you actually pressed send — that is what records ' + esc(L.name) + ' as contacted.</p>',
       footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sent="0">No</button><button class="sheet-btn sheet-btn--primary" type="button" data-sent="1" autofocus>Yes, I sent it</button>',
-      onClose: function () { if (!done) {} } });
+      onClose: function () { /* No, or closed: nothing more is written — the opened row already says "not confirmed sent" */ } });
     api.el.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-sent]'); if (!b) return; done = true; api.close('answer');
+      var b = e.target.closest('[data-sent]'); if (!b) return; api.close('answer');
       if (b.getAttribute('data-sent') === '1') {
-        OV.acts = OV.acts.filter(function (a) { return !(a.type === 'whatsapp' && a.unconfirmed); });
-        D.mutate.whatsapp(ID, t ? t.name : '');
+        asMe('whatsapp', function () { return D.mutate.whatsapp(ID, t ? t.name : ''); });      /* noteOf gives the row live's "… — confirmed sent" */
         render(); if (!offlineToast()) H.toast('WhatsApp message logged');
       }
     });
@@ -1068,8 +1105,8 @@
     api.el.addEventListener('change', function (e) { if (e.target.id === 'ld-stg-next') { S.next = fromIn(e.target.value); step2(); } });
     if (pre && pre !== L.stage) { S.stage = pre; if (pre === 'Admission' || pre === 'Demo Initiated') { list(); } else step2(); } else list();
   }
-  function openMore() {
-    var d = get(), L = d.L, a = [];
+  function openMore(btn) {
+    var d = get(); if (!d) return; var L = d.L, a = [];
     if (H.isPhone()) a.push({ label: 'Source details', sub: 'Code, course, form, ad and SMS check', icon: 'info', fn: openSource });
     if (CAN_FU && L.isOpen) a.push({ label: 'Add follow-up…', icon: 'plusSq', fn: function () { openFollowups(true); } });
     if (CAN_DEMO) a.push({ label: 'Book or move demo…', icon: 'clock', fn: openDemo });
@@ -1078,7 +1115,7 @@
     if (AUDIT) a.push({ label: 'Full history', icon: 'arrowR', href: 'activity-log.html?lead=' + L.id });
     if (ADMIN) a.push({ label: 'Delete lead', sub: 'Move this lead to Trash', icon: 'x', tone: 'bad', fn: doDelete });
     a.forEach(function (x) { if (x.fn) { var f = x.fn; x.fn = function () { later(f); }; } });
-    H.actionSheet({ title: L.name, sub: L.code, actions: a });
+    H.actionSheet({ title: L.name, sub: L.code, actions: a, anchor: btn && !H.isPhone() ? btn : undefined });   /* laptop: a popover under ⋯ */
   }
   function openSource() {
     var d = get(), L = d.L, sms = smsLine(L, d.smsByAd, d.hasAd);
@@ -1091,7 +1128,7 @@
   }
   function openDups() {
     var d = get();
-    H.sheet({ title: 'This may already be in the CRM', sub: plural(d.dups.length, 'similar lead'), body: '<ul class="ld-cand">' + d.dups.map(function (x) { return '<li><span class="ld-cand__t"><b>' + esc(x.name) + '</b><span>' + esc(F.phone(x.phone)) + ' · ' + esc(x.code) + '</span></span>' + stageBadge(x.stage) + '<a class="btn btn--sm" href="lead.html?id=' + x.id + '">Open</a></li>'; }).join('') + '</ul>' });
+    H.sheet({ title: 'This may already be in the CRM', sub: plural(d.dups.length, 'similar lead'), body: '<ul class="ld-cand">' + d.dups.map(function (m) { var x = m.lead; return '<li><span class="ld-cand__t"><b>' + esc(x.name) + '</b><span>' + esc(x.code) + ' · ' + esc(MATCH[m.match] || 'possible match') + '</span></span>' + stageBadge(x.stage) + '<a class="btn btn--sm" href="lead.html?id=' + x.id + '">Open</a></li>'; }).join('') + '</ul>' });
   }
   function openFollowups(focusAdd) {
     var d = get(), L = d.L;
@@ -1112,8 +1149,8 @@
         api.close('saved');
         later(function () { didYouCall('a new date', L.name, false).then(function (a) {
           if (!a) return;
-          if (a === 'none') { OV.fus.push({ id: 'ov' + (++OV.seq), lead_id: ID, due_at: v, status: 'pending', reason: why || null, done_at: null, created_at: NOW }); addAct({ type: 'followup_set', due_at: v }); render(); if (!offlineToast()) H.toast('Follow-up set'); return; }
-          D.mutate.logCall(ID, { status: a === 'picked' ? 'Connected' : 'Not Picked', next: v, by: ME }); render(); if (!offlineToast()) H.toast('Call logged — next call ' + full(v));
+          if (a === 'none') { var res = D.mutate.addFollowup(ID, { at: v, reason: why || null, by: ME }); render(); if (!offlineToast()) H.toast(res.ok ? 'Follow-up set' : res.error, res.ok ? undefined : { type: 'error' }); return; }
+          D.mutate.logCall(ID, { status: a === 'picked' ? 'Connected' : 'Not Picked', next: v, reason: why || undefined, by: ME }); render(); if (!offlineToast()) H.toast('Call logged — next call ' + full(v));
         }); });
       });
     }
@@ -1123,10 +1160,9 @@
     didYouCall('a new date', d.L.name, false).then(function (a) {
       if (!a) return;
       if (a === 'none') {
-        if (String(f.id).indexOf('ov') === 0) f.due_at = at; else D.mutate.snooze(ID, at);
+        D.mutate.snooze(ID, at, { by: ME });
         render(); if (!offlineToast()) H.toast('Follow-up rescheduled'); return;
       }
-      if (String(f.id).indexOf('ov') === 0) OV.fus = OV.fus.filter(function (x) { return x !== f; });
       D.mutate.logCall(ID, { status: a === 'picked' ? 'Connected' : 'Not Picked', next: at, by: ME });
       render(); if (!offlineToast()) H.toast('Call logged — next call ' + full(at));
     });
@@ -1135,14 +1171,14 @@
   function fuAction(k, id, at) {
     var f = fuById(id); if (!f) return;
     if (k === 'done') {
-      if (String(f.id).indexOf('ov') === 0) { f.status = 'done'; f.done_at = NOW; } else D.mutate.markDone(ID, { by: ME });
+      D.mutate.markDone(ID, { by: ME });
       render(); if (!offlineToast()) H.toast('Follow-up done'); return;
     }
     if (k === 'chip') return moveFU(f, at);
     if (k === 'cancel') {
       H.confirm({ title: 'Cancel follow-up?', text: 'This follow-up will be cancelled. The lead itself is not affected, and you can add a new one straight after.', ok: 'Yes, cancel it', cancel: 'Keep it', danger: true }).then(function (y) {
         if (!y) return;
-        if (String(f.id).indexOf('ov') === 0) f.status = 'cancelled'; else D.mutate.cancelFollowup(ID, '');
+        asMe('note', function () { return D.mutate.cancelFollowup(ID, ''); });
         render(); H.toast('Follow-up cancelled');
       });
       return;
@@ -1168,13 +1204,25 @@
     inp.addEventListener('change', function () { btn.disabled = !inp.value; });
     btn.addEventListener('click', function () { var v = fromIn(inp.value); if (!v) return; api.close('saved'); saveDemoAt(v); });
   }
+  /* live demoService.schedule: the same slot again writes nothing. Otherwise a lead not on a demo stage, Visit Booked or
+     Visit Done moves to Demo Booked (Admission and Lost too), and every booking writes a 'system' row:
+     "Demo scheduled for …", or "Demo rescheduled to … (was …)" when a slot was already booked. */
   function saveDemoAt(v) {
     var d = get(), L = d.L;
     if (!v) return;
-    /* only Visit Booked / Visit Done (held) and a demo already booked or running keep their stage — Admission and Lost move too */
+    var was = L.demo_at || null;
+    if (was === v) { if (!offlineToast()) H.toast('Demo booked — ' + full(v)); return; }
     var keep = ['Visit Booked', 'Visit Done', 'Demo Booked', 'Demo Initiated'].indexOf(L.stage) >= 0;
-    if (!keep) applyStage('Demo Booked', {});
+    var booked = !keep && !was && L.isOpen && !OV.stage && D.mutate.bookDemo(ID, { at: v, by: ME }).ok;   /* data.js moves it to Demo Booked with the slot */
+    if (!keep && !booked) applyStage('Demo Booked', {});
+    /* data.js's own demo-only booking moves Visit Booked / Visit Done on and words its row differently, so a lead that keeps
+       its stage holds the slot on this page */
     OV.demo = v;
+    addAct({ type: 'system', note: was ? 'Demo rescheduled to ' + full(v) + ' (was ' + full(was) + ')' : 'Demo scheduled for ' + full(v) });
+    /* live mails the student on every real booking, a reschedule too, when the Demo booked template is on; data.js mailed
+       only when it moved the stage */
+    var et = (D.emailTemplates || []).filter(function (x) { return x.key === 'demo_booked'; })[0];
+    if (!booked && et && et.enabled && L.email) addAct({ type: 'email', at: addMin(NOW, 1), by: '', byId: null, template: et.label, subject: et.subject.replace('{date}', emailDate(v)) });
     render(); if (!offlineToast()) H.toast('Demo booked — ' + full(v));
   }
   function openShare() {
@@ -1189,9 +1237,10 @@
   }
   function saveShare(box) {
     var ids = Array.prototype.map.call(box.querySelectorAll('input:checked'), function (i) { return +i.value; });
-    OV.shares = ids.map(function (id) { var u = D.user(id); return { user_id: id, name: u.name, at: NOW }; });
+    D.mutate.share(ID, ids, { by: ME });
+    var now = get().shares;
     render();
-    H.toast(ids.length ? 'Shared with ' + OV.shares.map(function (s) { return s.name; }).join(', ') : 'This lead is no longer shared with anybody');
+    H.toast(now.length ? 'Shared with ' + now.map(function (s) { return s.name; }).join(', ') : 'This lead is no longer shared with anybody');
   }
   function openMerge() {
     var d = get(), L = d.L;
@@ -1205,7 +1254,7 @@
     function pick() {
       var res = q.length >= 2 ? D.search(q, { user: ME }).map(function (x) { return D.lead(x.id || x) || x; }).filter(function (x) { return x && x.id !== L.id; }).slice(0, 8) : [];
       var h = '<p style="margin:0">Pick the duplicate record. The lead that came first always stays, so a newer duplicate is merged into this one. A duplicate that came first is marked: open it and merge this lead into it there.</p>';
-      if (d.dups.length) h += '<p class="ld-group__t" style="margin-top:18px">Likely duplicates</p><ul class="ld-cand">' + d.dups.map(cand).join('') + '</ul>';
+      if (d.dups.length) h += '<p class="ld-group__t" style="margin-top:18px">Likely duplicates</p><ul class="ld-cand">' + d.dups.map(function (m) { return cand(m.lead); }).join('') + '</ul>';
       h += '<div class="field" style="margin-top:18px"><label class="field__label" for="ld-mg-q">' + (d.dups.length ? 'Or search for it' : 'Search for the duplicate') + '</label><input class="input" id="ld-mg-q" placeholder="Name / phone / email — at least 2 characters" value="' + esc(q) + '" autocomplete="off"></div>';
       if (q.length >= 2) h += res.length ? '<ul class="ld-cand">' + res.map(cand).join('') + '</ul>' : '<p class="ld-hint">No other leads found</p>';
       host.innerHTML = h; foot.innerHTML = '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button>';
@@ -1226,7 +1275,7 @@
     api.el.addEventListener('click', function (e) {
       var c = e.target.closest('[data-mg]'); if (c) return compare(D.lead(+c.getAttribute('data-mg')));
       if (e.target.closest('[data-mgback]')) return pick();
-      var m = e.target.closest('[data-mgdo]'); if (m) { var x = D.lead(+m.getAttribute('data-mgdo')); api.close('merged'); OV.fus = OV.fus; addAct({ type: 'note', note: x.code + ' (' + x.name + ') was merged into this lead.' }); render(); H.toast("Merged into '" + L.name + "'"); }
+      var m = e.target.closest('[data-mgdo]'); if (m) { var x = D.lead(+m.getAttribute('data-mgdo')); api.close('merged'); addAct({ type: 'system', note: 'Merged duplicate ' + x.code + ' (' + x.name + ', ' + (D.lookups.sources[x.source] || x.sourceLabel || 'Manual') + ') into this lead' });   /* leadService merge: a system row */ render(); H.toast("Merged into '" + L.name + "'"); }
     });
     pick();
   }
@@ -1241,36 +1290,43 @@
   /* ---------------------------------------------------------------- states (LD:1871-1962) */
   function renderSkeleton() {
     setShellTitle('Lead');
+    hideBar();
     root.innerHTML = '<div class="ld-skel" aria-busy="true" aria-label="Loading the lead"><div class="card"><div class="ld-sk ld-sk--t"></div><div class="ld-sk ld-sk--w"></div><div class="ld-sk"></div></div><div class="card"><div class="ld-sk ld-sk--w"></div><div class="ld-sk"></div><div class="ld-sk ld-sk--w"></div></div><div class="card"><div class="ld-sk"></div><div class="ld-sk ld-sk--w"></div></div></div>';
-    abEl.hidden = true;
   }
   function renderState(k) {
-    abEl.hidden = true; var h;
+    hideBar(); var h;
     if (k === 'error') {
       setShellTitle('Lead');
-      h = '<div class="state-block state-block--error"><div class="state-ic">' + ic('alert', 'state-ic-svg') + '</div><p class="state-title">Lead failed to load</p><p class="state-text">The server did not answer in time. Your changes on other pages are safe.</p><div class="btns"><button type="button" class="btn btn--primary" data-go="retry">' + ic('refresh') + 'Retry</button></div></div>';
+      h = '<div class="state-block state-block--error"><div class="state-ic">' + ic('alert', 'state-ic-svg') + '</div><p class="state-title">Lead failed to load</p><p class="state-text">The server did not answer in time. Your changes on other pages are safe.</p><div class="btns"><button type="button" class="btn btn--primary" data-go="retry">' + ic('refresh') + 'Retry</button><a class="btn" href="leads.html">' + ic('back') + 'Back to Leads</a></div></div>';
     } else if (k === 'merged') {
-      var sur = D.lead(ID === 2214 ? 2255 : 2214), old = F.code(ID);
+      /* live: a merged-away id answers with the lead it went into (D.mergedLead) */
+      var mg = D.mergedLead(ID), sur = D.lead(mg.merged_into.lead_id), old = mg.code;
       setShellTitle('Lead');
-      h = canOpen(sur) ? '<div class="state-block"><div class="state-ic">' + ic('layers', 'state-ic-svg') + '</div><p class="state-title">This student was merged into ' + esc(sur.code) + '</p><p class="state-text">' + esc(old) + ' is no longer a live lead.</p><div class="btns"><a class="btn btn--primary" href="lead.html?id=' + sur.id + '">Open ' + esc(sur.code) + '</a><a class="btn" href="leads.html">' + ic('back') + 'Back to Leads</a></div></div>'
+      h = sur && canOpen(sur) ? '<div class="state-block"><div class="state-ic">' + ic('layers', 'state-ic-svg') + '</div><p class="state-title">This student was merged into ' + esc(sur.code) + '</p><p class="state-text">' + esc(old) + ' (' + esc(mg.name) + ') is no longer a live lead — ' + esc(mg.merged_by) + ' merged it on ' + esc(dateYear(mg.merged_at)) + '.</p><div class="btns"><a class="btn btn--primary" href="lead.html?id=' + sur.id + '">Open ' + esc(sur.code) + '</a><a class="btn" href="leads.html">' + ic('back') + 'Back to Leads</a></div></div>'
         : '<div class="state-block"><div class="state-ic">' + ic('layers', 'state-ic-svg') + '</div><p class="state-title">This student was merged into another lead</p><p class="state-text">…which you cannot open — ask an admin.</p><div class="btns"><a class="btn" href="leads.html">' + ic('back') + 'Back to Leads</a></div></div>';
     } else {
       setShellTitle('Lead not found');
       h = '<div class="state-block state-block--empty"><div class="state-ic">' + ic('search', 'state-ic-svg') + '</div><p class="state-title">Lead not found</p><p class="state-text">This lead may have been deleted, or you may not have access to it.</p><div class="btns"><a class="btn btn--primary" href="leads.html">' + ic('back') + 'Back to Leads</a></div></div>';
     }
-    root.innerHTML = '<section class="card ld-state">' + h + '</section>';
+    root.innerHTML = '<section class="ld-state">' + h + '</section>';   /* the state block is its own card */
   }
 
   /* ---------------------------------------------------------------- phone action bar */
   function renderBar(d) {
     var L = d.L;
-    abEl.innerHTML = (L.phone ? '<a class="row-ab-btn row-ab-btn--call" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone', 'row-ic') + '<span>Call</span></a>' : '<button type="button" class="row-ab-btn" disabled>' + ic('phone', 'row-ic') + '<span>No phone</span></button>') +
+    abEl.innerHTML = (L.phone ? '<a class="row-ab-btn row-ab-btn--call" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone', 'row-ic') + '<span>Call ' + esc(L.first || '') + '</span></a>' : '<button type="button" class="row-ab-btn" disabled>' + ic('phone', 'row-ic') + '<span>No phone</span></button>') +
       (L.phone ? '<button type="button" class="row-ab-btn row-ab-btn--wa" data-go="wa">' + ic('whatsapp', 'row-ic') + '<span>WhatsApp</span></button>' : '') +
       '<button type="button" class="row-ab-btn row-ab-btn--primary" data-go="log">' + ic('note', 'row-ic') + '<span>Log call</span></button>' +
       '<button type="button" class="row-ab-btn" data-go="stage">' + ic('arrow-right', 'row-ic') + '<span>' + (L.isOpen ? 'Next stage' : 'Move stage') + '</span></button>';
     abEl.hidden = false;
+    document.documentElement.classList.add('ld-hasab');
+    setMoreAction(true);
     H.actionbar(abEl);
   }
+  function hideBar() { abEl.hidden = true; document.documentElement.classList.remove('ld-hasab'); setMoreAction(false); }
+  /* the app bar's ⋯ shows only while there is a lead to act on */
+  var MORE_ACT = [{ icon: 'dots', label: 'More actions', fn: function (btn) { openMore(btn); } }], moreOn = null;
+  function setMoreAction(on) { if (on === moreOn || !H.shell || !H.shell.setActions) return; moreOn = on; H.shell.setActions(on ? MORE_ACT : []); }
 
   /* ---------------------------------------------------------------- tabs */
   function setTab(k) {
@@ -1302,7 +1358,7 @@
     if (go === 'log') openLog();
     else if (go === 'wa') openWA();
     else if (go === 'stage') openStage();
-    else if (go === 'more') openMore();
+    else if (go === 'more') openMore(g);
     else if (go === 'source') openSource();
     else if (go === 'dups') openDups();
     else if (go === 'fuall') openFollowups(false);
@@ -1316,7 +1372,7 @@
     else if (go === 'sharereset') render();
     else if (go === 'detsave') saveDet();
     else if (go === 'detdiscard') discardDet();
-    else if (go === 'retry') { H.busy(g, 600, function () { history.replaceState(history.state, '', location.pathname + location.search); render(); H.toast('Loaded'); }); }
+    else if (go === 'retry') { H.busy(g, 600, function () { try { var u = new window.URL (location.href); u.searchParams.delete('state'); u.hash = ''; history.replaceState(history.state, '', u.toString()); P = new URLSearchParams(u.search); } catch (x) { /* ignore */ } render(); H.toast('Loaded'); }); }
   });
   document.addEventListener('input', function (e) {
     var t = e.target;
@@ -1348,14 +1404,20 @@
       if (bad) { DET.failed = true; syncDet(); var inp = document.getElementById('df-phone'), err = document.getElementById('df-phone-err'); err.textContent = bad; err.hidden = false; inp.setAttribute('aria-invalid', 'true'); inp.scrollIntoView({ block: 'center' }); inp.focus({ preventScroll: true }); return; }
       DET.vals.phone = ph;
     }
+    if (ch.indexOf('name') >= 0 && !String(DET.vals.name || '').trim()) {
+      DET.failed = true; syncDet(); var ni = document.getElementById('df-name'), ne = document.getElementById('df-name-err'); ne.textContent = 'Name is required'; ne.hidden = false; ni.setAttribute('aria-invalid', 'true'); ni.focus(); return;
+    }
+    /* the fields live's PATCH takes go through data.js (it writes the lead/update audit row Full history shows); the rest
+       (phone, an owner cleared, the tracker yes/no, the referral number and email, platform) stay on this page */
+    var edits = {};
     ch.forEach(function (k) {
       var v = DET.vals[k];
-      if (['called', 'qualified', 'message_sent', 'replied', 'referral_given'].indexOf(k) >= 0) OV.fields[k] = v === '1' ? true : v === '0' ? false : null;
+      if (EDITABLE[k]) edits[k] = k === 'name' ? v.trim() : (v || null);
+      else if (['called', 'qualified', 'message_sent', 'replied', 'referral_given'].indexOf(k) >= 0) OV.fields[k] = v === '1' ? true : v === '0' ? false : null;
       else if (k === 'assigned_to') { if (v) D.mutate.reassign(ID, +v, ME); else { OV.fields.assigned_to = null; OV.fields.assigned_name = null; } }
-      else if (k === 'course') { var c = D.lookups.courses.filter(function (x) { return x.name === v; })[0]; OV.fields.course = v; if (c) OV.fields.courseShort = c.short; }
-      else if (k === 'name') { OV.fields.name = v; OV.fields.name_display = v; OV.fields.initials = F.initials(v); OV.fields.first = v.split(' ')[0]; }
       else OV.fields[k] = v || null;
     });
+    if (Object.keys(edits).length) D.mutate.editLead(ID, edits, { by: ME });
     resetDet(); render(); H.toast('Changes saved');
   }
   function discardDet() {
@@ -1380,9 +1442,31 @@
   /* ---------------------------------------------------------------- start */
   resetOV(); resetDet();
   var first = D.lead(ID);
-  H.mountShell({ active: 'leads', page: 'lead', title: first ? first.name : 'Lead', back: { label: 'Leads', href: 'leads.html' }, tabs: false });
+  /* the tab bar stays (Follow-ups is one tap from a lead, §00q flow 1); the lead's action bar sits on top of it.
+     The phone app bar carries the ⋯ menu, so it is there wherever the page is scrolled. */
+  H.mountShell({ active: 'leads', page: 'lead', title: first ? first.name : 'Lead', back: { label: 'Leads', href: 'leads.html' },
+    actions: MORE_ACT });
+  moreOn = true;
   H.shell.onLogCall = openLog;
   render();
+  /* + New lead hands its message over ("Lead created" / "Enquiry logged on the existing lead") */
+  try { var fl = sessionStorage.getItem('hsim.flash'); if (fl) { sessionStorage.removeItem('hsim.flash'); fl = JSON.parse(fl); if (fl && fl.msg) H.toast(fl.msg, fl.type ? { type: fl.type } : undefined); } } catch (e) { /* ignore */ }
+  /* Demo control (§00y): other cases of this page, never a visible prototype panel */
+  if (H.demo) {
+    var CASES = [
+      { id: 2214, label: 'A lead in Follow-up' },
+      { id: 2238, label: 'Possible duplicate (same email)' },
+      { id: 2253, label: 'Not picking up' },
+      { id: 2240, label: 'Demo running' },
+      { id: 2202, label: 'Admission (closed)' },
+      { id: 2201, label: 'Lost, with a merged duplicate' },
+      { id: 2200, label: 'A lead that was merged away' }
+    ].filter(function (c) { return D.lead(c.id) || (D.mergedLead && D.mergedLead(c.id)); });
+    H.demo.add({ id: 'lead-demo', title: 'This lead', sub: 'Open another case', items: CASES.map(function (c) { return { label: c.label, checked: ID === c.id, href: 'lead.html?id=' + c.id }; }) });
+    H.demo.states(['loading', 'empty', 'error', 'offline']);
+  }
+  var phoneMQ = window.matchMedia('(max-width: 767.98px)');
+  if (phoneMQ.addEventListener) phoneMQ.addEventListener('change', function () { if (!UI.logSheet) render(); });   /* tips are focus stops on laptop only */
   window.addEventListener('hashchange', render);
   document.addEventListener('hsim:role', function () { resetLog(null); LOG = null; resetDet(); render(); });
   if (P.get('log') === '1') setTimeout(openLog, 120);

@@ -36,8 +36,7 @@
   .us-titlerow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
   .us-count { min-height: 28px; font-size: 13px; }
 
-  /* role and state badges (live colours: Owner violet, Admin blue, Counsellor teal, Master Counsellor amber) */
-  .us-b-owner { background: #EFE9FF; color: #5A31C4; }
+  /* role and state badges: Owner black (as on Profile; §00o has no violet), Admin blue, Counsellor teal, Master Counsellor amber */
   .us-b-counsellor { background: #DDF3F0; color: #0B6B63; }
   .us-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .us-badgebtn { position: relative; border: 0; font-family: var(--font-text); cursor: pointer; transition: filter var(--dur) ease, box-shadow var(--dur) ease; }
@@ -76,9 +75,10 @@
   .us-mid { display: flex; justify-content: center; }
   .us-acts { display: flex; justify-content: flex-end; gap: 8px; }
   .us-acts .btn--icon { color: var(--ink-2); }
+  /* a locked action is quiet at rest and stays the same on hover (its reason shows in the tooltip) */
+  .us-acts .btn--icon[aria-disabled='true'], .us-acts .btn--icon[aria-disabled='true']:hover { color: var(--muted); }
   .us-last { cursor: help; color: var(--ink-2); }
   .us-last.is-now { color: var(--good); font-weight: 600; }
-  .us-avatar--owner { background: #EFE9FF; color: #5A31C4; }
   .us-avatar--off { background: var(--tile); color: var(--muted); }
 
   .us-sw { min-height: 36px; }
@@ -214,7 +214,7 @@
 </style>
 </head>
 <body>
-<main id="main">
+<main id="main" data-offline-text="No internet. Changes to users are not saved until you are back online.">
   <div id="us-page">
     <header class="b-head">
       <div class="b-head__text">
@@ -225,7 +225,7 @@
         <p class="b-head__sub">Who can sign in, and what each person is allowed to reach.</p>
       </div>
       <div class="b-head__tools">
-        <button class="btn btn--primary" type="button" data-new>
+        <button class="btn btn--primary" type="button" data-new data-online-only>
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>New User</span>
         </button>
       </div>
@@ -271,7 +271,7 @@
 <script>
 (function () {
   var H = window.HSIM, D = window.HSIM_DATA;
-  HSIM.mountShell({ active: 'more', title: 'Users', page: 'users', back: { label: 'Home', href: 'home.html' } });
+  HSIM.mountShell({ active: 'more', title: 'Users', page: 'users', back: 'more' });
 
   var esc = H.esc, params = new URLSearchParams(location.search);
   var FAIL = params.get('fail') || '';           /* ?fail=handover | offboard | save | trash: show the live error paths */
@@ -372,7 +372,8 @@
   function viewer() {
     var p = H.person(), u = byId(p.id) || { id: p.id, role: p.role, permissions: null };
     var isOwner = u.role === 'owner';
-    var gives = !isOwner && u.role === 'admin' && GIVER;
+    /* live lib/auth teamGiverOf: an active admin holding Team live and "Can give Team live to others" */
+    var gives = !isOwner && u.role === 'admin' && u.is_active !== false && eff(u.role, u.permissions, 'team') && eff(u.role, u.permissions, 'team_grant');
     return { id: u.id, user: u, role: u.role, isOwner: isOwner, gives: gives,
       can: function (m) { if (isOwner) return true; if (gives && (m === 'team' || m === 'team_grant')) return true; return eff(u.role, u.permissions, m); },
       seesInput: isOwner || gives || eff(u.role, u.permissions, 'team') };
@@ -443,12 +444,12 @@
     reset: '<svg class="ic ic--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>'
   };
   function avatar(u, lg) {
-    var cls = 'avatar' + (lg ? ' avatar--lg' : '') + (!u.is_active ? ' us-avatar--off' : u.role === 'owner' ? ' us-avatar--owner' : u.role === 'counsellor' ? ' avatar--good' : '');
+    var cls = 'avatar' + (lg ? ' avatar--lg' : '') + (!u.is_active ? ' us-avatar--off' : u.role === 'owner' ? ' avatar--grey' : u.role === 'counsellor' ? ' avatar--good' : '');
     return '<span class="' + cls + '" aria-hidden="true">' + esc(D.fmt.initials(u.name)) + '</span>';
   }
   function roleBadge(u) {
     var c = choiceOf(u.role, u.permissions);
-    var cls = c === 'owner' ? 'us-b-owner' : c === 'admin' ? 'badge--blue' : c === 'master_counsellor' ? 'badge--warn' : 'us-b-counsellor';
+    var cls = c === 'owner' ? 'badge--dark' : c === 'admin' ? 'badge--blue' : c === 'master_counsellor' ? 'badge--warn' : 'us-b-counsellor';
     return '<span class="badge ' + cls + '">' + CHOICE_LABEL[c] + '</span>';
   }
   function badges(u, plain) {
@@ -551,16 +552,8 @@
   /* ================================================================== list render */
   var trashOpen = false, trashState = 'closed';
   function render() {
-    var page = document.getElementById('us-page');
-    var allowed = H.canOpen('users');
-    page.hidden = !allowed;
-    if (!allowed) {
-      H.closeSheet && H.closeSheet();
-      /* the shell's preview note says the page is "shown here"; this page stays closed, as on live, so the note says that */
-      var note = document.querySelector('.b-rolenote span');
-      if (note) note.innerHTML = '<b>' + esc(H.person().label) + 's do not have Users on live.</b> They cannot open this page.';
-      return;
-    }
+    /* a person without Users never stays here: the shell sends them on first, as the live router does */
+    if (!H.canOpen('users')) return;
     var V = viewer();
     document.getElementById('us-rows').innerHTML = USERS.map(function (u) { return rowHTML(V, u); }).join('');
     document.getElementById('us-people').innerHTML = USERS.map(function (u) { return personRowHTML(V, u); }).join('');
@@ -1054,6 +1047,26 @@
 
   document.addEventListener('hsim:role', function () { if (F) F.api.close('role'); if (P) { P.api.close('role'); P = null; } render(); });
   render();
+
+  /* prototype-only cases sit in the shell's one Demo control (§00y), never in the page */
+  function demoHref(set) {
+    var q = new URLSearchParams(location.search);
+    ['giver', 'fail', 'layer', 'state'].forEach(function (k) { q.delete(k); });
+    Object.keys(set).forEach(function (k) { q.set(k, set[k]); });
+    var qs = q.toString();
+    return 'users.html' + (qs ? '?' + qs : '');
+  }
+  if (H.demo) {
+    H.demo.add({ id: 'us-demo', title: 'Users', sub: 'Show another case', items: [
+      { label: 'Normal', checked: !GIVER && !FAIL, href: demoHref({}) },
+      { label: 'Admin who can give Team live', sub: 'Neha holds Team live and "Can give Team live to others"', checked: GIVER, href: demoHref({ as: 'admin', giver: '1' }) },
+      { label: 'Hand-over check fails', sub: 'Deactivate or Remove someone to see it', checked: FAIL === 'handover', href: demoHref({ fail: 'handover' }) },
+      { label: 'Deactivate or Remove fails', sub: 'The server refuses; the sheet stays open', checked: FAIL === 'offboard', href: demoHref({ fail: 'offboard' }) },
+      { label: 'Save fails', sub: 'New user or Edit, then Save', checked: FAIL === 'save', href: demoHref({ fail: 'save' }) },
+      { label: 'Trash does not load', sub: 'Open Trash to see it', checked: FAIL === 'trash', href: demoHref({ fail: 'trash' }) }
+    ] });
+    H.demo.states(['loading', 'empty', 'error', 'offline']);
+  }
 
   /* Loading = skeleton list (phone: cards); Error = "Could not load users" + Retry. parts.js draws the block from ?state=. */
   function adjustState() {

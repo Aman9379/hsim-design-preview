@@ -41,7 +41,7 @@
    .js file as a CSS reference, so the constructor is never written that way in this file. */
 const Address = self.URL;
 
-const VERSION = 'b-2';                         // b-2: data-extra never kept; notification clicks open the app (b-1: first 11 Dec build)
+const VERSION = 'b-3';                         // b-3: notification data.url (b-2: data-extra never kept; notification clicks open the app; b-1: first 11 Dec build)
 const FAMILY = 'hsim-b-';                      // this app's caches (all start with "hsim-")
 const CACHE = FAMILY + 'static-' + VERSION;
 const SCOPE = new Address(self.registration.scope).pathname;   // e.g. "/new/" on 8765, "/" on live
@@ -227,11 +227,13 @@ self.addEventListener('message', (event) => {
 });
 
 /* A tap on a device notification (shown by the page through registration.showNotification, §00z) opens the
-   link it carries: an open HSIM window is focused and sent there, else a new window opens. Only links inside
-   this app's scope are followed; anything else opens Home. */
+   address it carries (data.url, absolute; data.link, relative to the app, is the older name): an open HSIM window
+   is focused and sent there, else a new window opens. Only addresses inside this app's scope are followed;
+   anything else opens Home. No push event: the prototype has no server push (the real build adds web-push). */
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const raw = (event.notification.data && event.notification.data.link) || 'home.html';
+  const d = event.notification.data || {};
+  const raw = d.url || d.link || 'home.html';
   let target;
   try { target = new Address(raw, self.registration.scope); } catch (e) { target = new Address('home.html', self.registration.scope); }
   if (target.origin !== self.location.origin || !target.pathname.startsWith(SCOPE)) target = new Address('home.html', self.registration.scope);

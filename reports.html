@@ -20,7 +20,7 @@
 /* Reports (live: web/src/pages/Reports.tsx + components/reports/**). One file for laptop and phone.
    Laptop: report bar card, tabs, full-width cards. Phone (< 768): chip grid, sideways pill strip, sticky tabs + context line,
    card lists instead of tables, every picker is a bottom sheet. Cards stay solid; glass only on popovers, sheets and the sticky tabs. */
-.rp { --c-fb: #1777FF; --c-ig: #FF8A3D; --c-web: #16A34A; --c-wa: #0EA5B7; --c-gs: #8B5CF6; --c-other: #A3AAB5;
+.rp { --c-fb: #1777FF; --c-ig: #FF8A3D; --c-web: #16A34A; --c-wa: #0EA5B7; --c-gs: #64748B; --c-other: #A3AAB5;
   --c-onday: #16A34A; --c-late: #1777FF; --c-closed: #A3AAB5; --c-overdue: #E5484D; --c-waiting: #9CC3FF;
   --c-conn: #1777FF; --c-nconn: #FF8A3D; --c-never: #A3AAB5; --c-spoken: #FF8A3D; }
 .rp-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
@@ -76,7 +76,6 @@
 .rp-line .btn { margin-left: auto; flex: none; }
 .rp-headtools { display: flex; align-items: center; gap: 8px; }
 .rp-loadw { color: var(--brand-text); font-weight: 600; }
-.rp-prow { display: none; }
 
 /* ---------- tabs ---------- */
 .rp-tabsbar { display: flex; flex-direction: column; gap: 0; }
@@ -87,7 +86,6 @@
 /* ---------- overview ---------- */
 .rp-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
 .rp-tile { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 14px 14px; border-radius: var(--r-tile); background: var(--tile); }
-.rp-tile::before { content: ''; position: absolute; left: 14px; right: 14px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--rule, var(--brand)); }
 .rp-tile__l { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .rp-lbl { border: 0; background: transparent; padding: 2px 4px; margin: -2px -4px; border-radius: 8px; font: 600 13.5px/1.3 var(--font-text); color: var(--ink-2); text-align: left; cursor: pointer; text-decoration: underline dotted #A3AAB5; text-underline-offset: 3px; transition: background var(--dur) ease, color var(--dur) ease; }
 @media (hover: hover) { .rp-lbl:hover { background: var(--tile-hover); color: var(--ink); text-decoration-color: var(--ink); } }
@@ -114,6 +112,8 @@ a.rp-a { display: inline; }
 .rp-ladder .rp-tile { --rule: var(--brand); background: var(--card); border: 1px solid var(--line); }
 .rp-ladder .rp-tile + .rp-tile::after { content: '›'; position: absolute; left: -10px; top: 50%; width: 10px; margin-top: -11px; text-align: center; font: 600 16px/22px var(--font-text); color: #A3AAB5; }
 .rp-scope { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; font-size: 14px; color: var(--ink-2); }
+.rp-scope--also { align-items: flex-start; flex-wrap: nowrap; margin-top: 10px; line-height: 1.5; }
+.rp-scope--also .ic { flex: none; margin-top: 3px; color: var(--brand-text); }
 .rp-foot { margin-top: 14px; font-size: 13.5px; color: var(--muted); }
 
 /* ---------- generic tables ---------- */
@@ -199,10 +199,10 @@ a.rp-a { display: inline; }
 .rp-pchip { min-height: 32px; padding: 0 12px; font-size: 13.5px; }
 .rp-pchip b { font-weight: 700; color: var(--ink); margin-left: 4px; font-variant-numeric: tabular-nums; }
 .rp-golink { font-size: 14px; }
-.rp-speed__row { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr); gap: 14px; align-items: center; padding: 8px 0; }
+.rp-speed__row { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 14px; align-items: center; padding: 8px 0; }
 .rp-speed__who { min-width: 0; }
 .rp-speed__who b { display: block; font-size: 14px; font-weight: 600; }
-.rp-speed__who small { display: block; font-size: 12.5px; color: var(--muted); }
+.rp-speed__who small { display: block; font-size: 12.5px; line-height: 1.4; color: var(--muted); text-wrap: pretty; }
 .rp-speedbtn { height: auto; min-height: 44px; padding: 6px 0; border-radius: 10px; justify-content: center; }
 .rp-speedbtn .rp-hb__track { width: 100%; }
 .rp-fold { padding: 0; }
@@ -215,7 +215,8 @@ a.rp-a { display: inline; }
 .rp-fold__body { padding: 0 var(--pad-card) var(--pad-card); }
 .rp-cg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 16px; }
 .rp-cg h4 { font: 600 14px/1.3 var(--font-text); color: var(--ink); margin-bottom: 8px; }
-.rp-cg ul { display: flex; flex-direction: column; gap: 0; }
+.rp-cg ul { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.rp-cg__r { display: inline-flex; align-items: center; gap: 12px; flex: none; }
 .rp-cg li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .rp-cg li:last-child { border-bottom: 0; }
 .rp-cg li > span { min-width: 0; }
@@ -231,6 +232,11 @@ a.rp-a { display: inline; }
 .rp-mfig small { font-size: 12.5px; color: var(--muted); }
 .rp-money .btn { align-self: center; }
 .rp-money--one { grid-template-columns: auto minmax(0, 1fr) auto; }
+.rp-money--empty { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.rp-money--empty .rp-mfig { flex: 0 1 auto; padding: 0; }
+.rp-money--empty .btn { margin-left: auto; }
+.rp-money__note { margin: 0; align-self: center; }
+.rp-mfig b.rp-mfig--none { color: var(--muted); }
 .rp-acnotes { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .rp-acnote { display: flex; gap: 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
 .rp-acnote .ic { flex: none; width: 16px; height: 16px; margin-top: 3px; color: var(--warn); }
@@ -259,10 +265,27 @@ button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, backgr
 @media (hover: hover) { button.rp-pc:hover { border-color: var(--ink-2); } }
 .rp-pc > span:first-child { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
 .rp-pc b { font: 600 20px/1.15 var(--font-title); font-variant-numeric: tabular-nums; }
+.rp-pc .rp-n, .rp-pc .rp-z { align-self: flex-start; font: 600 20px/1.2 var(--font-title); font-variant-numeric: tabular-nums; }
 .rp-pc small { font-size: 12px; line-height: 1.35; color: var(--muted); }
 button.rp-pc { position: relative; padding-right: 30px; }
 .rp-pc__go { position: absolute; right: 8px; top: 50%; margin-top: -9px; width: 18px; height: 18px; color: var(--muted); }
 .rp-pc .rp-bar1, .rp-pc .rp-split { display: none; }
+
+/* phone Work by person: one compact row per person; the row opens every figure in a sheet */
+.rp-plist { display: flex; flex-direction: column; }
+.rp-prow2 { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; border-radius: 0; transition: background var(--dur) ease; }
+.rp-prow2:first-child { border-top: 0; padding-top: 2px; }
+.rp-prow2:active { background: var(--tile); }
+@media (hover: hover) { .rp-prow2:hover .rp-prow2__n { color: var(--brand-text-hover); } .rp-prow2:hover > .ic { color: var(--ink); } }
+.rp-prow2__m { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rp-prow2__n { font: 600 15px/1.35 var(--font-text); color: var(--ink); }
+.rp-prow2__n small { font-weight: 500; font-size: 13px; color: var(--muted); margin-left: 4px; }
+.rp-prow2__f { font-size: 14px; line-height: 1.4; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.rp-prow2__f b { font-weight: 600; color: var(--ink); }
+.rp-crsbar { height: auto; min-height: 44px; padding: 4px 0; justify-content: center; border-radius: 10px; }
+.rp-crsbar .rp-hb__track { width: 100%; }
+.rp-crs__end .rp-n { font-weight: 600; }
+.rp-bar__row--b > .rp-page { flex: none; }
 
 /* ---------- list sheet + popover ---------- */
 .rp-pop { position: fixed; z-index: 70; min-width: 240px; max-width: min(420px, calc(100vw - 16px)); max-height: min(440px, calc(100vh - 120px)); overflow: auto; padding: 8px; border-radius: 18px;
@@ -321,20 +344,23 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   .rp-tabsent { margin-bottom: -14px; }
   .rp-h2 { font-size: 17px; }
   .rp-sub, .rp-note { font-size: 14px; }
-  /* phone: the page title stays, its overline and tools go (Export and Refresh sit in the bar's first row) */
+  /* phone: the page title stays, its overline and tools go (Export sits in the app bar, Refresh in the bar's last row) */
   .rp .b-head { margin-bottom: 12px; }
   .rp .b-head__over, .rp .b-head__tools { display: none; }
   .rp .b-head__sub { font-size: 14px; }
-  .rp-bar { gap: 12px; padding-top: 14px; padding-bottom: 14px; }
+  .rp-bar { gap: 12px; padding-top: 14px; padding-bottom: 12px; }
   .rp-bar__row--a { display: none; }
-  .rp-prow { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .rp-pdate { flex: 1 1 auto; min-width: 0; min-height: 44px; justify-content: flex-start; gap: 8px; padding: 0 14px; }
-  .rp-pdate > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-  .rp-pdate b { font-weight: 600; }
-}
-@media (max-width: 379.98px) { .rp-pdate__d { display: none; } }
-@media (max-width: 767.98px) {
-  .rp-picon { flex: none; width: 46px; min-width: 46px; height: 46px; padding: 0; }
+  /* the date chips: 3 + 3 + own dates, every one 1 tap (3 a row so "Last month" is whole at 360) */
+  .rp-pgrid7 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .rp-pgrid7 .chip { min-height: 44px; min-width: 0; padding: 0 6px; font-size: 14px; justify-content: center; }
+  .rp-pgrid7 .chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .rp-pgrid7 .rp-date { grid-column: 1 / -1; }
+  .rp-cmprow .rp-cmp { width: 100%; }
+  .rp-cmprow .rp-cmp__btn { flex: 1 1 auto; min-width: 0; min-height: 44px; padding-left: 0; }
+  .rp-cmprow .rp-cmp__btn small { font-size: 14px; }
+  .rp-asof { display: flex; align-items: center; gap: 4px; font-size: 14px; margin: 0; white-space: nowrap; }
+  .rp-asof .rp-grow { flex: 1 1 auto; }
+  .rp-asof .btn { min-height: 44px; }
   .rp-i { width: 44px; height: 44px; }
   .rp-pills { flex-wrap: nowrap; }
   .rp-pills.strip { margin: 0 calc(-1 * var(--pad-card)); padding: 2px var(--pad-card) 4px; gap: 8px; scroll-padding-inline: var(--pad-card); }
@@ -342,15 +368,6 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   .rp-pillx { width: 36px; height: 36px; }
   .rp-bar__row--b { gap: 8px; }
   .rp-bar__row--b .rp-grow { display: none; }
-  .rp-dsheet { display: flex; flex-direction: column; gap: 18px; }
-  .rp-dsheet .rp-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .rp-dsheet .rp-presets .chip { min-height: 44px; justify-content: center; padding: 0 6px; font-size: 14px; }
-  .rp-dsheet__h { font: 600 14px/1.3 var(--font-text); color: var(--ink); margin-bottom: 8px; }
-  .rp-dsheet .rp-cmp { width: 100%; }
-  .rp-dsheet .rp-cmp__btn { min-height: 44px; flex: 1 1 auto; min-width: 0; padding-left: 0; }
-  .rp-dsheet .rp-cmp__btn small { font-size: 14px; }
-  .rp-dsheet .rp-asof { display: flex; flex-wrap: wrap; white-space: normal; font-size: 14px; gap: 4px 8px; }
-  .rp-dsheet .rp-asof .btn { min-height: 44px; }
   .rp-tabsbar { position: sticky; top: var(--shell-top); z-index: 6; margin: 0 -16px; padding: 8px 16px; background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); border-bottom: 1px solid var(--glass-hairline); --muted: var(--glass-muted); }
   html.sheet-lock .rp-tabsbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-bg-solid); }
   .rp-tabs { width: 100%; overflow: hidden; }
@@ -360,9 +377,13 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   .rp-ctx span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rp-ctx .btn { flex: none; min-height: 44px; }
   .rp-tiles, .rp-ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .rp-tiles > .rp-tile:last-child:nth-child(odd), .rp-ladder > .rp-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .rp-tile__l .rp-lbl { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 40px; padding-top: 2px; padding-bottom: 2px; }
+  .rp-sub--lap { display: none; }
+  .rp-crs { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .rp-crs__end { text-align: left; }
   .rp-ladder .rp-tile::after { display: none; }
   .rp-tile { padding: 14px 12px 12px; }
-  .rp-tile::before { left: 12px; right: 12px; }
   .rp-big { font-size: 26px; }
   button.rp-big { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
   .rp-lbl { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; font-size: 14px; }
@@ -397,8 +418,6 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   .rp-money .btn { grid-column: 1 / -1; min-height: 44px; }
   .rp-money--one { grid-template-columns: minmax(0, 1fr); }
   .rp-mfig b { font-size: 20px; }
-  .rp-crs { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
-  .rp-crs__l { grid-column: 1 / -1; }
   .rp-crs__end { white-space: normal; }
   .rp-fold > summary { min-height: 64px; }
   .rp-li__t { font-size: 13px; }
@@ -435,7 +454,9 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   var TABS = [{ k: 'overview', l: 'Overview' }, { k: 'team', l: 'Team' }, { k: 'funnel', l: 'Funnel' }, { k: 'sources', l: 'Sources' }, { k: 'courses', l: 'Courses' }];
   var ASOF = F.time(D.NOW);
   var PLAT_COL = { Facebook: 'var(--c-fb)', Instagram: 'var(--c-ig)', Website: 'var(--c-web)', WhatsApp: 'var(--c-wa)', 'Google Search': 'var(--c-gs)' };
-  var DUE = [{ k: 'on_day', l: 'Done on the day', c: 'var(--c-onday)' }, { k: 'late', l: 'Done late', c: 'var(--c-late)' }, { k: 'closed', l: 'Closed, not done', c: 'var(--c-closed)' }, { k: 'overdue', l: 'Overdue', c: 'var(--c-overdue)' }, { k: 'waiting', l: 'Due today or later', c: 'var(--c-waiting)' }];
+  /* the five parts of Follow-ups due (live lib/reportBlocks.ts): chip words from data.js lookups.dueParts */
+  var DUE_C = { on_day: 'var(--c-onday)', late: 'var(--c-late)', closed: 'var(--c-closed)', overdue: 'var(--c-overdue)', waiting: 'var(--c-waiting)' };
+  var DUE = D.lookups.dueParts.map(function (d) { return { k: d.key, l: d.chip, chip: d.chip, words: d.words, c: DUE_C[d.key] }; });
 
   /* ---------------------------------------------------------------- figure rules (live FIGURE_RULES, Hinglish) */
   var RULES = {
@@ -453,17 +474,19 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     att_demo: { label: 'Demos booked, not started', what: 'Demo book hua, par uske baad demo shuru ya admission nahi.', extra: ['Lost', 'Book hokar Lost hui lead bhi isme gini jati hai.'], when: 'Aakhri Demo Booked move in dates mein.', whose: 'Lead ka owner.' },
     funnel_time: { label: 'Time to a demo and to an admission', what: 'Demo wali leads mein aadhi ka demo itne time mein hua.', when: 'Lead aane ke waqt se pehli demo, ya admission tak.', whose: 'Poori team, insaan ke hisaab se nahi.', extra2: ['Admission', 'Admission ke liye wahi, sirf admitted leads par.'] },
     came_via: { label: 'Also came via', what: 'In dates mein is platform se sirf baad ki ya merge enquiry.', extra: ['Jod', 'Kisi total mein nahi judti; lead kai platform se aa sakti hai.'], when: 'Us baad wali enquiry ka din.', whose: 'Lead ka owner; Staff filter us insaan ki leads rakhta hai.' },
+    money: { label: 'Meta spend', what: 'Sirf Meta media spend; Linked matlab in leads ke campaigns ka kharcha.', extra: ['Per', 'Linked ÷ spend wali campaign/ad rows ke Leads, Visit Done, Admission.'], when: 'Spend poora mahina; Visit Done, Admission move ke din, purani leads bhi.', whose: 'Insaan ke hisaab se nahi.' },
     callq: { label: 'How calls went, by where the lead came from', what: 'Calls tile wali calls, lead ke platform ke hisaab se.', extra: ['%', 'Connected ÷ Calls; 10 se kam calls wale platform grey.'], when: 'Jis din call log hui.', whose: 'Jisne call log ki, uski row mein.' }
   };
   var PAST_DAY = ['Offline save hui call server tak pahunchne wale din gini jati hai.', 'Delete hui lead ka kaam har purane din se hat jata hai.', 'Merge: dono ab ek hi lead; follow-ups bachi lead par reassign jaise.', 'Reassign: khula follow-up, Unassigned ka khatam, Leads, Lost, Admissions naye owner ke.', 'Deactivate/Remove: khuli leads, khule follow-ups lene wale ke; Nobody par leads Unassigned.', 'Cancel hua follow-up purane din ke due se hat jata hai.', 'Platform, Campaign, Course, Tier badle to kaam nayi row mein jata hai.'];
-  var CMP_LINES = [['Mahina', 'Mahina ab tak: pichhle mahine ki 1 se usi tareekh tak.'], ['Baaki', 'Poora mahina pichhle poore se; baaki range theek pehle ke utne din.'], ['Aaj tak', 'Pichhli range bhi pehle ke utne din; Follow-ups due poore din se.'], ['Badlaav', '% tabhi jab pichhla figure 10+; rang sirf jahan zyada achha.']];
+  var CMP_LINES = [['Mahina', 'Mahina ab tak: pichhle mahine ki 1 se usi tareekh tak.'], ['Baaki', 'Poora mahina pichhle poore se; baaki range theek pehle ke utne din.'], ['Aaj tak', 'Pichhli range bhi usi time tak; Follow-ups due poore din se.'], ['Badlaav', '% tabhi jab pichhla figure 10+; rang sirf jahan zyada achha.']];
 
   /* ---------------------------------------------------------------- who is looking (Preview as) */
   var U, MONEY, SCOPE, AUDIT, SCOPED, ROLE;
+  /* the person the shell previews (Owner, Admin, the Team-live giver Manoj Bhatia, Counsellor): money, scope and the
+     Changes fold follow that person's own ticks, so Manoj (no Ad Spend tick) sees no ₹, as on live */
   function who() {
-    ROLE = H.role();
-    var p = D.personas[ROLE] || D.personas.owner, id = p.userId;
-    if (ROLE === 'admin' && H.params.get('viewer') === '3') id = 3;   /* Manoj Bhatia: admin WITHOUT the Ad Spend tick */
+    ROLE = H.viewAs ? H.viewAs() : H.role();
+    var hp = H.person ? H.person() : null, id = hp && hp.id ? hp.id : (D.personas[ROLE] || D.personas.owner).userId;
     U = D.user(id); MONEY = D.canSeeMoney(id); SCOPE = D.scopeFor(id); SCOPED = SCOPE != null; AUDIT = D.can(id, 'audit');
   }
 
@@ -483,6 +506,9 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     if (S.preset === 'custom' && !(S.from && S.to)) S.preset = '7d';
     if (SCOPED) S.staff = '';
     if (!MONEY) S.acct = '';
+    /* the Stage pill holds only live's selectable stages: the arrival stage (New) filters nothing, so it is not one */
+    if (S.stage && !stageOpt(S.stage)) S.stage = '';
+    if (S.fb_page && S.fb_page !== 'Karnal' && S.fb_page !== 'Chandigarh') S.fb_page = '';
   }
   /* URL helpers: named so tools/linkcheck.mjs's url pattern does not read the calls as CSS links */
   var UrlC = window.URL, objLink = UrlC.createObjectURL.bind(UrlC), dropLink = UrlC.revokeObjectURL.bind(UrlC);
@@ -508,13 +534,12 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     if (S.preset === 'custom') return D.reports.range({ from: S.from, to: S.to, key: 'custom' });
     return D.reports.range(S.preset);
   }
-  function prevR(R) {
-    if (R.key === 'month') { var to = '2026-11-' + D.TODAY.slice(8, 10); return D.reports.range({ from: '2026-11-01', to: to, key: 'prev' }); }
-    if (R.key === 'lastmonth') return D.reports.range({ from: '2026-10-01', to: '2026-10-31', key: 'prev' });
-    var t = addDays(R.from, -1); return D.reports.range({ from: addDays(t, -(R.days - 1)), to: t, key: 'prev' });
-  }
+  /* Compare (live compareWindow, data.js prevWindow): 1st → today against the same days of last month, a whole month against
+     the whole month before, else the same number of days just before; when the dates end today the earlier window stops
+     at the clock too ("vs yesterday till 4:10 PM"), so part of today is never set against a whole day */
+  function prevR(R) { return D.reports.prevWindow(R); }
   function rl(R) { return F.range(R); }
-  function cmpWords(R) { var P = prevR(R); if (R.key === 'today') return 'vs yesterday'; if (R.key === 'yesterday') return 'vs ' + F.day(P.from); return 'vs ' + rl(P); }
+  function cmpWords(R) { return prevR(R).words; }
   function inWords(R) { return R.key === 'today' ? 'today' : R.key === 'yesterday' ? 'yesterday' : 'in ' + rl(R); }
   function cameWords(R) { return R.key === 'today' ? 'today' : R.key === 'yesterday' ? 'yesterday' : rl(R); }
   function filt(extra) {
@@ -523,7 +548,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     if (S.platform) f.platform = S.platform;
     if (S.fb_page) f.page = S.fb_page;
     if (S.acct && MONEY) f.account = S.acct;
-    if (S.stage) f.stage = S.stage;
+    if (S.stage) f.reachedStage = S.stage;
     if (S.outcome) f.outcome = S.outcome;
     if (S.call) f.callStatus = S.call;
     if (STATE === 'empty') f.platform = '__none__';
@@ -535,7 +560,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   function moneyBlocked() { return ['platform', 'fb_page', 'stage', 'outcome', 'call'].some(function (k) { return S[k]; }) || (!SCOPED && S.staff !== ''); }
   var MEMO = {};
   function memo(key, fn) { if (!(key in MEMO)) MEMO[key] = fn(); return MEMO[key]; }
-  function K(R, f) { return R.from + '|' + R.to + '|' + JSON.stringify(f); }
+  function K(R, f) { return R.from + '|' + R.to + '|' + (R.cutoff || '') + '|' + JSON.stringify(f); }
   function tiles(R, f) { return memo('t' + K(R, f), function () { return D.reports.tiles(R, f); }); }
   function dayTiles(R, f) { return memo('d' + K(R, f), function () { var out = []; for (var d = R.from; d <= R.to; d = addDays(d, 1)) out.push({ date: d, t: D.reports.tiles({ from: d, to: d }, f) }); return out; }); }
   function team(R, f) { return memo('team' + K(R, f), function () { return D.reports.team(R, f); }); }
@@ -546,7 +571,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     if (f.platform && l.platform !== f.platform) return false;
     if (f.page && String(l.pageCity || '').toLowerCase() !== String(f.page).toLowerCase()) return false;
     if (f.account && (!l.ad || l.ad.accountId !== f.account)) return false;
-    if (f.stage && l.stage !== f.stage) return false;
+    if (f.reachedStage && !reachedOk(l, f.reachedStage)) return false;
     if (f.outcome && !cohortOk(l, f.outcome)) return false;
     if (f.callStatus && (l.last_call_status || 'none') !== f.callStatus) return false;
     return true;
@@ -583,11 +608,11 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   function chg(cur, prev, kind, P) {
     if (prev == null) return '';
     var d = cur - prev, g = MORE_GOOD[kind] == null ? 1 : MORE_GOOD[kind];
-    var title = num(prev) + ' in ' + rl(P);
+    var title = 'Earlier: ' + num(prev) + ' (' + P.words.replace(/^vs /, '') + ')';
     if (d === 0) return '<span class="rp-chg" title="' + esc(title) + '">same</span>';
     var tone = g === 0 ? '' : ((d > 0) === (g > 0) ? ' rp-chg--good' : ' rp-chg--bad');
     var txt = (d > 0 ? '▲ ' : '▼ ') + (prev >= 10 ? num(Math.abs(d)) + ' · ' + Math.round(Math.abs(d) / prev * 100) + '%' : num(prev) + ' → ' + num(cur));
-    return '<span class="rp-chg' + tone + '" title="' + esc(title) + '"><span class="sr-only">Change against ' + esc(rl(P)) + ': </span>' + txt + '</span>';
+    return '<span class="rp-chg' + tone + '" title="' + esc(title) + '"><span class="sr-only">Change ' + esc(P.words) + ': </span>' + txt + '</span>';
   }
   function signed(d) { return d === 0 ? 'same' : (d > 0 ? '+' : '−') + num(Math.abs(d)); }
 
@@ -602,19 +627,29 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   /* ---------------------------------------------------------------- page head + bar */
   function headSub(R) {
     var bits = [rl(R)];
-    if (S.cmp === '1') bits.push(cmpWords(R));
-    bits.push('as of ' + ASOF);
+    /* phone: the Compare words and the as-of time sit in the bar itself */
+    if (S.cmp === '1' && !H.isPhone()) bits.push(cmpWords(R));
+    if (!H.isPhone()) bits.push('as of ' + ASOF);
     doc.getElementById('rp-headsub').innerHTML = esc(bits.join(' · ')) + '<span class="rp-loadw" aria-live="polite"></span>';
   }
-  var STAGE_OPTS = function () { return D.lookups.stages.map(function (s) { return { v: s.name, l: s.name }; }); };
+  /* the Stage pill (live reportService stageFilterExpr, data.js stageOptions): Lost is where a lead stops, so it is
+     "Now in Lost"; every other stage is "Reached X", every lead that ever got that far. The arrival stage is not offered. */
+  function stageOpts() { return D.reports.stageOptions().filter(function (o) { return o.basis !== 'arrival'; }); }
+  function stageOpt(name) { return stageOpts().filter(function (o) { return o.stage === name; })[0] || null; }
+  function stageWord(name) { var o = stageOpt(name); return o && o.basis === 'current' ? 'Now in' : 'Reached'; }
+  var STAGE_POS = {}; D.lookups.stages.forEach(function (s, i) { STAGE_POS[s.name] = i; });
+  function reachedOk(l, name) {
+    var o = stageOpt(name); if (!o) return true;
+    if (o.basis === 'current') return l.stage === name;
+    var q = STAGE_POS[name], past = function (st) { return st !== 'Lost' && STAGE_POS[st] >= q; };
+    return past(l.stage) || (l.stageHistory || []).some(function (h) { return past(h.stage); });
+  }
   function pillDefs() {
     var defs = [];
     if (!SCOPED) defs.push({ k: 'staff', l: 'Staff', all: 'Everyone', opts: D.staffOptions().filter(function (o) { return o.value !== ''; }).map(function (o) { return { v: String(o.value), l: o.label }; }) });
     defs.push({ k: 'platform', l: 'Platform', all: 'All', opts: D.lookups.platforms.map(function (p) { return { v: p, l: p }; }) });
-    /* live: the Facebook page toggle is one of the applied filters (Reports.tsx fb_page chip) */
-    defs.push({ k: 'fb_page', l: 'Page', name: 'Facebook page', all: 'Both', allLong: 'Both pages', opts: [{ v: 'Karnal', l: 'Karnal' }, { v: 'Chandigarh', l: 'Chandigarh' }] });
     if (MONEY && D.spend.accounts.length >= 2) defs.push({ k: 'acct', l: 'Ad account', all: 'All accounts', opts: D.spend.accounts.map(function (a) { return { v: a.id, l: a.name + ' · ' + a.id + (a.on ? '' : ' (off)') }; }) });
-    defs.push({ k: 'stage', l: 'Stage', all: 'All', opts: STAGE_OPTS(), chip: 'Now in' });
+    defs.push({ k: 'stage', l: 'Stage', all: 'All', opts: stageOpts().map(function (o) { return { v: o.stage, l: o.label }; }) });
     defs.push({ k: 'outcome', l: 'Outcome', all: 'All', opts: D.lookups.cohorts.map(function (c) { return { v: c.value, l: c.label }; }) });
     defs.push({ k: 'call', l: 'Call status', all: 'All', opts: D.lookups.callStatuses.map(function (c) { return { v: c, l: c }; }).concat([{ v: 'none', l: 'No status logged' }]) });
     return defs;
@@ -634,7 +669,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
         (on ? '<span class="rp-pillx" data-act="pillclear" data-k="' + d.k + '" aria-hidden="true">' + ic('close', 'ic--sm') + '</span>' : ic('chevron-down', 'ic--sm')) + '</button>';
     }).join('');
     var windowCounts = (S.preset === 'month' || S.preset === 'lastmonth' || S.preset === 'custom') ? 1 : 0;
-    if (set + windowCounts >= 2) h += '<button class="btn btn--ghost" type="button" data-act="clearall">Clear all</button>';
+    if (set + windowCounts + (S.fb_page ? 1 : 0) >= 2) h += '<button class="btn btn--ghost" type="button" data-act="clearall">Clear all</button>';
     return h;
   }
   function dateLabel(R) { return R.from === R.to ? F.dayShort(R.from) + ' 2026' : F.dayShort(R.from) + ' – ' + F.dayShort(R.to) + ' 2026'; }
@@ -645,23 +680,31 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     return '<span class="rp-cmp"><button class="rp-cmp__btn" type="button" role="switch" aria-checked="' + (S.cmp === '1') + '" data-act="cmp"><span class="rp-sw" aria-hidden="true"></span><span>Compare <small>' + esc(cmpWords(R)) + '</small></span></button>' +
       '<button class="rp-i" type="button" data-act="cmpinfo" aria-label="How Compare works">' + ic('info') + '</button></span>';
   }
+  /* ALL | KARNAL | CHANDIGARH (live FbPageToggle): one tap each way and always on show; leads the pills on a laptop, a
+     full-width row of its own on a phone */
+  function pageToggleHtml() {
+    var opts = [['', 'All'], ['Karnal', 'Karnal'], ['Chandigarh', 'Chandigarh']];
+    return '<div class="seg rp-page' + (H.isPhone() ? ' seg--block' : '') + '" role="group" aria-label="Facebook page">' + opts.map(function (o) {
+      return '<button type="button" data-act="page" data-v="' + o[0] + '" aria-pressed="' + (S.fb_page === o[0]) + '">' + o[1] + '</button>';
+    }).join('') + '</div>';
+  }
   function barHtml(R) {
     var custom = S.preset === 'custom', dl = dateLabel(R);
-    var pills = '<div class="rp-bar__row rp-bar__row--b"><div class="rp-pills' + (H.isPhone() ? ' strip' : '') + '" role="group" aria-label="Filters">' + pillsHtml() + '</div></div>';
     if (H.isPhone()) {
-      /* phone: one row for the dates (a sheet holds presets, own dates, Compare and the as-of time), Refresh and Export,
-         then the filter pills, which stay on the page (live: the owner could not find them behind a Filters sheet) */
-      var lab = custom ? (R.from === R.to ? F.dayShort(R.from) : F.dayShort(R.from) + ' – ' + F.dayShort(R.to)) : labelPreset(R);
+      /* phone (spec §7 phone, flow 10): every preset on the page, 1 tap, in a 4 + 3 grid with Custom last; Compare with its
+         words under them; the page toggle; the pills scrolling sideways; then the as-of time with Refresh. Export sits in
+         the app bar. */
+      var cl = custom ? (R.from === R.to ? F.dayShort(R.from) : F.dayShort(R.from) + ' – ' + F.dayShort(R.to)) : 'Custom dates';
       return '<section class="card rp-bar" id="rp-bar" aria-label="Dates and filters">' +
-        '<div class="rp-prow"><button class="chip rp-pdate' + (custom ? ' is-custom rp-date' : '') + '" type="button" data-act="datesheet" aria-haspopup="dialog" aria-label="Dates: ' + esc(lab + ', ' + rl(R) + (S.cmp === '1' ? ', compared ' + cmpWords(R) : '') + '. Change the dates or Compare') + '">' + ic('calendar', 'ic--sm') + '<span><b>' + esc(lab) + '</b>' + (custom ? '' : '<span class="rp-pdate__d"> · ' + esc(R.from === R.to ? F.dayShort(R.from) : F.dayShort(R.from) + ' – ' + F.dayShort(R.to)) + '</span>') + '</span>' + ic('chevron-down', 'ic--sm') + '</button>' +
-        '<button class="btn btn--icon rp-picon" type="button" data-ptr-refresh aria-label="Refresh the figures (as of ' + esc(ASOF) + ')">' + ic('refresh') + '</button>' +
-        (STATE === 'empty' ? '' : '<button class="btn btn--icon rp-picon" type="button" data-act="export" aria-haspopup="true" aria-label="Export">' + ic('download') + '</button>') + '</div>' +
-        pills + '</section>';
+        '<div class="rp-pgrid7" role="group" aria-label="Dates">' + presetsHtml(R) + '<button class="chip rp-date' + (custom ? ' is-custom' : '') + '" type="button" data-act="date" aria-haspopup="dialog" aria-pressed="' + custom + '" aria-label="' + esc(custom ? 'Your own dates, ' + rl(R) + '. Change them' : 'Choose your own dates') + '">' + ic('calendar', 'ic--sm') + '<span>' + esc(cl) + '</span></button></div>' +
+        '<div class="rp-cmprow">' + cmpHtml(R) + '</div>' + pageToggleHtml() +
+        '<div class="rp-pills strip" role="group" aria-label="Filters">' + pillsHtml() + '</div>' +
+        '<p class="rp-asof">Figures as of <b>' + esc(ASOF) + '</b><button class="rp-i" type="button" data-act="pastday" aria-label="Why can a past day change?">' + ic('info') + '</button><span class="rp-grow"></span><button class="btn btn--sm btn--soft" type="button" data-ptr-refresh>' + ic('refresh', 'ic--sm') + 'Refresh</button></p></section>';
     }
     var presets = presetsHtml(R) + '<button class="chip rp-date' + (custom ? ' is-custom' : '') + '" type="button" data-act="date" aria-label="Dates ' + esc(dl) + '. Choose your own dates">' + ic('calendar', 'ic--sm') + '<span>' + esc(dl) + '</span></button>';
     return '<section class="card rp-bar" id="rp-bar" aria-label="Dates and filters">' +
       '<div class="rp-bar__row rp-bar__row--a"><div class="rp-presets" role="group" aria-label="Dates">' + presets + '</div>' + cmpHtml(R) + '</div>' +
-      pills + '</section>';
+      '<div class="rp-bar__row rp-bar__row--b">' + pageToggleHtml() + '<div class="rp-pills" role="group" aria-label="Filters">' + pillsHtml() + '</div></div></section>';
   }
   /* laptop: Refresh and "why can a past day change" beside Export in the page head (the as-of time is in the subtitle) */
   function headTools() {
@@ -675,26 +718,45 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       t.insertBefore(span, t.firstChild);
     }
   }
+  /* live OUTCOMES notes and the stage / call-status meaning lines (Reports.tsx:110-117, 1716-1731), word for word */
+  var OUTCOME_NOTES = {
+    admission: 'leads in an admission stage now. The Leads tile then counts those that came in these dates; the Admission tile counts moves made in these dates on any lead, so the two can differ',
+    demo_taken: 'leads that ever reached Demo Booked or Demo Initiated, or stand past them now, lost afterwards or not. Both stages count as one and the Leads tile then counts those that came in these dates, so it matches neither demo tile',
+    visit_done: 'leads that ever reached Visit Done, or stand past it now, lost afterwards or not. The Leads tile then counts those that came in these dates; the Visit Done tile counts first moves made in these dates on any lead, so the two can differ',
+    in_progress: 'contacted at least once and still open — no admission, not lost',
+    no_response: 'no call or WhatsApp was ever logged, or every logged call went unanswered',
+    lost: 'leads currently marked Lost'
+  };
+  function cohortLabel(v) { var c = D.lookups.cohorts.filter(function (x) { return x.value === v; })[0]; return c ? c.label : v; }
   function linesHtml(R, f) {
     var out = [];
     if (S.fb_page) {
-      var any = D.leads.some(function (l) { return String(l.pageCity || '').toLowerCase() === S.fb_page.toLowerCase(); });
-      out.push(line('info', 'Showing only leads from the ' + esc(S.fb_page) + ' Facebook page, Instagram ads included. Other leads are not counted.' + (any ? '' : ' No lead has come from this page yet.')));
+      /* live fbPageReportLine: a counsellor is told about her own leads, never about the book */
+      var pageOf = function (l) { return String(l.pageCity || '').toLowerCase() === S.fb_page.toLowerCase(); };
+      var any = D.leads.some(function (l) { return pageOf(l) && (!SCOPED || l.ownerId === U.id); });
+      out.push(line('info', 'Showing only leads from the ' + esc(S.fb_page) + ' Facebook page, Instagram ads included. Other leads are not counted.' +
+        (any ? '' : SCOPED ? ' None of your leads has come from this page yet. Any figure here is your work on someone else’s lead from it.' : ' No lead has come from this page yet.')));
     }
     if (S.acct && MONEY) {
       var a = D.spend.accounts.filter(function (x) { return x.id === S.acct; })[0];
       if (a) {
+        /* live acctReportLine + notTiedLine: the leads no account claims are Facebook leads with no ad id, or with an ad
+           that no account holds yet; they count under All accounts only */
+        var held = {}; D.spend.accounts.forEach(function (x) { held[x.id] = 1; });
         var arr = list('leads', R, filt({ account: null }));
-        var noAd = arr.filter(function (l) { return !l.ad; }).length, other = arr.filter(function (l) { return l.ad && l.ad.accountId !== a.id; }).length;
+        var noAd = arr.filter(function (l) { return l.source === 'facebook' && !l.ad; }).length, unknown = arr.filter(function (l) { return l.ad && !held[l.ad.accountId]; }).length;
+        var bits = [noAd ? noAd + ' Facebook ' + (noAd === 1 ? 'lead has' : 'leads have') + ' no ad id' : '', unknown ? unknown + ' ' + (unknown === 1 ? 'lead has an ad' : 'leads have ads') + ' no account holds yet' : ''].filter(Boolean);
         out.push(line('info', 'Showing only leads whose ad is in the ad account <strong>' + esc(a.name) + '</strong>' + (a.on ? '.' : ' (turned off; its leads still count).') +
-          ((noAd || other) ? ' Not in these figures: ' + [other ? pl(other, 'lead') + ' from other ad accounts' : '', noAd ? pl(noAd, 'lead') + ' not from an ad' : ''].filter(Boolean).join(' and ') + '. They count under All accounts only, so cost per lead here can read higher than it is.' : '')));
+          (bits.length ? ' Not in these figures: ' + bits.join(' and ') + '. They count under All accounts only, so cost per lead here can read higher than it is.' : '')));
       }
     }
     var co = [];
-    if (S.stage) co.push('<strong>Now in ' + esc(S.stage) + '</strong> means the leads standing there today.');
-    if (S.outcome) { var oc = { admission: 'the leads in Admission now', demo_taken: 'every lead that ever booked a demo', visit_done: 'every lead that ever reached Visit Done', in_progress: 'open leads that were reached (a connected call or a message)', no_response: 'leads never reached by a connected call or a message', lost: 'the leads in Lost now' }[S.outcome];
-      co.push('<strong>' + esc(optLabel({ opts: D.lookups.cohorts.map(function (c) { return { v: c.value, l: c.label }; }) }, S.outcome)) + '</strong> keeps ' + oc + '.'); }
-    if (S.call) co.push('<strong>Call status: ' + esc(S.call === 'none' ? 'No status logged' : S.call) + '</strong> keeps the leads whose last call ' + (S.call === 'none' ? 'has no status logged' : 'was ' + esc(S.call)) + (S.call === 'none' ? '.' : ', and counts only ' + esc(S.call) + ' calls.'));
+    if (S.stage) co.push(stageWord(S.stage) === 'Now in' ? '<strong>Now in ' + esc(S.stage) + '</strong> means the leads standing there today — this stage is where a lead stops, so nothing “reaches” it.'
+      : '<strong>Reached ' + esc(S.stage) + '</strong> means every lead that ever got that far — including ones now further on, and ones lost afterwards.');
+    if (S.outcome && OUTCOME_NOTES[S.outcome]) co.push('<strong>' + esc(cohortLabel(S.outcome)) + '</strong> — ' + esc(OUTCOME_NOTES[S.outcome]) + '.');
+    if (S.call) co.push(S.call === 'none' ? '<strong>No status logged</strong> means every lead with a call in these dates saved without a call status — not leads never rung.'
+      : '<strong>' + esc(S.call) + '</strong> means every lead with at least one ' + esc(S.call) + ' call in these dates — the leads, not the calls.');
+    if (S.call) co.push('A wider range holds more leads, so weeks or months will not add up under this filter.');
     if (co.length) {
       var none = !D.leads.some(function (l) { return leadMatch(l, filt({ staff: null })); });
       out.push(line('info', co.join(' ') + ' Every number below counts just this group.' + (none ? ' <strong>These filters together select no lead.</strong>' : '')));
@@ -718,22 +780,22 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var d = 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' L');
     return '<svg class="rp-spark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path class="rp-spark__a" d="' + d + ' L100 26 L0 26Z"/><path d="' + d + '"/></svg>';
   }
-  function ruleBtn(key, label, extra) { return '<button class="rp-lbl" type="button" data-act="rule" data-k="' + key + '"' + (extra ? ' data-x="' + esc(extra) + '"' : '') + ' aria-label="' + esc(label) + ': how it is counted">' + esc(label) + '</button>'; }
+  function ruleBtn(key, label, extra) { return '<button class="rp-lbl" type="button" title="' + esc(label) + '" data-act="rule" data-k="' + key + '"' + (extra ? ' data-x="' + esc(extra) + '"' : '') + ' aria-label="' + esc(label) + ': how it is counted">' + esc(label) + '</button>'; }
   function overviewHtml(R, f) {
     var T = tiles(R, f), P = prevR(R), TP = S.cmp === '1' ? tiles(P, f) : null;
     var days = (!H.isPhone() && R.days > 1 && R.days <= 62) ? dayTiles(R, f) : null;
     var sp = function (fn) { return days ? spark(days.map(function (d) { return fn(d.t); })) : ''; };
     var cleared = T.cleared, open = T.stillOpen, other = T.other;
     var defs = [
-      { k: 'leads', rule: 'leads', l: 'Leads', n: T.leads, p: TP && TP.leads, c: 'var(--chart-1)', s: sp(function (t) { return t.leads; }), list: { kind: 'leads', label: 'Leads' } },
-      { k: 'calls', rule: 'calls', l: 'Calls', n: T.calls, p: TP && TP.calls, c: '#0EA5B7', s: sp(function (t) { return t.calls; }), list: { kind: 'calls', label: 'Calls' },
+      { k: 'leads', rule: 'leads', l: 'Leads', n: T.leads, p: TP && TP.leads, c: 'var(--brand)', s: sp(function (t) { return t.leads; }), list: { kind: 'leads', label: 'Leads' } },
+      { k: 'calls', rule: 'calls', l: 'Calls', n: T.calls, p: TP && TP.calls, c: 'var(--brand)', s: sp(function (t) { return t.calls; }), list: { kind: 'calls', label: 'Calls' },
         sub: T.connected ? '<button class="rp-a" type="button" data-l="' + L({ kind: 'connected', label: 'Connected calls' }) + '">' + num(T.connected) + ' connected</button>' : '0 connected' },
-      { k: 'fuDone', rule: 'fuDone', l: 'Follow-ups done', n: T.fuDone, p: TP && TP.fuDone, c: 'var(--chart-3)', s: sp(function (t) { return t.fuDone; }), list: { kind: 'fuDone', label: 'Follow-ups done' } },
-      { k: 'fuSet', rule: 'fuSet', l: 'Follow-ups set', n: T.fuSet, p: TP && TP.fuSet, c: '#8B5CF6', s: sp(function (t) { return t.fuSet; }), list: { kind: 'fuSet', label: 'Follow-ups set' } },
-      { k: 'fuDue', rule: 'fuDue', l: 'Follow-ups due', n: T.fuDue, p: TP && TP.fuDue, c: 'var(--chart-2)', s: sp(function (t) { return t.fuDue; }), list: { kind: 'fuDue', label: 'Follow-ups due' },
+      { k: 'fuDone', rule: 'fuDone', l: 'Follow-ups done', n: T.fuDone, p: TP && TP.fuDone, c: 'var(--brand)', s: sp(function (t) { return t.fuDone; }), list: { kind: 'fuDone', label: 'Follow-ups done' } },
+      { k: 'fuSet', rule: 'fuSet', l: 'Follow-ups set', n: T.fuSet, p: TP && TP.fuSet, c: 'var(--brand)', s: sp(function (t) { return t.fuSet; }), list: { kind: 'fuSet', label: 'Follow-ups set' } },
+      { k: 'fuDue', rule: 'fuDue', l: 'Follow-ups due', n: T.fuDue, p: TP && TP.fuDue, c: 'var(--brand)', s: sp(function (t) { return t.fuDue; }), list: { kind: 'fuDue', label: 'Follow-ups due' },
         sub: T.fuDue ? 'of these, ' + subLink(cleared, 'done', { kind: 'fuDue', label: 'Follow-ups due · done', part: 'done' }) + ' · ' + subLink(open, 'open', { kind: 'fuDue', label: 'Follow-ups due · open', part: 'open' }) + ' · ' + subLink(other, 'other', { kind: 'fuDue', label: 'Follow-ups due · other', part: 'other' }) : '' },
-      { k: 'lost', rule: 'lost', l: 'Lost', n: T.lost, p: TP && TP.lost, c: '#E5484D', s: sp(function (t) { return t.lost; }), list: { kind: 'lost', label: 'Lost' } },
-      { k: 'admissions', rule: 'admissions', l: 'Admissions', n: T.admissions, p: TP && TP.admissions, c: '#16A34A', s: sp(function (t) { return t.admissions; }), list: { kind: 'admissions', label: 'Admissions' } }
+      { k: 'lost', rule: 'lost', l: 'Lost', n: T.lost, p: TP && TP.lost, c: 'var(--bad)', s: sp(function (t) { return t.lost; }), list: { kind: 'lost', label: 'Lost' } },
+      { k: 'admissions', rule: 'admissions', l: 'Admissions', n: T.admissions, p: TP && TP.admissions, c: 'var(--good)', s: sp(function (t) { return t.admissions; }), list: { kind: 'admissions', label: 'Admissions' } }
     ];
     var tilesH = defs.map(function (d) {
       return '<div class="rp-tile" style="--rule:' + d.c + '"><div class="rp-tile__l">' + ruleBtn(d.rule, d.l) + '</div>' +
@@ -748,7 +810,15 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var scope = '';
     if (!SCOPED && S.staff !== '') scope = '<p class="rp-scope">' + ic('user', 'ic--sm') + '<span>Only ' + esc(staffLabel()) + '’s own work' + (leadFilterCount() ? ', among the filtered leads' : '') + '.</span><button class="btn btn--sm" type="button" data-act="showall">Show everyone</button></p>';
     else if (SCOPED) scope = '<p class="rp-scope">' + ic('user', 'ic--sm') + '<span>These are your own figures. Tap a number for its list.</span></p>';
-    return '<section class="card" aria-labelledby="rp-ov-h"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2" id="rp-ov-h">In these dates</h2><p class="rp-sub">' + esc(rl(R)) + (TP ? ' · change ' + esc(cmpWords(R)) : '') + ' · tap a label to see how it is counted, a number for its list</p></div></div>' +
+    /* live boardAlsoOnReports: follow-ups her board and Home show (her leads, or leads shared with her) that are assigned
+       to someone else, so Reports credits them to that person. Right now, whatever the dates; nothing when there are none. */
+    if (SCOPED) {
+      var elseOf = function (arr) { return arr.filter(function (x) { return x.assigned_to !== U.id; }).length; };
+      var eo = elseOf(D.followups.overdue({ user: U.id })), et = elseOf(D.followups.today({ user: U.id }));
+      var said = [eo ? num(eo) + ' overdue' : '', et ? num(et) + ' due today' : ''].filter(Boolean).join(' and ');
+      if (said) scope += '<p class="rp-scope rp-scope--also">' + ic('info', 'ic--sm') + '<span>' + esc('Right now your Follow-ups board and Home also show ' + said + ' on your leads or leads shared with you but assigned to someone else. Reports counts those for that person, not for you.') + '</span></p>';
+    }
+    return '<section class="card" aria-labelledby="rp-ov-h"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2" id="rp-ov-h">In these dates</h2><p class="rp-sub">' + esc(rl(R)) + (TP ? ' · change ' + esc(cmpWords(R)) : '') + (H.isPhone() ? '' : ' · tap a label to see how it is counted, a number for its list') + '</p></div></div>' +
       '<div class="rp-tiles">' + tilesH + '</div>' +
       '<div class="rp-stagehead"><h3 class="rp-h3">Reached for the first time</h3><button class="rp-i" type="button" data-act="rule" data-k="reached" aria-label="Reached for the first time: how it is counted">' + ic('info') + '</button><small>A lead that jumps ahead counts the stages it skipped.</small></div>' +
       '<div class="rp-ladder">' + lad + '</div>' + scope + '</section>';
@@ -758,21 +828,40 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   /* ---------------------------------------------------------------- TEAM */
   function emptyBox(text) { return '<div class="rp-empty"><span>' + esc(text) + '</span>' + (anyFilter() ? '<button class="btn btn--sm" type="button" data-act="clearall">Clear filters</button>' : '') + '</div>'; }
   function segH(name, val, opts, label) { return '<div class="seg seg--sm" role="group" aria-label="' + esc(label) + '">' + opts.map(function (o) { return '<button type="button" data-act="view" data-k="' + name + '" data-v="' + o[0] + '" aria-pressed="' + (val === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>'; }
+  var WBP = { rows: [], cols: [] };
+  /* live shownPeople: every rostered counsellor first, then anyone else with a figure, each group in user-id order, then
+     Unassigned last; the same rows in both views, so switching views never moves a person */
+  function personOrder(a, b) {
+    var ua = a.userId === null ? null : D.user(a.userId), ub = b.userId === null ? null : D.user(b.userId);
+    var ga = !ua ? 2 : ua.role === 'counsellor' ? 0 : 1, gb = !ub ? 2 : ub.role === 'counsellor' ? 0 : 1;
+    return ga - gb || (a.userId || 0) - (b.userId || 0);
+  }
   function wbpHtml(R, f) {
     var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Work by person</h2>';
-    if (SCOPED) return '';   /* a counsellor's own figures are the Overview tiles: one person is not a table */
-    var rows = team(R, f).filter(function (r) { return r.userId !== null || r.calls || r.fuDue || r.fuDone || r.fuSet || r.lost || r.admissions || LADDER.some(function (s) { return r.reached[s.name]; }); }), P = prevR(R), prev = S.cmp === '1' ? team(P, f) : null;
+    var busy = function (r) { return r.calls || r.fuDue || r.fuDone || r.fuSet || r.lost || r.admissions || LADDER.some(function (s) { return r.reached[s.name]; }); };
+    var rows = team(R, f).filter(function (r) { var u = r.userId === null ? null : D.user(r.userId); return (u && u.role === 'counsellor') || busy(r); }).sort(personOrder);
+    /* one person's report (a counsellor, or any Staff pick): the tiles are her row, cell for cell, so no table (live soloLine) */
+    var people = rows.filter(function (r) { return r.userId !== null; });
+    if (SCOPED || (people.length === 1 && rows.length === 1)) {
+      var own = SCOPED || (people[0] && people[0].userId === U.id), nm = people[0] ? people[0].name : U.name;
+      return '<section class="card" id="rp-wbp">' + head + '<p class="rp-sub">' + esc(own ? 'These are your own figures — the tiles on Overview. Tap one for its list.' : 'These are ' + possessive(nm) + ' own figures — the tiles on Overview. Tap one for its list.') + '</p></div>' +
+        '<div class="rp-head__a"><button class="btn btn--sm" type="button" data-act="tab" data-v="overview">Open Overview</button></div></div></section>';
+    }
+    var P = prevR(R), prev = S.cmp === '1' ? team(P, f) : null;
     var pv = function (r) { if (!prev) return null; return prev.filter(function (x) { return x.userId === r.userId; })[0] || null; };
     var whose = V.wbp === 'work' ? 'Calls, Connected, Not connected and Follow-ups set: by whoever did them · Follow-ups done and due: on the follow-up’s person' : 'Stages: the first time a lead reached each one, by whoever moved it · Lost and Admissions: on the lead’s owner';
-    head += '<p class="rp-sub">' + esc(whose) + (prev ? ' · change ' + esc(cmpWords(R)) : '') + ' · tap a number for its list, a name to see the page as that person</p></div><div class="rp-head__a">' +
+    var subText = whose + (prev ? ' · change ' + cmpWords(R) : '') + ' · tap a number for its list, a name to see the page as that person';
+    head += '<p class="rp-sub rp-sub--lap">' + esc(subText) + '</p></div><div class="rp-head__a">' +
       segH('wbp', V.wbp, [['work', 'Calls &amp; follow-ups'], ['stages', 'Stages &amp; results']], 'Work by person view') +
-      (H.isPhone() ? '' : '<button class="btn btn--icon btn--ghost" type="button" data-act="dens" data-k="dens" aria-label="Row spacing" data-tip="Row spacing">' + ic('list') + '</button>') + '</div></div>';
+      (H.isPhone() ? '<button class="rp-i" type="button" data-act="wbpinfo" aria-label="Work by person: what the figures count">' + ic('info') + '</button>' : '<button class="btn btn--icon btn--ghost" type="button" data-act="dens" data-k="dens" aria-label="Row spacing" data-tip="Row spacing">' + ic('list') + '</button>') + '</div></div>';
+    WBP.info = subText.replace(' · tap a number for its list, a name to see the page as that person', '');
     if (!rows.length) return '<section class="card">' + head + emptyBox('Nobody is on the roster for these dates.') + '</section>';
     var maxCalls = Math.max.apply(null, rows.map(function (r) { return r.calls; }).concat([1]));
     var oneDay = R.days === 1;
+    var subOf = function (r) { return r.userId === null ? 'No owner, or the owner’s account was deleted' : (oneDay && r.firstCall ? F.time(r.firstCall) + '–' + F.time(r.lastCall) : ''); };
+    var nmOf = function (r) { return r.name + (r.is_active === false ? ' (left)' : ''); };
     var nameCell = function (r) {
-      var sub = r.userId === null ? 'No owner, or the owner’s account was deleted' : (oneDay && r.firstCall ? F.time(r.firstCall) + '–' + F.time(r.lastCall) : '');
-      var nm = r.name + (r.is_active === false ? ' (left)' : '');
+      var sub = subOf(r), nm = nmOf(r);
       return '<span class="rp-who"><button class="rp-name" type="button" data-act="staffas" data-v="' + (r.userId === null ? 'none' : r.userId) + '" aria-label="See the page as ' + esc(nm) + '">' + esc(nm) + '</button>' + (sub ? '<span class="rp-cellsub">' + esc(sub) + '</span>' : '') + '</span>';
     };
     var sf = function (r) { return r.userId === null ? 'none' : r.userId; };
@@ -793,16 +882,34 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     }
     var body;
     if (H.isPhone()) {
-      body = '<div class="rp-pcards">' + rows.map(function (r) {
-        var p = pv(r);
-        return '<div class="rp-pcard"><div class="rp-pcard__h"><div class="rp-grow">' + nameCell(r) + '</div></div><div class="rp-pgrid' + (V.wbp === 'work' ? ' rp-pgrid--2' : '') + '">' + cols.map(function (c) { return '<div class="rp-pc"><span>' + esc(c.h) + '</span>' + c.f(r, p) + '</div>'; }).join('') + '</div></div>';
+      /* phone: one compact row per person (name, then one line of figures); the row opens a sheet with every figure */
+      WBP.rows = rows.map(function (r) { return { r: r, p: pv(r), sub: subOf(r), nm: nmOf(r) }; }); WBP.cols = cols;
+      var fig = function (n, w) { return '<b>' + num(n) + '</b> ' + w; };
+      body = '<div class="rp-plist">' + WBP.rows.map(function (x, i) {
+        var r = x.r, line = V.wbp === 'work' ? [fig(r.calls, r.calls === 1 ? 'call' : 'calls'), fig(r.connected, 'connected'), fig(r.fuDone, 'done')]
+          : [fig(r.reached['Visit Done'], 'Visit Done'), fig(r.lost, 'lost'), fig(r.admissions, r.admissions === 1 ? 'admission' : 'admissions')];
+        return '<button class="rp-prow2" type="button" data-act="wbprow" data-i="' + i + '" aria-label="' + esc(x.nm + ': ' + line.join(', ').replace(/<\/?b>/g, '') + '. Open every figure') + '"><span class="rp-prow2__m"><span class="rp-prow2__n">' + esc(x.nm) + (x.sub && r.userId !== null ? ' <small>' + esc(x.sub) + '</small>' : '') + '</span><span class="rp-prow2__f">' + line.join(' · ') + '</span></span>' + ic('chevron-right', 'rp-li__go') + '</button>';
       }).join('') + '</div>';
     } else {
       body = '<div class="rp-tw"><table class="rp-t' + (V.dens === 'compact' ? ' is-compact' : '') + '"><thead><tr><th scope="col">Person</th>' + cols.map(function (c) { return '<th scope="col">' + esc(c.h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         rows.map(function (r) { var p = pv(r); return '<tr><td>' + nameCell(r) + '</td>' + cols.map(function (c) { return '<td>' + c.f(r, p) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     }
-    var legend = V.wbp === 'work' && !H.isPhone() ? '<div class="rp-legend" aria-label="Follow-ups due bar">' + '<span>Follow-ups due:</span>' + DUE.filter(function (d) { return rows.some(function (r) { return r.dueSplit && r.dueSplit[d.k]; }); }).map(function (d) { return '<span><i style="background:' + d.c + '"></i>' + esc({ on_day: 'done the same day', late: 'done late', closed: 'closed, not done', overdue: 'overdue (due in these dates)', waiting: 'due today or later, not done yet' }[d.k]) + '</span>'; }).join('') + '</div>' : '';
+    var legend = V.wbp === 'work' && !H.isPhone() ? '<div class="rp-legend" aria-label="Follow-ups due bar">' + '<span>Follow-ups due:</span>' + DUE.filter(function (d) { return rows.some(function (r) { return r.dueSplit && r.dueSplit[d.k]; }); }).map(function (d) { return '<span><i style="background:' + d.c + '"></i>' + esc(D.lookups.dueParts.filter(function (x) { return x.key === d.k; })[0].words) + '</span>'; }).join('') + '</div>' : '';
     return '<section class="card" id="rp-wbp">' + head + body + legend + '</section>';
+  }
+  function personSheet(i) {
+    var x = WBP.rows[i]; if (!x) return;
+    var r = x.r, sfv = r.userId === null ? 'none' : r.userId;
+    var html = '<div class="rp-pgrid rp-pgrid--2">' + WBP.cols.map(function (c) { return '<div class="rp-pc"><span>' + esc(c.h) + '</span>' + c.f(r, x.p) + '</div>'; }).join('') + '</div>' +
+      (x.p ? '<p class="rp-note" style="margin:12px 0 0">' + esc('Under each figure: the change ' + cmpWords(rangeR()) + '.') + '</p>' : '') +
+      '<div class="btns" style="margin-top:16px"><button class="btn btn--block" type="button" data-staffas="' + sfv + '">' + ic('user', 'ic--sm') + esc('See the page as ' + x.nm) + '</button></div>';
+    var api = H.sheet({ title: x.nm + (x.sub && r.userId !== null ? ' · ' + x.sub : '') + ' · ' + rl(rangeR()), body: html, id: 'rp-person' });
+    api.body.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-l]');
+      if (b) { var sp = LS[+b.getAttribute('data-l')]; api.close(); setTimeout(function () { openList(sp); }, 280); return; }
+      var s2 = e.target.closest('[data-staffas]');
+      if (s2) { api.close(); setTimeout(function () { S.staff = s2.getAttribute('data-staffas'); setAndRender('filter'); window.scrollTo({ top: 0, behavior: 'smooth' }); }, 280); }
+    });
   }
   function dueBar(sp, total) { return '<span class="rp-split" aria-hidden="true">' + DUE.map(function (d) { return sp[d.k] ? '<i style="width:' + (sp[d.k] / total * 100) + '%;background:' + d.c + '"></i>' : ''; }).join('') + '</span>'; }
   function missWords(r) { var t = r.topMisses || [], s = sum(t, function (x) { return x[1]; }), rest = r.notConnected - s; return t.map(function (x) { return num(x[1]) + ' ' + x[0]; }).concat(rest > 0 ? [num(rest) + ' other'] : []).join(' · '); }
@@ -888,7 +995,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   }
   var CUSTOM = {};
 
-  var SPEED = [{ k: 'hour', l: 'Within an hour', c: '#16A34A' }, { k: 'day', l: 'Later the same day', c: '#1777FF' }, { k: 'later', l: 'A later day', c: '#FF8A3D' }, { k: 'closed', l: 'Closed without a call', c: '#A3AAB5' }, { k: 'not', l: 'Not called yet', c: '#E5484D' }];
+  var SPEED = [{ k: 'hour', l: 'Within an hour', c: '#16A34A' }, { k: 'day', l: 'Later the same day', c: '#1668E3', fg: '#fff' }, { k: 'later', l: 'A later day', c: '#FF8A3D' }, { k: 'closed', l: 'Closed without a call', c: '#A3AAB5' }, { k: 'not', l: 'Not called yet', c: '#E5484D' }];
   function speedData(R, f) {
     var leads = list('leads', R, f), by = {}, left = 0, allMins = [];
     leads.forEach(function (l) {
@@ -923,11 +1030,11 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       var used = SPEED.filter(function (b) { return d.rows.some(function (r) { return r[b.k].length; }); });
       body = '<div>' + d.rows.map(function (r) {
         var tot = r.n || 1;
-        var who = '<div class="rp-speed__who"><b>' + esc(r.name) + '</b><small>' + (r.mins.length ? 'Half called within ' + minsW(median(r.mins)) : 'No lead called yet') + ' · ' + pl(r.n, 'lead') + '</small></div>';
+        var who = '<div class="rp-speed__who"><b>' + esc(r.name) + '</b><small>' + (r.mins.length ? 'Half called within ' + minsW(median(r.mins)) : 'No lead called yet') + '</small><small class="rp-speed__n">' + pl(r.n, 'lead') + '</small></div>';
         /* laptop: each part of the bar is its own button, one click to its leads; phone: the bar opens its parts in a sheet */
         if (!H.isPhone()) return '<div class="rp-speed__row">' + who + '<div class="rp-segs" role="group" aria-label="' + esc(r.name + ': first calls') + '">' + SPEED.map(function (b) {
           var n = r[b.k].length; if (!n) return '';
-          return '<button class="rp-seg" type="button" data-l="' + L(CU(r, b.k)) + '" style="flex:' + n + ' 1 0;background:' + b.c + '" title="' + esc(b.l + ': ' + pl(n, 'lead')) + '" aria-label="' + esc(r.name + ', ' + b.l + ': ' + pl(n, 'lead') + '. Open the list') + '">' + (n / tot >= 0.08 ? '<span aria-hidden="true">' + num(n) + '</span>' : '') + '</button>';
+          return '<button class="rp-seg" type="button" data-l="' + L(CU(r, b.k)) + '" style="flex:' + n + ' 1 0;background:' + b.c + (b.fg ? ';color:' + b.fg : '') + '" title="' + esc(b.l + ': ' + pl(n, 'lead')) + '" aria-label="' + esc(r.name + ', ' + b.l + ': ' + pl(n, 'lead') + '. Open the list') + '">' + (n / tot >= 0.08 ? '<span aria-hidden="true">' + num(n) + '</span>' : '') + '</button>';
         }).join('') + '</div></div>';
         return '<div class="rp-speed__row">' + who +
           '<button class="rp-col rp-speedbtn" type="button" data-act="speedbreak" data-i="' + SPEED_ROWS.push({ r: r, specs: SPEED.map(function (b) { return [b.l, r[b.k].length, CU(r, b.k)]; }) }) + '" aria-label="' + esc(r.name + ': ' + SPEED.map(function (b) { return b.l + ' ' + r[b.k].length; }).join(', ')) + '"><span class="rp-hb__track">' + SPEED.map(function (b) { return r[b.k].length ? '<i style="width:' + (r[b.k].length / tot * 100) + '%;background:' + b.c + '"></i>' : ''; }).join('') + '</span></button></div>';
@@ -996,24 +1103,34 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     return '<div class="rp-tw" tabindex="0" role="region" aria-label="Day sheet, scrolls sideways"><table class="rp-t"><thead><tr><th style="position:sticky;left:0;background:var(--card);z-index:1">' + (weekly ? 'Week' : 'Date') + '</th>' + cols.map(function (c) { return '<th class="n">' + esc(c[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div><p class="rp-note">The Day sheet: one row a ' + (weekly ? 'week' : 'day') + '; open a row for each person’s figures.</p>';
   }
 
-  var ACTION_WORDS = { 'settings.whatsapp_template': 'Edited a WhatsApp template', 'user.update': 'Changed a user', 'user.team_access': 'Gave Team live', 'adaccount.add': 'Added an ad account', 'adaccount.off': 'Turned an ad account off', 'settings.sms_ad': 'Marked an ad SMS on or off', 'settings.sms_ad_remove': 'Removed an ad SMS mark', 'spend.add': 'Recorded ad spend', 'settings.form_owner': 'Set a form owner', 'lead.bulk_assign': 'Reassigned leads in bulk', 'import.done': 'Imported leads' };
-  var FIELD_WORDS = { assignment_paused: 'New leads paused', is_active: 'Sign-in', team: 'Team live', team_grant: 'Can give Team live' };
+  /* Changes in these dates (live ChangesBody): every audit row in the dates is one change, counted by its action key, by
+     the entity it changed and by person. Words as live: the key with its first letter capitalised, the ad SMS marks in
+     the Activity log's words; rows the app wrote itself are "System", with no activity link. */
+  var ENTITY_OF_ACTION = { user: 'user', settings: 'settings', lead: 'lead', adaccount: 'fb_ad_account', spend: 'ad_spend', import: 'lead' };
+  var ENTITIES = { lead: 1, user: 1, settings: 1, ad_spend: 1, ad_sms_period: 1, fb_ad_account: 1, email_template: 1, import: 1, stage: 1 };
+  function capWords(a) { var t = String(a || '').replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function actionKey(x) { return String((ENTITIES[x.live_entity] && x.live_action) || x.action || '').split('.').pop(); }
+  function entityKey(x) { return ENTITIES[x.live_entity] ? x.live_entity : ENTITY_OF_ACTION[String(x.action || '').split('.')[0]] || x.live_entity || 'lead'; }
+  function actionWord(k) { return k === 'mark' ? 'Marked an ad SMS on or off' : k === 'remove' ? 'Removed an ad SMS mark' : capWords(k); }
+  function entityWord(k) { return k === 'ad_sms_period' ? 'Ad SMS marks' : k === 'fb_ad_account' ? 'Ad account' : capWords(k); }
   function changesHtml(R) {
     if (!AUDIT || SCOPED) return '';
     var rows = D.activity.stream({ viewer: U.id, from: R.from, to: R.to }).filter(function (x) { return x.src === 'audit'; });
-    var leads = {}; rows.forEach(function (x) { if (x.lead_id) leads[x.lead_id] = 1; if (x.bulk && x.bulk.ids) x.bulk.ids.forEach(function (i) { leads[i] = 1; }); });
-    var count = function (fn) { var o = {}; rows.forEach(function (x) { [].concat(fn(x)).forEach(function (k) { if (k) o[k] = (o[k] || 0) + 1; }); }); return Object.keys(o).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).map(function (k) { return [k, o[k]]; }); };
-    var byA = count(function (x) { return ACTION_WORDS[x.action] || x.summary.split(':')[0]; });
-    var byF = count(function (x) { if (x.action === 'settings.sms_ad' || x.action === 'settings.sms_ad_remove') return 'Ad SMS marks'; if (x.edits) return x.edits.map(function (e) { return FIELD_WORDS[e.field] || e.field; }); if (x.bulk) return 'Owner'; if (x.action === 'spend.add') return 'Ad spend'; if (x.action === 'adaccount.add' || x.action === 'adaccount.off') return 'Ad accounts'; if (x.action === 'settings.whatsapp_template') return 'WhatsApp templates'; if (x.action === 'settings.form_owner') return 'Form owners'; if (x.action === 'import.done') return 'Leads (import)'; return null; });
-    var byP = {}; rows.forEach(function (x) { var k = x.user_name || 'The app'; (byP[k] = byP[k] || { n: 0, id: x.user_id }).n++; });
+    var leads = {}; rows.forEach(function (x) { if (x.lead_id) leads[x.lead_id] = 1; else if (entityKey(x) === 'lead' && x.entity_id) leads[x.entity_id] = 1; if (x.bulk && x.bulk.ids) x.bulk.ids.forEach(function (i) { leads[i] = 1; }); });
+    var count = function (fn) { var o = {}; rows.forEach(function (x) { var k = fn(x); if (k) o[k] = (o[k] || 0) + 1; }); return Object.keys(o).sort(function (a, b) { return o[b] - o[a] || (a < b ? -1 : 1); }).map(function (k) { return [k, o[k]]; }); };
+    var byA = count(function (x) { return actionWord(actionKey(x)); });
+    var byF = count(function (x) { return entityWord(entityKey(x)); });
+    var byP = {}; rows.forEach(function (x) { var k = x.user_id ? (x.user_name || personName(x.user_id)) : 'System'; (byP[k] = byP[k] || { n: 0, id: x.user_id || null }).n++; });
     var open = localStorage.getItem('hsim.reports.changes') === '1';
     var li = function (a) { return a.length ? '<ul>' + a.map(function (x) { return '<li><span>' + esc(x[0]) + '</span><b class="rp-tnum">' + num(x[1]) + '</b></li>'; }).join('') + '</ul>' : '<p class="rp-sub">None</p>'; };
     var body = !rows.length ? '<p class="rp-sub">No change was recorded ' + esc(inWords(R)) + '.</p>' :
-      '<p class="rp-note" style="margin-top:0;color:var(--ink-2)">' + num(rows.length) + ' changes recorded, on ' + pl(Object.keys(leads).length, 'lead') + ' (edits, bulk changes, merges, deletions and restores).</p>' +
+      '<p class="rp-note" style="margin-top:0;color:var(--ink-2)">' + pl(rows.length, 'change') + ' recorded, on ' + pl(Object.keys(leads).length, 'lead') + ' (edits, bulk changes, merges, deletions and restores).</p>' +
       '<div class="rp-cg"><div><h4>By action</h4>' + li(byA) + '</div><div><h4>By what was changed</h4>' + li(byF) + '</div><div><h4>By person</h4><ul>' +
-      Object.keys(byP).sort(function (a, b) { return byP[b].n - byP[a].n; }).map(function (k) { var p = byP[k]; return '<li><span>' + esc(k) + (p.id ? ' <small>#' + p.id + '</small>' : '') + '<br><a class="rp-a"' + hrefAttr(go('activity-log.html', { user_id: p.id, from: R.from, to: R.to })) + '>See their activity</a></span><b class="rp-tnum">' + num(p.n) + '</b></li>'; }).join('') + '</ul></div></div>';
+      Object.keys(byP).sort(function (a, b) { return byP[b].n - byP[a].n || (a < b ? -1 : 1); }).map(function (k) { var p = byP[k];
+        return '<li><span>' + esc(k) + (p.id ? ' <small>#' + p.id + '</small>' : '') + '</span><span class="rp-cg__r">' + (p.id ? '<a class="rp-a"' + hrefAttr(go('activity-log.html', { user_id: p.id, from: R.from, to: R.to })) + ' aria-label="' + esc(k + ': see their activity in the Activity log') + '">See their activity</a>' : '') + '<b class="rp-tnum">' + num(p.n) + '</b></span></li>'; }).join('') + '</ul></div></div>';
+    var notBy = 'staff, platform, ' + (S.fb_page ? 'Facebook page, ' : '') + (S.acct && MONEY ? 'ad account, ' : '') + 'stage, outcome and call status';
     return '<details class="card rp-fold" id="rp-changes"' + (open ? ' open' : '') + '><summary><span class="rp-grow"><span class="rp-h2" style="display:block">Changes in these dates</span><span class="rp-sub" style="display:block">Dates only</span></span>' + ic('chevron-down') + '</summary>' + (open ? '<div class="rp-fold__body">' + body +
-      '<p class="rp-note">Follows the dates only — staff, platform, Facebook page, ad account, stage, outcome and call status do not narrow it. <a class="rp-a"' + hrefAttr(go('activity-log.html', { from: R.from, to: R.to })) + '>Open the Activity log for these dates →</a></p></div>' : '') + '</details>';
+      '<p class="rp-note">Follows the dates only — ' + esc(notBy) + ' do not narrow it. <a class="rp-a"' + hrefAttr(go('activity-log.html', { from: R.from, to: R.to })) + '>Open the Activity log for these dates →</a></p></div>' : '') + '</details>';
   }
   function teamHtml(R, f) {
     return wbpHtml(R, f) + '<div class="rp-two">' + attentionHtml(R, f) + speedHtml(R, f) + '</div>' + wbdHtml(R, f) + changesHtml(R);
@@ -1093,53 +1210,72 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   }
 
   /* ---------------------------------------------------------------- SOURCES */
-  function spendRows(R) {
-    var rows = D.spend.daily(R.from, R.to);
-    if (S.acct && MONEY) rows = rows.filter(function (x) { return x.account_id === S.acct; });
-    /* no split by page: the ledger has one Meta figure for both pages (live moneyPageNote) */
-    return rows;
+  /* MONEY (live MoneyStrip + reportService adPerformance): the Ad Spend ledger for every whole month the dates touch, so
+     Recorded is the Ad Spend page's month figure (Facebook + typed by hand). "Linked" is the money that lands on the ads
+     that brought a lead in these dates: an ad's own Meta money, plus money typed for a whole campaign, shared over its
+     ads by leads. Per lead / Visit Done / admission divide Linked by those ads' figures in these dates. */
+  var AD_MONEY_FILTERED = 'Ad money is for the whole campaign; clear the filter to see it.';
+  function possessive(n) { return /s$/i.test(n) ? n + '’' : n + '’s'; }
+  function ledger(R) {
+    return memo('ledger' + K(R, { acct: S.acct }), function () {
+      var fa = S.acct && MONEY ? { account: S.acct } : null, m = D.reports.money(R, fa);
+      var adLeads = list('leads', R, filt()).filter(function (l) { return l.ad; });
+      var byAd = {}, byCamp = {}, fb = {}, hand = {}, adSpend = {}, campSpend = {}, nameOf = {};
+      adLeads.forEach(function (l) { byAd[l.ad.key] = (byAd[l.ad.key] || 0) + 1; byCamp[l.ad.campaign] = (byCamp[l.ad.campaign] || 0) + 1; nameOf[l.ad.key] = l.ad; });
+      m.months.forEach(function (ym) {
+        var M = D.spend.month(ym, fa);
+        M.rows.forEach(function (r) { fb[r.adKey] = (fb[r.adKey] || 0) + r.amount; });
+        M.hand.forEach(function (h) { if (!h.notFacebook) hand[h.campaign] = (hand[h.campaign] || 0) + h.amount; });
+      });
+      Object.keys(byAd).forEach(function (k) {
+        var ad = nameOf[k], v = (fb[k] || 0) + (hand[ad.campaign] ? hand[ad.campaign] * byAd[k] / byCamp[ad.campaign] : 0);
+        if (v > 0) { adSpend[ad.name] = (adSpend[ad.name] || 0) + v; campSpend[ad.campaign] = (campSpend[ad.campaign] || 0) + v; }
+      });
+      var tied = function (l) { return l.ad && adSpend[l.ad.name] > 0; };
+      var linked = Math.round(sum(Object.keys(adSpend).map(function (k) { return adSpend[k]; })));
+      var leads = adLeads.filter(tied).length, vd = list('reached:Visit Done', R, filt()).filter(tied).length, adm = list('admissions', R, filt()).filter(tied).length;
+      return { m: m, recorded: m.spend, label: m.monthsLabel, linked: linked, adSpend: adSpend, campSpend: campSpend,
+        per: { lead: leads ? Math.round(linked / leads) : null, visit: vd ? Math.round(linked / vd) : null, adm: adm ? Math.round(linked / adm) : null } };
+    });
   }
   function moneyHtml(R, f) {
     if (!MONEY) return '';
-    var rows = spendRows(R), rec = sum(rows, function (x) { return x.amount; });
-    var title = 'Meta spend · ' + rl(R);
+    var g = ledger(R), months = g.label || 'these dates', span = g.m.months.length > 1 ? 'these months' : 'the month';
+    var title = 'Meta spend · ' + months;
+    var info = '<button class="rp-i" type="button" data-act="moneyinfo" aria-label="Meta spend: how it is counted">' + ic('info') + '</button>';
     var enter = '<a class="btn btn--sm"' + hrefAttr('ad-spend.html') + '>Enter spend →</a>';
-    if (!rec) return '<div class="rp-money rp-money--one"><div class="rp-money__h">' + esc(title) + '</div><div class="rp-mfig"><b style="font-size:16px">No spend entered for ' + esc(rl(R)) + '</b></div><span></span>' + enter + '</div>';
+    if (g.recorded <= 0) return '<div class="rp-money rp-money--empty" role="group" aria-label="Meta spend"><div class="rp-mfig"><b style="font-size:16px">No spend entered for ' + esc(months) + '</b></div>' + info + enter + '</div>';
+    var cell = function (label, v) { return '<div class="rp-mfig"><span>' + esc(label) + '</span><b' + (v == null ? ' class="rp-mfig--none"' : '') + '>' + (v == null ? '—' : F.inr(v)) + '</b></div>'; };
     if (moneyBlocked()) {
-      var acc = S.acct && MONEY ? D.spend.accounts.filter(function (x) { return x.id === S.acct; })[0] : null;
-      var pageNote = acc ? 'Recorded is ' + acc.name + (/s$/i.test(acc.name) ? '’' : '’s') + ' Meta ad money for these dates' + (S.fb_page ? ', both pages together' : '') + '. ' : S.fb_page ? 'Recorded is all Meta ad money for these dates, both pages together. ' : '';
-      return '<div class="rp-money rp-money--one"><div class="rp-money__h">' + esc(title) + '</div><div class="rp-mfig"><span>Recorded</span><b>' + F.inr(rec) + '</b></div><p class="rp-note" style="margin:0;align-self:center">' + esc(pageNote) + 'Ad money is for the whole campaign; clear the filter to see it.</p>' + enter + '</div>';
+      var acc = S.acct ? D.spend.accounts.filter(function (x) { return x.id === S.acct; })[0] : null;
+      var note = acc ? 'Recorded is ' + possessive(acc.name) + ' Meta ad money for ' + span + (S.fb_page ? ', both pages together' : '') + '. ' : S.fb_page ? 'Recorded is all Meta ad money for ' + span + ', both pages together. ' : '';
+      return '<div class="rp-money rp-money--one" role="group" aria-label="' + esc('Meta spend, ' + months) + '"><div class="rp-money__h">' + esc(title) + info + '</div>' + cell('Recorded', g.recorded) +
+        '<p class="rp-note rp-money__note">' + esc(note + AD_MONEY_FILTERED) + '</p>' + enter + '</div>';
     }
-    var ff = filt(); var adLeads = list('leads', R, ff).filter(function (l) { return l.ad; });
-    var keys = {}; adLeads.forEach(function (l) { keys[l.ad.key] = 1; });
-    var linked = sum(rows.filter(function (x) { return keys[x.adKey]; }), function (x) { return x.amount; });
-    var vd = adLeads.filter(function (l) { return l.firstReach['Visit Done']; }).length, adm = adLeads.filter(function (l) { return l.stage === 'Admission'; }).length;
-    var per = function (n, w) { return n ? '<b>' + F.inr(Math.round(linked / n)) + '</b><small>' + pl(n, w) + ' among the ad leads that came in</small>' : '<b>—</b><small>No ' + w + ' yet among the ad leads that came in</small>'; };
-    return '<div class="rp-money"><div class="rp-money__h">' + esc(title) + '<button class="rp-i" type="button" data-act="moneyinfo" aria-label="How these money figures are worked out">' + ic('info') + '</button></div>' +
-      '<div class="rp-mfig"><span>Recorded</span><b>' + F.inr(rec) + '</b><small>Facebook, by day</small></div>' +
-      '<div class="rp-mfig"><span>Spend linked to these leads</span><b>' + F.inr(linked) + '</b><small>ads that brought a lead</small></div>' +
-      '<div class="rp-mfig"><span>Per lead</span>' + (adLeads.length ? '<b>' + F.inr(Math.round(linked / adLeads.length)) + '</b><small>' + pl(adLeads.length, 'ad lead') + ' came in</small>' : '<b>—</b><small>No ad lead came in</small>') + '</div>' +
-      '<div class="rp-mfig"><span>Per Visit Done</span>' + per(vd, 'Visit Done') + '</div>' +
-      '<div class="rp-mfig"><span>Per admission</span>' + per(adm, 'admission') + '</div>' + enter + '</div>';
+    return '<div class="rp-money" role="group" aria-label="' + esc('Meta spend, ' + months) + '"><div class="rp-money__h">' + esc(title) + info + '</div>' +
+      cell('Recorded', g.recorded) + cell('Spend linked to these leads', g.linked) + cell('Per lead', g.per.lead) + cell('Per Visit Done', g.per.visit) + cell('Per admission', g.per.adm) + enter + '</div>';
   }
+  /* live AccountNotes, in its own kinds and words only: typed figures that may double an account's Meta money (per month),
+     and, under a chosen account, how far its Meta money reaches */
+  function monthWords(ym) { return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4); }
   function accountNotesHtml(R) {
     if (!MONEY) return '';
-    var notes = [], rows = spendRows(R);
-    D.spend.accounts.forEach(function (a) {
-      if (S.acct && S.acct !== a.id) return;
-      var sp = sum(rows.filter(function (x) { return x.account_id === a.id; }), function (x) { return x.amount; });
-      var leads = list('leads', R, filt({ account: a.id, platform: null, stage: null, outcome: null, callStatus: null, staff: null })).length;
-      if (sp && !leads) notes.push('<b>' + esc(a.name) + '</b> (' + esc(a.id) + ') spent ' + F.inr(sp) + ' ' + esc(inWords(R)) + ' with no lead yet' + (a.added >= R.from ? '; it was added on ' + esc(F.dayShort(a.added)) : '') + '.');
-      if (!a.on && leads) notes.push('<b>' + esc(a.name) + '</b> (' + esc(a.id) + ') is turned off since ' + esc(F.dayShort(a.offSince)) + '; its ' + pl(leads, 'lead') + ' here still count.');
-    });
-    var months = {}; for (var d = R.from; d <= R.to; d = addDays(d, 27)) months[d.slice(0, 7)] = 1; months[R.to.slice(0, 7)] = 1;
-    Object.keys(months).forEach(function (ym) {
-      D.spend.month(ym).hand.forEach(function (h) {
-        if (h.notFacebook) return;
-        if (!h.accountId) notes.push(F.inr(h.amount) + ' typed by hand for <b>' + esc(h.campaign) + '</b> in ' + esc(F.monthLong ? F.monthLong(ym) : ym) + ' has no ad account, so on the Ad Spend page it may double that campaign’s Facebook figure. Money typed by hand is not in these daily figures.');
-        else if (h.mayDouble) notes.push(F.inr(h.amount) + ' typed by hand for <b>' + esc(h.campaign) + '</b> (' + esc(h.account) + ') in ' + esc(F.monthLong ? F.monthLong(ym) : ym) + ' is not in these daily figures.');
+    var g = ledger(R), notes = [];
+    g.m.months.forEach(function (ym) {
+      var M = D.spend.month(ym), by = {};
+      M.hand.forEach(function (h) {
+        if (h.notFacebook || !h.mayDouble) return;
+        var owner = M.rows.filter(function (r) { return r.campaign === h.campaign; })[0]; if (!owner) return;
+        if (S.acct && owner.accountId !== S.acct) return;
+        var o = by[owner.account] || (by[owner.account] = { n: 0, amt: 0 }); o.n++; o.amt += h.amount;
       });
+      Object.keys(by).forEach(function (acc) { var o = by[acc]; notes.push(esc(monthWords(ym) + ': ' + o.n + ' typed ' + (o.n === 1 ? 'figure' : 'figures') + ' (' + F.inr(o.amt) + ') may double ' + possessive(acc) + ' Meta money (see Ad Spend).')); });
     });
+    if (S.acct) {
+      var a = D.spend.accounts.filter(function (x) { return x.id === S.acct; })[0];
+      var first = D.spend.ads.filter(function (x) { return x.acct === S.acct; }).map(function (x) { return x.from < '2026-10-01' ? '2026-10-01' : x.from; }).sort()[0];
+      if (a) notes.push(esc(a.name + ': ' + (first ? 'Meta money counts from ' + monthWords(first.slice(0, 7)) : 'no Meta money recorded yet') + '.'));
+    }
     return notes.length ? '<div class="rp-acnotes">' + notes.map(function (n) { return '<p class="rp-acnote">' + ic('alert') + '<span>' + n + '</span></p>'; }).join('') + '</div>' : '';
   }
   function platformDaysHtml(R, f) {
@@ -1195,12 +1331,9 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var res = D.reports.sources(key, R, f);
     var rows = res.rows.slice();
     var money = MONEY && (by === 'campaign' || by === 'ad') && !moneyBlocked();
-    if (money) {
-      var sp = spendRows(R), field = by === 'campaign' ? 'campaign' : 'ad';
-      rows.forEach(function (r) { r.spend = sum(sp.filter(function (x) { return x[field] === r.key; }), function (x) { return x.amount; }); });
-      var seen = {}; rows.forEach(function (r) { seen[r.key] = 1; });
-      sp.forEach(function (x) { if (!seen[x[field]]) { seen[x[field]] = 1; var z = { key: x[field], label: x[field], leads: 0, reached: {}, admissions: 0, lost: 0, arrivalsAdmitted: 0, conversionPct: 0, spend: 0 }; LADDER.forEach(function (s) { z.reached[s.name] = 0; }); z.spend = sum(sp.filter(function (y) { return y[field] === x[field]; }), function (y) { return y.amount; }); rows.push(z); } });
-    }
+    if (money) { var g = ledger(R), sp = by === 'campaign' ? g.campSpend : g.adSpend; rows.forEach(function (r) { r.spend = sp[r.key] ? Math.round(sp[r.key]) : 0; }); }
+    /* a row is a lead or a stage move (live): a platform with calls only, or a 0 in every column, has no row */
+    rows = rows.filter(function (r) { return keepRow(r, money); });
     if (by === 'ad') { var camp = {}; D.spend.ads.forEach(function (a) { camp[a.name] = a.campaign; }); rows.forEach(function (r) { r.campaign = camp[r.key] || ''; }); }
     var via = by === 'platform' ? alsoVia(R) : null;
     if (via && !via.withheld) rows.forEach(function (r) { r.via = r.key === 'Not set' ? null : (via.by[r.key] || 0); });
@@ -1226,13 +1359,15 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     Object.keys(leads).forEach(function (P) { CUSTOM['via:' + P] = leads[P]; });
     return { by: by };
   }
+  function keepRow(r, money) { return r.leads || r.admissions || r.lost || LADDER.some(function (s) { return r.reached[s.name]; }) || (money && r.spend > 0); }
+  function courseRows(R, f) { return D.reports.courses(R, f).rows.filter(function (r) { return keepRow(r, false); }); }
   function predFor(by, key) { return by === 'platform' ? { platform: key } : by === 'campaign' ? { campaign: key } : by === 'ad' ? { ad: key } : by === 'tier' ? { tier: key } : by === 'course' ? { course: key } : {}; }
   var VB_COLS = [['leads', 'Leads'], ['Qualified', 'Qualified'], ['Visit Booked', 'Visit Booked'], ['Visit Done', 'Visit Done'], ['admissions', 'Admission'], ['lost', 'Lost']];
   function vbVal(r, c) { return c === 'leads' ? r.leads : c === 'admissions' ? r.admissions : c === 'lost' ? r.lost : r.reached[c]; }
   function vbKind(c) { return c === 'leads' ? 'leads' : c === 'admissions' ? 'admissions' : c === 'lost' ? 'lost' : 'reached:' + c; }
   function rupee(n) { return n == null ? '—' : F.inr(n); }
   function viewByHtml(R, f, by, isCourses) {
-    var d = isCourses ? { rows: D.reports.courses(R, f).rows, totals: null, money: false } : viewByData(R, f);
+    var d = isCourses ? { rows: courseRows(R, f), totals: null, money: false } : viewByData(R, f);
     var rows = d.rows, money = d.money, maxL = Math.max.apply(null, rows.map(function (r) { return r.leads; }).concat([1]));
     var nameOf = function (r) {
       if (by === 'platform') return '<button class="rp-rowname" type="button" data-act="platall" data-v="' + esc(r.key) + '" data-tip="Filter the whole page to ' + esc(r.key) + '" aria-label="' + esc(r.key) + ': filter the whole page to ' + esc(r.key) + '">' + esc(r.label) + '</button>';
@@ -1276,7 +1411,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       }
     }
     if (money === false && MONEY && !isCourses && (by === 'campaign' || by === 'ad') && moneyBlocked()) extra += '<p class="rp-note">Ad money is for the whole campaign; clear the filter to see it.</p>';
-    if (money) extra += '<p class="rp-note">Spend is Facebook spend by day in these dates, rounded to the rupee; money typed by hand on the Ad Spend page is not split by ad.</p>';
+    if (money) extra += '<p class="rp-note">' + esc('Spend is the Ad Spend ledger for ' + (ledger(R).label || 'these dates') + ', whole months, on the ' + (by === 'ad' ? 'ads' : 'campaigns') + ' that brought a lead in these dates; money typed for a whole campaign is shared over its ads by leads. Rounded to the rupee.') + '</p>';
     return html + one + moveNote + extra;
   }
   var VIA_EXPLAIN = 'Also came via: leads that came through this platform in these dates, but only by a later or merged enquiry; each is counted under the platform and date on the lead itself. Not added to Leads: one lead can come via several platforms.';
@@ -1330,29 +1465,44 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     if (!can) return '<b>' + esc(r.label) + '</b>';
     return '<a class="rp-a rp-crsname"' + hrefAttr(leadsHref(R, { course: r.key })) + ' title="' + esc(leadsLinkWords(!!S.platform)) + '" aria-label="' + esc(r.label + ': ' + leadsLinkWords(!!S.platform)) + '">' + esc(r.label) + '</a>';
   }
+  var CRS_ROWS = [];
+  function convText(a, n) { return !n ? '—' : n >= 10 ? pct1(a, n) : num(a) + ' of ' + num(n); }
   function coursesHtml(R, f) {
-    var rows = D.reports.courses(R, f).rows.slice();
+    var rows = courseRows(R, f).slice();
     if (V.crsSort === 'conv') rows.sort(function (a, b) { return (b.leads ? b.arrivalsAdmitted / b.leads : -1) - (a.leads ? a.arrivalsAdmitted / a.leads : -1) || b.leads - a.leads; });
-    var canLeads = !(S.stage || S.outcome || S.call);
-    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Courses: demand and admissions</h2><p class="rp-sub">Leads that came in ' + esc(cameWords(R)) + ', by the course they asked about · stage columns count the moves in ' + esc(rl(R)) + (canLeads ? ' · tap a course name to open it in Leads' : '') + '</p></div><div class="rp-head__a">' +
-      segH('crsSort', V.crsSort, [['leads', 'Leads'], ['conv', 'Conversion']], 'Sort courses by') + segH('crsMode', V.crsMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div></div>';
+    var canLeads = !(S.stage || S.outcome || S.call), many = rows.length > 1;
+    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Courses: demand and admissions</h2>' + (rows.length ? '<p class="rp-sub">Leads that came in ' + esc(cameWords(R)) + ', by the course they asked about · stage columns count the moves in ' + esc(rl(R)) + (canLeads && many ? ' · tap a course name to open it in Leads' : '') + '</p>' : '') + '</div>' +
+      (many ? '<div class="rp-head__a">' + segH('crsSort', V.crsSort, [['leads', 'Leads'], ['conv', 'Conversion']], 'Sort courses by') + segH('crsMode', V.crsMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div>' : '') + '</div>';
     if (!rows.length) return '<section class="card" id="rp-courses">' + head + emptyBox('No leads came in and no stage moved ' + inWords(R) + '.') + '</section>';
-    var body;
+    /* one course is the Leads tile and the stage tiles again: said, not drawn (live) */
+    if (!many) return '<section class="card" id="rp-courses">' + head + '<p class="rp-note" style="margin-top:0">' + esc(rows[0].key === 'Not set' ? 'No lead here has a course set.' : 'All the leads and stage moves here are for ' + rows[0].label + '.') + '</p></section>';
+    var body; CRS_ROWS = rows;
     if (V.crsMode === 'table') body = viewByHtml(R, f, 'course', true);
     else {
       var max = Math.max.apply(null, rows.map(function (r) { return r.leads; }).concat([1]));
-      body = '<div class="rp-hbars">' + rows.map(function (r) {
-        var end = r.leads < 10 ? r.arrivalsAdmitted + ' of ' + r.leads : pl(r.leads, 'lead') + ' · ' + pl(r.arrivalsAdmitted, 'admission') + ' · ' + pct1(r.arrivalsAdmitted, r.leads);
+      body = '<div class="rp-hbars">' + rows.map(function (r, i) {
+        var pred = { course: r.key };
+        var end = nb(r.leads, { kind: 'leads', label: r.label + ' · Leads', pred: pred }) + ' <span>' + (r.leads === 1 ? 'lead' : 'leads') + ' ·</span> ' +
+          nb(r.admissions, { kind: 'admissions', label: r.label + ' · Admission', pred: pred }) + ' <span>' + (r.admissions === 1 ? 'admission' : 'admissions') + ' ·</span> <span class="rp-tnum">' + esc(convText(r.arrivalsAdmitted, r.leads)) + '</span>';
+        var aria = r.label + ': ' + pl(r.leads, 'lead') + ', ' + pl(r.admissions, 'admission') + '. Open its figures';
         return '<div class="rp-crs"><span class="rp-hb__l rp-crs__l">' + courseName(R, r) + '</span>' +
-          '<span class="rp-hb__track" aria-hidden="true">' + (r.arrivalsAdmitted ? '<i style="width:' + (r.arrivalsAdmitted / max * 100) + '%;background:var(--brand-btn-active)"></i>' : '') + (r.leads - r.arrivalsAdmitted > 0 ? '<i style="width:' + ((r.leads - r.arrivalsAdmitted) / max * 100) + '%;background:var(--brand)"></i>' : '') + '</span>' +
-          '<span class="rp-crs__end">' + nb(r.leads, { kind: 'leads', label: r.label + ' · Leads', pred: { course: r.key } }) + ' <span>' + esc(r.leads < 10 ? '· ' + end + ' admitted' : end.replace(/^\d+ leads? · /, '· ')) + '</span></span></div>';
+          '<button class="rp-col rp-crsbar" type="button" data-act="crsbreak" data-i="' + i + '" aria-label="' + esc(aria) + '"><span class="rp-hb__track">' + (r.arrivalsAdmitted ? '<i style="width:' + (r.arrivalsAdmitted / max * 100) + '%;background:var(--brand-btn-active)"></i>' : '') + (r.leads - r.arrivalsAdmitted > 0 ? '<i style="width:' + ((r.leads - r.arrivalsAdmitted) / max * 100) + '%;background:var(--brand)"></i>' : '') + '</span></button>' +
+          '<span class="rp-crs__end">' + end + '</span></div>';
       }).join('') + '</div><div class="rp-legend"><span><i style="background:var(--brand)"></i>Leads that came in</span>' + (rows.some(function (r) { return r.arrivalsAdmitted; }) ? '<span><i style="background:var(--brand-btn-active)"></i>Came in and admitted now</span>' : '') + '</div>' +
-        '<p class="rp-note">Leads are the leads that came in ' + esc(rl(R)) + '. The stage columns in Table count leads whose stage moved in ' + esc(rl(R)) + ', even if the lead came earlier, so each column adds up to its tile on Overview. Conversion = the leads that came in and are admitted now ÷ Leads, so it is not the Admission column.</p>';
+        '<p class="rp-note">Leads are the leads that came in ' + esc(rl(R)) + '. The stage columns in Table count leads whose stage moved in ' + esc(rl(R)) + ', even if the lead came earlier, so each column adds up to its tile on Overview. Conversion = the leads that came in and are admitted now ÷ Leads, so it is not the Admission column. Tap a bar for the course’s figures.</p>';
     }
     var linkNote = canLeads && rows.some(function (r) { return r.key !== 'Not set' && r.leads; }) && leadsLinkWords(!!S.platform) !== 'Open in Leads' ? '<p class="rp-note">' + esc('A course name opens it in Leads, which also lists ' + leadsLinkWords(!!S.platform).replace('Open in Leads, which also lists ', '') + '.') + '</p>' : '';
-    var top = rows.slice().sort(function (a, b) { return b.leads - a.leads; }), tot = sum(rows, function (r) { return r.leads; });
+    var top = rows.filter(function (r) { return r.key !== 'Not set'; }).sort(function (a, b) { return b.leads - a.leads; }), tot = sum(rows, function (r) { return r.leads; });
     var take = top[0] && top[0].leads ? (top[1] && top[1].leads === top[0].leads ? 'No one course is asked about most: the top is shared.' : top[0].label + ' is asked about most: ' + top[0].leads + ' of ' + tot + ' leads.') : '';
     return '<section class="card" id="rp-courses">' + head + body + linkNote + (take ? '<p class="rp-take">' + esc(take) + '</p>' : '') + '</section>';
+  }
+  function courseBreak(i) {
+    var r = CRS_ROWS[i]; if (!r) return;
+    var pred = { course: r.key }, R = rangeR();
+    var figs = [['Leads', r.leads, { kind: 'leads', label: r.label + ' · Leads', pred: pred }], ['Came in and admitted now', r.arrivalsAdmitted, null]]
+      .concat(['Qualified', 'Visit Booked', 'Visit Done'].map(function (st) { return [st, r.reached[st], { kind: 'reached:' + st, label: r.label + ' · ' + st, pred: pred }]; }))
+      .concat([['Admission', r.admissions, { kind: 'admissions', label: r.label + ' · Admission', pred: pred }], ['Lost', r.lost, { kind: 'lost', label: r.label + ' · Lost', pred: pred }]]);
+    breakdown(r.label + ' · ' + rl(R), figs);
   }
 
   /* ---------------------------------------------------------------- render */
@@ -1377,6 +1527,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   }
   function leaveEmpty() {
     STATE = '';
+    if (H.shell && H.shell.setActions) H.shell.setActions(EXPORT_ACTIONS);
     try { var u = new UrlC(location.href); u.searchParams.delete('state'); history.replaceState(history.state, '', u.toString()); } catch (e) { /* ignore */ }
   }
   function rerender() { var y = window.scrollY; render(); window.scrollTo(0, y); }
@@ -1466,24 +1617,6 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     });
   }
   function openDates(anchor) { chooser(anchor, 'Choose dates', customHtml(rangeR()), bindCustom); }
-  /* phone: every date control in one sheet — presets, own dates, Compare, and how fresh the figures are */
-  function openDateSheet() {
-    var R = rangeR();
-    var html = '<div class="rp-dsheet"><div><p class="rp-dsheet__h">Dates · ' + esc(rl(R)) + '</p><div class="rp-presets" role="group" aria-label="Dates">' + presetsHtml(R) + '</div></div>' +
-      '<div><p class="rp-dsheet__h">Your own dates</p>' + customHtml(R) + '</div>' +
-      '<div>' + cmpHtml(R) + '</div>' +
-      '<p class="rp-asof">Figures as of <b>' + ASOF + '</b><button class="rp-i" type="button" data-act="pastday" aria-label="Why can a past day change?">' + ic('info') + '</button></p></div>';
-    var api = H.sheet({ title: 'Dates and Compare', body: html, id: 'rp-dsheet' });
-    bindCustom(api.body, function () { api.close(); });
-    api.body.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-act]'); if (!b) return;
-      var act = b.getAttribute('data-act'), v = b.getAttribute('data-v');
-      if (act === 'preset') { api.close(); if (S.preset !== v) { S.preset = v; S.from = S.to = ''; setAndRender('dates'); } }
-      else if (act === 'cmp') { S.cmp = S.cmp === '1' ? '0' : '1'; b.setAttribute('aria-checked', String(S.cmp === '1')); setAndRender(); }
-      else if (act === 'cmpinfo') infoSheet(b, 'Compare', CMP_LINES.map(function (x) { return '<p class="rp-rule"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></p>'; }).join(''));
-      else if (act === 'pastday') pastDay(b);
-    });
-  }
   function pastDay(b) { infoSheet(b, 'Purana din kyun badal sakta hai?', PAST_DAY.map(function (x) { return '<p class="rp-rule" style="grid-template-columns:16px minmax(0,1fr)"><b>·</b><span>' + esc(x) + '</span></p>'; }).join('')); }
   function openExport(anchor) {
     var items = [['leads', 'Leads CSV', 'One row per lead, as it stands now'], ['work', 'Work CSV', 'One row per call, follow-up and stage counted above'], ['day', 'Day sheet CSV', 'One row per person per day, in the daily-sheet columns'], ['life', 'Lifecycle CSV', 'Each lead’s milestones, timings and edits']];
@@ -1552,10 +1685,12 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     else { items = list(spec.kind, R, f); type = CALLK[spec.kind] ? 'call' : FUK[spec.kind] ? 'fu' : 'lead'; if (spec.pred) items = items.filter(function (x) { return predOk(x, spec.pred); }); }
     if (spec.part) items = items.filter(function (x) { var done = x.status === 'done' && inR(x.done_at, R); return spec.part === 'done' ? done : spec.part === 'open' ? x.status === 'pending' : !done && x.status !== 'pending'; });
     var person = spec.staff != null ? personName(spec.staff) : (!SCOPED && S.staff !== '' ? staffLabel() : '');
+    /* the row's own name already leads the label (a speed bar, a person chip): never say the person twice */
+    if (person && spec.label.indexOf(person + ' · ') === 0) person = '';
     var title = (person ? person + ' · ' : '') + spec.label + (spec.custom === 'overdue' || spec.custom === 'nonext' ? '' : ' · ' + rl(R));
     var chips = [];
     if (type === 'call') chips = [['all', 'All'], ['c', 'Connected'], ['nc', 'Not connected'], ['new', 'New-lead calls'], ['fu', 'Follow-up calls']];
-    if (type === 'fu' && /fuDue/.test(spec.kind || '')) chips = [['all', 'All']].concat(DUE.map(function (d) { return [d.k, d.l]; }));
+    if (type === 'fu' && /fuDue/.test(spec.kind || '')) chips = [['all', 'All']].concat(DUE.map(function (d) { return [d.k, d.chip]; }));
     var chipFn = { all: function () { return true; }, c: function (x) { return x.connected; }, nc: function (x) { return !x.connected; }, 'new': function (x) { return x.first; }, fu: function (x) { return !x.first; } };
     DUE.forEach(function (d) { chipFn[d.k] = function (x) { return duePartOf(x) === d.k; }; });
     var cur = 'all', shown = 25;
@@ -1631,7 +1766,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       case 'date': openDates(b); break;
       case 'cmp': S.cmp = S.cmp === '1' ? '0' : '1'; setAndRender(); break;
       case 'cmpinfo': infoSheet(b, 'Compare', CMP_LINES.map(function (x) { return '<p class="rp-rule"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></p>'; }).join('')); break;
-      case 'datesheet': openDateSheet(); break;
+      case 'page': if (S.fb_page === v) return; S.fb_page = v; setAndRender('filter'); break;
       case 'emptywider': leaveEmpty(); H.state(''); S.preset = v; S.from = S.to = ''; setAndRender('dates'); break;
       case 'emptyclear': leaveEmpty(); H.state(''); ['staff', 'platform', 'fb_page', 'acct', 'stage', 'outcome', 'call'].forEach(function (x) { S[x] = ''; }); setAndRender('filter'); break;
       case 'pill': openPill(b, k); break;
@@ -1639,7 +1774,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       case 'clearall': ['staff', 'platform', 'fb_page', 'acct', 'stage', 'outcome', 'call'].forEach(function (x) { S[x] = ''; }); if (S.preset === 'month' || S.preset === 'lastmonth' || S.preset === 'custom') { S.preset = '7d'; S.from = S.to = ''; } setAndRender('filter'); break;
       case 'pastday': pastDay(b); break;
       case 'rule': infoSheet(b, b.getAttribute('data-x') || RULES[k].label, ruleHtml(k)); break;
-      case 'moneyinfo': infoSheet(b, 'Meta spend', '<p class="rp-rule"><b>Recorded</b><span>Facebook spend by day in these dates, from the ad accounts.</span></p><p class="rp-rule"><b>Linked</b><span>Spend of the ads that brought a lead in these dates.</span></p><p class="rp-rule"><b>Per …</b><span>Linked spend ÷ the ad leads that came in during these dates, then ÷ those of them that reached Visit Done, or are admitted now.</span></p><p class="rp-rule"><b>Isse alag</b><span>The Campaign and Ad tables count Visit Done and Admission by the move in these dates, older leads too, so their ₹ / admission can show where this strip has none.</span></p>'); break;
+      case 'moneyinfo': infoSheet(b, 'Meta spend', ruleHtml('money')); break;
       case 'tab': setTab(v); break;
       case 'ctxchange': window.scrollTo({ top: 0, behavior: 'smooth' }); break;
       case 'view': if (V[k] === v) return; V[k] = v; saveViews(); rerender(); break;
@@ -1654,6 +1789,9 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       case 'daybreak': var p = WBD_PTS[+b.getAttribute('data-i')]; if (!p) return; var lab = WBD_WEEKLY ? F.dayShort(p.date) + ' – ' + F.dayShort(p.to) : F.day(p.date), sp = { from: p.date, to: p.to };
         breakdown(lab, V.wbd === 'calls' ? [['Calls', p.t.calls, Object.assign({ kind: 'calls', label: 'Calls' }, sp)], ['Connected', p.t.connected, Object.assign({ kind: 'connected', label: 'Connected calls' }, sp)], ['Not connected', p.t.notConnected, Object.assign({ kind: 'notConnected', label: 'Not connected calls' }, sp)], ['New-lead calls', p.t.callsNew, Object.assign({ kind: 'callsNew', label: 'New-lead calls' }, sp)], ['Follow-up calls', p.t.callsFollowup, Object.assign({ kind: 'callsFollowup', label: 'Follow-up calls' }, sp)]]
           : [['Follow-ups due', p.t.fuDue, Object.assign({ kind: 'fuDue', label: 'Follow-ups due' }, sp)], ['Follow-ups done', p.t.fuDone, Object.assign({ kind: 'fuDone', label: 'Follow-ups done' }, sp)]].concat(DUE.map(function (d) { return [d.l, p.t.dueSplit[d.k], Object.assign({ kind: d.k, label: 'Follow-ups due · ' + d.l }, sp)]; }))); break;
+      case 'wbprow': personSheet(+b.getAttribute('data-i')); break;
+      case 'wbpinfo': infoSheet(b, 'Work by person', '<p class="rp-rule" style="grid-template-columns:minmax(0,1fr)"><span>' + esc(WBP.info || '') + '</span></p><p class="rp-rule" style="grid-template-columns:minmax(0,1fr)"><span>Tap a person for every figure, and a figure for its list.</span></p>'); break;
+      case 'crsbreak': courseBreak(+b.getAttribute('data-i')); break;
       case 'speedbreak': var sr = SPEED_ROWS[+b.getAttribute('data-i') - 1]; if (!sr) return; breakdown(sr.r.name + ' · first calls', sr.specs); break;
       case 'pdbreak': var q = PD_PTS[+b.getAttribute('data-i')]; if (!q) return;
         breakdown(R0lab(q), [['Leads', q.n, { kind: 'leads', label: 'Leads', from: q.from, to: q.to }]].concat(Object.keys(q.by).map(function (k2) { return [k2, q.by[k2], { kind: 'leads', label: k2, from: q.from, to: q.to, pred: { platGroup: k2 } }]; }))); break;
@@ -1693,7 +1831,12 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   window.addEventListener('popstate', function () { setTimeout(saveState, 0); });
 
   /* ---------------------------------------------------------------- boot */
-  H.mountShell({ active: 'reports', title: 'Reports', back: { label: 'Home', href: 'home.html' } });
+  var EXPORT_ACTIONS = [{ icon: 'download', label: 'Export', haspopup: true, fn: function (btn) { openExport(btn); } }];
+  /* a dock destination: no laptop crumbs (crumbs: []), the phone back arrow kept; Export in the phone app bar */
+  H.mountShell({ active: 'reports', title: 'Reports', back: { label: 'Home', href: 'home.html' }, crumbs: [],
+    actions: STATE === 'empty' ? [] : EXPORT_ACTIONS });
+  /* the prototype's page states live in the shell's Demo control (§00y), not on the page */
+  if (H.demo && H.demo.states) H.demo.states(['loading', 'empty', 'error', 'offline']);
   who(); loadState(); render(); saveState();
   /* ?state=empty: the page draws its own empty result (bar and tabs stay), so the shared state block is taken off again */
   if (STATE === 'empty') { var clr = function () { if (H.state.current && H.state.current() === 'empty') H.state(''); }; doc.addEventListener('DOMContentLoaded', function () { setTimeout(clr, 0); }); setTimeout(clr, 0); }

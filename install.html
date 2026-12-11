@@ -18,18 +18,18 @@
 <script src="assets/app.js"></script>
 <style>
   /* Install app (brief §00m, PWA.md §4 and §6, specs/install.md). Page-only styles; tokens and parts come from the shared system.
-     Laptop: device card + a stack of three cards, then the installed look, shortcuts and offline. Phone: device card first,
+     Laptop: two independent columns (left: how to install, the installed look, what stays; right: where, new version,
+     shortcuts, no internet). Phone: device card first,
      the other cards as rows that open sheets, a sticky Install app bar above the tab bar. */
   .ins-note { display: flex; align-items: flex-start; gap: 12px; margin-bottom: var(--gap); }
   .ins-note__text { flex: 1; min-width: 0; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
   .ins-note__text b { color: var(--ink); }
 
-  .ins-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  /* two independent columns: each side stacks its own cards, so a short card never leaves a hole beside a tall one */
+  .ins-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
   .ins-side { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
-  .ins-row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--gap); margin-top: var(--gap); align-items: start; }
-  @media (max-width: 1023.98px) { .ins-grid, .ins-row { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 1023.98px) { .ins-grid { grid-template-columns: minmax(0, 1fr); } }
 
-  .ins-ic { width: 40px; height: 40px; border-radius: 12px; flex: none; }
   .ins-text { font-size: var(--fs-body); line-height: 1.55; color: var(--ink-2); }
   .ins-text + .ins-text { margin-top: 10px; }
   .ins-text b { color: var(--ink); font-weight: 600; }
@@ -43,7 +43,6 @@
   .ins-link > span { text-wrap: balance; }
   @media (hover: hover) { .ins-link:hover { color: var(--brand-text-hover); text-decoration-color: currentColor; } }
   .ins-link:focus-visible { outline: none; box-shadow: var(--ring); }
-  .ins-steps--alt { margin-top: 4px; }
 
   /* device card */
   .ins-dev .seg { margin-bottom: 20px; }
@@ -58,6 +57,16 @@
     background: var(--brand-tint); color: var(--brand-text); font: 600 14px/1 var(--font-title); }
   .ins-steps b { color: var(--ink); font-weight: 600; }
   .ins-steps .ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--brand-text); }
+
+  /* after the install steps: Turn on notifications (NEW on the design, brief §00z; HSIM.notify in shell.js).
+     Same inset as the steps above; a hairline divider inside the content box, never at one card edge. */
+  .ins-nt { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+  .ins-nt__head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .ins-nt__h { margin: 0; font: 500 18px/1.3 var(--font-title); color: var(--ink); }
+  .ins-nt .ins-pane__lead { margin-top: 0; }
+  .ins-nt .b-notify-note { margin: 0; }
+  .ins-nt .ins-meta { margin-top: 0; }
+  .ins-nt .ins-acts { margin-top: 4px; }
 
   /* CSS-only device pictures (decorative, aria-hidden) */
   .ins-pic { justify-self: center; width: 100%; max-width: 248px; }
@@ -97,14 +106,19 @@
   .ins-where__t b { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
   .ins-where__t span { font-size: var(--fs-label); line-height: 1.4; color: var(--muted); text-wrap: pretty; }
   .ins-where .icsq { flex: none; }
+  .ins-where .btn { flex: none; }
   .ins-where__inst { display: none; }
   html.is-standalone .ins-where .btn, html.is-standalone .ins-where__note { display: none; }
   html.is-standalone .ins-where__inst { display: block; }
   /* 'Show me' on More: the Install app entry gets a short tint once it is scrolled into view */
   .b-more__item.ins-hl { background: var(--brand-tint); box-shadow: 0 0 0 2px var(--brand); transition: background .3s ease, box-shadow .3s ease; }
 
-  .ins-quote { margin-top: 2px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--tile); font-size: var(--fs-body); line-height: 1.5; color: var(--ink); }
+  /* the update bar, drawn as it appears (not a button: the real one is in the toast) */
+  .ins-quote { margin-top: 12px; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; border-radius: var(--r-tile); background: var(--tile);
+    font-size: var(--fs-body); line-height: 1.45; color: var(--ink); }
+  .ins-quote > span:first-child { flex: 1; min-width: 0; }
   .ins-quote b { font-weight: 600; }
+  .ins-quote__act { flex: none; font-weight: 600; color: var(--brand-text); }
 
   .ins-keep { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .ins-keep > li { display: flex; align-items: flex-start; gap: 10px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
@@ -115,14 +129,17 @@
 
   /* installed look: phone frame (CSS only), drawn like the real B phone shell on a tab page:
      logo, title, search and avatar in the app bar; the tab bar above the bottom safe area; no Back (Follow-ups is a tab) */
-  .ins-inst { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 28px; align-items: center; }
+  .ins-inst { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .ins-inst__t { align-self: start; padding-top: 24px; }
+  .ins-inst__list { margin-top: 14px; }
+  .ins-inst__t .ins-meta { margin-top: 16px; }
   .ins-frame { width: 252px; padding: 8px; border-radius: 38px; background: #111827; box-shadow: 0 22px 44px -26px rgba(17, 24, 39, .55); }
   .ins-frame__scr { display: flex; flex-direction: column; height: 460px; border-radius: 30px; overflow: hidden; background: var(--canvas); }
-  .ins-safe { flex: none; display: flex; align-items: center; justify-content: center;
-    background: repeating-linear-gradient(135deg, var(--brand-tint) 0 6px, #fff 6px 12px); }
-  .ins-safe--t { height: 36px; }
-  .ins-safe--b { height: 26px; }
-  .ins-safe span { padding: 1px 8px; border-radius: 999px; background: #fff; font: 600 12px/18px var(--font-text); color: var(--brand-text); box-shadow: 0 0 0 1px #C9DCFB; }
+  /* a clean device: the status strip with the camera island on top, the home bar at the bottom */
+  .ins-frame__top { flex: none; position: relative; height: 32px; background: var(--card); }
+  .ins-frame__top::after { content: ''; position: absolute; left: 50%; top: 9px; width: 64px; height: 16px; margin-left: -32px; border-radius: 9px; background: #111827; }
+  .ins-frame__bot { flex: none; display: grid; place-items: center; height: 20px; background: var(--card); }
+  .ins-frame__bot::after { content: ''; width: 72px; height: 4px; border-radius: 2px; background: var(--ink); }
   .ins-fbar { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 10px; background: var(--card); border-bottom: 1px solid var(--line); }
   .ins-fbar__logo { width: 28px; height: 28px; border-radius: 9px; flex: none; display: grid; place-items: center; background: var(--brand); color: #fff; font: 700 14px/1 var(--font-title); }
   .ins-fbar__t { flex: 1; min-width: 0; font: 600 15px/1.2 var(--font-title); color: var(--ink); white-space: nowrap; }
@@ -130,7 +147,8 @@
   .ins-fbar__s .ic { width: 15px; height: 15px; }
   .ins-fbar__av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--black); color: #fff; font: 600 12px/1 var(--font-title); flex: none; }
   .ins-fhead { flex: none; padding: 10px 12px 0; font: 600 12px/16px var(--font-text); color: var(--muted); }
-  .ins-flist { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; overflow: hidden; }
+  .ins-flist { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; overflow: hidden;
+    -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
   .ins-frow { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow-card); }
   .ins-frow__av { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--brand-tint); color: var(--brand-text); font: 600 12px/1 var(--font-title); }
   .ins-frow__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -167,6 +185,7 @@
 
   /* sheet content (phone sheets reuse the laptop card bodies) */
   .ins-sheet .ins-inst { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; }
+  .ins-sheet .ins-inst__t { padding-top: 0; justify-self: stretch; }
   .ins-sheet .ins-frame { width: 236px; }
   .ins-sheet .ins-frame__scr { height: 440px; }
 
@@ -189,6 +208,8 @@
   .ins-off li .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--muted); }
 
   @media (max-width: 767.98px) {
+    /* the shared how-to sheet (parts.js HSIM.install.open) draws its device tabs 40 px tall; phone needs 44 px targets */
+    #sheet-install .sheet-seg button { min-height: 44px; }
     .ins-dev .seg { margin-bottom: 18px; }
     .ins-pane { grid-template-columns: minmax(0, 1fr); gap: 18px; }
     .ins-pic { max-width: 220px; }
@@ -197,6 +218,7 @@
     .ins-acts .btn { min-height: 44px; width: 100%; }
     .ins-acts .ins-link { align-self: flex-start; }
     .ins-note { flex-direction: row; }
+    .ins-quote { flex-wrap: wrap; }
   }
 </style>
 </head>
@@ -215,7 +237,7 @@
 
   <div class="card card--tint ins-note" id="ins-file" hidden role="note">
     <span class="icsq icsq--sm" id="ins-file-ic"></span>
-    <p class="ins-note__text">Opened as a file, so this copy cannot install. Open it from a web address (for the prototype: http://localhost) to install for real.</p>
+    <p class="ins-note__text">This page was opened as a file, so it cannot install. Open HSIM from its web address, then install.</p>
   </div>
   <div class="card card--tint ins-note" id="ins-standalone" hidden role="note">
     <span class="icsq icsq--sm icsq--good" id="ins-sa-ic"></span>
@@ -225,21 +247,20 @@
   <div class="ins-grid">
     <div class="ins-side">
     <section class="card ins-dev" aria-labelledby="ins-dev-t">
-      <div class="card__head"><span class="icsq ins-ic" id="ins-dev-ic"></span><div class="card__titles"><h2 class="card__title" id="ins-dev-t">How to install</h2><p class="card__sub">Pick the device. Three steps.</p></div></div>
+      <div class="card__head"><div class="card__titles"><h2 class="card__title" id="ins-dev-t">How to install</h2><p class="card__sub">Pick the device. Three steps.</p></div></div>
       <div class="seg seg--block" role="tablist" aria-label="Device" id="ins-seg">
         <button type="button" role="tab" id="ins-tab-laptop" data-dev="laptop" aria-controls="ins-pane-laptop">Laptop</button>
         <button type="button" role="tab" id="ins-tab-android" data-dev="android" aria-controls="ins-pane-android">Android</button>
         <button type="button" role="tab" id="ins-tab-ios" data-dev="ios" aria-controls="ins-pane-ios">iPhone</button>
       </div>
       <div id="ins-panes"></div>
+      <div class="ins-nt" id="ins-nt" role="region" aria-labelledby="ins-nt-t"></div>
     </section>
-    <div class="hide-phone" id="ins-keeps-slot"></div>
+    <div class="ins-side hide-phone" id="ins-inst-slot"></div>
     </div>
 
     <div class="ins-side hide-phone" id="ins-side"></div>
   </div>
-
-  <div class="ins-row hide-phone" id="ins-row"></div>
 
   <div class="only-phone">
     <h2 class="ins-more-h">More about the app</h2>
@@ -268,17 +289,11 @@
       h: 'Chrome or Edge on a laptop',
       lead: 'Installed, HSIM opens in its own window, with a taskbar icon.',
       steps: [
-        'Click <b>your initials</b> in the dock, or <b>More</b>, then <b>Install app</b>.',
-        'Click <b>Install</b> in the browser’s own box.',
-        'HSIM opens in its own window. Pin it to the taskbar if you like.'
+        'Click <b>Install app</b> at the top of this page.',
+        'Click <b>Install</b> in the box Chrome or Edge shows.',
+        'HSIM opens in its own window. Pin it to the taskbar or Dock if you like.'
       ],
-      altH: 'No Install app in the menu?', altLink: 'No Install app in the menu? Use the address bar',
-      altLead: 'Chrome and Edge also put an install button in the address bar.',
-      alt: [
-        'Look at the <b>right end of the address bar</b> for the install icon ' + ic('download') + '.',
-        'Click it, then <b>Install</b>. HSIM opens in its own window.',
-        'No icon? Open the browser menu ' + ic('dots-v') + ' and pick <b>Install</b> (Chrome: under <b>Cast, save and share</b>; Edge: under <b>Apps</b>).'
-      ],
+      altLink: 'No box? Use the address bar instead',
       pic: function () {
         return '<div class="ins-pic" aria-hidden="true"><div class="ins-pic__win"><div class="ins-pic__bar"><span class="ins-pic__dots"><i></i><i></i><i></i></span>' +
           '<span class="ins-pic__url">' + ic('lock') + 'crm.hsim.in<span class="ins-pic__hot">' + ic('download') + '</span></span></div>' +
@@ -289,17 +304,11 @@
       h: 'Chrome on Android',
       lead: 'Installed, HSIM sits on the home screen and opens full screen.',
       steps: [
-        'Tap <b>More</b> in the bottom bar, then <b>Install app</b>.',
-        'Tap <b>Install</b>: HSIM goes on the home screen.',
+        'Open HSIM in Chrome and tap <b>Install app</b> at the bottom of this page.',
+        'Tap <b>Install</b>. HSIM goes on your home screen.',
         'Long-press the icon for <b>Start calling</b> or <b>Today’s follow-ups</b>.'
       ],
-      altH: 'No Install app in More?', altLink: 'No Install app in More? Use Chrome’s menu',
-      altLead: 'Chrome has its own install item in its menu.',
-      alt: [
-        'Open the browser menu ' + ic('dots-v') + ' at the top right.',
-        'Tap <b>Install app</b> or <b>Add to Home screen</b>.',
-        'Tap <b>Install</b>. HSIM goes on the home screen.'
-      ],
+      altLink: 'No box? Use Chrome’s menu instead',
       altNote: 'Opened from a link inside another app, like WhatsApp? Tap ' + ic('dots-v') + ' and <b>Open in Chrome</b> first: install works from Chrome itself.',
       pic: function () {
         return '<div class="ins-pic" aria-hidden="true"><div class="ins-pic__phone"><div class="ins-pic__scr"><div class="ins-pic__status"></div>' +
@@ -309,13 +318,13 @@
     },
     ios: {
       h: 'Safari on iPhone',
-      lead: 'iPhone has no install button, so Install app shows these three taps instead. Installed, HSIM opens full screen from its icon.',
+      lead: 'Safari has no install button, so it takes three taps. Then HSIM opens full screen from its own icon.',
       steps: [
         'Tap <b>Share</b> ' + ic('share') + ' in Safari’s bottom bar.',
         'Scroll and tap <b>Add to Home Screen</b>.',
         'Tap <b>Add</b>. HSIM opens from its own icon, full screen.'
       ],
-      alt: null,
+      altLink: null,
       pic: function () {
         return '<div class="ins-pic" aria-hidden="true"><div class="ins-pic__phone"><div class="ins-pic__scr"><div class="ins-pic__status"></div>' +
           '<div class="ins-pic__body"><i></i><i></i><i></i></div>' +
@@ -328,8 +337,9 @@
 
   function paneHtml(k) {
     var d = DEV[k];
-    /* the one Install action is the head pill (laptop) or the sticky bar (phone); the pane only offers the fallback */
-    var acts = d.alt ? '<div class="ins-acts"><button class="ins-link" type="button" data-ins-act="steps" data-dev="' + k + '">' + '<span>' + esc(d.altLink) + '</span>' + ic('chevron-right') + '</button></div>' : '';
+    /* the one Install action is the head pill (laptop) or the sticky bar (phone); the pane only offers the browser's own route */
+    var acts = d.altLink ? '<div class="ins-acts"><button class="ins-link" type="button" data-ins-act="steps" data-dev="' + k + '">' + '<span>' + esc(d.altLink) + '</span>' + ic('chevron-right') + '</button></div>' +
+      (d.altNote ? '<p class="ins-meta">' + d.altNote + '</p>' : '') : '';
     return '<div class="ins-pane" role="tabpanel" id="ins-pane-' + k + '" aria-labelledby="ins-tab-' + k + '" hidden>' +
       '<div><h3 class="ins-pane__h">' + esc(d.h) + '</h3><p class="ins-pane__lead">' + esc(d.lead) + '</p>' + stepsHtml(d.steps) +
       acts + '</div>' + d.pic() + '</div>';
@@ -338,6 +348,7 @@
 
   var current = null;
   function pick(k, focus) {
+    if (current !== null && current !== k && typeof demo === 'function') demo(k, Q.get('installed') === '1');
     current = k;
     $$('#ins-seg [role=tab]').forEach(function (b) {
       var on = b.getAttribute('data-dev') === k;
@@ -353,42 +364,36 @@
     else if (e.key === 'ArrowLeft') { e.preventDefault(); pick(keys[(i + 2) % 3], true); }
   });
 
-  /* the fallback sheet for one device: the browser's own install route, for when HSIM's Install app entry is missing
-     (HSIM.install.open() runs the browser prompt instead when the browser offers one) */
+  /* the browser's own install route, for when no install box comes up: the shared how-to sheet on that device's tab */
   var GOT_IT = '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" data-sheet-close>Got it</button>';
-  function stepsSheet(k) {
-    var d = DEV[k]; if (!d || !d.alt) return;
-    var body = '<p class="ins-text">' + esc(d.altLead) + '</p>' + stepsHtml(d.alt, 'ins-steps--alt') + (d.altNote ? '<p class="ins-meta">' + d.altNote + '</p>' : '');
-    H.sheet({ title: d.altH, sub: d.h, size: 'sm', body: '<div class="ins-sheet">' + body + '</div>', footer: GOT_IT });
-  }
+  function stepsSheet(k) { if (H.install && H.install.open) H.install.open({ steps: k === 'android' ? 'and' : k }); }
 
   /* ------------------------------------------------------------------ the other blocks (laptop cards = phone sheets) */
   function whereHtml() {
     var rows = [
-      { icon: 'user', t: 'Account menu', s: 'Your initials (in the dock on a laptop, at the top on a phone) → Install app', act: 'acct' },
+      { icon: 'user', t: 'Account menu', s: 'Your initials → Install app', act: 'acct' },
       { icon: 'grid', t: 'More', s: 'More → Account → Install app', act: 'more' },
-      { icon: 'search', t: 'Search', s: 'Search or ' + esc((H.shell && H.shell.kbd) || 'Ctrl K') + ' → Actions → Install app', act: 'palette' }
+      { icon: 'search', t: 'Search', s: 'Search or ' + esc((H.shell && H.shell.kbd) || 'Ctrl K') + ' → Install app', act: 'palette' }
     ];
     return '<ul class="ins-where">' + rows.map(function (r) {
-      return '<li><span class="icsq ins-ic">' + ic(r.icon) + '</span><span class="ins-where__t"><b>' + r.t + '</b><span>' + r.s + '</span></span>' +
+      return '<li><span class="icsq icsq--sm icsq--grey">' + ic(r.icon) + '</span><span class="ins-where__t"><b>' + r.t + '</b><span>' + r.s + '</span></span>' +
         '<button class="btn btn--sm btn--soft" type="button" data-ins-act="' + r.act + '" aria-label="Show me the ' + r.t + '">Show me</button></li>';
-    }).join('') + '</ul><p class="ins-meta ins-where__note">All three hide themselves once HSIM is installed on that device.</p>' +
-      '<p class="ins-meta ins-where__inst">Installed: these three entries are hidden on this device.</p>';
+    }).join('') + '</ul><p class="ins-meta ins-where__note">They go away once HSIM is installed on that device.</p>' +
+      '<p class="ins-meta ins-where__inst">HSIM is installed here, so these entries are hidden on this device.</p>';
   }
   function updateHtml() {
-    return '<p class="ins-text">When we ship a new version, HSIM asks once, and keeps asking until you pick:</p>' +
-      '<p class="ins-quote"><b>New version available.</b> Save your work, then refresh.</p>' +
-      '<p class="ins-meta">Bottom centre on a laptop, full width above the tab bar on a phone. Refresh loads the new version once.</p>' +
-      '<div class="ins-acts"><button class="btn btn--soft" type="button" data-ins-act="toast">' + ic('eye') + 'Show it</button></div>';
+    return '<p class="ins-text">When a new version of HSIM is ready, this bar comes up and stays until you refresh:</p>' +
+      '<p class="ins-quote" role="img" aria-label="New version available. Save your work, then refresh."><span><b>New version available.</b> Save your work, then refresh.</span><span class="ins-quote__act" aria-hidden="true">Refresh</span></p>' +
+      '<p class="ins-meta">Finish what you are typing, then tap <b>Refresh</b>. HSIM reloads once, on the new version.</p>';
   }
   /* scoped to the app's cache (live public/sw.js never caches /api/); the one thing kept on the device is the offline
      outbox of logged calls (live lib/pendingLogs.ts), which outlives log out on purpose (lib/auth.tsx) */
   function keepsHtml() {
     return '<ul class="ins-keep">' +
-      '<li>' + ic('close', 'is-no') + '<span><b>The app’s cache never holds leads, phones or notes.</b></span></li>' +
-      '<li>' + ic('check', 'is-yes') + '<span>It keeps only the look: styles, fonts, icons. Pages and data always come from the server.</span></li>' +
-      '<li>' + ic('logout', 'is-yes') + '<span>Log out clears that cache.</span></li>' +
-      '<li>' + ic('clock', 'is-yes') + '<span>A call logged with no signal waits on this device and sends by itself when the internet is back. It stays through log out, and sends only for the person who logged it.</span></li></ul>';
+      '<li>' + ic('close', 'is-no') + '<span><b>Leads and phone numbers are never saved on this device.</b> They always load from the server.</span></li>' +
+      '<li>' + ic('check', 'is-yes') + '<span>HSIM keeps only its look (styles, fonts and icons), so it opens fast.</span></li>' +
+      '<li>' + ic('logout', 'is-yes') + '<span>Log out clears it.</span></li>' +
+      '<li>' + ic('clock', 'is-yes') + '<span>A call you log with no signal waits here and sends by itself when the internet is back. It is kept even if you log out, and sends only under your name.</span></li></ul>';
   }
   /* the frame's rows = phone Follow-ups' first tab (Due today), same list, scope, order and row words as followups.html */
   var FU_STICKY = 'hsim.fu.assigned';
@@ -415,22 +420,27 @@
   function installedHtml() {
     var p = H.person(), fu = fuToday();
     var tab = function (n, cls) { return '<span' + (cls ? ' class="' + cls + '"' : '') + '>' + ic(n) + '</span>'; };
-    return '<div class="ins-inst"><div class="ins-frame" aria-label="The installed app on a phone: Follow-ups, Due today" role="img"><div class="ins-frame__scr">' +
-      '<div class="ins-safe ins-safe--t"><span>Safe area</span></div>' +
+    var n = fu.list.length;
+    return '<div class="ins-inst"><div class="ins-frame" aria-label="The installed app on a phone: Follow-ups, Due today" role="img" data-lc-ok="a picture of a phone screen, drawn at a real phone screen text size, 12-13 px"><div class="ins-frame__scr">' +
+      '<div class="ins-frame__top"></div>' +
       '<div class="ins-fbar"><span class="ins-fbar__logo">H</span><span class="ins-fbar__t">Follow-ups</span><span class="ins-fbar__s">' + ic('search') + '</span><span class="ins-fbar__av">' + esc(p.av || '') + '</span></div>' +
       '<div class="ins-fhead">Due today · ' + fu.list.length + '</div>' +
       '<div class="ins-flist">' + demoRows(fu) + '</div>' +
       '<div class="ins-ftabs">' + tab('home') + tab('followups', 'is-on') + tab('phone', 'is-call') + tab('users') + tab('grid') + '</div>' +
-      '<div class="ins-safe ins-safe--b"><span>Safe area</span></div></div></div>' +
-      '<div><p class="ins-text"><b>Its own window, no browser bar.</b></p>' +
-      '<p class="ins-text">The app bar and the tab bar stay clear of the notch and the home bar.</p>' +
-      '<p class="ins-meta">The rows are your Due today follow-ups, the first tab of Follow-ups on a phone.</p></div></div>';
+      '<div class="ins-frame__bot"></div></div></div>' +
+      '<div class="ins-inst__t"><p class="ins-text"><b>Full screen, from its own icon.</b></p>' +
+      '<ul class="ins-keep ins-inst__list">' +
+      '<li>' + ic('check', 'is-yes') + '<span>Opens in one tap from the home screen or taskbar.</span></li>' +
+      '<li>' + ic('check', 'is-yes') + '<span>No browser bar, and no tabs to lose.</span></li>' +
+      '<li>' + ic('check', 'is-yes') + '<span>The same sign-in, the same leads and the same tabs at the bottom.</span></li>' +
+      '<li>' + ic('check', 'is-yes') + '<span>Can remind you of follow-ups even when closed, once notifications are on.</span></li></ul>' +
+      '<p class="ins-meta">' + (n ? 'This is your list right now: ' + n + (n === 1 ? ' follow-up' : ' follow-ups') + ' due today, the first thing Follow-ups shows on a phone.' : 'Nothing is due today, so Follow-ups opens on an empty list.') + '</p></div></div>';
   }
   function shortsHtml() {
     return '<ul class="ins-shorts">' +
       '<li><img src="icons/shortcut-call-96.png" alt="" width="40" height="40"><span><b>Start calling</b><span>Opens Calling mode</span></span></li>' +
       '<li><img src="icons/shortcut-followups-96.png" alt="" width="40" height="40"><span><b>Today’s follow-ups</b><span>Opens Follow-ups</span></span></li></ul>' +
-      '<p class="ins-meta">Long-press the icon on Android, or right-click it in the laptop taskbar.</p>';
+      '<p class="ins-meta">On Android, long-press the HSIM icon. On a laptop, right-click it in the taskbar or Dock.</p>';
   }
   function offlineHtml() {
     return '<p class="ins-text">With no internet, a page that cannot load shows <b>No internet</b> and a Try again button. It opens by itself when the internet is back.</p>' +
@@ -446,26 +456,30 @@
       '<li>' + ic('wifi') + '<span>Check Wi-Fi or mobile data is on.</span></li>' +
       '<li>' + ic('check') + '<span>Calls already logged are saved in this browser and send by themselves.</span></li></ul></div>';
   }
-  function card(id, icon, tone, title, sub, body) {
-    return '<section class="card" aria-labelledby="ins-' + id + '-t"><div class="card__head"><span class="icsq ins-ic ' + tone + '">' + ic(icon) + '</span>' +
+  function card(id, title, sub, body) {
+    return '<section class="card" aria-labelledby="ins-' + id + '-t"><div class="card__head">' +
       '<div class="card__titles"><h2 class="card__title" id="ins-' + id + '-t">' + title + '</h2><p class="card__sub">' + sub + '</p></div></div>' + body + '</section>';
   }
   var BLOCKS = [
-    { id: 'where', icon: 'map-pin', tone: '', t: 'Where staff find it', s: 'Three places, on every page', body: whereHtml },
-    { id: 'update', icon: 'refresh', tone: 'icsq--orange', t: 'New version', s: 'When we ship an update', body: updateHtml },
-    { id: 'keeps', icon: 'lock', tone: 'icsq--good', t: 'What the app keeps', s: 'Same rule as the live CRM', body: keepsHtml },
-    { id: 'inst', icon: 'smartphone', tone: 'icsq--grey', t: 'Installed', s: 'Its own window, no browser bar', body: installedHtml },
-    { id: 'shorts', icon: 'zap', tone: '', t: 'Two shortcuts on the icon', s: 'Start calling · Today’s follow-ups', body: shortsHtml },
-    { id: 'offline', icon: 'wifi-off', tone: 'icsq--warn', t: 'No internet', s: 'The offline page', body: offlineHtml }
+    { id: 'inst', icon: 'smartphone', tone: 'icsq--grey', t: 'Once installed', s: 'What HSIM looks like on a phone', body: installedHtml },
+    { id: 'where', icon: 'map-pin', tone: '', t: 'Where to find it', s: 'On every page, until HSIM is installed', body: whereHtml },
+    { id: 'update', icon: 'refresh', tone: 'icsq--orange', t: 'New version', s: 'How updates reach you', body: updateHtml },
+    { id: 'keeps', icon: 'lock', tone: 'icsq--good', t: 'What stays on this device', s: 'Your leads stay on the server', body: keepsHtml },
+    { id: 'shorts', icon: 'zap', tone: '', t: 'Two shortcuts on the icon', s: 'Jump straight to work', body: shortsHtml },
+    { id: 'offline', icon: 'wifi-off', tone: 'icsq--warn', t: 'No internet', s: 'What you see with no signal', body: offlineHtml }
   ];
   var BY = {}; BLOCKS.forEach(function (b) { BY[b.id] = b; });
 
+  /* laptop: left = install, the installed look and what stays on the device; right = the short cards, stacked on their own */
   function drawLaptop() {
-    $('#ins-keeps-slot').innerHTML = card('keeps', BY.keeps.icon, BY.keeps.tone, BY.keeps.t, BY.keeps.s, keepsHtml());
-    $('#ins-side').innerHTML = ['where', 'update'].map(function (k) { var b = BY[k]; return card(b.id, b.icon, b.tone, b.t, b.s, b.body()); }).join('');
-    $('#ins-row').innerHTML = card('inst', 'smartphone', 'icsq--grey', BY.inst.t, BY.inst.s, installedHtml()) +
-      '<div class="ins-side">' + card('shorts', 'zap', '', BY.shorts.t, BY.shorts.s, shortsHtml()) + card('offline', 'wifi-off', 'icsq--warn', BY.offline.t, BY.offline.s, offlineHtml()) + '</div>';
+    var c = function (k) { var b = BY[k]; return card(b.id, b.t, b.s, b.body()); };
+    /* wide screens: the right cards wrap less, so 'What stays' moves right to keep the two columns near even */
+    var wide = WIDE.matches;
+    $('#ins-inst-slot').innerHTML = c('inst') + (wide ? '' : c('keeps'));
+    $('#ins-side').innerHTML = (wide ? ['where', 'update', 'keeps', 'shorts', 'offline'] : ['where', 'update', 'shorts', 'offline']).map(c).join('');
   }
+  var WIDE = window.matchMedia('(min-width: 1600px)');
+  if (WIDE.addEventListener) WIDE.addEventListener('change', function () { drawLaptop(); });
   function drawPhone() {
     $('#ins-more').innerHTML = BLOCKS.map(function (b) {
       var inner = '<span class="icsq icsq--sm ' + b.tone + '">' + ic(b.icon) + '</span><span class="ins-more__t"><b>' + b.t + '</b><span>' + b.s + '</span></span>' + ic('chevron-right', 'ins-more__chev');
@@ -480,14 +494,61 @@
   $('#ins-install-bar').innerHTML = ic('download') + '<span>Install app</span>';
   $('#ins-file-ic').innerHTML = ic('info');
   $('#ins-sa-ic').innerHTML = ic('check');
-  $('#ins-dev-ic').innerHTML = ic('download');
+
+  /* ------------------------------------------------------------------ Turn on notifications (after the install steps; NEW, brief §00z)
+     Status words match Profile's This device line; the sheet, the browser question and the test are HSIM.notify's own. */
+  var IOS_RULE = 'On iPhone this works only in the installed app, on iOS 16.4 or later.';
+  var NT = {
+    'default': { acts: 'on' },
+    granted: { tone: 'good', icon: 'check-circle', text: '<b>On for this device.</b> A test shows how they look.', acts: 'test' },
+    off: { tone: 'info', icon: 'info', text: 'You turned notifications off on this device.', acts: 'on' },
+    denied: { tone: 'warn', icon: 'alert', text: '<b>Blocked in this browser.</b> Open the site settings (the icon left of the web address), allow <b>Notifications</b>, then check again.', acts: 'check' },
+    unsupported: { tone: 'info', icon: 'info', text: 'This browser cannot show notifications. Use Chrome, Edge or Safari, or the installed app.', acts: '' },
+    'ios-install': { tone: 'info', icon: 'smartphone', text: '<b>Install first.</b> ' + IOS_RULE + ' Do the three iPhone steps above, open HSIM from its icon, then turn them on there.', acts: 'on' }
+  };
+  function ntStatus() { var N = H.notify; try { return (N && N.status) ? N.status() : 'unsupported'; } catch (e) { return 'unsupported'; } }
+  function ntActs(k) {
+    if (k === 'on') return '<div class="ins-acts"><button class="btn btn--soft" type="button" data-insnt="on">' + ic('bell') + '<span>Turn on notifications</span></button></div>';
+    if (k === 'test') return '<div class="ins-acts"><button class="btn btn--soft" type="button" data-insnt="test">' + ic('bell') + '<span>Send a test</span></button>' +
+      '<a class="ins-link" href="profile.html#pf-notif"><span>My notifications in Profile</span>' + ic('chevron-right') + '</a></div>';
+    if (k === 'check') return '<div class="ins-acts"><button class="btn btn--soft" type="button" data-insnt="check">' + ic('refresh') + '<span>Check again</span></button></div>';
+    return '';
+  }
+  var ntLast = null;
+  function ntRender() {
+    var el = $('#ins-nt'); if (!el) return;
+    var st = ntStatus(), d = NT[st] || NT.unsupported;
+    /* nothing changed: keep the same button, so a closing sheet can hand focus back to it */
+    if (st === ntLast) return; ntLast = st;
+    var had = document.activeElement && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-insnt') : null;
+    el.innerHTML = '<div class="ins-nt__head">' +
+      '<h3 class="ins-nt__h" id="ins-nt-t">' + (st === 'granted' ? 'Notifications' : 'Turn on notifications') + '</h3><span class="badge badge--blue">New</span></div>' +
+      '<p class="ins-pane__lead">A ping on this device for new leads and follow-ups due soon, even when HSIM is closed. You can change or stop them any time in Profile.</p>' +
+      (d.text ? '<div class="b-notify-note b-notify-note--' + d.tone + '" role="status">' + ic(d.icon) + '<span>' + d.text + '</span></div>' : '') +
+      (st !== 'ios-install' && st !== 'granted' ? '<p class="ins-meta">' + esc(IOS_RULE) + '</p>' : '') + ntActs(d.acts);
+    if (had) { var b = el.querySelector('[data-insnt]'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  }
+  $('#ins-nt').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-insnt]'); if (!b || !H.notify) return;
+    var k = b.getAttribute('data-insnt');
+    if (k === 'on') H.notify.turnOn({ onDone: function () {
+      ntRender();
+      /* the button that opened the sheet may have been redrawn (now on, or blocked): hand focus to the new one */
+      setTimeout(function () { var a = document.activeElement; if (!a || a === document.body) { var nb = $('#ins-nt [data-insnt]'); if (nb) try { nb.focus({ preventScroll: true }); } catch (x) { /* ignore */ } } }, 320);
+    } });
+    else if (k === 'test') H.notify.test();
+    else if (k === 'check') { ntLast = null; ntRender(); if (ntStatus() === 'denied' && H.toast) H.toast('Still blocked. Allow notifications in the site settings first.', { type: 'info' }); }
+  });
+  document.addEventListener('hsim:notify', ntRender);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ntRender(); });
+  ntRender();
 
   /* ------------------------------------------------------------------ actions */
   /* More opens at the top of a long sheet; bring its Account → Install app entry into view and tint it for a second */
   function showMoreInstall() {
     H.shell.openMore();
     setTimeout(function () {
-      var it = document.querySelector('#b-more [data-more-fn="install"]'); if (!it) return;
+      var it = document.querySelector('#b-more a.b-more__item[href*="install.html"]') || document.querySelector('#b-more [data-more-fn="install"]'); if (!it) return;
       /* the sheet body is the scroller; set it directly (a smooth scrollIntoView is dropped while the panel slides in) */
       var sc = it.closest('.sheet-body');
       if (sc) sc.scrollTop += it.getBoundingClientRect().top - sc.getBoundingClientRect().top - Math.max(0, (sc.clientHeight - it.offsetHeight) / 2);
@@ -508,16 +569,29 @@
     var a = t.getAttribute('data-ins-act');
     if (a === 'steps') stepsSheet(t.getAttribute('data-dev'));
     else if (a === 'offline') afterSheet(function () { H.sheet({ title: 'No internet', sub: 'What any page shows with no internet', size: 'sm', body: '<div class="ins-sheet">' + offlineLook() + '</div>', footer: GOT_IT }); });
-    else if (a === 'toast') afterSheet(function () { if (window.HSIM_PWA) HSIM_PWA.showUpdateToast(); });
     else if (a === 'acct') afterSheet(function () { H.shell.openAccount(); });
     else if (a === 'more') afterSheet(showMoreInstall);
     else if (a === 'palette') afterSheet(function () { H.shell.openPalette(); });
   });
 
   /* ------------------------------------------------------------------ state: file:// note, installed note, default device */
+  /* the Demo control (shell, §00y): device tab, the installed look and the update bar, never in the page itself */
+  var Q = new URLSearchParams(location.search);
+  function withParam(k, v) { var u = new URLSearchParams(location.search); if (v) u.set(k, v); else u.delete(k); var q = u.toString(); return 'install.html' + (q ? '?' + q : ''); }
+  function demo(dev, inst) {
+    if (!H.demo || !H.demo.add) return;
+    H.demo.add({ id: 'install-demo', title: 'Install app', items: [
+      { label: 'Laptop steps', checked: dev === 'laptop', fn: function () { pick('laptop'); demo('laptop', inst); } },
+      { label: 'Android steps', checked: dev === 'android', fn: function () { pick('android'); demo('android', inst); } },
+      { label: 'iPhone steps', checked: dev === 'ios', fn: function () { pick('ios'); demo('ios', inst); } },
+      { label: inst ? 'Back to not installed' : 'As if installed on this device', icon: 'smartphone', href: withParam('installed', inst ? '' : '1') },
+      { label: 'Show the New version bar', icon: 'refresh', fn: function () { if (window.HSIM_PWA) HSIM_PWA.showUpdateToast(); } }
+    ] });
+  }
   function init() {
     var P = window.HSIM_PWA;
-    var standalone = (P && P.isStandalone && P.isStandalone()) || (H.install && H.install.standalone) || document.documentElement.classList.contains('is-standalone');
+    var asInstalled = Q.get('installed') === '1';
+    var standalone = asInstalled || (P && P.isStandalone && P.isStandalone()) || (H.install && H.install.standalone) || document.documentElement.classList.contains('is-standalone');
     var isWeb = P ? P.web : web;
     $('#ins-file').hidden = isWeb;
     document.documentElement.classList.toggle('ins-file', !isWeb);
@@ -526,8 +600,9 @@
     if (standalone) document.documentElement.classList.add('is-standalone');
     $('#ins-installed-badge').hidden = !standalone;
     var plat = P && P.platform ? P.platform() : 'laptop';
-    var q = new URLSearchParams(location.search).get('device');
-    pick(DEV[q] ? q : (DEV[plat] ? plat : 'laptop'));
+    var q = Q.get('device'), dev = DEV[q] ? q : (DEV[plat] ? plat : 'laptop');
+    pick(dev);
+    demo(dev, asInstalled);
     if (H.actionbar) H.actionbar($('#ins-bar'));
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);

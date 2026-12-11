@@ -28,7 +28,8 @@
   .al-sub-short { display: none; }
   .al-tools { position: relative; }
   .al-seg > button { font-variant-numeric: tabular-nums; }
-  .al-count { min-height: 32px; padding: 0 12px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  /* the count is plain muted text, never a pill: black means selected across the app */
+  .al-count { display: inline-flex; align-items: center; min-height: 32px; padding: 0 2px; font-size: 13.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .al-datebtn .al-caret { display: inline-flex; color: var(--muted); transition: transform var(--dur) ease; }
   .al-datebtn[aria-pressed='true'] .al-caret { color: inherit; }
   .al-datebtn[aria-expanded='true']:not([aria-pressed='true']) { background: var(--tile); border-color: var(--line-2); color: var(--ink); }
@@ -107,7 +108,7 @@
   .al-ic { grid-area: ic; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--tile); color: var(--ink-2); }
   .al-ic .ic { width: 17px; height: 17px; }
   .al-ic--calls { background: #E8F1FF; color: #0F5FD6; }
-  .al-ic--stage { background: #F1ECFD; color: #5B32B8; }
+  .al-ic--stage { background: var(--frame); color: var(--ink); }
   .al-ic--contact { background: #E2F4F7; color: #0A6474; }
   .al-ic--lead { background: var(--tile); color: var(--ink-2); }
   .al-ic--system { background: #FFF3DD; color: #845000; }
@@ -115,7 +116,7 @@
   .al-what { grid-area: what; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; min-height: 26px; }
   .al-verb { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 8px; font-size: 12.5px; font-weight: 600; line-height: 1.3; background: var(--tile); color: var(--ink-2); }
   .al-verb--blue { background: #E8F1FF; color: #0F5FD6; }
-  .al-verb--purple { background: #F1ECFD; color: #5B32B8; }
+  .al-verb--slate { background: var(--frame); color: var(--ink); }
   .al-verb--cyan { background: #E2F4F7; color: #0A6474; }
   .al-verb--gold { background: #FFF3DD; color: #845000; }
   .al-verb--red { background: var(--bad-tint); color: var(--bad); }
@@ -139,7 +140,7 @@
     .al-row { grid-template-areas: 'when who what detail'; align-items: center; padding-top: 10px; padding-bottom: 10px; min-height: 56px; }
     .al-ic, .al-meta { display: none; }
     .al-when { grid-area: when; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-    .al-time { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--r-pill); background: var(--tile); font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .al-time { font-size: 13px; font-weight: 500; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .al-who { grid-area: who; display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; color: var(--ink); }
     .al-who__name { min-width: 0; overflow-wrap: anywhere; }
     .al-who.is-grey { color: var(--muted); }
@@ -246,7 +247,7 @@
           <div class="al-pop" id="al-pop" role="dialog" aria-label="More dates" hidden></div>
         </div>
         <span class="chip chip--applied al-leadchip" id="al-leadchip" hidden></span>
-        <span class="badge badge--dark al-count" id="al-count" aria-live="polite"></span>
+        <span class="al-count" id="al-count" aria-live="polite"></span>
       </div>
     </header>
 
@@ -301,7 +302,7 @@
 
   /* the phone back arrow returns to the lead this history came from (else to More, where the page lives) */
   HSIM.mountShell({ active: 'more', title: 'Activity log', page: 'audit',
-    back: LEAD && !LEAD.missing ? { label: LEAD.name, href: 'lead.html?id=' + LEAD.id } : { label: 'More', href: 'home.html?open=more' } });
+    back: LEAD && !LEAD.missing ? { label: LEAD.name, href: 'lead.html?id=' + LEAD.id } : 'more' });
   var TODAY = D.TODAY, PAGE = 50, CAP = 1000;
   var KINDS = D.activity.kinds;                       /* calls · stage · contact · lead · system (live labels) */
   var KIND_IDS = KINDS.map(function (k) { return k.id; });
@@ -347,6 +348,17 @@
   if (F.kind && KIND_IDS.indexOf(F.kind) < 0) { badKind = F.kind; F.kind = ''; }
   /* live's Reports "Changes" card links /audit?entity=lead&action=update&from=…&to=…: the note is for exactly that link */
   if (params.has('entity') || params.has('action')) oldReportsLink = true;
+
+  /* prototype-only switches live in the shell's one collapsed Demo control (§00y), never in the page */
+  if (H.demo) {
+    H.demo.states(['loading', 'empty', 'error']);
+    var demoLead = D.leads.filter(function (l) { return l.name === 'Lalit Yadav'; })[0];
+    var demoItems = [{ label: 'Normal', checked: !LEAD && !oldReportsLink, href: 'activity-log.html' }];
+    if (demoLead) demoItems.push({ label: 'One lead’s history', sub: demoLead.name + ': four fields edited', checked: !!LEAD && LEAD.id === demoLead.id, href: 'activity-log.html?lead=' + demoLead.id });
+    demoItems.push({ label: 'A lead id that does not exist', checked: !!LEAD && !!LEAD.missing, href: 'activity-log.html?lead=999999' });
+    demoItems.push({ label: 'An old Reports link', sub: 'Reports’ Changes card, before the redesign', checked: oldReportsLink, href: 'activity-log.html?entity=lead&action=update&from=' + D.util.addDays(TODAY, -6) + '&to=' + TODAY });
+    H.demo.add({ id: 'al-demo', title: 'Activity log', items: demoItems });
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(F.from) || !/^\d{4}-\d{2}-\d{2}$/.test(F.to)) { F.from = TODAY; F.to = TODAY; F.range = 'today'; rangeGiven = true; }
   if (F.from > F.to) { var sw = F.from; F.from = F.to; F.to = sw; }
   if (rangeGiven) {
@@ -372,13 +384,34 @@
   }
 
   /* ------------------------------------------------------------------ live words (Audit.tsx verbOf / detailOf / whoCell / leadCell) */
-  var KIND_COLOR = { calls: 'blue', stage: 'purple', contact: 'cyan', lead: 'default', system: 'gold' };
+  /* Kind colours follow live's KIND_COLOR, inside this app's palette: calls blue, stage moves a slate neutral (the app
+     has no purple), contact cyan, lead changes grey, system & admin gold. Destructive reads red, additive green. */
+  var KIND_COLOR = { calls: 'blue', stage: 'slate', contact: 'cyan', lead: 'default', system: 'gold' };
   var ACTION_COLOR = { 'delete': 'red', deactivate: 'red', reset_password: 'orange', permissions: 'orange', create: 'green', restore: 'green' };
-  var KIND_ICON = { calls: 'phone', stage: 'layers', contact: 'message', lead: 'user', system: 'settings' };
+  /* one glyph per kind of event (the phone card shows it); three are drawn here because the shared set lacks them */
+  var OWN_ICONS = {
+    'calendar-plus': '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18M12 12.5v6M9 15.5h6"/>',
+    'calendar-check': '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/><path d="m8.5 15 2.5 2.5 4.5-4.5"/>',
+    'user-check': '<circle cx="10" cy="8" r="4"/><path d="M2.5 21a7.5 7.5 0 0 1 12.5-5.6"/><path d="m15.5 18 2 2 4-4"/>'
+  };
+  function glyph(n) { return OWN_ICONS[n] ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + OWN_ICONS[n] + '</svg>' : ic(n); }
+  var TYPE_ICON = { call: 'phone', status_change: 'layers', note: 'note', whatsapp: 'whatsapp', email: 'mail', re_enquiry: 'refresh', created: 'user-plus',
+    imported: 'import', assigned: 'user-check', followup_set: 'calendar-plus', followup_done: 'calendar-check', system: 'info' };
+  var ENTITY_ICON = { lead: 'edit', settings: 'settings', ad_spend: 'rupee', fb_ad_account: 'megaphone', ad_sms_period: 'verified', user: 'user' };
+  var ACTION_ICON = { merge: 'link', bulk_update: 'users', 'delete': 'trash', restore: 'undo', permissions: 'key', deactivate: 'lock', reset_password: 'key' };
   var MODULE_LABEL = {}; (D.modules || []).forEach(function (m) { MODULE_LABEL[m.id] = m.label; });
   MODULE_LABEL.team = MODULE_LABEL.team || 'Team live';
   MODULE_LABEL.team_grant = 'Can give Team live to others';
   var STAGE_CLOSE_PREFIX = 'Follow-up closed — lead moved to ';
+  /* live's settings sections (settings.routes SECTIONS + the two page-link rows), in the words of the Settings cards */
+  var SETTINGS_WORDS = { telegram: 'Telegram', facebook: 'Facebook', 'facebook.subscription': 'Facebook page link', 'facebook.page2_subscription': 'Second Facebook page link',
+    sheet: 'Google Sheet', landing: 'Landing page', sheetpush: 'Google Sheet (push)', smtp: 'Email sending', zoho: 'Email', alerts: 'Alerts',
+    whatsapp: 'WhatsApp templates', whatsapp_leads: 'WhatsApp Leads', leads: 'New lead assignment' };
+  /* stored column names in a diff, said the way the screens say them */
+  var FIELD_WORDS = { name: 'Name', email: 'Email', alt_phone: 'Alternate phone', city: 'City', tier: 'Tier', online_batch: 'Online batch', notes: 'Notes',
+    referral_name: 'Referral', campaign: 'Campaign', enquiry_date: 'Enquiry date', course: 'Course', amount: 'Amount', is_active: 'Can sign in',
+    assignment_paused: 'New leads paused', on: 'Switched on' };
+  function cap(s) { s = String(s == null ? '' : s).replace(/[._]/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); }
 
   function val(v) {
     if (v === null || v === undefined || v === '') return '—';
@@ -388,75 +421,104 @@
   }
   function full(v) { return v === null || v === undefined || v === '' ? '—' : typeof v === 'boolean' ? (v ? 'yes' : 'no') : typeof v === 'object' ? JSON.stringify(v) : String(v); }
   function tail(s, n) { var p = String(s || '').split(' · '); return p.slice(n).join(' · '); }
+  function after(s, prefix) { s = String(s || ''); return s.indexOf(prefix) === 0 ? s.slice(prefix.length) : s; }
 
-  /* data.js stores audit rows with its own action keys; this turns each into the entity/action pair live writes */
+  /* an audit row, read by live's audit_log columns (live_entity / live_action / entity_id), into verb · subject · detail.
+     Older data rows whose action key has no live pair (user.update) are read from that key. */
   function auditShape(r) {
-    var x = { entity: null, action: null, verb: '', subject: null, edits: null, summary: r.summary, bulk: r.bulk };
-    switch (r.action) {
-      case 'spend.add': x.entity = 'ad_spend'; x.action = 'create'; break;
-      case 'adaccount.off': x.entity = 'fb_ad_account'; x.action = 'turn_off'; break;
-      case 'adaccount.on': x.entity = 'fb_ad_account'; x.action = 'turn_on'; break;
-      case 'adaccount.add': x.entity = 'fb_ad_account'; x.action = 'create'; break;
-      case 'user.update':
-        x.entity = 'user'; x.subject = r.entity;
-        var off = (r.edits || []).some(function (e) { return e.field === 'is_active' && e.to === false; });
-        if (off) x.action = 'deactivate'; else { x.action = 'update'; x.edits = r.edits; x.summary = null; }
-        break;
-      case 'user.team_access':
-        x.entity = 'user'; x.action = 'permissions'; x.subject = r.entity;
-        x.edits = (r.edits || []).map(function (e) { return { field: MODULE_LABEL[e.field] || e.field, from: e.from ? 'on' : 'off', to: e.to ? 'on' : 'off' }; });
-        break;
-      case 'settings.sms_ad':
-        x.entity = 'ad_sms_period'; x.action = 'mark';
-        var m = String(r.summary || '').match(/marked (SMS on|not verified) from (.+)$/);
-        x.summary = m ? r.entity + ' · SMS ' + (m[1] === 'SMS on' ? 'on' : 'off') + ' from ' + m[2] : r.summary;
-        break;
-      case 'settings.form_owner': x.entity = 'settings'; x.action = 'update'; x.entity_id = 'facebook'; break;
-      case 'settings.whatsapp_template': x.entity = 'settings'; x.action = 'update'; x.entity_id = 'whatsapp'; break;
-      case 'lead.bulk_assign': x.entity = 'lead'; x.action = 'bulk_update'; break;
-      case 'import.done': x.entity = 'import'; x.action = 'csv'; break;
-      default: x.entity = r.entity; x.action = r.action;
+    var ent = r.live_entity, act = r.live_action;
+    var x = { entity: ent, action: act, verb: '', subject: null, edits: null, summary: r.summary || null, bulk: r.bulk, icon: null };
+    if (r.action === 'user.update') {
+      ent = x.entity = 'user';
+      act = x.action = (r.edits || []).some(function (e) { return e.field === 'is_active' && e.to === false; }) ? 'deactivate' : 'update';
     }
-    if (x.entity === 'lead') {
-      x.verb = x.action === 'update' ? 'Edited ' + (x.edits ? x.edits.length : 0) + ' field' + (x.edits && x.edits.length === 1 ? '' : 's')
-        : x.action === 'bulk_update' ? 'Bulk: ' + (x.bulk ? x.bulk.count : 0) + ' leads'
-        : x.action === 'merge' ? 'Merged duplicate' : x.action === 'delete' ? 'Deleted lead' : x.action === 'restore' ? 'Restored lead' : String(x.action).replace(/_/g, ' ');
-    } else if (x.entity === 'settings') x.verb = 'Settings — ' + x.entity_id;
-    else if (x.entity === 'ad_spend') x.verb = 'Ad spend ' + x.action.replace(/_/g, ' ');
-    else if (x.entity === 'ad_sms_period') x.verb = x.action === 'remove' ? 'Removed an ad SMS mark' : 'Marked an ad SMS on or off';
-    else if (x.entity === 'user') x.verb = x.action === 'permissions' ? 'Changed permissions' : x.action === 'reset_password' ? 'Reset a password' : 'User ' + x.action.replace(/_/g, ' ');
-    else if (x.entity === 'import') x.verb = 'CSV import';
-    else x.verb = String(x.action).replace(/_/g, ' ') + ' ' + x.entity;
+    switch (ent) {
+      case 'lead':
+        if (act === 'update') { x.verb = 'Edited ' + (r.edits ? r.edits.length : 0) + ' field' + (r.edits && r.edits.length === 1 ? '' : 's'); x.edits = r.edits; x.summary = null; }
+        else if (act === 'bulk_update') x.verb = 'Bulk: ' + (r.bulk ? r.bulk.count : 0) + ' leads';
+        else if (act === 'merge') { x.verb = 'Merged duplicate'; x.summary = after(r.summary, 'Merged duplicate: '); }
+        else if (act === 'delete') x.verb = 'Deleted lead';
+        else if (act === 'restore') x.verb = 'Restored lead';
+        else x.verb = cap(act);
+        break;
+      case 'settings':
+        x.verb = 'Settings · ' + (SETTINGS_WORDS[r.entity_id] || cap(r.entity_id || 'other'));
+        break;
+      case 'ad_spend':
+        if (act === 'import') {
+          var d = r.details || {}, bits = [];
+          if (+d.inserted > 0) bits.push(d.inserted + ' added');
+          if (+d.updated > 0) bits.push(d.updated + ' updated');
+          if (+d.merged > 0) bits.push(d.merged + ' merged');
+          x.verb = 'Ad spend import'; x.subject = r.subject;
+          x.summary = (d.trigger === 'cron' ? 'Automatic' : d.trigger ? cap(d.trigger) : 'Import') + ' · ' + (bits.length ? bits.join(', ') : 'nothing changed');
+        } else {
+          x.verb = act === 'create' ? 'Ad spend added' : act === 'update' ? 'Ad spend changed' : act === 'delete' ? 'Ad spend removed' : 'Ad spend ' + String(act).replace(/_/g, ' ');
+          x.summary = after(after(r.summary, 'Spend recorded · '), 'Spend removed · ');
+          if (r.edits && r.edits.length) {
+            /* the amount and its month/campaign: "Amount: ₹500 → ₹600 · Dec 2026 · Karnal Admissions 2026" */
+            x.edits = r.edits.map(function (e) { return e.field === 'amount' ? { field: 'amount', from: fmt.inr(e.from), to: fmt.inr(e.to) } : e; });
+            x.where = tail(r.summary, 1);
+            x.summary = null;
+          }
+        }
+        break;
+      case 'fb_ad_account':
+        x.verb = act === 'turn_off' ? 'Ad account turned off' : act === 'turn_on' ? 'Ad account turned on' : act === 'create' ? 'Ad account added' : act === 'delete' ? 'Ad account removed' : 'Ad account ' + String(act).replace(/_/g, ' ');
+        x.subject = r.subject; x.summary = null;
+        break;
+      case 'ad_sms_period': {
+        x.verb = act === 'remove' ? 'Removed an ad SMS mark' : act === 'mark' ? 'Marked an ad SMS on or off' : 'Changed an ad SMS mark';
+        /* live adSmsAuditSummary: "<ad> · SMS on|off from <date>" */
+        var s = String(r.summary || ''), m = s.match(/: (.+) marked (SMS on|not verified) from (.+)$/) || s.match(/removed for (.+) \((SMS on|SMS off|not verified) from ([^)]+)\)/);
+        if (m) x.summary = m[1] + ' · SMS ' + (m[2] === 'SMS on' ? 'on' : 'off') + ' from ' + m[3];
+        break;
+      }
+      case 'user':
+        x.subject = r.subject || r.entity;
+        if (act === 'permissions') {
+          x.verb = 'Changed permissions';
+          x.edits = (r.edits || []).map(function (e) { return { field: MODULE_LABEL[e.field] || e.field, from: e.from ? 'on' : 'off', to: e.to ? 'on' : 'off', said: true }; });
+          x.summary = null;
+        } else if (act === 'deactivate') { x.verb = 'Sign-in turned off'; x.summary = null; }
+        else if (act === 'reset_password') { x.verb = 'Reset a password'; x.summary = null; }
+        else { x.verb = act === 'update' ? 'Changed a user' : 'User ' + String(act).replace(/_/g, ' '); x.edits = r.edits; x.summary = null; }
+        break;
+      default:
+        x.verb = cap(act) + ' ' + String(ent || '').replace(/_/g, ' ');
+    }
+    x.icon = ACTION_ICON[act] || ENTITY_ICON[ent] || 'settings';
     /* the ad-spend tick (live #1, f14a7bb): an admin without it sees the row, never the rupees */
-    if (x.entity === 'ad_spend' && !money) {
+    if (ent === 'ad_spend' && !money) {
       if (x.edits) x.edits = x.edits.map(function (e) { return { field: e.field, from: 'hidden', to: 'changed (hidden)' }; });
-      if (x.summary) x.summary = String(x.summary).replace(/₹[\d,]+(\.\d+)?/g, 'amount hidden');
+      if (x.summary) x.summary = String(x.summary).replace(/\s*₹[\d,]+(\.\d+)?/g, '').replace(/\s+·\s+$/, '');
     }
     return x;
   }
 
   function shape(r) {
-    var o = { r: r, kind: r.kind, color: KIND_COLOR[r.kind] || 'default', subject: null, verb: '', detail: '—', tip: '' };
+    var o = { r: r, kind: r.kind, color: KIND_COLOR[r.kind] || 'default', subject: null, verb: '', detail: '—', tip: '', icon: TYPE_ICON[r.type] || 'activity' };
     if (r.src === 'activity') {
       switch (r.type) {
         case 'call': o.verb = r.call_status ? 'Called — ' + r.call_status : 'Called'; o.detail = r.note || tail(r.summary, 2) || '—'; break;
         case 'status_change': o.verb = r.to_stage ? 'Moved to ' + r.to_stage : 'Stage moved';
           o.detail = r.from_stage ? r.from_stage + ' → ' + (r.to_stage || '—') + (tail(r.summary, 1) ? ' · ' + tail(r.summary, 1) : '') : (r.note || '—'); break;
         case 'note': o.verb = 'Note'; o.detail = r.note || '—'; break;
-        case 'whatsapp': o.verb = 'WhatsApp sent'; o.detail = r.note || tail(r.summary, 1) || '—'; break;
-        case 'email': o.verb = 'Email sent'; o.detail = r.note || tail(r.summary, 1) || '—'; break;
+        case 'whatsapp': o.verb = 'WhatsApp sent'; o.detail = r.note || (tail(r.summary, 1) ? 'Template: ' + tail(r.summary, 1) : '—'); break;
+        case 'email': o.verb = 'Email sent'; o.detail = r.note || (tail(r.summary, 1) ? 'Template: ' + tail(r.summary, 1) : '—'); break;
         case 're_enquiry': o.verb = 'Enquired again'; o.detail = r.note || (tail(r.summary, 1) ? 'Came again via ' + tail(r.summary, 1) : '—'); break;
         case 'created': o.verb = 'Lead created'; o.detail = tail(r.summary, 1) || '—'; break;
-        case 'imported': o.verb = 'Imported'; o.detail = r.summary || '—'; break;
-        case 'assigned': o.verb = 'Assigned'; o.detail = r.summary || '—'; break;
+        case 'imported': o.verb = 'Imported'; o.detail = r.note || (r.summary ? cap(after(r.summary, 'Imported ')) : '—'); break;
+        case 'assigned': o.verb = 'Assigned';
+          o.detail = r.note || (r.summary ? after(after(r.summary, 'Reassigned '), 'Assigned to ').replace(/^(?!.*→)/, 'To ') : '—'); break;
         case 'followup_set': o.verb = 'Follow-up set'; o.detail = r.note || r.summary || '—'; break;
         case 'followup_done': o.verb = String(r.note || '').indexOf(STAGE_CLOSE_PREFIX) === 0 ? 'Follow-up closed' : 'Follow-up done'; o.detail = r.note || '—'; break;
         case 'system': o.verb = 'System note'; o.detail = r.note || '—'; break;
-        default: o.verb = String(r.type || 'Activity');
+        default: o.verb = cap(r.type || 'Activity');
       }
     } else {
       var x = auditShape(r);
-      o.verb = x.verb; o.subject = x.subject;
+      o.verb = x.verb; o.subject = x.subject; o.icon = x.icon;
       o.color = ACTION_COLOR[x.action] || o.color;
       if (x.bulk) {
         var bits = [x.bulk.count + ' lead' + (x.bulk.count === 1 ? '' : 's')];
@@ -465,10 +527,10 @@
         if (x.bulk.failed > 0) bits.push('(' + x.bulk.failed + ' failed)');
         o.detail = bits.join(' ');
       } else if (x.edits && x.edits.length) {
-        var cut = false;
-        var shown = x.edits.slice(0, 3).map(function (e) { var a = val(e.from), b = val(e.to); if (a !== full(e.from) || b !== full(e.to)) cut = true; return e.field + ': ' + a + ' → ' + b; });
-        o.detail = shown.join(' · ') + (x.edits.length > 3 ? ' · +' + (x.edits.length - 3) + ' more' : '');
-        if (cut || x.edits.length > 3) o.tip = x.edits.map(function (e) { return e.field + ': ' + full(e.from) + ' → ' + full(e.to); }).join(' · ');
+        var cut = false, word = function (e) { return e.said ? e.field : (FIELD_WORDS[e.field] || cap(e.field)); };
+        var shown = x.edits.slice(0, 3).map(function (e) { var a = val(e.from), b = val(e.to); if (a !== full(e.from) || b !== full(e.to)) cut = true; return word(e) + ': ' + a + ' → ' + b; });
+        o.detail = shown.join(' · ') + (x.edits.length > 3 ? ' · +' + (x.edits.length - 3) + ' more' : '') + (x.where ? ' · ' + x.where : '');
+        if (cut || x.edits.length > 3) o.tip = x.edits.map(function (e) { return word(e) + ': ' + full(e.from) + ' → ' + full(e.to); }).join(' · ');
       } else if (x.summary) o.detail = x.summary;
     }
     return o;
@@ -639,7 +701,7 @@
     }
     var none = o.detail === '—';
     return '<div class="al-row" role="listitem">' +
-      '<span class="al-ic al-ic--' + o.kind + '" aria-hidden="true">' + ic(KIND_ICON[o.kind] || 'activity') + '</span>' +
+      '<span class="al-ic al-ic--' + o.kind + '" aria-hidden="true">' + glyph(o.icon) + '</span>' +
       '<span class="al-when"><span class="al-time">' + esc(t) + '</span>' + (forTxt ? '<span class="al-for">' + esc(forTxt.trim()) + '</span>' : '') + '</span>' +
       '<span class="al-who' + (grey ? ' is-grey' : '') + '"><span class="avatar al-avatar' + (grey ? ' avatar--grey' : '') + '" aria-hidden="true">' + (r.user_id == null ? ic('zap') : esc(initials(whoName))) + '</span><span class="al-who__name">' + esc(whoName) + '</span></span>' +
       '<span class="al-what"><span class="al-verb al-verb--' + o.color + '">' + esc(o.verb) + '</span>' + lead + (o.subject ? '<span class="al-subj">' + esc(o.subject) + '</span>' : '') + '</span>' +
@@ -681,11 +743,9 @@
   var dayTotals = {};
   function render(opts) {
     opts = opts || {};
-    if (!HSIM.canOpen('audit')) { $('al-page').hidden = true; return; }
-    $('al-page').hidden = false;
-    var raw = baseRows();
-    var capped = raw.length > CAP;
-    var rows = apply(raw, F);
+    /* live applies the filters in the query and caps what is left, so the cap note only shows when the FILTERED list is over it */
+    var rows = apply(baseRows(), F);
+    var capped = rows.length > CAP;
     if (capped) rows = rows.slice(0, CAP);
     dayTotals = {}; rows.forEach(function (r) { var d = r.at.slice(0, 10); dayTotals[d] = (dayTotals[d] || 0) + 1; });
     var op = options();
@@ -853,7 +913,7 @@
         }).join('') + '</div></fieldset>';
     }).join('') +
       '<button class="sheet-btn sheet-btn--ghost al-sclear" type="button" id="al-s-clear"' + (setCount(draft) ? '' : ' hidden') + '>Clear all</button>';
-    var applyLabel = function () { var n = apply(baseRows(), draft).length; return 'Show ' + fmt.num(n) + ' event' + (n === 1 ? '' : 's'); };
+    var applyLabel = function () { var n = Math.min(CAP, apply(baseRows(), draft).length); return 'Show ' + fmt.num(n) + ' event' + (n === 1 ? '' : 's'); };
     var api = H.sheet({
       id: 'al-sheet-filters', title: 'Filters', sub: LEAD ? 'Lead: ' + LEAD.name : rangeWords() + ' · ' + fmt.range({ from: F.from, to: F.to }),
       body: body,

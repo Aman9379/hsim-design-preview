@@ -57,29 +57,27 @@
   @container fucol (max-width: 191.98px) { .fu-col--upcoming .fu-tlong { display: none; } .fu-col--upcoming .fu-tshort { display: inline; } }
   .fu-cnt { flex: none; display: inline-grid; place-items: center; min-width: 30px; height: 26px; padding: 0 9px; border-radius: var(--r-pill);
     background: var(--tone-tint); color: var(--tone); font: 700 14px/1 var(--font-title); font-variant-numeric: tabular-nums; }
-  .fu-cards { display: flex; flex-direction: column; gap: 10px; }
+  .fu-cards { display: flex; flex-direction: column; gap: var(--sp-3); }
   .fu-capline { margin: 12px 6px 2px; font-size: var(--fs-label); line-height: 1.45; color: var(--muted); }
-  .fu-col .row-loadmore { padding: 12px 6px 2px; }
+  .fu-col .row-loadmore { padding: var(--sp-3) 6px 2px; }
+  .fu-col .row-loadmore .sheet-btn { min-height: 40px; }
 
   /* ---------- one card (follow-up or Not initiated) */
-  .fu-card { container: fucard / inline-size; position: relative; min-width: 0; padding: 14px 14px 12px; border-radius: 18px; background: var(--card);
+  .fu-card { container: fucard / inline-size; position: relative; min-width: 0; padding: var(--sp-4) var(--sp-4) var(--sp-3); border-radius: var(--r-tile); background: var(--card);
     box-shadow: var(--shadow-card); transition: box-shadow var(--dur) ease; }
   @media (hover: hover) { .fu-card:hover { box-shadow: 0 2px 4px rgba(17, 24, 39, .05), 0 10px 24px rgba(17, 24, 39, .09); } }
   .fu-card__in { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-  .fu-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 22px; }
-  .fu-due { font: 600 13px/1.3 var(--font-text); color: var(--ink-2); min-width: 0; padding-top: 2px; }
+  .fu-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 24px; }
+  .fu-top .badge { flex: none; }
+  .fu-due { font: 600 13px/1.3 var(--font-text); color: var(--ink-2); min-width: 0; padding-top: 4px; }
   .row-meta .fu-due { padding-top: 0; }
   .fu-due.is-late { color: var(--bad); }
   .fu-due.is-today { color: var(--ink); }
-  .fu-score { flex: none; display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: var(--r-pill); font: 600 12px/1 var(--font-text); }
-  .fu-score--hot { background: var(--bad-tint); color: var(--bad); }
-  .fu-score--warm { background: var(--warn-tint); color: var(--warn); }
-  .fu-score--cold { background: var(--brand-tint); color: var(--brand-text); }
   .fu-namerow { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
   .fu-name { min-width: 0; max-width: 100%; font: 600 16px/1.3 var(--font-text); color: var(--ink); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 6px; }
   .fu-name:hover { color: var(--brand-text); text-decoration: underline; text-underline-offset: 3px; }
   .fu-name:focus-visible { outline: none; box-shadow: var(--ring); }
-  .fu-stage { flex: none; display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--tile); color: var(--ink-2); font: 600 12px/1 var(--font-text); white-space: nowrap; }
+  .fu-namerow .badge { flex: none; }
   .fu-num { font: 500 14px/1.35 var(--font-text); color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .fu-num.is-none { color: var(--muted); font-style: italic; }
   .fu-reason { font: italic 400 13.5px/1.4 var(--font-text); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -89,7 +87,7 @@
   .fu-src { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); font: 600 12px/1 var(--font-text); white-space: nowrap; }
   @media (max-width: 1179.98px) { .fu-card { padding: 12px 10px 10px; } }
   .fu-sep { height: 1px; margin: 6px 0 4px; background: var(--line); }
-  /* at rest a card shows ONE action row (Call · Done · Log…) and ONE date row (+1d · +3d · +7d · ⋯);
+  /* at rest a card shows ONE action row (Call · Done · Log) and ONE date row (+1d · +3d · +7d · ⋯);
      WhatsApp, Reschedule (pick a date) and Cancel live in the circular ⋯ menu */
   .fu-acts { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .fu-acts > .fu-btn { flex: 1 1 0; }
@@ -128,14 +126,16 @@
   @container fucard (max-width: 159.98px) { .fu-acts--3 { flex-wrap: wrap; } .fu-acts--3 .fu-btn--log { flex-basis: 100%; } .fu-resched { flex-wrap: wrap; row-gap: 8px; } .fu-chip { flex: 1 1 40px; } }
 
   /* ---------- states inside a column / tab */
-  .fu-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 26px 16px 24px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-card); }
+  .fu-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: var(--sp-6) var(--sp-4); border-radius: var(--r-tile); background: var(--card); box-shadow: var(--shadow-card); }
   .fu-state__ic { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 4px; background: var(--good-tint); color: var(--good); }
   .fu-state__ic .ic { width: 22px; height: 22px; }
   .fu-state--error .fu-state__ic { background: var(--bad-tint); color: var(--bad); }
   .fu-state__title { font: 600 16px/1.3 var(--font-title); color: var(--ink); }
-  .fu-state__text { max-width: 280px; font-size: var(--fs-label); line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+  /* title and text span the card (centred lines, one shared left edge), balanced so no line is a lone word */
+  .fu-state__title, .fu-state__text { align-self: stretch; text-wrap: balance; }
+  .fu-state__text { margin: 0; font-size: var(--fs-label); line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
   .fu-state .btn { margin-top: 8px; }
-  .fu-skel { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-card); }
+  .fu-skel { display: flex; flex-direction: column; gap: 10px; padding: var(--sp-4); border-radius: var(--r-tile); background: var(--card); box-shadow: var(--shadow-card); }
 
   /* ---------- phone */
   .fu-phone { display: none; }
@@ -168,8 +168,13 @@
   .fu-list .row.fu-row .row-main { padding-right: 112px; }
   .fu-rtitle { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .fu-rtitle .row-title { min-width: 0; }
-  .fu-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; }
-  .fu-dot--hot { background: var(--bad); } .fu-dot--warm { background: #D98A00; } .fu-dot--cold { background: var(--brand); }
+  /* score on a phone row: a 12 px icon plus the word, never colour alone */
+  .fu-band { flex: none; display: inline-flex; align-items: center; gap: 3px; font: 600 12.5px/1 var(--font-text); color: var(--muted); }
+  .fu-band .ic { width: 12px; height: 12px; stroke-width: 2.4; }
+  .fu-band--hot { color: var(--bad); }
+  .fu-band--warm { color: var(--warn); }
+  .fu-rsub { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .fu-rnum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .fu-row .row-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow: hidden; white-space: normal; color: var(--muted); font-size: 14px; line-height: 1.35; }
   .fu-row .row-meta .fu-due { font-size: 14px; }
   .fu-row .fu-rowner { display: flex; align-items: center; gap: 5px; }
@@ -229,7 +234,7 @@
 </style>
 </head>
 <body>
-<main>
+<main data-state-own>
   <header class="b-head">
     <div class="b-head__text">
       <div class="fu-titlerow">
@@ -263,7 +268,7 @@
   var pic = function (n) { return H.partsIcon ? H.partsIcon(n, 'sheet-ic') : ''; };
   var params = new URLSearchParams(location.search);
 
-  /* ------------------------------------------------------------------ page preview switches (prototype only)
+  /* ------------------------------------------------------------------ page preview switches (prototype only; offered in the shell's Demo menu, see registerDemo)
      #loading #empty #error #error-ni  : the live column states (each column fails on its own; #error-ni only Not initiated)
      ?cap=3                             : the server cap (100 on live) lowered, to show the "+N more not shown" line
      ?clash=1                           : a colleague changed the follow-up first (Done / Cancel get the server's 409 sentence)
@@ -272,6 +277,7 @@
   var CLASH = params.get('clash') === '1';
   var NOPHONE = params.get('nophone') === '1';
   var STICKY = 'hsim.fu.assigned';
+  var HINT = 'hsim.fu.swiped';   /* the phone swipe hint shows until the first swipe */
 
   var COLS = [
     { key: 'notInitiated', hash: 'not-initiated', title: 'Not initiated – leads today', short: 'Not initiated', tone: 'ni',
@@ -299,6 +305,7 @@
   var clashed = {};   /* ?clash=1 refuses each card once */
   var phoneTab = null;
   var assigned = '';
+  var PAGE = 8, colShown = {};   /* laptop: cards drawn per column before "Show 8 more" */
 
   /* ------------------------------------------------------------------ who is looking (Preview as) */
   function viewer() {
@@ -330,7 +337,7 @@
   function setAssigned(id) {
     assigned = readId(id);
     if (assigned) H.store.set(STICKY, assigned); else H.store.del(STICKY);
-    mirrorUrl(); render();
+    colShown = {}; mirrorUrl(); render();
   }
   /* back/forward into this page re-reads ?assigned= on load; the page itself only replaces the URL, so it adds no history */
 
@@ -357,7 +364,8 @@
   function dayWords(at) { return F.day(at.slice(0, 10)) + ', ' + F.time(at); }
   /* "Today, 12:41 PM" inside a sentence reads "today, 12:41 PM" */
   function midWhen(at) { return F.when(at).replace(/^(Today|Yesterday|Tomorrow)\b/, function (w) { return w.toLowerCase(); }); }
-  function dateTimeLong(at) { return F.dayShort(at.slice(0, 10)) + ' ' + at.slice(0, 4) + ', ' + F.time(at); }
+  /* 'Tomorrow, 10:30 AM' · 'Sat 12 Dec, 10:30 AM' (every date on this page is within weeks of today, so no year) */
+  function dateTimeLong(at) { return F.when(at); }
   function dueText(col, x) {
     if (col === 'overdue') return plural(Math.max(1, x.overdueDays || U.daysBetween(x.due_at.slice(0, 10), TODAY)), 'day late', 'days late');
     if (col === 'today') return F.time(x.due_at);
@@ -365,6 +373,16 @@
   }
   function dueCls(col) { return col === 'overdue' ? ' is-late' : col === 'today' ? ' is-today' : ''; }
   function scoreWord(b) { return b === 'hot' ? 'Hot' : b === 'warm' ? 'Warm' : 'Cold'; }
+  /* the same pills as Leads and the lead page: Hot = bad (with the zap), Warm = warn, Cold = neutral; stage tones from data.js */
+  function scoreBadge(l) {
+    var b = l.score_band, t = b === 'hot' ? ' badge--bad' : b === 'warm' ? ' badge--warn' : '';
+    return '<span class="badge' + t + '" title="Score ' + l.score + '">' + (b === 'hot' ? ic('zap') : '') + scoreWord(b) + '</span>';
+  }
+  function stageBadge(stage) { var t = D.stageTone(stage); return '<span class="badge' + (t ? ' badge--' + t : '') + '">' + esc(stage) + '</span>'; }
+  function bandWord(l) {
+    var b = l.score_band || 'cold', icn = b === 'hot' ? 'zap' : b === 'warm' ? 'trend-up' : 'trend-down';
+    return '<span class="fu-band fu-band--' + b + '" title="Score ' + l.score + '">' + ic(icn) + scoreWord(b) + '</span>';
+  }
   function showAssignee(v, lead) {
     if (assigned !== '' || lead.ownerId == null) return false;
     return v.seesAll || lead.ownerId !== v.id;
@@ -385,15 +403,15 @@
     var who = showAssignee(v, l) ? '<span class="fu-who-line" title="Assigned to ' + esc(l.owner) + '">' + ic('user') + '<span class="fu-lbl">' + esc(l.owner) + '</span></span>' : '';
     var call = ph ? '<a class="fu-btn fu-btn--call" href="' + esc(F.tel(ph)) + '" title="Call ' + esc(nm) + '" aria-label="Call ' + esc(nm) + '">' + ic('phone') + '<span class="fu-lbl">Call</span></a>' : '';
     return '<article class="fu-card" data-lead="' + id + '" aria-label="' + esc(nm) + '"><div class="fu-card__in">' +
-      '<div class="fu-top"><span class="fu-due' + dueCls(col) + '">' + esc(dueText(col, x)) + '</span><span class="fu-score fu-score--' + l.score_band + '">' + scoreWord(l.score_band) + '</span></div>' +
-      '<div class="fu-namerow"><a class="fu-name" href="lead.html?id=' + id + '" title="' + esc(l.name) + '">' + esc(nm) + '</a><span class="fu-stage">' + esc(l.stage) + '</span></div>' +
+      '<div class="fu-top"><span class="fu-due' + dueCls(col) + '">' + esc(dueText(col, x)) + '</span>' + scoreBadge(l) + '</div>' +
+      '<div class="fu-namerow"><a class="fu-name" href="lead.html?id=' + id + '" title="' + esc(l.name) + '">' + esc(nm) + '</a>' + stageBadge(l.stage) + '</div>' +
       '<div class="fu-num' + (ph ? '' : ' is-none') + '">' + (ph ? esc(F.phone(ph)) : 'No phone') + '</div>' +
       (x.reason ? '<div class="fu-reason" title="' + esc(x.reason) + '">' + esc(x.reason) + '</div>' : '') +
       (who ? '<div class="fu-meta">' + who + '</div>' : '') +
       '<div class="fu-sep" role="presentation"></div>' +
       '<div class="fu-acts' + (ph ? ' fu-acts--3' : '') + '">' + call +
         '<button class="fu-btn fu-btn--done" type="button" data-a="done" data-lead="' + id + '" title="Mark as done" aria-label="Mark ' + esc(nm) + ' done">' + ic('check') + '<span class="fu-lbl">Done</span></button>' +
-        '<button class="fu-btn fu-btn--log" type="button" data-a="log" data-lead="' + id + '" title="Record what happened — a call, or just a note" aria-label="Record what happened with ' + esc(nm) + ' — a call, or just a note">' + ic('note') + '<span class="fu-lbl">Log…</span></button>' +
+        '<button class="fu-btn fu-btn--log" type="button" data-a="log" data-lead="' + id + '" title="Record what happened — a call, or just a note" aria-label="Record what happened with ' + esc(nm) + ' — a call, or just a note">' + ic('note') + '<span class="fu-lbl">Log</span></button>' +
       '</div>' +
       '<div class="fu-resched">' +
         CHIPS.map(function (c) {
@@ -408,17 +426,17 @@
   function niCard(x, v) {
     var l = x.lead, nm = l.name_display || l.name, ph = phoneOf(l), id = l.id;
     var who = showAssignee(v, l) ? '<span class="fu-who-line" title="Assigned to ' + esc(l.owner) + '">' + ic('user') + '<span class="fu-lbl">' + esc(l.owner) + '</span></span>' : '';
-    /* Not initiated: Call · Log… · ⋯ (WhatsApp, Open lead) — no date row, there is no follow-up behind it */
+    /* Not initiated: Call · Log · ⋯ (WhatsApp, Open lead) — no date row, there is no follow-up behind it */
     var call = ph ? '<a class="fu-btn fu-btn--call" href="' + esc(F.tel(ph)) + '" title="Call ' + esc(nm) + '" aria-label="Call ' + esc(nm) + '">' + ic('phone') + '<span class="fu-lbl">Call</span></a>' : '';
     var more = ph ? '<button class="fu-ibtn fu-ibtn--more" type="button" data-a="more" data-compact="1" data-ni="1" data-lead="' + id + '" data-tip="More — WhatsApp, open lead" aria-haspopup="dialog" aria-label="More actions for ' + esc(nm) + '">' + ic('dots') + '</button>' : '';
     return '<article class="fu-card fu-card--ni" data-lead="' + id + '" aria-label="' + esc(nm) + '"><div class="fu-card__in">' +
-      '<div class="fu-top"><span class="fu-due">Came in ' + esc(F.time(x.created_at)) + '</span><span class="fu-score fu-score--' + l.score_band + '">' + scoreWord(l.score_band) + '</span></div>' +
+      '<div class="fu-top"><span class="fu-due">Came in ' + esc(F.time(x.created_at)) + '</span>' + scoreBadge(l) + '</div>' +
       '<div class="fu-namerow"><a class="fu-name" href="lead.html?id=' + id + '" title="' + esc(l.name) + '">' + esc(nm) + '</a></div>' +
       '<div class="fu-num' + (ph ? '' : ' is-none') + '">' + (ph ? esc(F.phone(ph)) : 'No phone') + '</div>' +
       '<div class="fu-meta"><span class="fu-src">' + esc(l.sourceLabel || l.source || l.platform) + '</span>' + who + '</div>' +
       '<div class="fu-sep" role="presentation"></div>' +
       '<div class="fu-acts">' + call +
-        '<button class="fu-btn fu-btn--log" type="button" data-a="log" data-ni="1" data-lead="' + id + '" title="Record what happened — a call, or just a note" aria-label="Record what happened with ' + esc(nm) + ' — a call, or just a note">' + ic('note') + '<span class="fu-lbl">Log…</span></button>' + more +
+        '<button class="fu-btn fu-btn--log" type="button" data-a="log" data-ni="1" data-lead="' + id + '" title="Record what happened — a call, or just a note" aria-label="Record what happened with ' + esc(nm) + ' — a call, or just a note">' + ic('note') + '<span class="fu-lbl">Log</span></button>' + more +
       '</div>' +
     '</div></article>';
   }
@@ -432,7 +450,7 @@
     if (kind === 'loading') return '<div aria-busy="true" aria-label="Loading ' + esc(col.short) + '" class="fu-cards">' + skel() + skel() + skel() + '</div>';
     if (kind === 'error') return '<div class="fu-state fu-state--error" role="alert"><div class="fu-state__ic">' + ic('alert') + '</div><div class="fu-state__title">Couldn\'t load</div>' +
       '<p class="fu-state__text">Something went wrong</p><button class="btn btn--sm" type="button" data-a="retry" data-col="' + col.key + '">' + ic('refresh') + 'Retry</button></div>';
-    return '<div class="fu-state" role="status"><div class="fu-state__ic">' + ic('check') + '</div><div class="fu-state__title">' + esc(col.empty[0]) + '</div><p class="fu-state__text">' + esc(col.empty[1]) + '</p></div>';
+    return '<div class="fu-state" role="status" data-lc-ok="centred empty state: its lines are centred under the icon, so they do not share a left edge"><div class="fu-state__ic">' + ic('check') + '</div><div class="fu-state__title">' + esc(col.empty[0]) + '</div><p class="fu-state__text">' + esc(col.empty[1]) + '</p></div>';
   }
   function chipText(col, n) {
     var s = colState[col.key];
@@ -465,6 +483,38 @@
     renderTools(v);
     renderBoard(v);
     renderPhone(v);
+    restoreFocus();
+  }
+
+  /* ---------- keyboard place after an action (Log, Done, a date chip, Reschedule, Cancel, a swipe)
+     The card is redrawn or leaves its column, so focus would drop to <body> and the next Tab would start again at
+     "Skip to content". Instead focus goes back to the same place in that column: the same card if it is still there,
+     else the card now in its position (its first action), else the column heading (laptop) or tab (phone). */
+  var anchor = null;
+  function firstAction(card) { return qs('.fu-acts a, .fu-acts button', card) || qs('.fu-name', card); }
+  function noteAnchor(el) {
+    var item = el && el.closest('.fu-card, .fu-row'), list = item && item.parentNode;
+    var key = list && (list.getAttribute('data-list') || list.getAttribute('data-plist'));
+    if (!key) return;
+    anchor = { key: key, phone: list.hasAttribute('data-plist'), idx: qsa(':scope > .fu-card, :scope > .fu-row', list).indexOf(item),
+      lead: item.getAttribute('data-lead'), a: el.getAttribute('data-a'), t: Date.now() };
+  }
+  function restoreFocus() {
+    var cur = document.activeElement;
+    if (!anchor || Date.now() - anchor.t > 120000) return;
+    if (cur && cur !== document.body && document.contains(cur)) return;            /* never take focus from where it is */
+    if (document.documentElement.classList.contains('sheet-lock')) return;          /* a sheet owns focus; it hands it back */
+    var c = BYKEY[anchor.key], items, same, item, target;
+    if (anchor.phone) {
+      items = qsa('[data-plist="' + anchor.key + '"] > .fu-row').filter(function (r) { return !r.classList.contains('row-paged-off'); });
+    } else items = qsa('[data-list="' + anchor.key + '"] > .fu-card');
+    same = items.filter(function (n) { return n.getAttribute('data-lead') === anchor.lead; })[0];
+    item = same || items[Math.min(anchor.idx, items.length - 1)];
+    if (item) target = anchor.phone ? qs('.row-main', item) : ((same && anchor.a && qs('[data-a="' + anchor.a + '"]', item)) || firstAction(item));
+    else target = anchor.phone ? qs('#pt-' + c.hash) : qs('#h-' + c.hash);
+    if (!target || target.offsetParent === null) return;
+    target.focus();
+    if (item) noteAnchor(target);
   }
 
   function renderTools(v) {
@@ -484,10 +534,12 @@
     if (s !== 'ok') return stateBlock(s, c);
     var items = L[c.key];
     if (!items.length) return stateBlock('empty', c);
-    var shown = items.slice(0, CAP);
-    var cards = shown.map(function (x) { return c.key === 'notInitiated' ? niCard(x, v) : fuCard(x, c.key, v); }).join('');
+    var loaded = Math.min(items.length, CAP), n = Math.min(loaded, colShown[c.key] || PAGE);
+    var cards = items.slice(0, n).map(function (x) { return c.key === 'notInitiated' ? niCard(x, v) : fuCard(x, c.key, v); }).join('');
+    var more = n < loaded ? '<div class="row-loadmore"><span class="row-loadmore__count">Showing ' + n + ' of ' + loaded + '</span>' +
+      '<button class="sheet-btn" type="button" data-a="show-more" data-col="' + c.key + '">Show ' + Math.min(PAGE, loaded - n) + ' more</button></div>' : '';
     var cap = items.length > CAP ? '<p class="fu-capline">' + esc(capLine(items.length - CAP)) + '</p>' : '';
-    return '<div class="fu-cards" data-list="' + c.key + '">' + cards + '</div>' + cap;
+    return '<div class="fu-cards" data-list="' + c.key + '">' + cards + '</div>' + more + cap;
   }
   function renderBoard(v) {
     var board = qs('#fu-board');
@@ -499,14 +551,21 @@
         '<span class="fu-cnt" title="' + esc(ch.title) + '" aria-label="' + esc(ch.title) + '">' + esc(ch.t) + '</span></div>' +
         colBody(c, v) + '</section>';
     }).join('');
-    /* laptop columns draw every row up to the server cap, like live (no column paging) */
+    /* laptop columns show 8 cards, then "Show 8 more", so one long column (Upcoming) does not make the page 6,000 px tall */
+  }
+  function showMore(key) {
+    var before = colShown[key] || PAGE;
+    colShown[key] = before + PAGE; render();
+    /* keyboard: carry on at the first card that just appeared */
+    var cards = qsa('[data-list="' + key + '"] > .fu-card'), t = cards[before] && firstAction(cards[before]);
+    if (t) t.focus();
   }
 
   /* ---------- phone */
   function pRow(x, col, v) {
     var l = x.lead, nm = l.name_display || l.name, ph = phoneOf(l), id = l.id, ni = col === 'notInitiated';
     var owner = showAssignee(v, l) ? l.owner : '';
-    var sub = ph ? F.phone(ph) : 'No phone';
+    var sub = ph ? F.phone(ph).replace(/^\+91\s*/, '') : 'No phone';   /* as the Leads cards: the +91 is the same on every row */
     var meta = ni ? '<span class="fu-due">Came in ' + esc(F.time(x.created_at)) + '</span> · ' + esc(l.sourceLabel || l.source || '')
       : '<span class="fu-due' + dueCls(col) + '">' + esc(dueText(col, x)) + '</span>' + (x.reason ? ' · ' + esc(x.reason) : '');
     var acts = ni ? '' : '<div class="row-acts">' +
@@ -515,8 +574,8 @@
     return '<li class="row fu-row" data-lead="' + id + '" data-kind="' + (ni ? 'ni' : 'fu') + '" data-col="' + col + '">' +
       '<button class="row-main" type="button" data-a="log"' + (ni ? ' data-ni="1"' : '') + ' data-lead="' + id + '" aria-label="Log a call or note for ' + esc(nm) + '">' +
         '<span class="row-avatar" aria-hidden="true">' + esc(l.initials || F.initials(nm)) + '</span>' +
-        '<span class="row-text"><span class="fu-rtitle"><span class="row-title">' + esc(nm) + '</span><span class="fu-dot fu-dot--' + l.score_band + '" role="img" aria-label="' + scoreWord(l.score_band) + '" title="' + scoreWord(l.score_band) + '"></span></span>' +
-        '<span class="row-sub">' + esc(sub) + '</span></span>' +
+        '<span class="row-text"><span class="fu-rtitle"><span class="row-title">' + esc(nm) + '</span></span>' +
+        '<span class="row-sub fu-rsub"><span class="fu-rnum">' + esc(sub) + '</span>' + bandWord(l) + '</span></span>' +
         '<span class="row-meta">' + meta + '</span>' +
         (owner ? '<span class="row-meta fu-rowner" title="Assigned to ' + esc(owner) + '">' + ic('user') + esc(owner) + '</span>' : '') +
       '</button>' +
@@ -539,7 +598,7 @@
       else if (!items.length) body = stateBlock('empty', c);
       else {
         var shown = items.slice(0, CAP);
-        body = (c.key === 'notInitiated' ? '' : '<p class="fu-hint">' + ic('info') + 'Swipe right for Done, left to reschedule.</p>') +
+        body = (c.key === 'notInitiated' || H.store.get(HINT, '') ? '' : '<p class="fu-hint">' + ic('info') + 'Swipe right for Done, left to reschedule.</p>') +
           '<div class="card card--flush fu-plist"><ul class="row-list fu-list" data-plist="' + c.key + '">' + shown.map(function (x) { return pRow(x, c.key, v); }).join('') + '</ul></div>' +
           (items.length > CAP ? '<p class="fu-pcap">' + esc(capLine(items.length - CAP)) + '</p>' : '');
       }
@@ -622,11 +681,14 @@
   }
 
   /* chips and Reschedule Save: Didn't call = a plain reschedule, a call answer = a call row with the new date */
-  function dateWithCall(l, at) {
+  /* why: undefined keeps the follow-up's reason (the chips), '' clears it, text replaces it (the Reschedule dialog, live rescheduleMut) */
+  function dateWithCall(l, at, why) {
     askCalled({ name: l.name, saving: 'a new date', onAnswer: function (status) {
       if (offline()) { H.toast(KEPT, { type: 'info' }); return; }
-      if (!status) { if (!err(D.mutate.snooze(l.id, at))) H.toast('Follow-up rescheduled'); return; }
-      if (!err(D.mutate.logCall(l.id, { status: status, next: at, by: viewer().id }))) H.toast(logToast('call', false, null, status === 'Connected'));
+      var by = viewer().id;
+      if (!status) { if (!err(D.mutate.snooze(l.id, at, { reason: why, by: by }))) H.toast('Follow-up rescheduled'); return; }
+      var o = { status: status, next: at, by: by }; if (why !== undefined) o.reason = why;
+      if (!err(D.mutate.logCall(l.id, o))) H.toast(logToast('call', false, null, status === 'Connected'));
     } });
   }
 
@@ -700,7 +762,8 @@
       var at = fromLocal(qs('#fu-rs-at', api.el).value), er = qs('[data-rserr]', api.el);
       if (!at) { er.textContent = 'Choose a new time'; er.hidden = false; return; }
       if (at <= NOW) { er.textContent = 'That time has already passed — pick a later one'; er.hidden = false; return; }
-      api.close('save'); setTimeout(function () { dateWithCall(l, at); }, 40);
+      var why = qs('#fu-rs-why', api.el).value.trim();
+      api.close('save'); setTimeout(function () { dateWithCall(l, at, why); }, 40);
     });
   }
 
@@ -721,7 +784,7 @@
   }
   function openWa(id) {
     var l = leadOf(id); if (!l) return;
-    var tpls = (D.waTemplates || []).map(function (t) { var s = fill(t.text, l); return { label: t.name, sub: s.length > 64 ? s.slice(0, 62) + '…' : s, icon: 'share', fn: function () { askSent(l, t.name); } }; });
+    var tpls = (D.waTemplates || []).map(function (t) { var s = fill(t.text, l); return { label: t.name, sub: s.length > 64 ? s.slice(0, 62) + '…' : s, icon: 'message', fn: function () { askSent(l, t.name); } }; });
     tpls.push({ label: 'Open chat without a message', icon: 'arrowR', fn: function () { askSent(l, ''); } });
     H.actionSheet({ title: 'WhatsApp ' + l.name, sub: F.phone(l.phone), actions: tpls });
   }
@@ -747,19 +810,21 @@
         .concat([{ label: 'Pick date & time…', sub: 'Any day and time', icon: 'clock', fn: function () { openResched(id); } }])
     });
   }
-  /* compact = the laptop card's ⋯, which leaves out what the card already shows (Log…, Done) */
-  function moreSheet(id, ni, compact) {
+  /* compact = the laptop card's ⋯ (a popover beside the button), which leaves out what the card already shows (Log, Done) */
+  function moreSheet(id, ni, compact, anchor) {
     var l = leadOf(id); if (!l) return;
-    var acts = compact ? [] : [{ label: 'Log…', sub: 'A call, or just a note', icon: 'plusSq', fn: function () { openLog(id, ni); } }];
+    var acts = compact ? [] : [{ label: 'Log call or note', sub: 'What happened on the call, or just a note', icon: 'note', fn: function () { openLog(id, ni); } }];
     if (!ni && !compact) acts.push({ label: 'Done', icon: 'check', tone: 'good', fn: function () { doDone(id); } });
-    if (hasPhone(l)) acts.push({ label: 'WhatsApp', icon: 'share', fn: function () { openWa(id); } });
+    if (hasPhone(l)) acts.push({ label: 'WhatsApp', icon: 'whatsapp', fn: function () { openWa(id); } });
     if (!ni) acts.push({ label: 'Reschedule…', sub: 'Pick a date and time', icon: 'clock', tone: 'warn', fn: function () { openResched(id); } });
     acts.push({ label: 'Open lead', icon: 'arrowR', href: 'lead.html?id=' + id });
     if (!ni) acts.push({ label: 'Cancel follow-up', icon: 'x', tone: 'bad', fn: function () { doCancel(id); } });
-    H.actionSheet({ title: l.name, sub: hasPhone(l) ? F.phone(phoneOf(l)) : 'No phone', actions: acts });
+    H.actionSheet({ title: l.name, sub: hasPhone(l) ? F.phone(phoneOf(l)) : 'No phone', actions: acts, anchor: compact ? anchor : null });
   }
   function rowAction(act, row) {
     var id = row.getAttribute('data-lead');
+    noteAnchor(qs('.row-main', row));
+    if (!H.store.get(HINT, '')) { H.store.set(HINT, '1'); qsa('.fu-hint').forEach(function (h) { h.remove(); }); }
     if (act === 'done') doDone(id); else if (act === 'snooze') snoozeSheet(id);
   }
   function whoSheet() {
@@ -780,13 +845,15 @@
     });
   }
 
-  /* ------------------------------------------------------------------ Log… (side panel on laptop, tall sheet on phone)
+  /* ------------------------------------------------------------------ Log (side panel on laptop, tall sheet on phone)
      Live order: Call status · Outcome · Move to stage · Lost reason * · Next follow-up · Note; Cancel · Save note · Log call. */
+  /* the same quick picks as the lead page's Log call and Calling, so the chips read the same wherever a call is logged */
   function quickNext() {
     var out = [{ label: 'In 1 hour', at: U.addMin(NOW, 60) }];
-    if (TODAY + ' 18:00' > U.addMin(NOW, 30)) out.push({ label: 'Today 6 PM', at: TODAY + ' 18:00' });
-    out.push({ label: 'Tomorrow 10 AM', at: U.addDays(TODAY, 1) + ' 10:00' });
-    out.push({ label: 'In 3 days', at: U.addDays(TODAY, 3) + ' 10:00' });
+    if (NOW < TODAY + ' 18:00') out.push({ label: 'Today 6 PM', at: TODAY + ' 18:00' });
+    out.push({ label: 'Tomorrow 11 AM', at: U.addDays(TODAY, 1) + ' 11:00' });
+    out.push({ label: 'Tomorrow 5 PM', at: U.addDays(TODAY, 1) + ' 17:00' });
+    out.push({ label: 'In 3 days', at: U.addDays(TODAY, 3) + ' 11:00' });
     return out;
   }
   function openLog(id, ni) {
@@ -855,7 +922,8 @@
           : endsChase(d.stageAfter) ? (st.next === '' ? 'Log call leaves this follow-up open. ' : 'Log call leaves this follow-up open and does not set the next call above. ')
           : 'Log call marks this follow-up done and books the next call above. ';
         var b = d.moved ? 'Save note does the same.' : st.next === '' ? 'Save note leaves it open.' : d.noteDropsDate ? 'Save note leaves it open and does not set the next call.' : 'Save note marks it done and books the date above.';
-        var c = d.noteDropsDate ? ' A lead in ' + l.stage + ' is chased by the demo alerts, not by follow-ups.' : '';
+        var c = d.noteDropsDate ? ' A lead in ' + l.stage + ' is chased by the demo alerts, not by follow-ups.'
+          : d.moved && endsChase(d.moved) && st.next ? ' ' + d.moved + ' is not chased by follow-ups, so the next call above is not set.' : '';
         $('[data-conseq]').textContent = a + b + c; $('[data-conseq]').hidden = false;
       }
       var drops = (st.status || st.outcome) && d.canNote;
@@ -882,7 +950,7 @@
         if (!inp.hidden) { if (!inp.value) inp.value = toLocal(U.addDays(TODAY, 1) + ' 10:00'); inp.focus(); }
         return;
       }
-      if (e.target.closest('[data-noans]')) { api.close('saved'); saveCall({ status: 'Not Picked', next: retry.at }); return; }
+      if (e.target.closest('[data-noans]')) { api.close('saved'); saveCall({ status: 'Not Picked', next: retry.at, note: st.note.trim() }); return; }
       if (e.target.closest('[data-logcall]')) { var d = derive(); if (!d.canLog) return; api.close('saved'); saveCall({ status: st.status, outcome: st.outcome, next: st.next, stage: d.moved, lost: st.lost, note: st.note.trim() }); return; }
       if (e.target.closest('[data-savenote]')) {
         var d2 = derive(); if (!d2.canNote) return;
@@ -912,15 +980,13 @@
 
     function saveCall(o) {
       if (offline()) { H.toast(KEPT, { type: 'info' }); return; }
-      var r, by = viewer().id, stageAfter = o.stage || l.stage;
-      if (!o.next && stageAfter === 'Demo Initiated') {
-        /* Demo Initiated ends the chase: no date. (data.js logCall still asks for one; see open item.) */
-        if (o.stage) r = D.mutate.setStage(l.id, 'Demo Initiated', { note: o.note, by: by });
-        else { r = D.mutate.note(l.id, 'Call: ' + o.status + (o.outcome ? ' · ' + o.outcome : '') + (o.note ? ' — ' + o.note : '')); if (o.status === 'Connected' && leadOf(l.id).pendingFollowup) D.mutate.markDone(l.id, { by: by }); }
-      } else r = D.mutate.logCall(l.id, { status: o.status, outcome: o.outcome || '', note: o.note || '', next: o.next || undefined, stage: o.stage || undefined, lostReason: o.lost || undefined, by: by });
+      /* always a real call row (live logActivity): on Demo Initiated, Admission and Lost no date is needed, and one sent
+         is dropped by data.js and returned as dropped */
+      var r = D.mutate.logCall(l.id, { status: o.status, outcome: o.outcome || '', note: o.note || '', next: o.next || undefined, stage: o.stage || undefined, lostReason: o.lost || undefined, by: viewer().id });
       if (err(r)) return;
       /* Not initiated has no follow-up behind it: the LeadQuickLog words, never "follow-up closed" */
-      H.toast(ni ? 'Call logged' : logToast('call', false, o.stage, o.status === 'Connected' || endsChase(o.stage)));
+      var words = ni ? 'Call logged' : logToast('call', false, o.stage, o.status === 'Connected' || endsChase(o.stage));
+      H.toast(words + (r.dropped ? '. Next call not set: ' + (o.stage || l.stage) + ' is not chased by follow-ups' : ''));
     }
     function saveNote(o) {
       if (offline()) { H.toast(KEPT, { type: 'info' }); return; }
@@ -939,17 +1005,19 @@
   qs('main').addEventListener('click', function (e) {
     var b = e.target.closest('[data-a]'); if (!b) return;
     var a = b.getAttribute('data-a'), id = b.getAttribute('data-lead'), ni = b.getAttribute('data-ni') === '1';
+    if (id) noteAnchor(b);
     if (a === 'log') { e.preventDefault(); openLog(id, ni); }
     else if (a === 'done') doDone(id);
     else if (a === 'wa') openWa(id);
     else if (a === 'resched') openResched(id);
     else if (a === 'chip') { var l = leadOf(id); if (l) dateWithCall(l, b.getAttribute('data-at')); }
     else if (a === 'cancel') doCancel(id);
-    else if (a === 'more') { e.stopPropagation(); moreSheet(id, ni, b.getAttribute('data-compact') === '1'); }
+    else if (a === 'more') { e.stopPropagation(); moreSheet(id, ni, b.getAttribute('data-compact') === '1', b); }
+    else if (a === 'show-more') { showMore(b.getAttribute('data-col')); }
     else if (a === 'who') whoSheet();
     else if (a === 'retry') {
       var key = b.getAttribute('data-col');
-      H.busy(b, 600, function () { colState[key] = 'ok'; render(); });
+      H.busy(b, 600, function () { colState[key] = 'ok'; render(); registerDemo(); });
     }
   });
 
@@ -965,8 +1033,37 @@
   /* pull to refresh (phone): the live board polls every 30 s anyway */
   H.pullToRefresh(qs('#fu-phone'), function (done) { setTimeout(function () { render(); done(); }, 500); });
 
+  /* ---------- Demo control (§00y: prototype switches never sit on the page; they live in the shell's Demo menu) */
+  function urlWith(changes) {
+    var q = new URLSearchParams(location.search);
+    Object.keys(changes).forEach(function (k) { if (changes[k] == null) q.delete(k); else q.set(k, changes[k]); });
+    var s2 = q.toString(); return location.pathname.split('/').pop() + (s2 ? '?' + s2 : '');
+  }
+  function stateNow() {
+    var same = COLS.every(function (c) { return colState[c.key] === colState.today; });
+    if (same) return colState.today;
+    return colState.notInitiated === 'error' && COLS.every(function (c) { return c.key === 'notInitiated' || colState[c.key] === 'ok'; }) ? 'error-ni' : '';
+  }
+  function setColState(kind) {
+    COLS.forEach(function (c) { colState[c.key] = kind === 'error-ni' ? (c.key === 'notInitiated' ? 'error' : 'ok') : kind; });
+    try { history.replaceState(history.state, '', location.pathname + location.search + (kind === 'ok' ? '' : '#' + kind)); } catch (e) { /* ignore */ }
+    render(); registerDemo();
+  }
+  function registerDemo() {
+    if (!H.demo || !H.demo.add) return;
+    H.demo.add({ id: 'fu-demo', title: 'Follow-ups', sub: 'Show another case (tap again to turn it off)', items: [
+      { label: 'Server cap lowered to 3', sub: 'Each list ends with "+N more not shown"', checked: CAP !== 100, href: urlWith({ cap: CAP !== 100 ? null : '3' }) },
+      { label: 'A colleague changed it first', sub: 'Done and Cancel get the clash sentence', checked: CLASH, href: urlWith({ clash: CLASH ? null : '1' }) },
+      { label: 'Lead with no phone', sub: 'The first Due today lead', checked: NOPHONE, href: urlWith({ nophone: NOPHONE ? null : '1' }) }
+    ] });
+    var st = stateNow();
+    H.demo.add({ id: 'fu-states', title: 'Lists', sub: 'Each list loads on its own', items: [['ok', 'Normal'], ['loading', 'Loading'], ['empty', 'Empty'], ['error', 'Could not load'], ['error-ni', 'Only Not initiated failed']]
+      .map(function (p) { return { label: p[1], checked: st === p[0], fn: function () { setColState(p[0]); } }; }) });
+  }
+
   adoptFilter();
   render();
+  registerDemo();
   var startKey = HASH2KEY[(location.hash || '').slice(1).toLowerCase()];
   if (startKey && !H.isPhone()) setTimeout(function () { focusCol(startKey); }, 60);
 })();

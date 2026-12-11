@@ -26,7 +26,7 @@
   .st-nav__group { padding: 14px 12px 6px; font: 600 12px/1.2 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
   .st-nav__group:first-child { padding-top: 4px; }
   .st-nav__list { display: flex; flex-direction: column; gap: 2px; }
-  .st-nav__item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px 0 12px; border: 0; border-radius: 12px; background: none;
+  .st-nav__item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; padding: 0 10px 0 12px; border: 0; border-radius: 12px; background: none;
     color: var(--ink-2); font: 500 14px/1.25 var(--font-text); text-align: left; cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
   .st-nav__item .ic { width: 18px; height: 18px; flex: none; }
   .st-nav__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -75,6 +75,8 @@
   .st-hint { font-size: var(--fs-label); line-height: 1.5; color: var(--muted); }
   .st-text { font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
   .st-mono { font: 500 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+  .st-linkbox { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--tile); color: var(--ink); user-select: all; }
+  @media (max-width: 767.98px) { .st-linkbox.st-mono { font-size: 14px; } }
   .st-badge-hint { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 6px; background: var(--tile); color: var(--ink-2); font: 500 12.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
   .st-inline { display: flex; align-items: flex-end; gap: 8px; }
   .st-inline > .field { flex: 1; min-width: 0; }
@@ -206,6 +208,33 @@
   @media (min-width: 768px) { .st-inl.btn { min-height: 0; padding: 2px 6px; margin-block: -2px; margin-inline-start: -2px; } }   /* sits in the sentence: the gap after ' · ' matches the one before it */
   .st-test { display: flex; flex-direction: column; gap: 4px; }
 
+  /* App notifications (NEW, §00z) */
+  .st-new { min-height: 20px; padding: 0 7px; font-size: 12px; font-weight: 600; flex: none; }
+  .st-nav__item[aria-current='true'] .st-new { background: rgba(255,255,255,.18); color: #fff; }
+  .st-prow__title .st-new { margin-left: 4px; vertical-align: 1px; }
+  .st-group__title .st-new, .card__title .st-new { margin-left: 6px; vertical-align: 2px; }
+  .st-ntbox { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(23, 119, 255, .16); display: flex; flex-direction: column; gap: 10px; }
+  .st-ntdev { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+  .st-ntdev__label { font-weight: 600; color: var(--ink); }
+  .st-ntdev .badge { align-self: center; }
+  .st-ntdev .st-hint { flex: 1 1 220px; min-width: 0; }
+  .st-ntacts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .st-rows--tight .st-row { padding: 12px 0; }
+  .st-rows--tight .st-row .icsq--sm { width: 32px; height: 32px; }
+  .st-rows--tight .st-row .icsq--sm .ic { width: 16px; height: 16px; }
+  .st-ntdg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .st-ntdg__main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .st-ntdg__main .st-ntacts { margin-top: 6px; }
+  .st-ntover { padding: 12px 14px; border-radius: 14px; background: var(--tile); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .st-ntover .st-row__title { font-size: 14.5px; }
+  .st-ntover__kicker { margin: 0 0 2px; font: 600 12px/1.3 var(--font-text); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  .st-ntnew { border-top: 1px solid var(--line); }
+  .st-ntnew .st-row { padding-bottom: 0; }
+  .st-kinds { margin-top: 4px; }
+  @media (max-width: 1023.98px) { .st-ntdg { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 767.98px) {
+    .st-ntacts .btn { flex: 1 1 auto; }
+  }
   /* phone: grouped list of sections */
   .st-plist { display: none; flex-direction: column; gap: var(--gap); }
   .st-pgroup__label { margin: 4px 4px 8px; font: 600 13px/1.2 var(--font-text); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
@@ -298,7 +327,7 @@
      ?fail=noanswer: Meta does not answer a Check or a token test. ?delivery=mismatch: the Chandigarh token is from another App. */
   var FAIL = params.get('fail') === '1', NOANSWER = params.get('fail') === 'noanswer';
   var MISMATCH = params.get('delivery') === 'mismatch';
-  HSIM.mountShell({ active: 'more', title: 'Settings', page: 'settings', back: { label: 'Home', href: 'home.html' } });
+  HSIM.mountShell({ active: 'more', title: 'Settings', page: 'settings', back: 'more' });   /* reached from More: back and the first crumb open More in place */
 
   /* ------------------------------------------------------------------ who may edit (live: canEdit = owner || admin; a
      non-admin only arrives with the settings tick the owner gave, and then sees everything disabled). ?readonly=1
@@ -306,8 +335,8 @@
   var READONLY_PREVIEW = params.get('readonly') === '1';
   function roleNow() { return H.role(); }
   function canEdit() { var r = roleNow(); return !READONLY_PREVIEW && (r === 'owner' || r === 'admin'); }
-  /* A role without Settings on live still sees the page here, read-only, under the shell's role note ("shown here only
-     because this is a preview"). */
+  /* A role without Settings is sent on by the shell, as the live router does; only ?readonly=1 (a counsellor given the
+     Settings tick) stays here, and sees everything disabled. */
 
   var SAVED_PH = '••• saved', KEEP = 'Leave blank to keep the current value';
   var MAX_TPL = 10, MAX_ACCTS = 30;
@@ -347,6 +376,7 @@
       { k: 'tracker', label: 'Tracker sheet', icon: 'upload', cards: ['push'] }] },
     { label: 'Alerts and messages', items: [
       { k: 'alerts', label: 'Telegram and alerts', icon: 'bell', cards: ['telegram', 'alerts'] },
+      { k: 'notify', label: 'App notifications', icon: 'smartphone', cards: ['notify'], isNew: true },
       { k: 'templates', label: 'WhatsApp Templates', icon: 'message', cards: ['tpl'] }] },
     { label: 'Sign-in and email', items: [
       { k: 'signin', label: 'Security and email', icon: 'lock', cards: ['security', 'zoho'] }] }
@@ -354,7 +384,7 @@
   var SECS = {}, CARD_SEC = {};
   GROUPS.forEach(function (g) { g.items.forEach(function (s) { SECS[s.k] = s; s.cards.forEach(function (c) { CARD_SEC[c] = s.k; }); }); });
   /* hash aliases other pages link to (email-templates.html links #email) */
-  var ALIAS = { email: 'zoho', zoho: 'zoho', telegram: 'telegram', security: 'security', otp: 'security', 'sms-ads': 'sms', 'ad-accounts': 'adacc', 'sheet-push': 'push', templates: 'tpl', 'whatsapp-templates': 'tpl', 'form-owners': 'forms', landing: 'landing', website: 'sheet', 'facebook-karnal': 'fb1', 'facebook-chandigarh': 'fb2' };
+  var ALIAS = { email: 'zoho', zoho: 'zoho', telegram: 'telegram', security: 'security', otp: 'security', 'sms-ads': 'sms', 'ad-accounts': 'adacc', 'sheet-push': 'push', templates: 'tpl', 'whatsapp-templates': 'tpl', 'form-owners': 'forms', landing: 'landing', website: 'sheet', 'facebook-karnal': 'fb1', 'facebook-chandigarh': 'fb2', notifications: 'notify', 'app-notifications': 'notify' };
 
   /* ------------------------------------------------------------------ card state: saved (what the server holds) vs draft */
   var C = {};
@@ -379,6 +409,9 @@
   card('zoho', { title: 'Email', saved: { dc: X.zoho.dc, clientId: '', clientSecret: '', refresh: '', from: X.zoho.from, senderName: X.zoho.senderName },
     secrets: { clientId: { set: X.zoho.clientIdSet, hint: X.zoho.clientIdHint }, clientSecret: { set: X.zoho.clientSecretSet }, refresh: { set: X.zoho.refreshSet } } });
   card('alerts', { title: 'Alerts', saved: { untouchedHours: String(X.alerts.untouchedHours), digestTime: X.alerts.digestTime, instant: X.alerts.instant } });
+  /* App notifications (brief §00z): no setting of its own. Who hears of a new lead is live's rule, and the bell's Daily
+     digest runs at the Alerts card's digest time (live: one alerts.daily_digest_time for the bell and the Telegram group). */
+  card('notify', { title: 'App notifications', saved: {}, noSave: true });
   card('tpl', { title: 'WhatsApp Templates', saved: { list: X.templates }, noSave: true });   /* live: the editor's Save and the Delete confirm each write at once */
 
   /* things that save at once (live PauseFeed + Reply to Hi): not part of a card's draft */
@@ -389,7 +422,7 @@
   /* ?fail=1 shows the stopped catch-up (live catchupLine's Try again state) on HSIM Tricity Leads */
   if (FAIL) accounts.forEach(function (a) { if (a.account_id === 'act_600000005532') a.past = { stopped: true, fails: 5, error: 'Meta did not answer in time' }; });
   var smsAds = JSON.parse(JSON.stringify(X.smsAds));
-  var smsQ = '', smsHistOpen = null, openForm = null, tokenTest = null, offOpen = false, howOpen = false;
+  var smsQ = '', smsHistOpen = null, openForm = null, tokenTest = null, offOpen = false, howOpen = false, kindsOpen = false;
 
   var same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
   function dirty(k) { var c = C[k]; return !c.noSave && !same(c.draft, c.saved); }
@@ -958,10 +991,11 @@
   function cardPush() {
     var sp = X.sheetpush;
     var status = sp.lastSync ? sp.rows + ' leads · last full sync ' + whenWords(sp.lastSync) : sp.rows + ' leads ready — never synced';
-    var open = canEdit() || true ? '<button class="btn btn--sm" type="button" data-act="open-sheet" data-ro-keep' + (C.push.saved.sheetUrl ? ' title="Open the sheet in a new tab"' : ' disabled title="Paste the sheet link below and press Save"') + '>' + ic('external', 'ic--sm') + '<span>Open sheet</span></button>' : '';
+    /* live opens the saved link in a new tab; the prototype has no outside links, so the button shows the link to copy */
+    var open = '<button class="btn btn--sm" type="button" data-act="open-sheet" data-ro-keep aria-haspopup="dialog"' + (C.push.saved.sheetUrl ? '' : ' disabled title="Paste the sheet link below and press Save"') + '>' + ic('link', 'ic--sm') + '<span>Sheet link</span></button>';
     return cardOpen('push') + head('push', 'upload', 'icsq--good', 'Google Sheet (push)', 'Send CRM leads out to your own tracker sheet', open) +
       '<div><p class="st-text"><b>' + esc(status) + '</b></p><p class="st-hint">' + esc(C.push.saved.instant ? 'Updates as leads change, and reconciles every hour.' : 'Reconciles every hour. Instant updates are off.') + '</p></div>' +
-      '<div class="st-fields">' + field('push', 'sheetUrl', { label: 'Google Sheet link', ph: 'Paste the sheet’s address', hint: 'The sheet the leads land in — used for the Open sheet link above' }) +
+      '<div class="st-fields">' + field('push', 'sheetUrl', { label: 'Google Sheet link', ph: 'Paste the sheet’s address', hint: 'The sheet the leads land in — the Sheet link button above shows it' }) +
       '<div class="st-fields st-fields--2">' + field('push', 'scriptUrl', { label: 'Apps Script URL', ph: 'The web app URL from Apps Script', hint: 'Deploy docs/sheet-push.gs in your sheet as a web app, then paste its URL' }) +
       field('push', 'secret', { label: 'Secret', ph: 'Shared secret — use the same value in Apps Script' }) + '</div></div>' +
       checkbox('push', 'instant', 'Update the sheet as soon as a lead is added or edited') + saveRow('push') + '</article>';
@@ -996,6 +1030,102 @@
       '<p class="st-hint" data-show="alerts-instant-off" hidden>Franchise enquiries are still announced to the group — see Franchise enquiries under New lead assignment.</p>' +
       saveRow('alerts') + '</article>';
   }
+
+  /* ------------------------------------------------------------------ App notifications (brief §00z). The bell is live;
+     phone and laptop notifications are new. Who hears of a new lead is live's rule (notificationService.notifyNewLead: the
+     lead's counsellor plus every active owner and admin; a CSV import rings no row per lead, it sends one import alert to
+     owner, admins and whoever ran it), shown with today's names. The bell's Daily digest is live (cronJobs
+     runDailyDigestIfDue): every active person, at alerts.daily_digest_time, the same time as the Telegram group message,
+     so its time is the Alerts card's and is not set again here. New: each person can also have it on their phone or
+     laptop, at a time they pick in Profile › My notifications. */
+  var newTag = function () { return '<span class="badge badge--blue st-new">New</span>'; };
+  var firstName = function (u) { return u.name.split(' ')[0]; };
+  var digestClock = function () { return fmt.time(D.TODAY + ' ' + C.alerts.saved.digestTime); };
+  function ntPeople() {
+    var owners = users.filter(function (u) { return u.role === 'owner'; }), admins = users.filter(function (u) { return u.role === 'admin'; });
+    var couns = users.filter(function (u) { return u.role === 'counsellor'; });
+    return { owners: owners, admins: admins, couns: couns };
+  }
+  /* today's Daily digest row in the previewed person's own bell (data.js builds it as live's bellBody words) */
+  function ntDigestToday() {
+    var me = H.person(), n = me && me.id != null && D.notifications ? D.notifications(me.id) : null;
+    var items = n ? (Array.isArray(n) ? n : n.items || []) : [];
+    return items.filter(function (x) { return x.type === 'daily_digest' && x.created_at.slice(0, 10) === D.TODAY; })[0] || null;
+  }
+  var NT_STATUS = {
+    granted: ['On', 'good'], off: ['Off here', ''], 'default': ['Off', ''], denied: ['Blocked', 'bad'],
+    unsupported: ['Not available', ''], 'ios-install': ['Install first', '']
+  };
+  function ntStatusWord() { var st = H.notify ? H.notify.status() : 'unsupported'; return (NT_STATUS[st] || NT_STATUS.unsupported)[0]; }
+  function ntDeviceHTML() {
+    var st = H.notify ? H.notify.status() : 'unsupported', w = NT_STATUS[st] || NT_STATUS.unsupported;
+    var line = {
+      granted: 'Notifications are on for this device.',
+      off: 'Allowed, but turned off on this device.',
+      'default': 'Not turned on for this device yet.',
+      denied: 'This browser blocked notifications from HSIM. Allow them in the site settings, then check in My notifications.',
+      unsupported: 'This browser cannot show notifications. The bell inside HSIM still works.',
+      'ios-install': 'On iPhone, add HSIM to the Home Screen first.'
+    }[st] || '';
+    var btn = st === 'granted' ? '<button class="btn btn--sm" type="button" data-act="nt-test" data-ro-keep>' + ic('bell', 'ic--sm') + '<span>Send a test</span></button>'
+      : (st === 'default' || st === 'off' || st === 'ios-install') ? '<button class="btn btn--primary btn--sm" type="button" data-turn-on-notifications data-ro-keep>' + ic('bell', 'ic--sm') + '<span>Turn on for this device</span></button>' : '';
+    return '<p class="st-ntdev"><span class="st-ntdev__label">This device</span><span class="badge' + (w[1] ? ' badge--' + w[1] : '') + '">' + esc(w[0]) + '</span><span class="st-hint">' + esc(line) + '</span></p>' +
+      '<div class="st-ntacts">' + btn + '<a class="btn btn--sm btn--ghost" href="profile.html#pf-notif" data-ro-keep><span>My notifications</span>' + ic('chevron-right', 'ic--sm') + '</a></div>';
+  }
+  function ntWhoRow(icon, title, people, line) {
+    return '<div class="st-row"><span class="icsq icsq--sm">' + ic(icon) + '</span><div class="st-row__main"><p class="st-row__title"><span>' + esc(title) + '</span></p>' +
+      (people ? '<p class="st-text">' + esc(people) + '</p>' : '') + '<p class="st-row__line">' + esc(line) + '</p></div></div>';
+  }
+  /* every bell kind and who gets it: the rows data.js builds (D.notifications, live's kinds, words and recipients), and
+     the three new reminders (marked New) */
+  var NT_KINDS = [
+    ['whatsapp', 'WhatsApp Flow lead', false, 'The same people as a new lead'],
+    ['user-plus', 'Lead given to someone', false, 'The person it is moved to; a bulk move is one alert'],
+    ['refresh', 'Lead enquired again', false, 'Its counsellor; owner and admins when that person has left'],
+    ['clock', 'Follow-up due', false, 'The person whose call it is, at the time it is due, and again at 8:00 AM each day it stays overdue; owner and admins when nobody holds it'],
+    ['list', 'Daily digest', false, 'Everyone, once a day at the digest time'],
+    ['monitor-play', 'Demo today, slot passed, still running', false, 'The lead’s counsellor; owner and admins when nobody holds it'],
+    ['target', 'Leads with no next step', false, 'Owner and admins, at 6:00 PM'],
+    ['alert', 'A lead source stopped, or is back', false, 'Owner and admins'],
+    ['rupee', 'Ad spend may count twice', false, 'Owner and admins, after the 6:00 AM spend import'],
+    ['import', 'CSV import complete', false, 'Owner, admins and whoever ran the import'],
+    ['timer', 'Follow-up due soon', true, 'The person whose call it is, 5, 10 or 15 min before (they choose)'],
+    ['map-pin', 'Demo or visit soon', true, 'The lead’s counsellor, 30 min before'],
+    ['cap', 'Admission done', true, 'Owner and admins']
+  ];
+  function cardNotify() {
+    var pp = ntPeople(), dg = ntDigestToday(), at = digestClock();
+    var bosses = pp.owners.map(function (u) { return u.name + ' (Owner)'; }).concat(pp.admins.map(function (u) { return u.name + ' (Admin)'; }));
+    return cardOpen('notify') + '<div class="card__head"><span class="icsq st-ic">' + ic('smartphone') + '</span><div class="card__titles"><h2 class="card__title" id="t-notify">App notifications</h2>' +
+        '<p class="card__sub">Alerts in the bell, and now on staff phones and laptops</p></div></div>' +
+      alertBox('', 'Phone and laptop notifications are new',
+        'Each person turns them on for their own phone or laptop, and picks which ones they want, in Profile › My notifications. ' +
+        'iPhone needs HSIM on the Home Screen first (iOS 16.4 or later). The bell inside HSIM works as before.' +
+        '<div class="st-ntbox" data-slot="ntdev">' + ntDeviceHTML() + '</div>', 'info') +
+      '<div class="st-group"><h3 class="st-group__title">Who hears of a new lead</h3>' +
+        '<div class="st-rows st-rows--tight">' +
+          ntWhoRow('user-plus', 'Every new lead', andList(bosses), 'With its source and who it went to, unassigned leads too') +
+          ntWhoRow('user', 'Their own new leads', 'The counsellor the lead is given to: ' + andList(pp.couns.map(firstName)), 'Someone who sees the whole team’s leads but is not an admin still hears only of their own') +
+          ntWhoRow('import', 'Leads from a CSV import', '', 'No alert for each lead. Owner, admins and whoever ran the import get one CSV import complete alert') +
+        '</div><p class="st-hint">This is how the CRM works today. Anyone can mute New lead on their own phone or laptop in My notifications.</p></div>' +
+      '<div class="st-group" id="st-digest"><h3 class="st-group__title">Daily digest</h3>' +
+        '<div class="st-ntdg">' +
+          '<div class="st-ntdg__main"><p class="st-text">Every morning at <b>' + esc(at) + '</b>, everyone on the team gets it in their own bell: their calls due today and the ones overdue. Owner and admins also see how many leads have no next date.</p>' +
+            '<p class="st-row__line">The Telegram group gets the team’s message at the same time. One time for both, set on the Alerts card.</p>' +
+            '<div class="st-ntacts"><button class="btn btn--sm" type="button" data-go="alerts" data-focus="digestTime">' + ic('clock', 'ic--sm') + '<span>Change the time</span></button></div></div>' +
+          '<div class="st-ntover" aria-label="Your bell today">' + (dg ? '<p class="st-ntover__kicker">Your bell today</p><p class="st-row__title"><span>' + esc(dg.title) + '</span></p><p class="st-row__line">' + esc(fmt.time(dg.created_at)) + ' · ' + esc(dg.body || '') + '</p>'
+            : '<p class="st-ntover__kicker">Your bell today</p><p class="st-row__line">' + esc(C.alerts.saved.digestTime > D.NOW.slice(11, 16) ? 'Today’s digest comes at ' + at + '.' : 'No digest in this bell today.') + '</p>') + '</div>' +
+        '</div>' +
+        '<div class="st-rows st-rows--tight st-ntnew"><div class="st-row"><span class="icsq icsq--sm">' + ic('smartphone') + '</span><div class="st-row__main"><p class="st-row__title"><span>On phones and laptops too</span>' + newTag() + '</p>' +
+          '<p class="st-row__line">It can also come as a notification, at a time each person picks in My notifications.</p></div></div></div></div>' +
+      '<div class="st-details' + (kindsOpen ? ' is-open' : '') + '"><button class="st-fold__btn" type="button" data-act="fold-kinds" aria-expanded="' + kindsOpen + '" aria-controls="st-kinds-body">' + ic('chevron-right') + '<span>Every alert and who gets it</span></button>' +
+        '<div class="st-rows st-rows--tight st-kinds" id="st-kinds-body"' + (kindsOpen ? '' : ' hidden') + '>' + NT_KINDS.map(function (k) {
+          return '<div class="st-row"><span class="icsq icsq--sm">' + ic(k[0]) + '</span><div class="st-row__main"><p class="st-row__title"><span>' + esc(k[1]) + '</span>' + (k[2] ? newTag() : '') + '</p>' +
+            '<p class="st-row__line">' + esc(k[3]) + '</p></div></div>';
+        }).join('') + '</div></div>' +
+      '</article>';
+  }
+  document.addEventListener('hsim:notify', function () { var s = document.querySelector('[data-slot="ntdev"]'); if (s) { s.innerHTML = ntDeviceHTML(); H.hydrate(s); } paintNav(); });
 
   /* ------------------------------------------------------------------ WhatsApp Templates (+ Email Templates link) */
   function cardTpl() {
@@ -1034,6 +1164,11 @@
     }
     return ST[c.st] || { state: 'off', message: '' };
   }
+  /* the ad-accounts row's second line: how many are on, and when today's spend was last read (the Ad Spend page's as-of) */
+  function acctLine() {
+    var on = accounts.filter(function (a) { return a.enabled; }), last = on.map(function (a) { return a.day_ok_at || ''; }).sort().pop();
+    return on.length + ' of ' + accounts.length + ' on' + (last ? ' · today’s spend updated ' + (last.slice(0, 10) === D.TODAY ? fmt.time(last) : dayClock(last)) : '');
+  }
   function needs() { return CONNS.filter(function (c) { var s = connState(c).state; return s === 'error' || s === 'waiting'; }); }
   /* where a Fix goes: the failing ad account's row (its Try again or Check), else the card's field */
   function fixAttrs(c) { var s = connState(c); return 'data-go="' + c.card + '" data-focus="' + (c.field || '') + '"' + (s.target ? ' data-acct="' + s.target + '"' : ''); }
@@ -1060,9 +1195,11 @@
   function phoneConnList(noStatus) {
     return '<div class="st-conns">' + CONNS.map(function (c) {
       var s = connState(c);
-      return '<button class="st-link-row" type="button" data-go="' + c.card + '"><span class="icsq st-ic icsq--grey">' + ic(c.icon) + '</span><span class="st-row__main"><span class="st-row__title"><span>' + esc(c.label) + '</span>' +
+      var tone = noStatus ? '' : s.state === 'error' ? ' icsq--bad' : s.state === 'waiting' ? ' icsq--warn' : '';
+      var line = noStatus ? '' : s.message || (c.acct ? acctLine() : '');
+      return '<button class="st-link-row" type="button" data-go="' + c.card + '"><span class="icsq st-ic' + tone + '">' + ic(c.icon) + '</span><span class="st-row__main"><span class="st-row__title"><span>' + esc(c.label) + '</span>' +
         (noStatus ? '' : '<span class="badge st-conn" data-s="' + s.state + '">' + esc(c.acct ? acctBadge()[0] : c.reply ? (s.state === 'ok' ? 'Connected' : 'Off') : STATE_WORD[s.state]) + '</span>') + '</span>' +
-        (noStatus || !s.message ? '' : '<span class="st-row__line">' + esc(s.message) + '</span>') + '</span>' + ic('chevron-right') + '</button>';
+        (line ? '<span class="st-row__line">' + esc(line) + '</span>' : '') + '</span>' + ic('chevron-right') + '</button>';
     }).join('') + '</div>';
   }
 
@@ -1075,6 +1212,7 @@
       sheets: '<div class="st-pair">' + cardSheet('sheet') + cardSheet('landing') + '</div>',
       whatsapp: cardWa(), assignment: cardLeads(), forms: cardForms(), tracker: cardPush(),
       alerts: '<div class="st-pair">' + cardTelegram() + cardAlerts() + '</div>',
+      notify: cardNotify(),
       templates: cardTpl(),
       signin: '<div class="st-pair">' + cardSecurity() + cardZoho() + '</div>'
     }[k];
@@ -1104,6 +1242,7 @@
       forms: assigned ? assigned + ' ' + (assigned === 1 ? 'form' : 'forms') + ' assigned' : 'No form assigned',
       tracker: X.sheetpush.lastSync ? 'Last full sync ' + fmt.time(X.sheetpush.lastSync) : 'Never synced',
       alerts: 'Digest at ' + fmt.time(D.TODAY + ' ' + C.alerts.saved.digestTime) + (C.alerts.saved.instant ? ' · instant alerts on' : ''),
+      notify: 'Bell for all · this device ' + ({ On: 'on', 'Off here': 'off', Off: 'off', Blocked: 'blocked', 'Not available': 'cannot show them', 'Install first': 'needs HSIM installed' }[ntStatusWord()] || 'off'),
       templates: plural(C.tpl.saved.list.length, 'template', 'templates'),
       signin: (C.security.saved.otp ? 'Emailed code on' : 'Password only') + ' · Zoho email'
     };
@@ -1140,7 +1279,7 @@
     document.getElementById('st-plist').innerHTML = att + GROUPS.filter(function (g) { return g.label; }).map(function (g) {
       return '<section aria-label="' + esc(g.label) + '"><h2 class="st-pgroup__label">' + esc(g.label) + '</h2><div class="card st-pcard">' + g.items.map(function (s) {
         var st = phoneStatus(s.k);
-        return '<button class="st-prow" type="button" data-sec-btn="' + s.k + '"><span class="icsq icsq--sm">' + ic(s.icon) + '</span><span class="st-prow__text"><span class="st-prow__title">' + esc(s.label) + '</span>' +
+        return '<button class="st-prow" type="button" data-sec-btn="' + s.k + '"><span class="icsq icsq--sm">' + ic(s.icon) + '</span><span class="st-prow__text"><span class="st-prow__title">' + esc(s.label) + (s.isNew ? ' ' + newTag() : '') + '</span>' +
           '<span class="st-prow__status ' + st.cls + '" data-pstatus="' + s.k + '">' + esc(st.text) + '</span></span>' + ic('chevron-right') + '</button>';
       }).join('') + '</div></section>';
     }).join('');
@@ -1148,7 +1287,7 @@
   function paintNav() {
     Object.keys(SECS).forEach(function (k) {
       var st = secState(k), end = document.querySelector('[data-navend="' + k + '"]');
-      if (end) end.innerHTML = st.dirty ? '<span class="st-tag">Unsaved</span>' : st.bad ? '<span class="st-dot' + (st.tone === 'error' ? '' : ' is-warn') + '" title="' + (st.tone === 'error' ? 'Not working' : 'Needs a look') + '"></span><span class="sr-only">, needs a look</span>' : '';
+      if (end) end.innerHTML = st.dirty ? '<span class="st-tag">Unsaved</span>' : st.bad ? '<span class="st-dot' + (st.tone === 'error' ? '' : ' is-warn') + '" title="' + (st.tone === 'error' ? 'Not working' : 'Needs a look') + '"></span><span class="sr-only">, needs a look</span>' : SECS[k].isNew ? newTag() : '';
       var ps = document.querySelector('[data-pstatus="' + k + '"]');
       if (ps) { var p = phoneStatus(k); ps.textContent = p.text; ps.className = 'st-prow__status ' + p.cls; }
     });
@@ -1180,7 +1319,7 @@
   function lockAll(root) {
     H.qsa('input, select, textarea, button', root).forEach(function (el) {
       if (el.hasAttribute('data-ro-keep') || el.closest('[data-go]') || el.hasAttribute('data-go') || el.getAttribute('data-act') === 'sms-hist' || el.tagName === 'SUMMARY') return;
-      if (/^(how|fold-off|fold-how)$/.test(el.getAttribute('data-act') || '')) return;
+      if (/^(how|fold-off|fold-how|fold-kinds)$/.test(el.getAttribute('data-act') || '')) return;
       el.disabled = true;
     });
   }
@@ -1346,7 +1485,7 @@
   }
   function afterSave(k) {
     /* cards whose saved values change other cards' words are redrawn */
-    var redraw = { fb1: ['fb1', 'fb2', 'wa', 'leads', 'forms'], fb2: ['fb1', 'fb2'], zoho: ['security', 'zoho'], leads: ['leads'], forms: ['forms'], tpl: ['tpl'], push: ['push'], sheet: ['sheet'], landing: ['landing'], wa: ['wa'], adacc: ['adacc'], telegram: ['telegram'], alerts: ['alerts'], security: ['security'] }[k] || [k];
+    var redraw = { fb1: ['fb1', 'fb2', 'wa', 'leads', 'forms'], fb2: ['fb1', 'fb2'], zoho: ['security', 'zoho'], leads: ['leads'], forms: ['forms'], tpl: ['tpl'], push: ['push'], sheet: ['sheet'], landing: ['landing'], wa: ['wa'], adacc: ['adacc'], telegram: ['telegram'], alerts: ['alerts'], notify: ['notify'], security: ['security'] }[k] || [k];
     var onScreen = redraw.some(function (x) { return document.getElementById('card-' + x); });
     if (onScreen) {
       var y = window.scrollY, focusSave = document.activeElement && document.activeElement.getAttribute('data-save') === k;
@@ -1477,9 +1616,10 @@
     var fn = ACTS[act]; if (fn) { e.preventDefault(); fn(b, id); }
   });
 
-  function copyText(text, ok, failMsg) {
-    var done = function () { H.toast(ok); };
-    var fail = function () { H.toast(failMsg || 'Copy failed — select and copy it manually', { type: 'error' }); };
+  /* report: optional fn(copied) that shows the result in place (inside a sheet, where a toast would cover it) */
+  function copyText(text, ok, failMsg, report) {
+    var done = function () { if (report) report(true); else H.toast(ok); };
+    var fail = function () { if (report) report(false); else H.toast(failMsg || 'Copy failed — select and copy it manually', { type: 'error' }); };
     try {
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { legacy() ? done() : fail(); });
       else (legacy() ? done : fail)();
@@ -1577,6 +1717,11 @@
     },
     'acct-add': function () { acctEditor(null); },
     'fold-off': function (b) { offOpen = !offOpen; b.setAttribute('aria-expanded', offOpen); b.parentNode.classList.toggle('is-open', offOpen); document.getElementById('st-off').hidden = !offOpen; },
+    'fold-kinds': function (b) { kindsOpen = !kindsOpen; b.setAttribute('aria-expanded', kindsOpen); b.parentNode.classList.toggle('is-open', kindsOpen); document.getElementById('st-kinds-body').hidden = !kindsOpen; },
+    'nt-test': function (b) {
+      if (!H.notify) return;
+      busy(b, 400, function () { H.notify.test().then(function (how) { if (how === 'device') H.toast('Test sent to this device'); }); });
+    },
     'fold-how': function (b) { howOpen = !howOpen; b.setAttribute('aria-expanded', howOpen); b.parentNode.classList.toggle('is-open', howOpen); document.getElementById('st-how-body').hidden = !howOpen; },
     'acct-edit': function (b, id) { acctEditor(acct(id)); },
     'sms-hist': function (b, id) { smsHistOpen = smsHistOpen === id ? null : id; redrawSms('[data-act="sms-hist"][data-id="' + id + '"]'); },
@@ -1592,7 +1737,18 @@
           redrawSms(); H.toast(words, { duration: Math.min(15000, Math.max(6000, Math.ceil(words.length / 15) * 1000)) });
         });
     },
-    'open-sheet': function () { H.toast('Opening the tracker sheet in a new tab', { type: 'info' }); },
+    'open-sheet': function () {
+      var url = C.push.saved.sheetUrl, sp = X.sheetpush; if (!url) return;
+      var sh = H.sheet({ id: 'st-sheetlink', title: 'Your tracker sheet',
+        body: '<div class="st-fields"><p class="st-text">The CRM sends its leads to this Google Sheet. Open the link in Google Sheets, or share it with whoever keeps the tracker.</p>' +
+          '<div class="field"><span class="field__label">Sheet link</span><p class="st-linkbox st-mono">' + esc(url) + '</p>' +
+          '<p class="field__hint">' + esc(sp.lastSync ? sp.rows + ' leads · last full sync ' + whenWords(sp.lastSync) : sp.rows + ' leads ready — never synced') + '</p></div>' +
+          '<p class="st-status" id="st-sl-r" role="status" aria-live="polite"></p></div>',
+        footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Close</button><button class="sheet-btn sheet-btn--primary" type="button" id="st-sl-copy">' + ic('copy') + '<span>Copy link</span></button>' });
+      sh.el.querySelector('#st-sl-copy').addEventListener('click', function () {
+        copyText(url, '', '', function (ok) { var r = sh.el.querySelector('#st-sl-r'); r.className = 'st-status ' + (ok ? 'is-ok' : 'is-bad'); r.textContent = ok ? 'Link copied' : 'Copy failed — select the link and copy it'; });
+      });
+    },
     /* live zohoMailService.check(): "Zoho IN connected as …", or Zoho's refusal explained */
     'zoho-test': function (b) { busy(b, 1000, function () { if (FAIL) H.toast('invalid_grant — the refresh token is wrong, revoked, or was minted for a different client. Generate a new one in the Zoho API console.', { type: 'error' }); else H.toast('Zoho ' + C.zoho.saved.dc.toUpperCase() + ' connected' + (X.zoho.from ? ' as ' + X.zoho.from : '')); }); },
     'form-open': function (b, id) { openForm = openForm === id ? null : id; redrawCard('forms', '[data-act="form-open"][data-id="' + id + '"]'); },
@@ -1839,11 +1995,45 @@
   function start() {
     var page = document.getElementById('st-page');
     page.hidden = false;
-    if (READONLY_PREVIEW) { var rn = document.querySelector('.b-rolenote'); if (rn) rn.remove(); }
     document.getElementById('st-ro').innerHTML = canEdit() ? '' : '<div class="st-ro">' + alertBox('', 'You can see these but not change them', 'Saving, connection tests and the status badges need an owner or admin account.', 'info') + '</div>';
     renderNav(); renderPhoneList();
     var r = resolveHash(location.hash);
     show(r ? r.sec : null, { card: r && r.card });
+  }
+  /* ⌘K: every section and card is found by what people call it, and opens in place */
+  if (H.shell && H.shell.addItems) {
+    var palItem = function (label, sub, sec, cardKey, icon, alias) { return { label: label, sub: sub, icon: icon, alias: alias, fn: function () { go(sec, cardKey || null); } }; };
+    H.shell.addItems([
+      palItem('Facebook Leads Karnal', 'Page token, verify token, lead forms to read', 'facebook', 'fb1', 'megaphone', 'facebook meta page token karnal webhook forms'),
+      palItem('Facebook Leads Chandigarh', 'Second page and its token', 'facebook', 'fb2', 'megaphone', 'facebook meta page token chandigarh'),
+      palItem('Ad accounts', 'Facebook ad accounts and the shared Ads token', 'adaccounts', null, 'chart', 'ad account ads token spend meta act_'),
+      palItem('SMS by ad', 'Mark which ads send the SMS check (Verified)', 'sms', null, 'verified', 'sms otp verified not verified ad'),
+      palItem('Website Form sheet', 'Google Sheet the website form writes to', 'sheets', 'sheet', 'layers', 'google sheet website form secret apps script'),
+      palItem('Landing Pages sheet', 'Google Sheet the landing pages write to', 'sheets', 'landing', 'layers', 'google sheet landing page secret'),
+      palItem('WhatsApp Leads', 'Flow form leads and Reply to Hi', 'whatsapp', null, 'whatsapp', 'whatsapp meta flow token reply hi'),
+      palItem('Who gets new leads', 'Share them out, one person, or unassigned', 'assignment', null, 'users', 'assignment round robin fixed franchise'),
+      palItem('Form owners', 'Send one form’s leads to particular people', 'forms', null, 'list', 'form owners routing people turn'),
+      palItem('Tracker sheet', 'Google Sheet the CRM pushes leads to', 'tracker', null, 'upload', 'tracker google sheet push sync'),
+      palItem('Telegram', 'Bot token and group chat', 'alerts', 'telegram', 'message', 'telegram bot group chat id token'),
+      palItem('Alerts and daily digest', 'Untouched hours, digest time, instant alerts', 'alerts', 'alerts', 'bell', 'alerts daily digest time untouched instant'),
+      palItem('App notifications', 'Who hears of new leads, the bell’s Daily digest', 'notify', null, 'smartphone', 'phone notifications push alerts bell daily digest new lead'),
+      palItem('WhatsApp Templates', 'Messages counsellors open in WhatsApp', 'templates', null, 'message', 'whatsapp template message'),
+      palItem('Sign-in code by email', 'Emailed code at sign-in (OTP)', 'signin', 'security', 'lock', 'otp security sign in code login'),
+      palItem('Email (Zoho)', 'The mailbox the CRM sends from', 'signin', 'zoho', 'mail', 'email zoho mail oauth sender')
+    ]);
+  }
+  /* the Demo control (§00y: prototype switches never sit in the page): this page's other cases and states */
+  if (H.demo) {
+    /* leaving the counsellor preview goes back to the owner, or the shell would send the counsellor on */
+    var demoHref = function (q) { q = q || (READONLY_PREVIEW ? 'as=owner' : ''); if (READONLY_PREVIEW && q.indexOf('as=') < 0) q += '&as=owner'; return 'settings.html' + (q ? '?' + q : '') + location.hash; };
+    H.demo.add({ id: 'st-demo', title: 'Settings', sub: 'Show another case', items: [
+      { label: 'Normal', checked: !FAIL && !NOANSWER && !MISMATCH && !READONLY_PREVIEW, href: demoHref('') },
+      { label: 'Saves and tests fail', sub: 'And Tricity’s past-months read stopped', checked: FAIL, href: demoHref('fail=1') },
+      { label: 'Meta does not answer', sub: 'A Check or a token test times out', checked: NOANSWER, href: demoHref('fail=noanswer') },
+      { label: 'Chandigarh token from another App', checked: MISMATCH, href: demoHref('delivery=mismatch') },
+      { label: 'Counsellor given the Settings tick', sub: 'Sees everything, changes nothing', checked: READONLY_PREVIEW, href: demoHref('as=counsellor&readonly=1') }
+    ] });
+    H.demo.states(['loading', 'error']);
   }
   document.addEventListener('hsim:role', start);
   start();

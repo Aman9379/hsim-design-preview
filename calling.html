@@ -55,6 +55,7 @@
   .cq-noans { display: flex; flex-direction: column; gap: 8px; padding-top: 20px; border-top: 1px solid var(--line); }
   .cq-noans .btn { min-height: 48px; }
   .cq-noans__line { text-align: center; font-size: 13.5px; color: var(--muted); }
+  .cq-nw { white-space: nowrap; }   /* a narrow phone breaks before the date, never inside it */
   .cq-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .cq-in { animation: cq-in .3s cubic-bezier(.2, .7, .2, 1) both; }
   @keyframes cq-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
@@ -109,8 +110,6 @@
   .cq-sheet .sheet-foot { flex-wrap: wrap; }
   .cq-sheet .sheet-foot .sheet-btn { flex: 1 1 0; }
   .cq-sheet .sheet-foot > .cq-lines { flex: 0 0 100%; }
-  /* shared .sheet-btn has no disabled look (open): a held Log call / Save note looks held, like .btn:disabled */
-  .cq-sheet .sheet-btn:disabled, .cq-sheet .sheet-btn:disabled:hover { background: #EEF0F3; border-color: #EEF0F3; color: var(--muted); cursor: not-allowed; box-shadow: none; }
   .cq-called { display: flex; flex-direction: column; gap: 10px; }
   .cq-called .cq-amber { margin: 0; }
   .cq-obx { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -125,7 +124,10 @@
 
   @media (max-width: 767.98px) {
     .cq-head { margin-bottom: 14px; }
-    .cq-head .b-head__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* the page title is said once, in the app bar with the progress ("Call queue · 1 of 8"). The h1 stays for screen
+       readers but sits off-screen (not clipped in place): the shell fades the app bar title out while a .b-head__title
+       is on screen, which hid the progress */
+    .cq-head .b-head__title { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
     .cq-head .b-head__sub { margin-top: 0; font-size: 14px; color: var(--muted); }
     .cq-head .b-head__tools { order: -1; }
     .cq-head .seg { width: 100%; }
@@ -137,6 +139,7 @@
     .cq-code__dot { display: none; }
     .cq-phone { margin-top: 8px; font-size: 20px; }
     .cq-noans { padding-top: 16px; }
+    .cq-noans__line { padding: 0 16px; text-wrap: balance; }   /* centred under the button: two even lines, never one that nearly touches the card edges */
     .cq-noans__line, .cq-amber, .cq-grey { font-size: 14px; }
     .cq-noans .btn { min-height: 48px; }
     .cq-sheet .cq-pick { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
@@ -146,8 +149,7 @@
 </style>
 </head>
 <body>
-<main>
-  <div id="cq-sh" data-state-host></div>
+<main data-state-own data-offline-text="No internet. Calls and notes are saved in this browser and send themselves when you are back online.">
   <header class="b-head cq-head">
     <div class="b-head__text">
       <h1 class="b-head__title">Call queue</h1>
@@ -193,7 +195,8 @@
     callNeedsDate: 'Pick the next follow-up first to save this as a call.',
     bookHint: "Booking one takes this lead out of the queue until it's due",
     lostFirst: 'Pick a lost reason above first — the server will not close a lead without one.',
-    missTitle: 'Calls logged with no answer since the last one that connected — a connected call resets it to zero'
+    missTitle: 'Calls logged with no answer since the last one that connected — a connected call resets it to zero',
+    demoDropped: 'Saved — the next call was not set: a lead in a running demo is chased by the demo alerts. Set one when the demo ends.'
   };
   function logCallNeedsDate(s) { return 'Log call needs the next call picked here, even with one booked — ' + s + ' is still being chased. Save note does not.'; }
   function moveNeedsNextCall(s) { return 'Log call and Save note both need the next call picked here — ' + s + ' is still being chased.'; }
@@ -343,9 +346,9 @@
     b.textContent = open ? 'Show less' : 'Show more';
   }
 
-  function bandBadge(b) {
-    var m = { hot: ['Hot', 'badge--bad', 'zap'], warm: ['Warm', 'badge--warn', ''], cold: ['Cold', 'badge--blue', ''] }[b] || ['Cold', 'badge--blue', ''];
-    return '<span class="badge ' + m[1] + '">' + (m[2] ? ic(m[2]) : '') + m[0] + '</span>';
+  function bandBadge(l) {
+    var m = { hot: ['Hot', ' badge--bad', 'zap'], warm: ['Warm', ' badge--warn', ''] }[l.score_band] || ['Cold', '', ''];
+    return '<span class="badge' + m[1] + '" title="' + esc('Score ' + l.score + ' of 100') + '">' + (m[2] ? ic(m[2]) : '') + m[0] + '</span>';
   }
   function stageBadge(l) {
     var tone = { blue: 'badge--blue', warn: 'badge--warn', good: 'badge--good', bad: 'badge--bad' }[l.stageTone] || 'badge--outline';
@@ -367,7 +370,7 @@
     var why = whyLine(l);
     var meta = [l.city, l.course].filter(function (x) { return x; }).join(' · ') || '—';
     var h = '<article class="card cq-lead" aria-label="' + esc('Lead ' + progress() + ': ' + shown(l)) + '">';
-    h += '<div class="cq-top"><div class="cq-badges">' + bandBadge(l.score_band) + stageBadge(l) +
+    h += '<div class="cq-top"><div class="cq-badges">' + bandBadge(l) + stageBadge(l) +
       (r.words ? '<span class="badge ' + (r.givenUp ? 'badge--bad' : '') + '" title="' + esc(W.missTitle) + '">' + esc(r.words) + '</span>' : '') +
       '</div><span class="cq-prog">' + esc(progress()) + '</span></div>';
     h += '<div><h2 class="cq-name" title="' + esc(l.name) + '">' + esc(shown(l)) + '</h2>' +
@@ -376,14 +379,14 @@
       '<p class="cq-why' + (why.bad ? ' cq-why--bad' : '') + '">' + esc(why.text) + ' <span class="cq-code"><span class="cq-code__dot" aria-hidden="true">· </span>' + esc(FM.code(l.id)) + '</span></p></div>';
     if (l.notes && String(l.notes).trim()) h += '<div class="cq-notesw"><div class="cq-notes" id="cq-notes" aria-label="Notes"><div class="cq-notes__t">' + esc(l.notes) + '</div></div>' +
       '<button class="link cq-more" type="button" data-act="more" aria-controls="cq-notes" aria-expanded="false" hidden>Show more</button></div>';
-    if (!phone) {
+    if (!phone && l.phone) {
       h += '<div class="cq-reach">' +
-        (l.phone ? '<a class="btn btn--soft btn--lg" href="' + esc(FM.tel(l.phone)) + '" aria-label="' + esc('Call ' + shown(l)) + '">' + ic('phone') + 'Call</a>' : '') +
+        '<a class="btn btn--primary btn--lg" href="' + esc(FM.tel(l.phone)) + '" aria-label="' + esc('Call ' + shown(l)) + '">' + ic('phone') + 'Call</a>' +
         '<button class="btn btn--lg cq-wa" type="button" data-act="wa" aria-haspopup="dialog" aria-label="' + esc('Message ' + shown(l) + ' on WhatsApp') + '">' + ic('whatsapp') + 'WhatsApp</button></div>';
     }
     if (r.nudge) h += '<p class="cq-nudge">' + ic('alert') + esc(r.nudge) + '</p>';
     h += '<div class="cq-noans"><button class="btn btn--block" type="button" data-act="noanswer" title="' + esc('Log a missed call and book the next try for ' + dt(r.at)) + '">' + ic('clock') + 'No answer</button>' +
-      '<p class="cq-noans__line">Books the next try for ' + esc(dt(r.at)) + '</p></div>';
+      '<p class="cq-noans__line">Books the next try for <span class="cq-nw">' + esc(dt(r.at)) + '</span></p></div>';
     h += '<div class="cq-foot"><button class="btn" type="button" data-act="skip">Skip</button>' +
       '<a class="link" href="' + esc(href('lead.html') + '?id=' + l.id) + '">Open lead →</a></div>';
     return h + '</article>';
@@ -431,7 +434,7 @@
     return '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="cq-form-t">Log this call</h2><p class="card__sub">' + esc(shown(l)) + ' · ' + esc(l.stage) + '</p></div></div>' +
       '<div class="cq-fields">' + fieldsHTML(l, 'cqf') + '</div>' +
       '<div class="cq-act"><div class="cq-lines" data-lines></div>' +
-      '<div class="cq-actions"><p class="cq-either">Either one deals the next card</p><div class="cq-btns"><button class="btn" type="button" data-act="note">Save note</button><button class="btn btn--primary" type="button" data-act="log">Log call</button></div></div></div>';
+      '<div class="cq-actions"><p class="cq-either">Either one deals the next card</p><div class="cq-btns"><button class="btn" type="button" data-act="note" disabled>Save note</button><button class="btn btn--primary" type="button" data-act="log" disabled>Log call</button></div></div></div>';
   }
 
   /* ---------------------------------------------------------------- the rule (CallQueue.tsx 389-394, chaseRule.ts) */
@@ -561,7 +564,6 @@
   function commit(kind, o, l) {
     if (S.busy) return;                         /* one save per press */
     var moved = o.stage ? stageBy(o.stage) : null;
-    var after = moved || { name: l.stage, terminal: false };
     var saved = kind === 'call' ? 'Call logged' : (o.note ? 'Note saved' : 'Next call set');
     var word = saved + (moved ? ' — moved to ' + moved.name : '');
     if (isOffline()) {
@@ -572,18 +574,7 @@
       return;
     }
     S.busy = true; syncForm();
-    var r;
-    if (kind === 'call') {
-      r = D.mutate.logCall(l.id, { status: o.status, outcome: o.outcome, note: o.note, next: o.next, stage: o.stage, lostReason: o.lost, by: uid() });
-    } else if (moved) {
-      r = D.mutate.setStage(l.id, moved.name, { next: o.next, lostReason: o.lost, note: o.note, by: uid() });
-    } else {
-      r = { ok: true };
-      if (o.note) r = D.mutate.note(l.id, o.note);
-      if (r.ok && o.next && l.pendingFollowup) r = D.mutate.snooze(l.id, o.next);
-    }
-    /* Demo Initiated ends the chase on live (chaseRule.endsChase): no date is asked, so a refusal for the date is not a refusal */
-    if (r && !r.ok && endsChase(after) && mapError(r.error || '') === 'next') r = { ok: true };
+    var r = send(kind, o, l, moved);
     S.busy = false;
     if (!r || !r.ok) {
       var k = mapError((r && r.error) || '');
@@ -592,9 +583,25 @@
       H.toast((r && r.error) || (kind === 'call' ? 'Could not log the call' : 'Could not save the note'), { type: 'error' });
       return;
     }
-    H.toast(word);
+    /* live followup_notice: a date sent with a move onto Demo Initiated, Admission or Lost is not kept, and the save says so */
+    if (r.notice) H.toast(r.notice, { type: 'info' }); else H.toast(word);
     closeLogSheet();
     advance(l.id);
+  }
+  /* one save into HSIM_DATA (live POST /leads/{id}/activities). Demo Initiated, Admission and Lost take no date. */
+  function send(kind, o, l, moved) {
+    if (kind === 'call') return D.mutate.logCall(l.id, { status: o.status, outcome: o.outcome, note: o.note, next: o.next, stage: o.stage, lostReason: o.lost, by: uid() });
+    if (moved) return D.mutate.setStage(l.id, moved.name, { next: o.next, lostReason: o.lost, note: o.note, strict: true, by: uid() });
+    /* live chaseEndedRule: a lead in a running demo keeps the note and drops the date, with the server's sentence
+       (data.js note() refuses it instead; open item for its owner) */
+    if (o.next && l.stage === DEMO_INITIATED) {
+      var rd = o.note ? D.mutate.note(l.id, o.note, { by: uid() }) : { ok: true };
+      return rd.ok ? Object.assign({}, rd, { dropped: o.next, notice: W.demoDropped }) : rd;
+    }
+    /* a note books its date with it; a date alone writes no note row (live saysNothing), only the follow-up */
+    if (o.note) return D.mutate.note(l.id, o.note, { next: o.next || undefined, by: uid() });
+    if (o.next) return D.mutate.addFollowup(l.id, { at: o.next, by: uid() });
+    return { ok: false, error: 'Nothing to save' };
   }
   function logCall() {
     var l = cur(); if (!l || !F) return;
@@ -673,8 +680,8 @@
   function addBar(l) {
     var bar = document.createElement('nav');
     bar.className = 'row-actionbar'; bar.id = 'cq-bar'; bar.setAttribute('aria-label', 'Call actions');
-    bar.innerHTML = (l.phone ? '<a class="row-ab-btn row-ab-btn--call" href="' + esc(FM.tel(l.phone)) + '" aria-label="' + esc('Call ' + shown(l)) + '">' + ic('phone', 'row-ic') + '<span>Call</span></a>' : '') +
-      '<button class="row-ab-btn row-ab-btn--wa" type="button" data-act="wa" aria-haspopup="dialog" aria-label="' + esc('Message ' + shown(l) + ' on WhatsApp') + '">' + ic('whatsapp', 'row-ic') + '<span>WhatsApp</span></button>' +
+    bar.innerHTML = (l.phone ? '<a class="row-ab-btn row-ab-btn--call" href="' + esc(FM.tel(l.phone)) + '" aria-label="' + esc('Call ' + shown(l)) + '">' + ic('phone', 'row-ic') + '<span>Call</span></a>' +
+      '<button class="row-ab-btn row-ab-btn--wa" type="button" data-act="wa" aria-haspopup="dialog" aria-label="' + esc('Message ' + shown(l) + ' on WhatsApp') + '">' + ic('whatsapp', 'row-ic') + '<span>WhatsApp</span></button>' : '') +
       '<button class="row-ab-btn row-ab-btn--primary" type="button" data-act="logsheet" aria-haspopup="dialog">' + ic('note', 'row-ic') + '<span>Log call</span></button>';
     var main = document.querySelector('main');
     main.appendChild(bar);
@@ -691,7 +698,7 @@
     logSheet = H.sheet({
       title: 'Log call', sub: shown(l) + ' · ' + l.stage, size: 'lg',
       body: '<div class="cq-fields">' + fieldsHTML(l, 'cqs') + '</div><p class="cq-noans__line">Either one deals the next card</p>',
-      footer: '<div class="cq-lines" data-lines></div><button class="sheet-btn" type="button" data-act="note">Save note</button><button class="sheet-btn sheet-btn--primary" type="button" data-act="log">Log call</button>',
+      footer: '<div class="cq-lines" data-lines></div><button class="sheet-btn" type="button" data-act="note" disabled>Save note</button><button class="sheet-btn sheet-btn--primary" type="button" data-act="log" disabled>Log call</button>',
       onClose: function (why) { logSheet = null; formRoot = null; if (why !== 'saved') askDiscard(); }
     });
     logSheet.el.classList.add('cq-sheet');
@@ -800,7 +807,19 @@
   function startPoll() { stopPoll(); S.poll = setInterval(recheck, 60000); }
   function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = null; } }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) recheck(); });
-  window.addEventListener('online', function () { if (S.forced === 'offline') return; recheck(); });
+  window.addEventListener('online', function () { if (S.forced === 'offline') return; flushOutbox(); recheck(); });
+  /* back online: the kept saves go, oldest first (live PendingLogs flush: "2 saved logs sent") */
+  function flushOutbox() {
+    if (!S.outbox.length) return;
+    var sent = 0, keep = [];
+    S.outbox.forEach(function (x) {
+      var l = D.lead(x.id); if (!l) return;
+      var r = x.kind === 'whatsapp' ? D.mutate.whatsapp(l.id, x.o.tpl || '') : send(x.kind, x.o, l, x.o.stage ? stageBy(x.o.stage) : null);
+      if (r && r.ok !== false) sent++; else keep.push(x);
+    });
+    S.outbox = keep; renderOutbox();
+    if (sent) H.toast(sent + ' saved log' + (sent === 1 ? '' : 's') + ' sent');
+  }
   function dropStateParam() { try { var u = new window.URL (location.href); u.searchParams.delete('state'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* ignore */ } }
 
   /* the offline outbox chip: saves kept on this device */
@@ -811,11 +830,11 @@
   }
   obxEl.addEventListener('click', function (e) {
     if (!e.target.closest('#cq-obx')) return;
-    H.sheet({ title: plural(S.outbox.length, 'save', 'saves') + ' waiting to send', sub: 'Kept on this device. They send themselves once the internet is back.', size: 'sm',
+    H.sheet({ title: plural(S.outbox.length, 'save', 'saves') + ' waiting to send', sub: 'Saved in this browser. They send themselves once the internet is back.', size: 'sm',
       body: '<ul class="cq-obx">' + S.outbox.map(function (x) {
         var what = x.kind === 'whatsapp' ? 'WhatsApp' : x.kind === 'call' ? x.o.status + (x.o.outcome ? ' · ' + x.o.outcome : '') : 'Note';
         var nx = x.o && x.o.next ? ' · next call ' + FM.when(x.o.next) : '';
-        return '<li><p class="cq-obx__t">' + esc(x.name + ' · ' + what + nx) + '</p><p class="cq-obx__m">' + esc('Logged ' + FM.time(x.at) + ' · kept on this device') + '</p></li>';
+        return '<li><p class="cq-obx__t">' + esc(x.name + ' · ' + what + nx) + '</p><p class="cq-obx__m">' + esc('Logged ' + FM.time(x.at) + ' · saved in this browser') + '</p></li>';
       }).join('') + '</ul>' });
   });
 
@@ -827,9 +846,8 @@
     if (formRoot) restoreForm();
     if (hadSheet && H.isPhone()) openLogSheet();
   });
-  /* parts.js draws its generic ?state= block into #cq-sh; this page draws the live words itself (keeps the offline banner) */
-  function dropGeneric() { Array.prototype.forEach.call(document.querySelectorAll('#cq-sh > .state-slot'), function (n) { n.remove(); }); }
-  document.addEventListener('DOMContentLoaded', function () { dropGeneric(); setTimeout(dropGeneric, 0); });
+  /* prototype switches live in the shell's Demo control (§00y), never on the page: the four page states */
+  if (H.demo && H.demo.states) H.demo.states(['loading', 'empty', 'error', 'offline']);
 
   startSession();
 })();

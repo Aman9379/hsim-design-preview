@@ -6,9 +6,11 @@
 
 /* ======================================================================= shared bits */
 .sheet-ic, .row-ic, .state-ic-svg, .ptr-ic {
-  width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+  width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
 }
 html.sheet-lock, html.sheet-lock body { overflow: hidden; }
+/* a sheet that is closing (260 ms) no longer catches taps meant for the page under it */
+.sheet-root:not(.is-open), .panel-root:not(.is-open) { pointer-events: none; }
 
 /* small buttons used inside parts (pages may use core .btn instead) */
 .sheet-btn {
@@ -298,7 +300,7 @@ html.is-standalone .sheet-install, html.is-standalone [data-install] { display: 
   .row-more:hover { background: var(--tile, #F5F6F8); }
   .row-more:focus-visible { outline: none; box-shadow: var(--ring); }
   .row.is-open .row-more { visibility: hidden; }
-  .row-under { display: flex; position: absolute; top: 0; bottom: 0; z-index: 0; visibility: hidden; }
+  .row-under { display: flex; position: absolute; top: 0; bottom: 1px; z-index: 0; visibility: hidden; }   /* clear of the row's 1px divider */
   .row-under--start { left: 0; }
   .row-under--end { right: 0; }
   .row-swact {
@@ -337,14 +339,14 @@ html.is-standalone .sheet-install, html.is-standalone [data-install] { display: 
     position: fixed; z-index: calc(var(--z-bar, 40) + 1); left: 0; right: 0; flex-wrap: nowrap; gap: 4px;
     /* sits on top of the shell's bottom tab bar (shell sets --shell-bottom = tab bar + safe area, or just the safe area) */
     bottom: var(--row-ab-bottom, var(--shell-bottom, var(--safe-b, 0px)));
-    padding: 8px; background: #fff; border-top: 1px solid var(--line, #E6E8EC);
+    padding: 8px 16px; background: #fff; border-top: 1px solid var(--line, #E6E8EC);   /* the 16px screen gutter */
     box-shadow: 0 -6px 24px rgba(17,24,39,.06);
   }
   .row-actionbar::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: var(--safe-b, 0px); background: #fff; }
   .row-ab-btn { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 3px; min-height: 52px; padding: 4px 2px; border: 0; border-radius: var(--r-tile, 16px); background: transparent; font-size: 12px; }
   .row-ab-btn .row-ic { width: 22px; height: 22px; }
   .row-ab-btn:hover { background: var(--tile, #F5F6F8); }
-  .row-ab-btn--primary { background: var(--brand-btn, #126EF0); color: #fff; }
+  .row-ab-btn--primary { background: var(--brand-btn, #126EF0); color: #fff; border-radius: var(--r-pill, 999px); }
   .row-ab-btn--primary:hover { background: var(--brand-btn-hover, #0E62D9); }
   .row-ab-btn--call .row-ic { color: var(--brand-text, #0F5FD6); }
   .row-ab-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

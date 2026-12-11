@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="HSIM">
-<title>Board · Leads · HSIM</title>
+<title>Board · HSIM CRM</title>
 <link rel="stylesheet" href="assets/app.css">
 <script src="assets/app.js"></script>
 <style>
@@ -28,6 +28,7 @@
      so flipping List ⇄ Board never moves the title or the switch under the pointer */
   .lb-head { margin-bottom: 20px; }
   .lb-head .b-head__sub b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .lb-later { display: block; }
   .lb-row { display: flex; align-items: center; gap: 12px; min-height: 40px; margin-bottom: 16px; }
   .lb-filters { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
   .lb-filters .field { flex: 1 1 150px; max-width: 220px; }
@@ -38,7 +39,7 @@
   .lb-nav { display: flex; align-items: center; gap: 8px; margin-right: 4px; }
   .lb-nav[hidden] { display: none; }
   /* at an end: "End of board" stays readable but flat; the ‹ at the very start is not needed, so it keeps its slot unseen */
-  .lb-nav .btn:disabled, .lb-nav .btn:disabled:hover { background: transparent; border-color: var(--line); color: #5F6672; cursor: default; transform: none; }
+  .lb-nav .btn:disabled, .lb-nav .btn:disabled:hover { background: transparent; border-color: var(--line); color: var(--muted); cursor: default; transform: none; }
   .lb-nav .btn--icon:disabled { visibility: hidden; }
   .lb-nav__n { font-variant-numeric: tabular-nums; }
   @media (max-width: 1179.98px) { .lb-nav__w { display: none; } }
@@ -57,11 +58,13 @@
   .lb-board.has-less.has-more { -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, .15), #000 48px, #000 calc(100% - 48px), rgba(0, 0, 0, .15)); mask-image: linear-gradient(to right, rgba(0, 0, 0, .15), #000 48px, #000 calc(100% - 48px), rgba(0, 0, 0, .15)); }
   .lb-col { flex: 0 0 var(--lb-colw, 284px); display: flex; flex-direction: column; min-height: 0; background: var(--card); border-radius: var(--r-card);
     box-shadow: var(--shadow-card); transition: box-shadow var(--dur) ease, background var(--dur) ease; }
+  /* the loading board: four columns that share the width (no half column cut at the edge while nothing can scroll) */
+  .lb-col--skel { flex: 1 1 0; min-width: 0; }
   .lb-col.is-over { background: var(--brand-tint); box-shadow: inset 0 0 0 2px var(--brand), var(--shadow-card); }
   /* one 12 px inset for the whole column: the stage chip's left edge and the count's right edge line up with the cards */
   .lb-col__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 12px 10px; flex: none; }
   .lb-col__body { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
-    padding: 2px 12px 14px; scrollbar-width: thin; scrollbar-color: #D5D9E0 transparent; }
+    padding: 2px 12px 14px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
   .lb-cards { display: flex; flex-direction: column; gap: 10px; }
   .lb-stage { min-height: 28px; padding: 0 12px; font-size: 13px; font-weight: 650; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .lb-stage--plain { background: var(--tile); color: var(--ink-2); }
@@ -100,8 +103,6 @@
   .lb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .lb-chips .badge { position: relative; z-index: 1; cursor: default; }
   .lb-chips .badge .ic { width: 13px; height: 13px; }
-  .lb-chip--merged { background: #F1ECFF; color: #5530B8; }
-  .lb-chip--plat::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--pc, var(--muted)); flex: none; }
 
   /* ---------- move menu (laptop): floating chrome, so glass */
   .lb-menu { position: fixed; z-index: var(--z-sheet); min-width: 220px; max-height: min(420px, calc(100vh - 24px)); overflow-y: auto; padding: 6px;
@@ -113,7 +114,7 @@
     background: transparent; color: var(--ink); font: 500 14px/1.2 var(--font-text); text-align: left; cursor: pointer; transition: background var(--dur) ease; }
   .lb-menu__item:hover, .lb-menu__item:focus-visible { background: rgba(17, 24, 39, .07); }
   .lb-menu__item:focus-visible { outline-offset: -2px; }
-  .lb-menu__dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--sd, #9AA1AC); }
+  .lb-menu__dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--sd, var(--muted)); }
 
   /* ---------- sheets */
   .lb-why { margin: 0 0 16px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
@@ -123,7 +124,7 @@
   .lb-fchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .lb-fchips .chip { min-height: 44px; }
   .lb-err[hidden] { display: none; }
-  .sheet-btn[data-ok]:disabled { background: #E3E6EB; border-color: #E3E6EB; color: #5F6672; box-shadow: none; cursor: not-allowed; }
+  .sheet-btn[data-ok]:disabled { background: #E3E6EB; border-color: #E3E6EB; color: var(--muted); box-shadow: none; cursor: not-allowed; }
 
   /* ---------- states */
   .lb-state { margin-top: 4px; }
@@ -135,16 +136,19 @@
   @media (prefers-reduced-motion: reduce) { .lb-skel { animation: none; } .lb-card.is-moved { animation: none; } }
 
   /* ---------- phone */
-  .lb-bar { display: none; }
+  .lb-bar, .lb-barnote { display: none; }
   @media (max-width: 767.98px) {
-    .lb-head .b-head__title, .lb-head .b-head__sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .lb-head .b-head__title, .lb-head .b-head__sub { position: absolute; left: -10000px; top: 0; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
     /* phone: the h1 and count line stay for screen readers only; the app bar says Board and its back arrow is the way to the
-       list (leads.html phone has no List | Board switch either), so the first row is the count + Filters */
+       list (leads.html phone has no List | Board switch either), so the first row is the count + Filters. They sit off-screen
+       (not merely clipped) so the shell's large-title watch does not count them as on screen and hide the app bar's "Board". */
     .lb-head { margin: 0; }
     .lb-bar__count { flex: 1 1 auto; min-width: 0; font-size: 14px; color: var(--muted); }
     .lb-bar__count b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
     .lb-row { display: none; }
     .lb-bar { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+    .lb-barnote { display: block; margin: -4px 0 12px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+    .lb-barnote[hidden] { display: none; }
     .lb-bar__chips { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
     .lb-bar .chip .ic { width: 16px; height: 16px; }
     .lb-tabswrap { margin: 0 -16px 14px; }
@@ -184,7 +188,7 @@
 </style>
 </head>
 <body>
-<main id="main">
+<main id="main" data-state-own data-offline-text="No signal — the board shows what was loaded last. A move made now is kept on this device and sends itself when the signal is back.">
   <header class="b-head lb-head">
     <div class="b-head__text">
       <h1 class="b-head__title" id="lb-title" tabindex="-1">Leads</h1>
@@ -207,9 +211,8 @@
     </div>
   </div>
   <div class="lb-bar" id="lb-bar"></div>
+  <p class="lb-barnote" id="lb-barnote" aria-hidden="true" hidden></p>
   <div id="lb-root" aria-live="off"></div>
-  <!-- the shared ?state= blocks land here, hidden: this page draws its own Board states (skeleton, error, empties) in #lb-root -->
-  <div data-state-host hidden></div>
 </main>
 
 <script>
@@ -218,8 +221,10 @@
   var H = window.HSIM, D = window.HSIM_DATA;
   /* crumbs: [] — no breadcrumb on laptop (the List | Board switch already says where you are, and leads.html has none, so
      the head does not jump between the two views); the back arrow stays for the phone app bar */
-  HSIM.mountShell({ active: 'leads', title: 'Board', page: 'pipeline', back: { label: 'Leads', href: 'leads.html' }, crumbs: [], keepDocTitle: true });
-  document.title = 'Board · Leads · HSIM';
+  HSIM.mountShell({ active: 'leads', title: 'Board', page: 'pipeline', back: { label: 'Leads', href: 'leads.html' }, crumbs: [] });
+  /* prototype-only page states live in the shell's Demo control, never in the page (§00y); this page draws its own
+     loading, error and empty boards (data-state-own on <main>), and No internet is the shared banner with this page's words */
+  if (H.demo && H.demo.states) H.demo.states(['loading', 'empty', 'error', 'offline']);
 
   var esc = H.esc, icon = H.icon, fmt = D.fmt;
   var STAGES = D.lookups.stages;
@@ -227,13 +232,11 @@
   var KEY = 'hsim.board.filters', TAB_KEY = 'hsim.board.tab';
   var SUB = 'Where every live lead sits right now, one column per stage.';   /* live PageHead subtitle */
   var NEXT_CALL_WHY = 'A logged call or a stage move has to say when to call next — a date booked earlier does not count, because this call or move is what decides the next one. If the lead should stop being chased, move it to Admission, Lost or Demo Initiated instead.';
-  var PLAT_COLOR = { Facebook: '#1777FF', Instagram: '#D62F7F', WhatsApp: '#16A34A', 'WhatsApp Meta': '#0E9F6E', 'Google Search': '#F59E0B', Referral: '#7C3AED',
-    'Walk-in': '#6B7280', Website: '#0EA5E9', 'Landing Pages': '#FF8A3D', Other: '#9AA1AC' };
-  var STAGE_DOT = { blue: '#1777FF', warn: '#D98A00', good: '#16A34A', bad: '#C42B2B', '': '#9AA1AC' };
+  var STAGE_DOT = { blue: 'var(--brand)', warn: 'var(--warn)', good: 'var(--good)', bad: 'var(--bad)', '': 'var(--muted)' };
   var FLAME = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3c1 3.2 4.5 5 4.5 9.2A4.5 4.5 0 0 1 12 17a4.5 4.5 0 0 1-4.5-4.8c0-1.6.7-2.9 1.6-3.9.2 1.4.9 2.4 1.9 2.9C11 9 10.8 6 12 3Z"/><path d="M7 21h10"/></svg>';
   var mqPhone = window.matchMedia('(max-width: 767.98px)'), mqWide = window.matchMedia('(min-width: 900px)');   /* live DESKTOP_MIN_PX = 900 */
   var params = new URLSearchParams(location.search);
-  var forced = params.get('state') || '';        /* prototype switch: ?state=loading | error | empty */
+  var forced = params.get('state') || '';        /* Demo control → Page state: ?state=loading | error | empty (offline = the shared banner) */
   var movedId = null, menu = null;
 
   /* ------------------------------------------------------------------ who, filters */
@@ -278,7 +281,8 @@
   function dataFilters() {
     var a = activeF(), f = {};
     if (a.assigned) f.staff = +a.assigned;
-    if (a.platform) f.platform = a.platform;
+    /* live Pipeline's Platform filter also matches a lead's later or merged enquiries (migration 045), as leads.html does */
+    if (a.platform) f.anyChannel = a.platform;
     return f;
   }
 
@@ -288,7 +292,10 @@
       var st = STAGES.filter(function (s) { return s.name === c.stage; })[0];
       var leads = c.leads.slice();
       if (st.terminal) leads.sort(function (a, b) { var x = a.wonAt || a.lostAt || a.stageSince, y = b.wonAt || b.lostAt || b.stageSince; return x < y ? 1 : x > y ? -1 : 0; });
-      return { st: st, total: c.count, cards: leads.slice(0, st.terminal ? END_CAP : ACTIVE_CAP) };
+      /* via_later: here only through a later or merged enquiry (live column via_later), counted over the whole column */
+      var plat = activeF().platform;
+      var later = plat ? c.leads.filter(function (l) { return l.platform !== plat; }).length : 0;
+      return { st: st, total: c.count, viaLater: later, cards: leads.slice(0, st.terminal ? END_CAP : ACTIVE_CAP) };
     });
   }
   function listHref(st) {
@@ -324,12 +331,13 @@
   /* ------------------------------------------------------------------ card */
   function cardHTML(l, phone) {
     var name = shown(l), chips = [];
-    if (l.platform) chips.push('<span class="badge lb-chip--plat" style="--pc:' + (PLAT_COLOR[l.platform] || '#9AA1AC') + '">' + esc(l.platform) + '</span>');
-    if (l.merged && l.merged.label) chips.push('<span class="badge lb-chip--merged" title="' + esc(mergedTitle(l.merged)) + '">' + esc(l.merged.label) + '</span>');
+    /* colour is kept for status (score, time in stage, a late call): the platform and the merged chip stay neutral */
+    if (l.platform) chips.push('<span class="badge" title="First came in through ' + esc(l.platform) + '">' + esc(l.platform) + '</span>');
+    if (l.merged && l.merged.label) chips.push('<span class="badge badge--outline" title="' + esc(mergedTitle(l.merged)) + '">' + esc(l.merged.label) + '</span>');
     var band = l.score_band || 'cold';
-    chips.push('<span class="badge ' + (band === 'hot' ? 'badge--bad' : band === 'warm' ? 'badge--warn' : 'badge--blue') + '" title="Score ' + l.score + '">' + (band === 'hot' ? FLAME : '') + { hot: 'Hot', warm: 'Warm', cold: 'Cold' }[band] + '</span>');
-    var d = l.days_in_stage || 0, tone = d >= 14 ? 'badge--bad' : d >= 7 ? 'badge--warn' : '';
-    chips.push('<span class="badge ' + tone + '" title="' + d + ' ' + (d === 1 ? 'day' : 'days') + ' in ' + esc(l.stage) + ' — counted from the last stage move">' + d + 'd</span>');
+    chips.push('<span class="badge' + (band === 'hot' ? ' badge--bad' : band === 'warm' ? ' badge--warn' : '') + '" title="Score ' + l.score + '">' + (band === 'hot' ? FLAME : '') + { hot: 'Hot', warm: 'Warm', cold: 'Cold' }[band] + '</span>');
+    var d = l.days_in_stage || 0, tone = d >= 14 ? ' badge--bad' : d >= 7 ? ' badge--warn' : '';
+    chips.push('<span class="badge' + tone + '" title="' + d + ' ' + (d === 1 ? 'day' : 'days') + ' in ' + esc(l.stage) + ' — counted from the last stage move">' + d + 'd in stage</span>');
     if (l.pendingFollowup && l.follow_up_at) {
       var late = l.follow_up_at < D.NOW;
       chips.push('<span class="badge ' + (late ? 'badge--bad' : '') + '" title="' + esc(exact(l.follow_up_at)) + '">' + icon(late ? 'alert' : 'clock') + '<span>' + esc(dueLabel(l.follow_up_at)) + '</span></span>');
@@ -347,9 +355,16 @@
 
   /* ------------------------------------------------------------------ head + filters */
   function plural(n) { return fmt.num(n) + ' ' + (n === 1 ? 'lead' : 'leads'); }
-  function renderHead(total) {
+  /* live Pipeline: with a Platform filter, a second line says how many are on the board only through a later enquiry */
+  function laterLine(n) {
+    return fmt.num(n) + ' of these ' + (n === 1 ? 'is' : 'are') + ' here only through a later or merged enquiry — Reports counts each one under the platform on the lead itself.';
+  }
+  function renderHead(total, later) {
     var known = total != null;                    /* null while loading or failed: live PageHead shows no count then */
-    H.qs('#lb-sub').innerHTML = (known ? '<b>' + plural(total) + '</b> · ' : '') + esc(SUB);
+    H.qs('#lb-sub').innerHTML = (known ? '<b>' + plural(total) + '</b> · ' : '') + esc(SUB) +
+      (later > 0 ? '<span class="lb-later">' + esc(laterLine(later)) + '</span>' : '');
+    var note = H.qs('#lb-barnote');
+    note.hidden = !(later > 0); note.textContent = later > 0 ? laterLine(later) : '';
     H.qs('#lb-segpad').hidden = !isAdmin();       /* leads.html's owner/admin ⋯ slot, so the switch sits at the same x */
     var a = activeF(), admin = isAdmin();
     var plat = '<option value="">All platforms</option>' + D.lookups.platforms.map(function (p) { return '<option' + (a.platform === p ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('');
@@ -371,7 +386,7 @@
   /* ------------------------------------------------------------------ desk board */
   function renderDesk(cols) {
     var wide = mqWide.matches;
-    var html = '<div class="lb-wrap"><div class="lb-board" id="lb-board" role="region" tabindex="0" aria-label="Pipeline board, scrollable sideways">' +
+    var html = '<div class="lb-wrap"><div class="lb-board" id="lb-board" role="region" tabindex="0" aria-label="Board, every stage side by side, scrollable sideways">' +
       cols.map(function (c) {
         var st = c.st;
         return '<section class="lb-col" data-stage="' + esc(st.name) + '" aria-label="' + esc(st.name) + ', ' + c.total + ' ' + (c.total === 1 ? 'lead' : 'leads') + '">' +
@@ -484,14 +499,14 @@
       t = 'Nothing assigned to you yet'; x = "Leads appear here once they are assigned to you, in the column each one's stage names.";
     } else {
       /* live text; the "+" is tied to its words with a no-break space so it never ends a line on its own */
-      t = 'No leads in the pipeline yet'; x = 'Leads arrive from the ad sync, a CSV import, or the + New Lead button on the Leads page. Each one shows up here, in the column its stage names.';
+      t = 'No leads on the board yet'; x = 'Leads arrive from the ad sync, a CSV import, or the + New Lead button on the Leads page. Each one shows up here, in the column its stage names.';
     }
     return '<div class="lb-state"><div class="state-block state-block--empty" role="status"><div class="state-ic">' + icon(filtered ? 'search' : 'kanban', 'state-ic-svg') + '</div>' +
       '<h2 class="state-title">' + esc(t) + '</h2><p class="state-text">' + esc(x) + '</p>' + btn + '</div></div>';
   }
   function errorHTML() {
     return '<div class="lb-state"><div class="state-block state-block--error" role="alert"><div class="state-ic">' + icon('alert', 'state-ic-svg') + '</div>' +
-      '<h2 class="state-title">Pipeline failed to load</h2><p class="state-text">The server did not answer in time. Nothing was changed — try again.</p>' +
+      '<h2 class="state-title">The board failed to load</h2><p class="state-text">The server did not answer in time. Nothing was changed — try again.</p>' +
       '<button class="sheet-btn sheet-btn--primary" type="button" data-retry>' + icon('refresh') + 'Try again</button></div></div>';
   }
   function skelHTML() {
@@ -502,7 +517,7 @@
         '</div><div class="lb-list">' + card() + card() + card() + '</div></div>';
     }
     var cols = '';
-    for (var i = 0; i < 5; i++) cols += '<section class="lb-col"><div class="lb-col__head"><div class="lb-skel" style="height:24px;width:96px;border-radius:999px"></div><div class="lb-skel" style="height:16px;width:22px"></div></div><div class="lb-col__body">' + card() + card() + card() + '</div></section>';
+    for (var i = 0; i < 4; i++) cols += '<section class="lb-col lb-col--skel"><div class="lb-col__head"><div class="lb-skel" style="height:24px;width:96px;border-radius:999px"></div><div class="lb-skel" style="height:16px;width:22px"></div></div><div class="lb-col__body">' + card() + card() + card() + '</div></section>';
     return '<div class="lb-wrap" aria-busy="true" aria-label="Loading the board"><div class="lb-board" id="lb-board" style="overflow:hidden">' + cols + '</div></div>';
   }
 
@@ -513,7 +528,8 @@
     if (forced === 'loading') { renderHead(null); root.innerHTML = skelHTML(); sizeBoard(); updateNav(); return; }
     if (forced === 'error') { renderHead(null); root.innerHTML = errorHTML(); updateNav(); return; }
     var cols = boardCols(), total = cols.reduce(function (s, c) { return s + c.total; }, 0);
-    renderHead(forced === 'empty' ? 0 : total);
+    var later = cols.reduce(function (s, c) { return s + c.viaLater; }, 0);
+    renderHead(forced === 'empty' ? 0 : total, forced === 'empty' ? 0 : later);
     if (forced === 'empty' || !total) { root.innerHTML = emptyHTML(); updateNav(); return; }
     var sl = mqPhone.matches ? 0 : (H.qs('#lb-board') || {}).scrollLeft || 0;
     root.innerHTML = mqPhone.matches ? renderPhone(cols, anim) : renderDesk(cols);
@@ -538,6 +554,7 @@
   function focusFilters() { focusSoon(function () { return mqPhone.matches ? H.qs('[data-fsheet]') : H.qs('#lb-filters select'); }); }
 
   /* ------------------------------------------------------------------ moving a lead: the one path for drag, menu and sheet (live P:749-773) */
+  function isOffline() { return navigator.onLine === false || document.documentElement.classList.contains('is-offline'); }
   function endsChase(stage) { return stage === 'Admission' || stage === 'Lost' || stage === 'Demo Initiated'; }
   function moveLead(id, stage) {
     var l = D.lead(id); if (!l || l.stage === stage) return;
@@ -550,7 +567,8 @@
     var res = D.mutate.setStage(l.id, stage, Object.assign({ by: me().id }, o));
     if (!res || !res.ok) { H.toast((res && res.error) || 'Could not move ' + name, { type: 'error' }); return false; }
     movedId = l.id;
-    H.toast(name + ' → ' + stage);
+    if (isOffline()) H.toast(name + ' → ' + stage + ' — kept on this device, it sends itself when the signal is back', { type: 'info' });
+    else H.toast(name + ' → ' + stage);
     render();
     focusMoved(l.id);
     return true;

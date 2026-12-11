@@ -36,8 +36,10 @@
   .et-grid.is-packed > .et-card { position: absolute; }
   .et-card { display: flex; flex-direction: column; gap: 16px; }
   .et-card .card__head { margin-bottom: 0; align-items: flex-start; }
-  .et-card .card__head .badge { margin-top: 4px; }
   .et-ic { width: 40px; height: 40px; border-radius: 12px; }
+  /* the count sits next to the title, as on Users ('Users  10 users'); the switch on each card is the state, so cards carry no On/Off badge */
+  .et-titlerow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+  .et-count { min-height: 28px; font-size: 13px; font-variant-numeric: tabular-nums; }
   .et-ic .ic { width: 18px; height: 18px; }
 
   .et-switch { align-self: flex-start; min-height: 36px; color: var(--ink); font-weight: 500; }
@@ -98,9 +100,7 @@
     .et-banner__desc, .et-banner__act { grid-column: 1 / -1; }
     .et-banner__act { width: 100%; }
     .et-banner__act .btn { width: 100%; min-height: 44px; }
-    .b-head__tools .badge { min-height: 30px; font-size: 14px; }
-    /* this footer starts with status TEXT, so it takes the sheet's 20 px text inset (parts.css gives phone footers 16 px, fine for buttons) */
-    .et-sheet .sheet-foot { padding-left: 20px; padding-right: 20px; }
+    .et-count { font-size: 14px; }
   }
 </style>
 </head>
@@ -109,10 +109,12 @@
   <div id="et-page">
     <header class="b-head">
       <div class="b-head__text">
-        <h1 class="b-head__title">Email Templates</h1>
+        <div class="et-titlerow">
+          <h1 class="b-head__title">Email Templates</h1>
+          <span class="badge et-count" id="et-count" hidden></span>
+        </div>
         <p class="b-head__sub">Sent to students automatically. Everything is off until you switch it on.</p>
       </div>
-      <div class="b-head__tools"><span class="badge" id="et-count" hidden></span></div>
     </header>
 
     <div id="et-body" data-state-host data-skeleton="list" data-error-title="Could not load the templates" data-error-text="Something went wrong">
@@ -128,7 +130,7 @@
 <script>
 (function () {
   var H = window.HSIM, D = window.HSIM_DATA;
-  HSIM.mountShell({ active: 'more', title: 'Email Templates', page: 'email-templates', back: { label: 'Home', href: 'home.html' } });
+  HSIM.mountShell({ active: 'more', title: 'Email Templates', page: 'email-templates', back: 'more' });
 
   var params = new URLSearchParams(location.search);
   var MAX_SUBJECT = 200, MAX_BODY = 4000;
@@ -149,10 +151,18 @@
     var g = GLYPH[key] || GLYPH.inbox;
     return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + g + '</svg>';
   }
-  var TONE = { welcome: 'icsq--orange', followup_scheduled: '', demo_booked: 'icsq--grey', admission: 'icsq--good' };
 
-  /* Sample values for the preview only (EmailTemplates.tsx:57-66). Unknown placeholders stay as written. */
-  var SAMPLE = { name: 'Ramesh', course: 'Digital Marketing', lead_id: 'HSIM-000123', date: 'Tue, 12 Aug, 11:00 AM' };
+  /* Sample values for the preview only (EmailTemplates.tsx:57-66 fills a fixed sample; the server fills the lead's full name,
+     course and HSIM-code, emailTemplateService.fillTemplate). Here the sample is the newest lead in HSIM_DATA, so the name
+     agrees with Leads and Home, and {date} is a December follow-up after the demo clock (Fri 11 Dec 2026, 4:10 PM).
+     Unknown placeholders stay as written. */
+  var newest = (D.leads || []).reduce(function (a, l) { return !a || l.created_at > a.created_at ? l : a; }, null);
+  var SAMPLE = {
+    name: newest ? newest.name : 'there',
+    course: newest && newest.course ? newest.course : 'our courses',
+    lead_id: newest ? newest.code : 'HSIM-000000',
+    date: 'Mon, 14 Dec, 3:00 PM'
+  };
   function fill(text) { return text.replace(/\{(\w+)\}/g, function (whole, k) { return Object.prototype.hasOwnProperty.call(SAMPLE, k) ? SAMPLE[k] : whole; }); }
   var esc = H.esc;
 
@@ -203,9 +213,8 @@
   function cardHTML(t) {
     return '<article class="card et-card" data-card="' + t.key + '" aria-labelledby="et-t-' + t.key + '">' +
       '<div class="card__head">' +
-        '<span class="icsq et-ic ' + (TONE[t.key] || '') + '">' + icon(t.key) + '</span>' +
+        '<span class="icsq et-ic">' + icon(t.key) + '</span>' +
         '<div class="card__titles"><h2 class="card__title" id="et-t-' + t.key + '">' + esc(t.label) + '</h2><p class="card__sub">' + esc(t.hint) + '</p></div>' +
-        '<span class="badge" data-onoff="' + t.key + '"></span>' +
       '</div>' +
       switchHTML(t, 'Send this email automatically', 'et-switch') +
       fields(t, 'c') +
@@ -220,7 +229,7 @@
   function rowHTML(t) {
     return '<li class="et-row" data-row="' + t.key + '">' +
       '<button class="et-row__main" type="button" data-open="' + t.key + '" aria-haspopup="dialog">' +
-        '<span class="icsq et-ic ' + (TONE[t.key] || '') + '">' + icon(t.key) + '</span>' +
+        '<span class="icsq et-ic">' + icon(t.key) + '</span>' +
         '<span class="et-row__text"><span class="et-row__title">' + esc(t.label) + '</span><span class="et-row__hint clamp-2">' + esc(t.hint) + '</span>' +
         '<span class="et-row__dirty" data-rowdirty="' + t.key + '" hidden>Not saved yet</span></span>' +
       '</button>' +
@@ -248,7 +257,6 @@
     each('[data-hint="body"][data-k="' + key + '"]', function (p) { p.innerHTML = counterBody(t); });
     each('[data-err="subject"][data-k="' + key + '"]', function (p) { p.hidden = t.subject.trim() !== ''; });
     each('[data-err="body"][data-k="' + key + '"]', function (p) { p.hidden = t.body.trim() !== ''; });
-    each('[data-onoff="' + key + '"]', function (b) { b.textContent = t.enabled ? 'On' : 'Off'; b.className = 'badge' + (t.enabled ? ' badge--good' : ''); });
     /* In the phone sheet the field errors can be hidden behind the Preview tab and a disabled button's title never shows on touch,
        so the footer says why Save is off (spec 18). The laptop card shows the error under the field itself. */
     each('[data-status="' + key + '"]', function (s) {
@@ -275,13 +283,10 @@
     var st = H.state && H.state.current ? H.state.current() : '';
     if (!T.length || st === 'loading' || st === 'error') { c.hidden = true; return; }
     var n = T.filter(function (t) { return t.stored.enabled; }).length;
-    c.hidden = false; c.textContent = n + ' of ' + T.length + ' on'; c.className = 'badge' + (n > 0 ? ' badge--good' : '');
+    c.hidden = false; c.textContent = n + ' of ' + T.length + ' on';
   }
   function render() {
-    var page = document.getElementById('et-page');
-    var allowed = H.canOpen('email-templates');
-    page.hidden = !allowed;
-    if (!allowed) { if (openSheet) openSheet.close(); return; }
+    /* no access branch: the shell sends anyone who cannot open Email Templates on (to Settings, else Home), as live's router does */
     document.getElementById('et-banner-slot').innerHTML = bannerHTML();
     document.getElementById('et-grid').innerHTML = T.map(cardHTML).join('');
     document.getElementById('et-rows').innerHTML = T.map(rowHTML).join('');
@@ -369,7 +374,7 @@
     var t = BY[key]; if (!t) return;
     var body =
       '<div class="et-sheet" data-sheet-for="' + key + '">' +
-        '<div class="et-sheet-sw">' + switchHTML(t, 'Send this email automatically', '') + '<span class="badge" data-onoff="' + key + '"></span></div>' +
+        '<div class="et-sheet-sw">' + switchHTML(t, 'Send this email automatically', '') + '</div>' +
         '<div class="seg seg--block" role="tablist" aria-label="Edit or preview">' +
           '<button type="button" role="tab" id="et-tab-edit" aria-selected="true" aria-controls="et-pane-edit" data-pane="edit">Edit</button>' +
           '<button type="button" role="tab" id="et-tab-prev" aria-selected="false" aria-controls="et-pane-prev" data-pane="prev" tabindex="-1">Preview</button>' +
@@ -428,6 +433,23 @@
   document.addEventListener('hsim:role', render);
 
   render();
+
+  /* Demo control (§00y: prototype switches live in the shell's Demo menu, never in the page) */
+  function demoHref(set) {
+    var q = new URLSearchParams(location.search);
+    ['mail', 'fail', 'state'].forEach(function (k) { q.delete(k); });
+    if (set) q.set(set[0], set[1]);
+    var s = q.toString();
+    return 'email-templates.html' + (s ? '?' + s : '');
+  }
+  if (H.demo && H.demo.add) {
+    H.demo.add({ id: 'et-demo', title: 'Email Templates', sub: 'Show another case', items: [
+      { label: 'Normal', sub: 'Email sending (Zoho) is set up', checked: MAIL_READY && !FAIL && !params.get('state'), href: demoHref(null) },
+      { label: 'No mailbox set up', sub: 'Nothing is delivered, whatever the switches say', checked: !MAIL_READY, href: demoHref(['mail', '0']) },
+      { label: 'Saving fails', sub: 'A switch or Save wording cannot reach the server', checked: FAIL, href: demoHref(['fail', '1']) }
+    ] });
+    if (H.demo.states) H.demo.states(['loading', 'error', 'offline']);
+  }
 
   /* Loading = 4 skeleton cards; Error = "Could not load the templates" + Retry (EmailTemplates.tsx:278-293). parts.js draws the
      state block from ?state=; this adjusts it to the live shape once parts has run. */

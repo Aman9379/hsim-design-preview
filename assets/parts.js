@@ -230,7 +230,7 @@
       return { el: m && m.el, close: function () { if (m && m.close) m.close(); }, popover: true };
     }
     var ul = '<ul class="sheet-actions">' + (o.actions || []).map(function (a, i) {
-      var inner = '<span class="sheet-action__ic">' + ic(a.icon || 'arrowR') + '</span><span>' + esc(a.label) + (a.sub ? '<span class="sheet-action__sub">' + esc(a.sub) + '</span>' : '') + '</span>';
+      var inner = '<span class="sheet-action__ic">' + (a.svg || ic(a.icon || 'arrowR')) + '</span><span>' + esc(a.label) + (a.sub ? '<span class="sheet-action__sub">' + esc(a.sub) + '</span>' : '') + '</span>';
       var cls = 'sheet-action' + (a.tone ? ' sheet-action--' + a.tone : '');
       var dis = a.disabled ? ' aria-disabled="true"' + (a.href ? ' tabindex="-1"' : ' disabled') : '';
       return '<li>' + (a.href ? '<a class="' + cls + '" href="' + esc(a.href) + '" data-i="' + i + '"' + dis + '>' + inner + '</a>' : '<button class="' + cls + '" type="button" data-i="' + i + '"' + dis + '>' + inner + '</button>') + '</li>';
@@ -265,6 +265,15 @@
 
   /* ================================================================ LIST ROWS + SWIPE */
   var SW = { done: { label: 'Done', icon: 'check', side: 'start' }, call: { label: 'Call', icon: 'phone', side: 'end' }, snooze: { label: 'Snooze', icon: 'clock', side: 'end' } };
+  /* other row actions pages use: their icon when the page's button draws none */
+  var ACT_ICON = { wa: 'whatsapp', whatsapp: 'whatsapp', log: 'note', note: 'note', visit: 'check-circle', demo: 'monitor-play', board: 'kanban', sms: 'message', email: 'mail', edit: 'edit', open: 'arrowR' };
+  /* the icon for a row action: the shared one for done/call/snooze, else the page button's own svg, else by name */
+  function actIcon(btn, act, cls) {
+    if (SW[act]) return ic(SW[act].icon, cls);
+    var svg = btn && btn.querySelector('svg');
+    if (svg) { var c = svg.cloneNode(true); c.setAttribute('class', cls); c.setAttribute('aria-hidden', 'true'); c.setAttribute('focusable', 'false'); return c.outerHTML; }
+    return ic(ACT_ICON[act] || 'arrowR', cls);
+  }
   var openRow = null;
 
   function rowName(row) { var t = qs('.row-title', row); return t ? t.textContent.trim() : 'this lead'; }
@@ -330,11 +339,11 @@
       var start = doc.createElement('div'); start.className = 'row-under row-under--start';
       var end = doc.createElement('div'); end.className = 'row-under row-under--end';
       acts.forEach(function (b) {
-        var act = b.getAttribute('data-act'), def = SW[act] || { label: b.getAttribute('aria-label') || act, icon: 'arrowR', side: 'end' };
+        var act = b.getAttribute('data-act'), def = SW[act] || { label: b.getAttribute('aria-label') || act, side: 'end' };
         var side = b.getAttribute('data-side') || def.side;
         var s = doc.createElement('button'); s.type = 'button'; s.className = 'row-swact row-swact--' + act; s.setAttribute('data-swact', act);
         s.tabIndex = -1; s.setAttribute('aria-hidden', 'true');
-        s.innerHTML = ic(def.icon, 'row-ic') + '<span>' + esc(b.getAttribute('data-label') || def.label) + '</span>';
+        s.innerHTML = actIcon(b, act, 'row-ic') + '<span>' + esc(b.getAttribute('data-label') || def.label) + '</span>';
         (side === 'start' ? start : end).appendChild(s);
       });
       if (start.children.length) row.insertBefore(start, row.firstChild);
@@ -358,8 +367,8 @@
       H.actionSheet({
         title: rowName(r3),
         actions: qsa('.row-acts [data-act]', r3).map(function (bt) {
-          var act = bt.getAttribute('data-act'), def = SW[act] || { label: act, icon: 'arrowR' };
-          return { label: bt.getAttribute('data-label') || def.label, icon: def.icon, tone: act === 'done' ? 'good' : act === 'snooze' ? 'warn' : '', fn: function () { runAction(r3, act, 'sheet'); } };
+          var act = bt.getAttribute('data-act'), def = SW[act] || { label: bt.getAttribute('aria-label') || act };
+          return { label: bt.getAttribute('data-label') || def.label, svg: actIcon(bt, act, 'sheet-ic'), tone: act === 'done' ? 'good' : act === 'snooze' ? 'warn' : '', fn: function () { runAction(r3, act, 'sheet'); } };
         })
       });
     }
@@ -381,6 +390,7 @@
         if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) { st.mode = 'drag'; try { st.m.setPointerCapture(st.id); } catch (x) { /* ignore */ } }
         else if (Math.abs(dy) > 10) { st = null; return; } else return;
       }
+      st.raw = st.base + dx;
       var x = st.base + dx, max = st.sw, min = -st.ew;
       if (x > max) x = max + (x - max) * (st.sw ? 0.55 : 0.12);
       if (x < min) x = min + (x - min) * (st.ew ? 0.55 : 0.12);
@@ -391,9 +401,9 @@
       if (!st || (e && e.pointerId !== st.id)) return;
       var s = st; st = null; if (s.mode !== 'drag') return;
       s.row._dragged = Date.now();
-      var x = s.row._x || 0, full = s.w * 0.5;
-      if (x > full && s.sw) { setRow(s.row, 0, true); runAction(s.row, qs('.row-under--start [data-swact]', s.row).getAttribute('data-swact'), 'swipe'); return; }
-      if (x < -full && s.ew) { setRow(s.row, 0, true); var last = qsa('.row-under--end [data-swact]', s.row)[0]; runAction(s.row, last.getAttribute('data-swact'), 'swipe'); return; }
+      var x = s.row._x || 0, raw = s.raw != null ? s.raw : x, full = s.w * 0.45;
+      if (raw > full && s.sw) { setRow(s.row, 0, true); runAction(s.row, qs('.row-under--start [data-swact]', s.row).getAttribute('data-swact'), 'swipe'); return; }
+      if (raw < -full && s.ew) { setRow(s.row, 0, true); var ends = qsa('.row-under--end [data-swact]', s.row), edge = ends[ends.length - 1]; runAction(s.row, edge.getAttribute('data-swact'), 'swipe'); return; }
       if (x > s.sw / 2 && s.sw) setRow(s.row, s.sw, true);
       else if (x < -s.ew / 2 && s.ew) setRow(s.row, -s.ew, true);
       else setRow(s.row, 0, true);
@@ -570,7 +580,7 @@
   }
   function offlineText() {
     var src = qs('[data-offline-text]');
-    return (src && src.getAttribute('data-offline-text')) || 'No internet. Calls and notes are not saved until you are back online.';
+    return (src && src.getAttribute('data-offline-text')) || 'No internet. A call you log is kept on this device and sent once you are back online.';
   }
   function skeleton(kind) {
     var line = function (w) { return '<div class="state-skel' + (w ? ' state-skel--' + w : '') + '"></div>'; };
@@ -585,7 +595,7 @@
     var map = {
       empty: { icon: 'inbox', title: g('empty-title', 'Nothing here yet'), text: g('empty-text', 'When there is something to show, it appears here.'), btn: g('empty-action', ''), href: g('empty-href', '') },
       error: { icon: 'alert', title: g('error-title', 'Could not load this page'), text: g('error-text', 'Something went wrong on our side or the internet dropped. Your saved work is safe.'), btn: g('error-action', 'Retry'), retry: true },
-      offline: { icon: 'wifiOff', title: 'You are offline', text: g('offline-text', 'No internet: calls and notes are not saved until you are back online.'), btn: g('error-action', 'Retry'), retry: true }
+      offline: { icon: 'wifiOff', title: 'You are offline', text: g('offline-text', 'This page needs the internet to load. A call you log is kept on this device and sent once you are back online.'), btn: g('error-action', 'Retry'), retry: true }
     }[kind];
     var btn = '';
     if (map.btn) btn = map.retry ? '<button class="sheet-btn sheet-btn--primary" type="button" data-state-retry>' + ic('refresh') + esc(map.btn) + '</button>'
@@ -717,5 +727,5 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
   doc.addEventListener('hsim:role', function () { setTimeout(syncBars, 50); });
-  H.parts = { version: '11dec-1', time12: t12 };
+  H.parts = { version: '11dec-2', time12: t12 };
 })();

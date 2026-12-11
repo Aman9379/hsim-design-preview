@@ -13,9 +13,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="HSIM">
-<title>Login · HSIM CRM</title>
+<title>Sign in · HSIM CRM</title>
 <!-- Login is outside the shell (SYSTEM.md): no shell.css / shell.js, no mountShell. It uses the shared fonts, tokens,
-     core and parts styles, core.js for HSIM.icon, parts.js for the phone sheet, and data.js only for the team's emails and names. -->
+     core and parts styles, core.js for HSIM.icon, parts.js for the phone sheet, and data.js for the team's emails and names and the laptop
+     brand side's glimpse of Home (read-only; nothing is written to it). -->
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="assets/tokens.css">
 <link rel="stylesheet" href="assets/core.css">
@@ -25,7 +26,7 @@
 <script src="assets/data.js"></script>
 <style>
 /* login.html (direction B): page-only layout. Colours, type and radii come from tokens.css + core.css.
-   Laptop (>= 1024): two parts, a glass HSIM brand side with a soft product glimpse (the page's one glass hero surface)
+   Laptop (>= 1024): two parts, a glass HSIM brand side with a short line and a soft product glimpse built from HSIM_DATA (the page's one glass hero surface)
    and a solid white sign-in side. Tablet: one white card. Phone: no card, the form is the screen (full-screen app sign-in).
    Prototype-only controls live in ONE collapsed "Demo" pill (brief §00y): popover on laptop/tablet, bottom sheet on phone. */
 .lg-body { min-height: 100vh; min-height: 100dvh; background: var(--canvas); }
@@ -63,10 +64,13 @@
 .lg-form { display: flex; flex-direction: column; gap: 16px; }
 .lg-input { min-height: 48px; font-size: 15px; }
 .lg-pw { display: flex; align-items: center; min-height: 48px; padding-right: 2px; border: 1px solid var(--line-2); border-radius: var(--r-ctl);
-  background: var(--card); transition: border-color var(--dur) ease, box-shadow var(--dur) ease, background var(--dur) ease; }
+  background: var(--card); transition: background var(--dur) ease; }
 @media (hover: hover) { .lg-pw:hover { border-color: #AEB5C0; } }
-.lg-pw:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(23,119,255,.18); }
-.lg-pw:has(.lg-pw__input:focus-visible) { outline: 2px solid var(--brand-text); outline-offset: 1px; }
+/* one focus indicator, as core.css .input: the brand border and the glow (no extra outline on top) */
+/* the ring eases in on focus and goes at once on blur (the base rule has no border/shadow transition) */
+.lg-pw:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(23,119,255,.18);
+  transition: border-color var(--dur) ease, box-shadow var(--dur) ease, background var(--dur) ease; }
+.lg-pw:has(.lg-pw__input:focus-visible) { box-shadow: 0 0 0 3px rgba(23,119,255,.28); }
 .lg-pw.is-disabled { background: #EEF0F3; }
 .lg-pw__input { flex: 1 1 auto; min-width: 0; height: 46px; padding: 0 12px; border: 0; background: transparent; color: var(--ink);
   font-size: 15px; border-radius: var(--r-ctl); }
@@ -83,7 +87,7 @@
 .lg-notice { font-size: 14px; line-height: 1.45; color: var(--muted); }
 .lg-btn { min-height: 48px; }
 .lg-btn.btn--primary { font-size: 16px; }
-.lg-forgot { font-size: 14px; line-height: 1.45; color: var(--muted); text-align: center; }
+.lg-forgot { font-size: 14px; line-height: 1.45; color: var(--muted); text-align: center; text-wrap: balance; }
 
 .lg-sent { font-size: 14px; line-height: 1.55; color: var(--muted); overflow-wrap: anywhere; }
 .lg-sent strong { color: var(--ink); font-weight: 600; }
@@ -138,20 +142,25 @@
 
 /* ---- laptop: two parts, full width */
 @media (min-width: 1024px) {
-  .lg { grid-template-columns: minmax(0, 1.15fr) minmax(460px, 1fr); place-items: stretch; gap: 20px; padding: calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + 20px); }
+  /* one screen tall: the row is the viewport (never less than the code step needs), so the glimpse fits it and never grows the page */
+  .lg { grid-template-columns: minmax(0, 1.15fr) minmax(460px, 1fr); grid-template-rows: minmax(0, 1fr); place-items: stretch; gap: 20px;
+    height: 100vh; height: 100dvh; min-height: 640px; padding: calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + 20px); }
   .lg-glow { background:
       radial-gradient(520px 420px at 14% 18%, rgba(23, 119, 255, .20), rgba(23, 119, 255, 0) 70%),
       radial-gradient(460px 380px at 46% 86%, rgba(255, 138, 61, .14), rgba(255, 138, 61, 0) 70%),
       radial-gradient(420px 360px at 4% 92%, rgba(22, 199, 94, .10), rgba(22, 199, 94, 0) 70%),
       radial-gradient(620px 460px at 100% 0%, var(--glow-blue), rgba(23, 119, 255, 0) 70%); }
 
-  .lg-hero { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: 36px 40px;
+  .lg-hero { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: 36px 40px 92px; /* the bottom keeps the glimpse clear of the Demo pill */
     border-radius: 28px; background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
     border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow);
     --muted: var(--glass-muted); }
   .lg-hero__brand { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; }
   .lg-hero__name { font: 600 26px/1.1 var(--font-title); letter-spacing: -.02em; color: var(--ink); }
   .lg-hero__sub { margin-top: 4px; font-size: 14px; color: var(--muted); }
+  .lg-hero__pitch { position: relative; z-index: 1; margin-top: 40px; max-width: 520px; display: flex; flex-direction: column; gap: 10px; }
+  .lg-hero__title { font: 600 32px/1.15 var(--font-title); letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
+  .lg-hero__lede { font-size: 15px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
 
   .lg-pane { width: auto; min-width: 0; display: grid; place-items: center; padding: 48px; border-radius: 28px; background: var(--card); box-shadow: var(--shadow-card); }
   .lg-box { width: min(400px, 100%); padding: 0; border-radius: 0; background: none; box-shadow: none; gap: 28px; }
@@ -167,44 +176,36 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lg-hero { background: var(--glass-bg-solid); } }
 @media (prefers-reduced-transparency: reduce) { .lg-hero { background: var(--glass-bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
-/* ---- the product glimpse: a soft, text-free, scaled-down Home (decorative, aria-hidden) */
-.gl { position: absolute; left: 40px; right: -72px; top: 132px; bottom: 0; pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 50%, rgba(0,0,0,0) 86%); mask-image: linear-gradient(180deg, #000 50%, rgba(0,0,0,0) 86%); }
-.gl-win { position: absolute; inset: 0; display: flex; gap: 14px; padding: 16px; border-radius: 22px; background: rgba(243, 244, 246, .92);
-  border: 1px solid rgba(255,255,255,.9); box-shadow: 0 24px 60px rgba(15, 23, 42, .14), 0 0 0 1px rgba(15, 23, 42, .05); }
-.gl-dock { flex: none; width: 52px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 0; border-radius: 26px; background: #fff;
-  box-shadow: 0 1px 2px rgba(17,24,39,.05); }
-.gl-dock i { width: 30px; height: 30px; border-radius: 50%; background: #EEF0F3; }
-.gl-dock i.on { background: var(--black); }
-.gl-dock i.av { margin-top: auto; background: #DCE8FF; }
-.gl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
-.gl-top { display: flex; align-items: center; gap: 10px; }
-.gl-search { flex: 0 1 300px; height: 34px; border-radius: 999px; background: #fff; border: 1px solid #E6E8EC; }
-.gl-pill { margin-left: auto; width: 110px; height: 34px; border-radius: 999px; background: var(--black); }
-.gl-circ { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 1px solid #E6E8EC; }
-.gl-t1 { width: 46%; height: 20px; border-radius: 8px; background: #D9DDE3; margin-top: 6px; }
-.gl-t2 { width: 64%; height: 10px; border-radius: 6px; background: #E4E7EB; }
-.gl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.gl-tile { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(17,24,39,.05); }
-.gl-tile b { width: 44%; height: 18px; border-radius: 6px; background: var(--c, #1777FF); opacity: .9; }
-.gl-tile span { width: 72%; height: 8px; border-radius: 4px; background: #E4E7EB; }
-.gl-prog { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #1777FF 0 42%, #FF8A3D 42% 61%, #16C75E 61% 74%, #E4E7EB 74% 100%); }
-.gl-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px; flex: 1 1 auto; min-height: 230px; }
-.gl-card { display: flex; flex-direction: column; gap: 12px; overflow: hidden; padding: 14px; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(17,24,39,.05); }
-.gl-row { display: flex; align-items: center; gap: 10px; }
-.gl-row i { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #DCE8FF; }
-.gl-row:nth-child(2n) i { background: #FFE6D5; }
-.gl-row:nth-child(3n) i { background: #D6F5E3; }
-.gl-row span { flex: 1; height: 9px; border-radius: 5px; background: #E4E7EB; max-width: 58%; }
-.gl-row em { margin-left: auto; width: 52px; height: 22px; border-radius: 999px; background: #EEF4FF; }
-.gl-bars { flex: none; height: 200px; display: flex; align-items: flex-end; gap: 8px; padding-top: 8px; }
-.gl-card--chart { gap: 24px; }
-.gl-donut { width: 120px; height: 120px; border-radius: 50%; align-self: center; margin-top: 6px;
-  background: radial-gradient(circle, #fff 0 52%, transparent 53%), conic-gradient(#1777FF 0 46%, #FF8A3D 46% 70%, #16C75E 70% 86%, #E4E7EB 86% 100%); }
-.gl-bars b { flex: 1; border-radius: 6px 6px 2px 2px; background: #1777FF; opacity: .85; }
-.gl-bars b:nth-child(3n) { background: #FF8A3D; }
-.gl-bars b:nth-child(4n) { background: #16C75E; }
-@media (max-height: 899.98px) { .gl-donut { display: none; } }
+/* ---- the product glimpse (laptop only, decorative, aria-hidden): the owner's Home "Right now" and "Today's follow-ups",
+   built from HSIM_DATA with Home's own rules, so its numbers are the ones Home shows. Solid white cards on the glass side
+   (content stays solid, §00x); the bottom fades out above the Demo pill. */
+.gl { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; margin-top: 32px; display: flex; flex-direction: column; gap: 14px;
+  overflow: hidden; pointer-events: none; user-select: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 72px), rgba(0,0,0,0) 100%); mask-image: linear-gradient(180deg, #000 calc(100% - 72px), rgba(0,0,0,0) 100%); }
+.gl[hidden] { display: none; }
+.gl-card { flex: none; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 20px; background: var(--card);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, .08), 0 1px 2px rgba(15, 23, 42, .05); }
+.gl-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gl-head__t { font: 600 16px/1.3 var(--font-title); color: var(--ink); letter-spacing: -.01em; }
+.gl-head__n { min-width: 24px; height: 22px; padding: 0 7px; border-radius: var(--r-pill); display: inline-grid; place-items: center;
+  background: var(--tile); color: var(--ink-2); font: 600 12px/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.gl-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.gl-tile { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: var(--tile); }
+.gl-tile .icsq { margin-bottom: 8px; }
+.gl-tile__n { font: 600 28px/1.05 var(--font-title); color: var(--ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.gl-tile__l { font-size: 13px; line-height: 1.35; font-weight: 600; color: var(--ink-2); }
+.gl-tile__s { min-height: 17px; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.gl-tile.is-warn .gl-tile__n { color: var(--warn); }
+.gl-rows { display: flex; flex-direction: column; margin: 0 -18px; }
+.gl-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 18px; border-top: 1px solid var(--line); }
+.gl-av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-tint); color: var(--brand-text);
+  font: 600 13px/1 var(--font-title); }
+.gl-row:nth-child(3n+2) .gl-av { background: #FFF1E8; color: #B4470C; }
+.gl-row:nth-child(3n+3) .gl-av { background: var(--good-tint); color: var(--good); }
+.gl-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gl-txt b { font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gl-txt span { font-size: 12.5px; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gl-time { flex: none; font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 
 /* ---- phone: no card frame, the form is the screen; logo on top; 16 px gutters; 48 px inputs; safe areas */
 @media (max-width: 767.98px) {
@@ -234,44 +235,15 @@
       <span class="lg-mark" aria-hidden="true">H</span>
       <div>
         <h1 class="lg-hero__name">HSIM CRM</h1>
-        <p class="lg-hero__sub">HSIM Institute · CRM</p>
+        <p class="lg-hero__sub">HSIM Institute</p>
       </div>
     </div>
-    <div class="gl" aria-hidden="true">
-      <div class="gl-win">
-        <div class="gl-dock"><i class="on"></i><i></i><i></i><i></i><i></i><i class="av"></i></div>
-        <div class="gl-main">
-          <div class="gl-top"><span class="gl-search"></span><span class="gl-pill"></span><span class="gl-circ"></span></div>
-          <div class="gl-t1"></div>
-          <div class="gl-t2"></div>
-          <div class="gl-tiles">
-            <div class="gl-tile"><b style="--c:#1777FF"></b><span></span></div>
-            <div class="gl-tile"><b style="--c:#FF8A3D"></b><span></span></div>
-            <div class="gl-tile"><b style="--c:#16C75E"></b><span></span></div>
-            <div class="gl-tile"><b style="--c:#111827"></b><span></span></div>
-          </div>
-          <div class="gl-prog"></div>
-          <div class="gl-cols">
-            <div class="gl-card">
-              <div class="gl-row"><i></i><span></span><em></em></div>
-              <div class="gl-row"><i></i><span></span><em></em></div>
-              <div class="gl-row"><i></i><span></span><em></em></div>
-              <div class="gl-row"><i></i><span></span><em></em></div>
-              <div class="gl-row"><i></i><span></span><em></em></div>
-              <div class="gl-row"><i></i><span></span><em></em></div>
-              <div class="gl-row"><i></i><span></span><em></em></div>
-              <div class="gl-row"><i></i><span></span><em></em></div>
-              <div class="gl-row"><i></i><span></span><em></em></div>
-              <div class="gl-row"><i></i><span></span><em></em></div>
-            </div>
-            <div class="gl-card gl-card--chart">
-              <div class="gl-donut"></div>
-              <div class="gl-bars"><b style="height:46%"></b><b style="height:72%"></b><b style="height:58%"></b><b style="height:88%"></b><b style="height:64%"></b><b style="height:40%"></b></div>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div class="lg-hero__pitch">
+      <p class="lg-hero__title">Every lead, call and follow-up in one place.</p>
+      <p class="lg-hero__lede">See who to call next and what is due today, on your laptop and your phone.</p>
     </div>
+    <!-- filled by glimpse() below from HSIM_DATA; stays hidden if the data cannot be read -->
+    <div class="gl" aria-hidden="true" data-glimpse hidden></div>
   </aside>
 
   <!-- sign-in side -->
@@ -302,7 +274,7 @@
           </div>
         </div>
         <p class="lg-err" role="alert" data-err="password" hidden></p>
-        <button class="btn btn--primary btn--block lg-btn" type="submit" data-login><span>Login</span></button>
+        <button class="btn btn--primary btn--block lg-btn" type="submit" data-login><span>Sign in</span></button>
         <p class="lg-forgot">Forgot your password? Ask an owner or admin to set a new one.</p>
       </form>
 
@@ -343,8 +315,12 @@
    - the code: digits only, auto-submits at 6; 000000 is the prototype's wrong code; a wrong code clears the field;
    - Resend waits 60 s (RESEND_COOLDOWN_SEC) and replaces the code;
    - Back keeps the email and the password, as live backToPassword() does;
-   - after sign-in it opens ?next=<page>.html when that page is one of the app's own, else home.html, as the
-     person's role (localStorage hsim.viewAs, which the shell reads).
+   - after sign-in it opens ?next=<page>.html when that page is one of the app's own, else home.html, as that person
+     (localStorage hsim.viewAs, which the shell reads): the four preview people (owner, admin, the admin given Team live,
+     counsellor) open as themselves; any other active team email opens as its role's preview person, which the Demo
+     control's hint says.
+   The laptop brand side shows the owner's Home "Right now" and "Today's follow-ups" from HSIM_DATA (glimpse()), with
+   Home's own scope and rules, so its numbers match Home.
    Prototype-only: ?state=<state> opens a state; ?demo=1 opens the Demo control. */
 (function () {
   'use strict';
@@ -475,8 +451,19 @@
   function isTrusted(mail) { var t = trusted()[mail.toLowerCase()]; return !!t && Date.now() - t < TRUST_DAYS * 864e5; }
   function trust(mail) { var t = trusted(); t[mail.toLowerCase()] = Date.now(); try { localStorage.setItem(TRUST_KEY, JSON.stringify(t)); } catch (e) { /* private mode */ } }
 
+  /* who the app opens as: a preview person by their own key (so Manoj Bhatia opens as 'giver', with his Team-live access),
+     anyone else as their role's preview person */
+  var PREVIEW = ['owner', 'admin', 'giver', 'counsellor'];
+  function viewAsFor(person) {
+    for (var i = 0; i < PREVIEW.length; i++) { var p = personas[PREVIEW[i]]; if (p && p.id != null && p.id === person.id) return PREVIEW[i]; }
+    return person.role === 'owner' || person.role === 'admin' ? person.role : 'counsellor';
+  }
+  function previewNames() {
+    var n = PREVIEW.map(function (r) { var p = personas[r]; return p && p.name ? '<b>' + esc(p.name) + '</b> (' + esc(p.label || r) + ')' : ''; }).filter(Boolean);
+    return n.length > 1 ? n.slice(0, -1).join(', ') + ' or ' + n[n.length - 1] : n.join('');
+  }
   function finish(person) {
-    try { localStorage.setItem('hsim.viewAs', person.role === 'owner' || person.role === 'admin' ? person.role : 'counsellor'); } catch (e) { /* ignore */ }
+    try { localStorage.setItem('hsim.viewAs', viewAsFor(person)); } catch (e) { /* ignore */ }
     location.href = next();
   }
 
@@ -546,6 +533,42 @@
     loginBtn.focus();
   });
 
+  /* ---- the laptop brand side's product glimpse: the owner's Home "Right now" tiles and "Today's follow-ups", with
+     Home's own scope (home.html model(): follow-ups with shares, D.home.attention, open hot leads for a see-all person).
+     Decorative and aria-hidden; built once, and left hidden if the data cannot be read (never a skeleton). */
+  function glimpse() {
+    var host = $('[data-glimpse]');
+    if (!host || !D.followups || !D.home || !D.persona) return;
+    try {
+      var F = D.fmt || {}, me = D.persona('owner'), uid = me.id, fu = { user: uid, withShared: true };
+      var today = D.followups.today(fu), overdue = D.followups.overdue(fu), att = D.home.attention(uid);
+      var owed = today.length + overdue.length, hotN = att.hot.n, noNext = att.noNextStep.n;
+      var hotOpen = (D.leads || []).filter(function (l) { return l.isOpen && l.score_band === 'hot'; }).length;
+      var hours = (D.settings && D.settings.reminders && D.settings.reminders.untouchedHours) || 24;
+      var time = F.time || function (at) { return String(at || '').slice(11, 16); };
+      var tiles = [
+        { n: owed, l: 'Owed now', s: owed ? overdue.length + ' overdue, ' + today.length + ' today' : '', icon: 'followups', tone: owed ? 'warn' : 'good', warn: owed > 0 },
+        { n: hotN, l: 'Hot, callable now', s: hotOpen > hotN ? 'of ' + hotOpen + ' hot' : '', icon: 'star', tone: 'orange' },
+        { n: noNext, l: 'No next step >' + hours + 'h', s: '', icon: 'clock', tone: noNext ? 'warn' : 'grey', warn: noNext > 0 }
+      ];
+      var rows = today.slice(0, 6).map(function (it) {
+        var l = it.lead || {};
+        return '<div class="gl-row"><span class="gl-av">' + esc(l.initials || '') + '</span>' +
+          '<span class="gl-txt"><b>' + esc(l.name || '') + '</b><span>' + esc([l.course, it.assignedName].filter(Boolean).join(' · ')) + '</span></span>' +
+          '<span class="gl-time">' + esc(time(it.due_at)) + '</span></div>';
+      }).join('');
+      host.innerHTML =
+        '<div class="gl-card"><div class="gl-head"><span class="gl-head__t">Right now</span></div><div class="gl-tiles">' + tiles.map(function (t) {
+          return '<div class="gl-tile' + (t.warn ? ' is-warn' : '') + '"><span class="icsq icsq--sm icsq--' + t.tone + '">' + icon(t.icon) + '</span>' +
+            '<span class="gl-tile__n">' + t.n + '</span><span class="gl-tile__l">' + esc(t.l) + '</span><span class="gl-tile__s">' + esc(t.s) + '</span></div>';
+        }).join('') + '</div></div>' +
+        (rows ? '<div class="gl-card"><div class="gl-head"><span class="gl-head__t">Today’s follow-ups</span><span class="gl-head__n">' + today.length + '</span></div>' +
+          '<div class="gl-rows">' + rows + '</div></div>' : '');
+      host.hidden = false;
+    } catch (e) { host.hidden = true; host.innerHTML = ''; }
+  }
+  glimpse();
+
   /* ---- states (?state= deep links and the Demo control) */
   function samplePerson() { return personas.owner || users[0]; }
   function applyState(v) {
@@ -603,10 +626,11 @@
       '<div class="field"><label class="lg-label" for="lg-state">Show a state</label><select class="select" id="lg-state" data-state>' + opts + '</select></div>' +
       '<div class="field"><span class="lg-label" id="lg-fill-l">Fill a team login</span><div class="lg-dm__fill" role="group" aria-labelledby="lg-fill-l" data-fill></div></div>' +
       '<p class="lg-dm__hint">Any active email from Users signs in with any password except <b>' + WRONG_PW + '</b>, e.g. <b>' + esc(owner.email) + '</b>. Code <b>000000</b> is the wrong code; any other 6 digits signs in.</p>' +
+      '<p class="lg-dm__hint">The app opens as that person: ' + previewNames() + '. Any other team email opens as the one with the same role.</p>' +
       (Object.keys(trusted()).length ? '<button class="btn btn--sm lg-dm__forget" type="button" data-forget>Forget remembered devices</button>' : '');
     var fill = $('[data-fill]', box);
-    ['owner', 'admin', 'counsellor'].forEach(function (r) {
-      var p = personas[r]; if (!p) return;
+    PREVIEW.forEach(function (r) {
+      var p = personas[r]; if (!p || !p.email) return;
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'chip'; b.textContent = p.label || r;
       b.setAttribute('aria-label', 'Fill ' + p.name + "'s email (" + (p.label || r) + ')');

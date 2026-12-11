@@ -20,8 +20,9 @@
   /* New lead (live: the "New Lead" modal on Leads, web/src/pages/Leads.tsx:2780-3080 and 5647-5925).
      Laptop (>= 1024): the Leads list sits dimmed behind, the form is a glass side sheet at the right (560 px).
      Tablet (768-1023): the same sheet, full width, without the list behind.
-     Phone (< 768): a full-screen form in one column; the shell's app bar shows "New lead" with a close button,
-     and Cancel · Create Lead sit in a sticky glass bar above the safe area (no tab bar). */
+     Phone (< 768): a full-screen form in one column; the shell's app bar shows ✕ and "New lead" only,
+     and Cancel · Create lead sit in a sticky glass bar above the safe area (no tab bar).
+     After Create the new lead opens (lead.html?id=<new id>, as live); data.js replays this tab's hand-off there. */
 
   /* ---------- the stage: list behind + sheet on top (laptop/tablet) ---------- */
   .nl-stage { position: relative; display: grid; }
@@ -82,6 +83,14 @@
   .field__err .ic { width: 16px; height: 16px; flex: none; margin-top: 1px; }
   .nl-sep { grid-column: 1 / -1; height: 1px; background: rgba(15, 23, 42, .08); }
 
+  /* Follow-up: the same quick times as Calling, Lead and Follow-ups; the date and time boxes only after "Pick date & time" */
+  .nl-fu-chips .chip > .ic { width: 16px; height: 16px; }
+  .nl-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 4px; }
+  .nl-pick[hidden] { display: none; }
+  .nl-chosen { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; font-size: var(--fs-body); color: var(--ink); }
+  .nl-chosen[hidden] { display: none; }
+  .nl-chosen .ic { width: 16px; height: 16px; flex: none; color: var(--brand-text); }
+
   /* duplicate warning (live: yellow box under Phone and Email) */
   .nl-dup:empty { display: none; }
   .nl-dupbox { border-radius: var(--r-tile); background: var(--warn-tint); border: 1px solid rgba(147, 84, 0, .28); padding: 14px 16px 12px; color: var(--ink); }
@@ -137,6 +146,12 @@
     }
     .nl-foot .btn { min-height: 48px; }
     .nl-foot .btn--primary { flex: 1 1 auto; }
+    /* a full-screen form: only ✕ on the left and the title (no search or account button to leave by mistake) */
+    html.nl-page .b-appbar [data-open-palette], html.nl-page .b-appbar [data-open-account] { display: none; }
+    /* quick times two to a row, so no chip squeezes its words; an odd last chip ("Pick date & time") takes the row */
+    .nl-fu-chips { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .nl-fu-chips .chip { min-width: 0; padding: 0 10px; }
+    .nl-fu-chips > .chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
 </style>
 </head>
@@ -181,14 +196,19 @@
 
           <div class="nl-dup nl-full" id="nl-dup" aria-live="polite"></div>
 
-          <div class="field" data-f="course_id">
+          <div class="field nl-full" data-f="course_id">
             <label class="field__label" for="nl-course">Course</label>
             <select class="select" id="nl-course" name="course_id"></select>
             <p class="field__err" id="nl-course-err" hidden></p>
           </div>
-          <div class="field" data-f="follow_up_at">
-            <label class="field__label" for="nl-fu">Follow-up</label>
-            <input class="input" id="nl-fu" name="follow_up_at" type="datetime-local" step="300">
+          <div class="field nl-full" data-f="follow_up_at">
+            <span class="field__label" id="nl-fu-l">Follow-up</span>
+            <div class="chips nl-fu-chips" id="nl-fu" role="group" aria-labelledby="nl-fu-l"></div>
+            <div class="nl-pick" id="nl-pick" hidden>
+              <div class="field"><label class="field__label" for="nl-fu-day">Date</label><input class="input" id="nl-fu-day" type="date"></div>
+              <div class="field"><label class="field__label" for="nl-fu-time">Time</label><input class="input" id="nl-fu-time" type="time" step="300"></div>
+            </div>
+            <p class="nl-chosen" id="nl-fu-chosen" aria-live="polite" hidden></p>
             <p class="field__err" id="nl-fu-err" hidden></p>
           </div>
 
@@ -252,7 +272,7 @@
         <button type="submit" hidden tabindex="-1" aria-hidden="true"></button>
       </form>
 
-      <!-- after Create: shown while the shared world cannot open a lead made on another page (see the note in submit()) -->
+      <!-- after Create: a fallback only, when this tab cannot hand the new lead to the lead page (storage off) -->
       <div class="nl-body nl-done" id="nl-done" hidden>
         <span class="icsq icsq--good nl-done__ic"><i data-i="check"></i></span>
         <h2 class="nl-done__t" id="nl-done-t" tabindex="-1">Lead created</h2>
@@ -262,7 +282,7 @@
 
       <footer class="nl-foot">
         <button class="btn" type="button" data-nl-close data-nl-form-act>Cancel</button>
-        <button class="btn btn--primary" type="button" id="nl-create" data-online-only data-nl-form-act>Create Lead</button>
+        <button class="btn btn--primary" type="button" id="nl-create" data-online-only data-nl-form-act>Create lead</button>
         <button class="btn" type="button" id="nl-again" hidden>Add another lead</button>
         <button class="btn btn--primary" type="button" id="nl-done-btn" hidden>Done</button>
       </footer>
@@ -283,10 +303,10 @@
   H.mountShell({ active: 'leads', title: 'New lead', page: 'lead-new', back: { label: 'Leads', href: 'leads.html' }, tabs: false });
 
   /* ================================================================ live rules copied here (read-only sources)
-     Tier labels: live server/src/services/metaService.js:107-110. Shared data.js still has the older wording (see open items).
+     Tier labels: D.lookups.tiers (live server/src/services/metaService.js:107-110).
      Platforms: every one but WhatsApp Meta on the hand-add form (live lib/flowPlatform.ts:35-42).
      Server validation (server/src/validate.js:4,15 and leads.routes.js:373-395). */
-  var TIERS = [{ value: 'A', label: 'A - City Students' }, { value: 'B', label: 'B - Village Students' }];
+  var NOW = D.NOW, TODAY = D.TODAY, FU_MIN = NOW.replace(' ', 'T');
   var PHONE_OK = /^[0-9+\-\s().]{7,20}$/;
   var EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var MAX = { name: 150, email: 190, city: 100, referral_name: 120, referral_contact: 40, referral_email: 190 };
@@ -301,13 +321,14 @@
 
   var el = {
     form: $('#nl-form'), paste: $('#nl-paste'), pasteHint: $('#nl-paste-hint'), name: $('#nl-name'), phone: $('#nl-phone'), email: $('#nl-email'),
-    dup: $('#nl-dup'), course: $('#nl-course'), fu: $('#nl-fu'), toggle: $('#nl-toggle'), toggleT: $('#nl-toggle-t'), more: $('#nl-more'),
+    dup: $('#nl-dup'), course: $('#nl-course'), fu: $('#nl-fu'), fuDay: $('#nl-fu-day'), fuTime: $('#nl-fu-time'), pick: $('#nl-pick'), chosen: $('#nl-fu-chosen'), toggle: $('#nl-toggle'), toggleT: $('#nl-toggle-t'), more: $('#nl-more'),
     city: $('#nl-city'), tier: $('#nl-tier'), platform: $('#nl-platform'), campaign: $('#nl-campaign'), assignedField: $('#nl-assigned-field'),
     assigned: $('#nl-assigned'), enq: $('#nl-enq'), refName: $('#nl-ref-name'), refPhone: $('#nl-ref-phone'),
     refEmail: $('#nl-ref-email'), notes: $('#nl-notes'), create: $('#nl-create'), behind: $('#nl-behind'), stage: $('#nl-stage'), title: $('#nl-title')
   };
 
-  var st = { moreOpen: false, force: false, errors: {}, dup: null, saving: false, timer: 0, leaving: false, idMap: {} };
+  /* fu: a quick time picked ('YYYY-MM-DD HH:MM'); picking: the date and time boxes are open instead */
+  var st = { moreOpen: false, force: false, errors: {}, dup: null, saving: false, timer: 0, leaving: false, fu: '', picking: false };
 
   function isAdmin() { var r = H.role(); return r === 'owner' || r === 'admin'; }
   /* sees only her own leads (counsellor): her new lead is hers. Anyone who sees every lead and leaves Assigned to
@@ -318,12 +339,74 @@
   /* ================================================================ selects (from HSIM_DATA) */
   function fillSelects() {
     var L = D.lookups;
-    el.course.innerHTML = opt('', '—') + L.courses.map(function (c) { return opt(c.key, c.name); }).join('');
-    el.tier.innerHTML = opt('', '—') + TIERS.map(function (t) { return opt(t.value, t.label); }).join('');
-    el.platform.innerHTML = opt('', '—') + L.platforms.filter(function (p) { return !/^whatsapp\s*meta$/i.test(p); }).map(function (p) { return opt(p, p); }).join('');
-    el.campaign.innerHTML = opt('', '—') + L.campaigns.map(function (c) { return opt(c, c); }).join('');
+    el.course.innerHTML = opt('', 'Pick a course') + L.courses.map(function (c) { return opt(c.key, c.name); }).join('');
+    el.tier.innerHTML = opt('', 'Pick a tier') + L.tiers.map(function (t) { return opt(t.value, t.label); }).join('');
+    el.platform.innerHTML = opt('', 'Pick a platform') + L.platforms.filter(function (p) { return !/^whatsapp\s*meta$/i.test(p); }).map(function (p) { return opt(p, p); }).join('');
+    el.campaign.innerHTML = opt('', 'Pick a campaign') + L.campaigns.map(function (c) { return opt(c, c); }).join('');
     el.assigned.innerHTML = opt('', 'Unassigned') + D.users.filter(function (u) { return u.is_active; }).map(function (u) { return opt(u.id, u.name); }).join('');
-    el.fu.min = D.NOW.replace(' ', 'T');
+    el.fuDay.min = TODAY;
+  }
+
+  /* ================================================================ Follow-up: quick times (the calling.html set) + Pick date & time */
+  function addMin(at, m) {
+    var d = new Date(Date.UTC(+at.slice(0, 4), +at.slice(5, 7) - 1, +at.slice(8, 10), +at.slice(11, 13), +at.slice(14, 16)) + m * 60000);
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+  }
+  function addDays(day, n, hhmm) { return addMin(day + ' ' + (hhmm || '00:00'), n * 1440); }
+  function quickTimes() {
+    var out = [], t = NOW.slice(11, 16), inHour = addMin(NOW, 60);
+    if (inHour.slice(11, 16) <= '20:00' && inHour.slice(0, 10) === TODAY) out.push({ label: 'In 1 hour', at: inHour });
+    if (t < '17:30') out.push({ label: 'Today 6 PM', at: TODAY + ' 18:00' });
+    out.push({ label: 'Tomorrow 11 AM', at: addDays(TODAY, 1, '11:00') });
+    out.push({ label: 'Tomorrow 5 PM', at: addDays(TODAY, 1, '17:00') });
+    out.push({ label: 'In 3 days', at: addDays(TODAY, 3, '11:00') });
+    return out;
+  }
+  function drawFuChips() {
+    el.fu.innerHTML = quickTimes().map(function (q) {
+      return '<button class="chip" type="button" data-fu="' + esc(q.at) + '" aria-pressed="false">' + esc(q.label) + '</button>';
+    }).join('') + '<button class="chip" type="button" data-fu-pick aria-pressed="false" aria-expanded="false" aria-controls="nl-pick">' + H.icon('calendar') + 'Pick date &amp; time</button>';
+  }
+  /* 'YYYY-MM-DDTHH:MM' (or '' when none); a half-filled pick keeps its holes so the check can name what is missing */
+  function fuValue() {
+    if (!st.picking) return st.fu ? st.fu.replace(' ', 'T') : '';
+    var d = el.fuDay.value, t = el.fuTime.value;
+    if (!d && !t && !el.fuDay.validity.badInput && !el.fuTime.validity.badInput) return '';
+    return (d || '') + 'T' + (t || '');
+  }
+  function syncFu() {
+    $$('[data-fu]', el.fu).forEach(function (b) { b.setAttribute('aria-pressed', !st.picking && st.fu === b.getAttribute('data-fu') ? 'true' : 'false'); });
+    var pk = $('[data-fu-pick]', el.fu);
+    pk.setAttribute('aria-pressed', st.picking ? 'true' : 'false'); pk.setAttribute('aria-expanded', st.picking ? 'true' : 'false');
+    el.pick.hidden = !st.picking;
+    var v = fuValue(), ok = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v);
+    el.chosen.hidden = !ok;
+    el.chosen.innerHTML = ok ? H.icon('calendar') + '<span>Next call: <b>' + esc(F.when(v.replace('T', ' '))) + '</b></span>' : '';
+  }
+  el.fu.addEventListener('click', function (e) {
+    var q = e.target.closest('[data-fu]'), pk = e.target.closest('[data-fu-pick]');
+    if (q) { var at = q.getAttribute('data-fu'); st.picking = false; st.fu = st.fu === at ? '' : at; }
+    else if (pk) {
+      st.picking = !st.picking;
+      if (st.picking) {
+        /* start from the quick time already chosen, else tomorrow 11 AM */
+        var from = st.fu || addDays(TODAY, 1, '11:00');
+        el.fuDay.value = from.slice(0, 10); el.fuTime.value = from.slice(11, 16);
+        setTimeout(function () { try { el.fuDay.focus({ preventScroll: true }); } catch (x) { el.fuDay.focus(); } }, 30);
+      } else { el.fuDay.value = ''; el.fuTime.value = ''; }
+      st.fu = '';
+    } else return;
+    clearErr('follow_up_at'); syncFu();
+  });
+  [el.fuDay, el.fuTime].forEach(function (x) {
+    x.addEventListener('input', function () { clearErr('follow_up_at'); syncFu(); });
+    x.addEventListener('change', function () { clearErr('follow_up_at'); syncFu(); });
+  });
+  function focusField(k) {
+    if (k !== 'follow_up_at') { var x = $('#' + FIELD_EL[k]); if (x) x.focus(); return; }
+    if (st.picking) (el.fuDay.value && !el.fuDay.validity.badInput ? el.fuTime : el.fuDay).focus();
+    else { var c = $('.chip', el.fu); if (c) c.focus(); }
   }
 
   function applyRole() {
@@ -331,6 +414,32 @@
     if (!isAdmin()) { el.assigned.value = ''; clearErr('assigned_to'); }
     renderBehind();
     runDupCheck(true);
+    registerDemo();
+  }
+
+  /* ================================================================ Demo control (shell, §00y): the form's other cases, never in the page
+     Each case is a real lead the person being previewed would meet, picked from HSIM_DATA, so it can never go stale. */
+  var SAMPLE_PASTE = 'Ritika Malhotra, 90000 19876, Graphic Design, Panipat';
+  function registerDemo() {
+    if (!H.demo || !H.demo.add) return;
+    var scope = D.scopeFor(H.role());
+    var mine = function (l) { return scope === null || l.ownerId === scope || (l.sharedWithIds || []).indexOf(scope) >= 0; };
+    var first = function (fn) { return D.leads.filter(function (l) { return l.phone && fn(l); })[0] || null; };
+    var cur = (qp.get('phone') || '').replace(/\D/g, '').slice(-10);
+    var as = qp.get('as') ? '&as=' + encodeURIComponent(qp.get('as')) : '';
+    var item = function (label, l) { return l ? { label: label, checked: cur === l.phone, href: 'lead-new.html?phone=' + l.phone + as } : null; };
+    var items = [
+      { label: 'Empty form', checked: !cur, href: 'lead-new.html' + (as ? '?' + as.slice(1) : '') },
+      item('Number already in the CRM', first(function (l) { return mine(l) && l.isOpen && l.stage !== 'Demo Initiated'; })),
+      item('Number of a lost lead', first(function (l) { return mine(l) && l.stage === 'Lost'; })),
+      item('Number of a lead in a running demo', first(function (l) { return mine(l) && l.stage === 'Demo Initiated'; })),
+      scope === null ? null : item('Number on a colleague’s list', first(function (l) { return !mine(l); })),
+      { label: 'Paste a WhatsApp message', icon: 'message', fn: function () {
+        el.paste.value = SAMPLE_PASTE; el.paste.dispatchEvent(new Event('input', { bubbles: true }));
+        try { el.paste.focus({ preventScroll: true }); } catch (e) { el.paste.focus(); }
+      } }
+    ].filter(Boolean);
+    H.demo.add({ id: 'lead-new-demo', title: 'New lead', sub: 'Show another case', items: items });
   }
 
   /* ================================================================ the dimmed Leads list behind (laptop) */
@@ -355,16 +464,23 @@
     st.errors[k] = msg;
     var input = $('#' + FIELD_EL[k]), e = errEl(k); if (!input || !e) return;
     e.innerHTML = H.icon('alert') + '<span>' + esc(msg) + '</span>'; e.hidden = false;
-    input.setAttribute('aria-invalid', 'true');
+    /* Follow-up is a group of chips: the date and time boxes carry the invalid mark, the group the description */
+    (k === 'follow_up_at' ? fuMarked(msg) : [input]).forEach(function (x) { x.setAttribute('aria-invalid', 'true'); });
     var d = (input.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
     if (d.indexOf(e.id) < 0) d.push(e.id);
     input.setAttribute('aria-describedby', d.join(' '));
+  }
+  /* only the box that is wrong turns red: the missing one of the two, both for a bad or past time, none for a quick time */
+  function fuMarked(msg) {
+    if (!st.picking) return [];
+    return msg === 'Pick a time too' ? [el.fuTime] : msg === 'Pick a date too' ? [el.fuDay] : [el.fuDay, el.fuTime];
   }
   function clearErr(k) {
     if (st.errors[k] === undefined) return;
     delete st.errors[k];
     var input = $('#' + FIELD_EL[k]), e = errEl(k); if (!input || !e) return;
-    e.hidden = true; e.innerHTML = ''; input.removeAttribute('aria-invalid');
+    e.hidden = true; e.innerHTML = '';
+    (k === 'follow_up_at' ? [el.fuDay, el.fuTime] : [input]).forEach(function (x) { x.removeAttribute('aria-invalid'); });
     var d = (input.getAttribute('aria-describedby') || '').split(' ').filter(function (x) { return x && x !== e.id; });
     if (d.length) input.setAttribute('aria-describedby', d.join(' ')); else input.removeAttribute('aria-describedby');
   }
@@ -480,12 +596,16 @@
       return (byPhone && (l.phone === norm || (l.alt_phone && l.alt_phone === norm))) || (mail && l.email && l.email.toLowerCase() === mail);
     });
     if (!all.length) return null;
-    var scope = D.scopeFor(H.role());
-    if (scope === null) return { lead: all[0] };
-    var vis = all.filter(function (l) { return l.ownerId === scope || (l.sharedWithIds || []).indexOf(scope) >= 0; });
-    if (vis.length) return { lead: vis[0] };
     var phoneHit = byPhone && all.some(function (l) { return l.phone === norm || (l.alt_phone && l.alt_phone === norm); });
-    return { restricted: all[0].owner || 'another counsellor', what: phoneHit ? 'number' : 'email' };
+    return shapeDup(all.map(function (l) { return { lead: l, match: phoneHit && (l.phone === norm || l.alt_phone === norm) ? 'phone' : 'email' }; }));
+  }
+  /* what the box may show: the lead itself when she can see one, else only whose list it is on (live 409 for a counsellor) */
+  function shapeDup(matches) {
+    var scope = D.scopeFor(H.role());
+    if (scope === null) return { lead: matches[0].lead };
+    var vis = matches.filter(function (m) { return m.lead.ownerId === scope || (m.lead.sharedWithIds || []).indexOf(scope) >= 0; });
+    if (vis.length) return { lead: vis[0].lead };
+    return { restricted: matches[0].lead.owner || 'another counsellor', what: matches.some(function (m) { return m.match !== 'email'; }) ? 'number' : 'email' };
   }
   function scheduleDup() { clearTimeout(st.timer); st.timer = setTimeout(function () { runDupCheck(false, true); }, 300); }
   function runDupCheck(keepForce, typed) {
@@ -520,7 +640,7 @@
   }
   el.dup.addEventListener('change', function (e) { if (e.target.id === 'nl-force') st.force = e.target.checked; });
   el.dup.addEventListener('click', function (e) {
-    if (e.target.closest('[data-nl-open]') && st.dup && st.dup.lead) { leave('lead.html?id=' + (st.idMap[st.dup.lead.id] || st.dup.lead.id), true); return; }
+    if (e.target.closest('[data-nl-open]') && st.dup && st.dup.lead) { leave('lead.html?id=' + st.dup.lead.id, true); return; }
     if (e.target.closest('[data-nl-reenq]') && st.dup && st.dup.lead) logOnExisting(st.dup.lead, e.target.closest('[data-nl-reenq]'));
   });
 
@@ -528,8 +648,6 @@
   el.name.addEventListener('input', function () { clearErr('name'); });
   el.phone.addEventListener('input', function () { clearErr('phone'); scheduleDup(); });
   el.email.addEventListener('input', function () { clearErr('email'); scheduleDup(); });
-  el.fu.addEventListener('input', function () { clearErr('follow_up_at'); });
-  el.fu.addEventListener('change', function () { clearErr('follow_up_at'); });
   [['course', 'course_id'], ['city', 'city'], ['tier', 'tier'], ['platform', 'platform_id'], ['campaign', 'campaign_id'], ['assigned', 'assigned_to'], ['enq', 'enquiry_date'],
     ['refName', 'referral_name'], ['refPhone', 'referral_contact'], ['refEmail', 'referral_email'], ['notes', 'notes']].forEach(function (p) {
     el[p[0]].addEventListener('input', function () { clearErr(p[1]); });
@@ -539,7 +657,7 @@
   /* ================================================================ create (live submitNewLead + the server's checks) */
   function value() {
     return {
-      name: el.name.value.trim(), phone: el.phone.value.trim(), email: el.email.value.trim(), course_id: el.course.value, follow_up_at: el.fu.value,
+      name: el.name.value.trim(), phone: el.phone.value.trim(), email: el.email.value.trim(), course_id: el.course.value, follow_up_at: fuValue(),
       city: el.city.value.trim(), tier: el.tier.value, platform_id: el.platform.value, campaign_id: el.campaign.value,
       assigned_to: isAdmin() ? el.assigned.value : '', enquiry_date: el.enq.value, notes: el.notes.value.trim(),
       referral_name: el.refName.value.trim(), referral_contact: el.refPhone.value.trim(), referral_email: el.refEmail.value.trim()
@@ -556,17 +674,26 @@
     if (v.referral_contact.length > MAX.referral_contact) e.referral_contact = 'Too long (max ' + MAX.referral_contact + ')';
     if (v.referral_email && !EMAIL_OK.test(v.referral_email)) e.referral_email = 'Invalid email';
     else if (v.referral_email.length > MAX.referral_email) e.referral_email = 'Too long (max ' + MAX.referral_email + ')';
-    if (v.follow_up_at && (el.fu.validity.badInput || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v.follow_up_at))) e.follow_up_at = 'Invalid date-time';
-    else if (v.follow_up_at && v.follow_up_at < el.fu.min) e.follow_up_at = 'Pick a time from ' + F.time(D.NOW) + ' today onwards';
+    var fe = fuCheck(v.follow_up_at); if (fe) e.follow_up_at = fe;
     if (v.enquiry_date && el.enq.validity.badInput) e.enquiry_date = 'Invalid date (use YYYY-MM-DD)';
     if (v.assigned_to) { var u = D.user(+v.assigned_to); if (!u || !u.is_active) e.assigned_to = 'Pick an active user (or leave it unassigned)'; }
     return e;
+  }
+  /* the follow-up value: a picked date needs its time (and the other way round), and never a time already gone */
+  function fuCheck(fu) {
+    if (!fu) return '';
+    if (el.fuDay.validity.badInput || el.fuTime.validity.badInput) return 'Invalid date-time';
+    if (/^T/.test(fu)) return 'Pick a date too';
+    if (/T$/.test(fu)) return 'Pick a time too';
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(fu)) return 'Invalid date-time';
+    if (fu < FU_MIN) return 'Pick a time from ' + F.time(NOW) + ' today onwards';
+    return '';
   }
   function showErrors(e) {
     Object.keys(e).forEach(function (k) { setErr(k, e[k]); });
     syncMore();
     var first = Object.keys(FIELD_EL).filter(function (k) { return e[k]; })[0];
-    if (first) $('#' + FIELD_EL[first]).focus();
+    if (first) focusField(first);
   }
   function autoPick() {
     /* owner/admin left it blank: the New lead assignment rule places it (live pickAssignee: lightest open workload) */
@@ -598,35 +725,43 @@
     var payload = { name: v.name, phone: v.phone, email: v.email, course: course ? course.key : '', platform: v.platform_id, campaign: v.campaign_id, tier: v.tier,
       city: v.city, owner: ownerUser ? ownerUser.id : null, by: me.id, notes: v.notes, enquiry_date: v.enquiry_date,
       follow_up_at: v.follow_up_at ? v.follow_up_at.replace('T', ' ') : '', referral_name: v.referral_name, referral_contact: v.referral_contact,
-      referral_email: v.referral_email, force: !!dup, at: D.NOW };
-    /* the shared mutate keeps this page's world in step when it can (10-digit phone, no duplicate); otherwise the next id is the new one */
-    var res = (!dup && digits(v.phone).length >= 10) ? D.mutate.addLead({ name: v.name, phone: digits(v.phone).slice(-10), course: payload.course || undefined,
-      platform: v.platform_id || 'Walk-in', owner: payload.owner, city: v.city || undefined, email: v.email || undefined, notes: v.notes || undefined, tier: v.tier || undefined, by: me.id }) : null;
-    var newId = nextId(res && res.ok ? res.lead.id : 0);
-    if (res && res.ok && res.lead.id !== newId) st.idMap[res.lead.id] = newId;   /* "Open existing lead" on it later opens the session id */
-    payload.id = newId;
-    handoff('created', payload, { msg: 'Lead created', type: 'success' });
+      referral_email: v.referral_email, force: !!dup || (st.force && !!st.dup), at: NOW };
+    /* live POST /leads: the shared mutate takes every case the server takes (no phone, a short phone, a forced duplicate)
+       and keeps the id this page hands over, so the lead page opens the very same lead */
+    var newId = nextId(), res = null;
+    for (var tries = 0; tries < 5; tries++) {
+      payload.id = newId;
+      res = D.mutate.addLead(Object.assign({}, payload));
+      if (res.ok || res.error !== 'That id is taken') break;
+      newId++;
+    }
+    if (!res.ok) {
+      stopSaving();
+      /* the shared check found a match this page's check did not (for example a merged touch): the same box, the same choice */
+      if (res.duplicate) { st.dup = shapeDup(res.duplicates || [{ lead: res.duplicate, match: 'phone' }]); st.force = false; renderDup(); var bx = $('.nl-dupbox', el.dup); if (bx) bx.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+      H.toast(res.error || 'Could not create the lead', { type: 'error' }); return;
+    }
+    var handed = handoff('created', payload, { msg: 'Lead created', type: 'success' });
     setTimeout(function () {
+      /* Live shows "Lead created" and opens the new lead (Leads.tsx:2938-2945). data.js replays this tab's hand-off on
+         lead.html, which shows the toast; replace() so Back from the lead does not reopen a used form. */
+      if (handed && D.sessionAdds === true) { leave('lead.html?id=' + newId, true, 0, true); return; }
       H.toast('Lead created');
-      /* Live opens the new lead (Leads.tsx:2938-2945). The prototype's world lives in memory per page, so lead.html can
-         open it only once data.js replays this tab's hand-off (sessionStorage "hsim.added") and says so with
-         HSIM_DATA.sessionAdds === true (see open items). Until then the sheet shows what was saved instead of "Lead not found". */
-      if (D.sessionAdds === true) { leave('lead.html?id=' + newId, true, 650); return; }
       showDone(payload, ownerUser);
     }, 450);
   }
-  /* one id per create for the whole tab: above every lead in this page's world (the one addLead just made included)
-     and every id already handed off in this session, so a forced, phone-less or later create never reuses one */
-  function nextId(worldId) {
-    var max = D.leads.reduce(function (m, l) { return l.id === worldId ? m : Math.max(m, l.id); }, 0);
+  function stopSaving() { st.saving = false; el.create.classList.remove('is-loading'); el.create.removeAttribute('aria-busy'); }
+  /* one id per create for the whole tab: above every lead in this page's world (replayed hand-offs included) and every
+     id already handed off in this session, so a forced, phone-less or later create never reuses one */
+  function nextId() {
+    var max = D.leads.reduce(function (m, l) { return Math.max(m, l.id); }, 0);
     try {
       JSON.parse(sessionStorage.getItem('hsim.added') || '[]').forEach(function (x) { if (x && x.kind === 'created' && x.data && +x.data.id > max) max = +x.data.id; });
     } catch (e) { /* storage off: this page's world is the only record */ }
-    Object.keys(st.idMap).forEach(function (k) { if (st.idMap[k] > max) max = st.idMap[k]; });
-    return worldId && worldId > max ? worldId : max + 1;
+    return max + 1;
   }
   function showDone(p, owner) {
-    st.saving = false; el.create.classList.remove('is-loading'); el.create.removeAttribute('aria-busy');
+    stopSaving();
     var course = D.lookups.courses.filter(function (c) { return c.key === p.course; })[0];
     $('#nl-done-s').innerHTML = '<b>' + esc(p.name) + '</b> is in the CRM as ' + esc(F.code(p.id)) + ', on stage New.';
     var rows = [['Phone', p.phone ? (digits(p.phone).length === 10 ? F.phone(digits(p.phone)) : p.phone) : 'Not given'],
@@ -643,7 +778,7 @@
   }
   $('#nl-again').addEventListener('click', function () {
     el.form.reset(); el.paste.value = ''; el.pasteHint.hidden = true; clearAllErr(); st.force = false; st.dup = null; renderDup();
-    st.moreOpen = false; syncMore();
+    st.moreOpen = false; syncMore(); st.fu = ''; st.picking = false; syncFu();
     el.form.hidden = false; $('#nl-done').hidden = true; el.form.scrollTop = 0; $('#nl-sheet').classList.remove('is-scrolled');
     $$('[data-nl-form-act]').forEach(function (b) { b.hidden = false; });
     $('#nl-again').hidden = true; $('#nl-done-btn').hidden = true;
@@ -671,27 +806,31 @@
     if (v.city) parts.push('City: ' + v.city);
     if (v.notes) parts.push(v.notes);
     var note = parts.join(' · ');
-    if (v.follow_up_at && v.follow_up_at < el.fu.min) { setErr('follow_up_at', 'Pick a time from ' + F.time(D.NOW) + ' today onwards'); H.toast(FIX, { type: 'error' }); el.fu.focus(); return; }
+    var fe = fuCheck(v.follow_up_at);
+    if (fe) { setErr('follow_up_at', fe); H.toast(FIX, { type: 'error' }); focusField('follow_up_at'); return; }
     /* a closed lead (Admission / Lost) refuses a follow-up, and the note with it (live leadService chaseEndedRule) */
-    if (v.follow_up_at && l.is_terminal) { setErr('follow_up_at', TERMINAL_FOLLOWUP_MSG); H.toast(FIX, { type: 'error' }); el.fu.focus(); return; }
+    if (v.follow_up_at && l.is_terminal) { setErr('follow_up_at', TERMINAL_FOLLOWUP_MSG); H.toast(FIX, { type: 'error' }); focusField('follow_up_at'); return; }
     var notice = (v.follow_up_at && l.stage === 'Demo Initiated') ? DEMO_FOLLOWUP_DROPPED : null;
     st.saving = true; btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true');
-    D.mutate.note(l.id, note);
-    handoff('reenquiry', { id: l.id, note: note, follow_up_at: notice ? '' : (v.follow_up_at ? v.follow_up_at.replace('T', ' ') : ''), by: H.person().id, at: D.NOW },
-      { msg: notice || 'Enquiry logged on the existing lead', type: notice ? 'info' : 'success' });
+    var msg = notice || 'Enquiry logged on the existing lead', type = notice ? 'info' : 'success';
+    /* data.js replays the note (and the date) on lead.html, which shows the toast; without storage this page says it */
+    var handed = handoff('reenquiry', { id: l.id, note: note, follow_up_at: notice ? '' : (v.follow_up_at ? v.follow_up_at.replace('T', ' ') : ''), by: H.person().id, at: NOW },
+      { msg: msg, type: type });
     setTimeout(function () {
-      H.toast(notice || 'Enquiry logged on the existing lead', { type: notice ? 'info' : 'success' });
-      leave('lead.html?id=' + l.id, true, notice ? 1600 : 900);
+      if (!handed) H.toast(msg, { type: type });
+      leave('lead.html?id=' + l.id, true, handed ? 0 : (notice ? 1600 : 900));
     }, 450);
   }
 
-  /* the in-memory world is rebuilt on every page; this hands the change and its toast to the next page (see open items) */
+  /* the in-memory world is rebuilt on every page; this hands the change and its toast to the next page of this tab
+     (data.js replays 'hsim.added' on load, lead.html shows 'hsim.flash' once). false when storage is off. */
   function handoff(kind, data, flash) {
     try {
       var k = 'hsim.added', list = JSON.parse(sessionStorage.getItem(k) || '[]');
       list.push({ kind: kind, data: data }); sessionStorage.setItem(k, JSON.stringify(list));
       sessionStorage.setItem('hsim.flash', JSON.stringify(flash));
-    } catch (e) { /* storage off: the toast on this page still says it */ }
+      return true;
+    } catch (e) { return false; }
   }
 
   /* ================================================================ close (✕, Cancel, Esc, the phone app bar, and every in-app link) */
@@ -700,10 +839,10 @@
     var v = value();
     return !!(el.paste.value.trim() || Object.keys(v).some(function (k) { return v[k] && String(v[k]).trim() !== ''; }));
   }
-  function leave(url, force, delay) {
+  function leave(url, force, delay, replace) {
     var go = function () {
       st.leaving = true;
-      if (url) { location.href = url; return; }
+      if (url) { if (replace) location.replace(url); else location.href = url; return; }
       var ref = null; if (doc.referrer) { ref = doc.createElement('a'); ref.href = doc.referrer; }   /* parsed by an anchor: origin + pathname */
       if (ref && ref.origin === location.origin && ref.pathname !== location.pathname && history.length > 1) history.back();
       else location.href = 'leads.html';
@@ -787,12 +926,14 @@
   doc.addEventListener('hsim:bp', sizeStage);
 
   /* ================================================================ start */
+  /* palette hand-off: lead-new.html?phone=<digits> or ?name=<text> pre-fills (shell.js empty search state) */
+  var qp = H.params || new URLSearchParams(location.search);
   fillSelects();
+  drawFuChips();
+  syncFu();
   syncMore();
   applyRole();
   doc.addEventListener('hsim:role', applyRole);
-  /* palette hand-off: lead-new.html?phone=<digits> or ?name=<text> pre-fills (shell.js empty search state) */
-  var qp = H.params || new URLSearchParams(location.search);
   if (qp.get('phone')) el.phone.value = qp.get('phone').slice(0, 20);
   if (qp.get('name')) el.name.value = qp.get('name').slice(0, 150);
   if (qp.get('phone')) runDupCheck(false);

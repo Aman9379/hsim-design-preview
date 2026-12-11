@@ -31,11 +31,10 @@
   .lf-sec__t { font: 500 19px/1.25 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
   .lf-sec__s { font-size: 13.5px; color: var(--muted); }
 
-  .lf-prev { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; padding: 12px 16px; border-radius: 16px; background: var(--brand-tint); color: var(--ink-2); font-size: 14px; line-height: 1.45; }
-  .lf-prev .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--brand-text); }
 
   /* connections: laptop cards */
-  .lf-conns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+  /* the three cards end on one line: they stretch to the tallest, and the Last success foot sits at the bottom */
+  .lf-conns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
   @media (max-width: 1023.98px) { .lf-conns { grid-template-columns: minmax(0, 1fr); } }
   .lf-conn { display: flex; flex-direction: column; gap: 12px; }
   .lf-conn__top { display: flex; align-items: center; gap: 12px; }
@@ -44,7 +43,10 @@
   .lf-conn__desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
   .lf-conn__msg { font-size: 14px; line-height: 1.45; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .lf-conn__msg.is-bad { color: var(--bad); }
-  .lf-conn__foot { padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  .lf-conn__foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+  .lf-conn__link { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; margin: -6px -10px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 600; color: var(--brand-text); cursor: pointer; white-space: nowrap;
+    transition: background var(--dur) ease, color var(--dur) ease; }
+  @media (hover: hover) { .lf-conn__link:hover { background: var(--brand-tint); color: var(--brand-text-hover); } }
   .lf-when { cursor: default; text-decoration: underline dotted var(--line-2); text-underline-offset: 3px; }
   .lf-icsq { width: 40px; height: 40px; border-radius: 12px; }
   .lf-icsq .ic { width: 18px; height: 18px; }
@@ -74,6 +76,9 @@
   .lf-sheetdl { margin-top: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; font-size: 14px; }
   .lf-sheetdl dt { color: var(--muted); }
   .lf-sheetdl dd { margin: 0; color: var(--ink); font-weight: 500; }
+  .lf-sheetacts { margin: 20px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+  .lf-sheetacts .sheet-action { margin: 0 -14px; width: calc(100% + 28px); min-height: 56px; }   /* icons line up with the text above; the hover fill keeps its own inset */
+  .lf-sheetacts .lf-act--fail .sheet-action__ic { background: var(--bad-tint); color: var(--bad); }
 
   /* Today: laptop figures joined by one line; phone sideways strip of tiles */
   .lf-figs.strip { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; gap: 0; }
@@ -85,13 +90,16 @@
   .lf-fig--hour .lf-fig__n { color: var(--brand-text); }
   .lf-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--muted); }
   .lf-c1 { background: var(--chart-1); color: var(--chart-1); } .lf-c2 { background: var(--chart-2); color: var(--chart-2); }
-  .lf-c3 { background: var(--chart-3); color: var(--chart-3); } .lf-c4 { background: #8B5CF6; color: #8B5CF6; } .lf-c5 { background: #64748B; color: #64748B; }
+  .lf-c3 { background: var(--chart-3); color: var(--chart-3); } .lf-c4 { background: var(--ink-2); color: var(--ink-2); } .lf-c5 { background: var(--muted); color: var(--muted); }
   .lf-line { position: relative; width: calc(100% * (var(--n, 4) - 1) / var(--n, 4) - 20px); margin-top: 22px; height: 10px; border-radius: 999px; display: flex; background: repeating-linear-gradient(135deg, #E1E4EA 0 4px, #F1F3F6 4px 8px); }
   .lf-line span { position: relative; height: 100%; }
   .lf-line span:first-child { border-radius: 999px 0 0 999px; }
   .lf-line span:last-child { border-radius: 0 999px 999px 0; }
   .lf-line span:only-child { border-radius: 999px; }
   .lf-line span + span::before { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: #fff; }
+  .lf-line span.lf-failpart { background: repeating-linear-gradient(135deg, var(--bad) 0 3px, var(--bad-tint) 3px 6px); }
+  .lf-fig__f { font-size: 13px; font-weight: 500; color: var(--bad); white-space: nowrap; }
+  .lf-fig__nrow { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .lf-today__empty { font-size: 14px; color: var(--muted); }
 
   /* Incoming Stream */
@@ -106,10 +114,15 @@
   .lf-ev:first-child { border-top: 0; padding-top: 4px; }
   .lf-ev__badge { grid-area: badge; padding-top: 1px; }
   .lf-ev__badge .badge { min-width: 96px; justify-content: center; }
+  /* Processed is the normal case: a quiet dot and word, so the Failed / Duplicate / Merged pills stand out */
+  .lf-ok { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding-left: 4px; font-size: 13px; color: var(--muted); }
+  .lf-ok::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex: none; }
+  .lf-retried { color: var(--ink-2); font-weight: 500; }
   .lf-ev__time { grid-area: time; }
   .lf-ev__main { grid-area: main; min-width: 0; }
   .lf-ev__act { grid-area: act; align-self: center; display: flex; justify-content: flex-end; }
-  .lf-ev__sum { font-weight: 600; font-size: 14.5px; line-height: 1.4; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lf-ev__sum { font-weight: 600; font-size: 15px; line-height: 1.4; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lf-ph { color: var(--ink-2); font-weight: 500; }
   .lf-ev__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
   .lf-ev__meta .badge { min-height: 22px; font-size: 12px; padding: 0 8px; }
   .lf-err { color: var(--bad); font-weight: 500; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -124,7 +137,6 @@
   /* phone */
   @media (max-width: 767.98px) {
     .lf-block { margin-bottom: 12px; }
-    .lf-prev { margin-bottom: 12px; }
     .lf-phonebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -6px 0 12px; }
     .lf-phonebar .lf-upd { white-space: normal; font-size: 14px; }
     .lf-phonebar .btn--icon .ic { width: 20px; height: 20px; color: var(--ink-2); }
@@ -135,14 +147,16 @@
     .lf-fig__n { font-size: 28px; }
     .lf-srcrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 14px; margin-bottom: 8px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
     .lf-srcrow__l { color: var(--muted); font-size: 14px; }
-    .lf-srcrow__v { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lf-srcrow { padding-top: 8px; padding-bottom: 8px; }
+    .lf-srcrow__v { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }   /* wraps, never cut: 'Landing page · Failed only' */
     .lf-srcrow > .ic { width: 18px; height: 18px; color: var(--muted); flex: none; }
     .lf-srcrow:active { background: var(--tile); }
     .lf-ev { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'badge time' 'main main' 'act act'; gap: 8px 10px; padding: 16px 0; }
     .lf-ev:first-child { padding-top: 8px; }
     .lf-ev__badge .badge { min-width: 0; }
     .lf-ev__time { align-self: center; justify-self: end; font-size: 13px; color: var(--muted); text-align: right; }
-    .lf-ev__sum { white-space: normal; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
+    .lf-ev__sum { white-space: normal; overflow-wrap: anywhere; font-size: 16px; line-height: 1.4; }
+    .lf-ok { min-height: 26px; padding-left: 2px; font-size: 14px; }
     .lf-ev__meta .badge { min-height: 26px; font-size: 13px; }
     .lf-err { white-space: normal; overflow-wrap: anywhere; flex-basis: 100%; font-size: 14px; }
     /* phone action row: the lead link on the left, Call (its own 44 px button, never a link inside the wrapped text) on the right */
@@ -172,7 +186,6 @@
   <div class="lf-phonebar only-phone" id="lf-phonebar"></div>
 
   <div id="lf-body" data-state-host data-skeleton="tiles" data-error-title="Couldn't load the live feed" data-error-text="The feed did not answer. No lead is lost: they keep arriving and show here once it loads.">
-    <div id="lf-prev-slot"></div>
     <section class="lf-block" aria-labelledby="lf-conn-h" id="lf-conn-wrap"></section>
     <section class="card lf-block lf-today" aria-labelledby="lf-today-h" id="lf-today"></section>
     <section class="card lf-stream" aria-labelledby="lf-stream-h" id="lf-stream"></section>
@@ -183,10 +196,12 @@
 (function () {
   'use strict';
   var H = window.HSIM, D = window.HSIM_DATA, F = D.fmt, esc = H.esc;
-  HSIM.mountShell({ active: 'more', title: 'Live Feed', page: 'live', back: { label: 'More', href: 'home.html?open=more' } });
+  /* reached from More: back opens More in place. The phone app bar's ⋯ (owner/admin) is a shell action, set in renderTools() */
+  HSIM.mountShell({ active: 'more', title: 'Live Feed', page: 'live', back: 'more' });
 
   var P = new URLSearchParams(location.search);
-  var LEAD = 'lead.html', SETTINGS = 'settings.html';
+  var LEAD = 'lead.html';
+  var Addr = window.URL;   /* the address parser, named as shell.js names it */
 
   /* ------------------------------------------------------------------ live words */
   /* source filter options, same order as live (LiveFeed.tsx:61-70) */
@@ -204,19 +219,24 @@
   var PAGE_CITY = { 1: 'Karnal', 2: 'Chandigarh' };
   var DOTS = { facebook: 'lf-c1', sheet: 'lf-c2', whatsapp: 'lf-c3', landing: 'lf-c4', test: 'lf-c5', website: 'lf-c2', csv: 'lf-c5', api: 'lf-c5' };
   var STREAM_SUB_FULL = 'Every channel — Facebook, website form, WhatsApp form, API, test and CSV imports. Auto-refreshes every 10 seconds';
+  /* where each connection is set up (settings.html section / card aliases) */
+  var CONN_SETTINGS = { facebook: 'settings.html#facebook', sheet: 'settings.html#website', landing: 'settings.html#landing' };
   var TEST_NAMES = ['Aarav Bhardwaj', 'Ishita Malhotra', 'Kunal Dua', 'Sakshi Rawat'];
   var TEST_NOTE = 'Creates a real test lead and sends the new-lead alerts';
   var SYNC_NAME = { facebook: 'Facebook', sheet: 'Sheet' };
   var FOCUSABLE = 'a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-  /* prototype switches (not on live): ?instant=karnal|chandigarh|both shows the instant-delivery note,
-     ?sheetmode=webhook hides Sync Sheet, ?sync=partial|refused|paused|error picks the sync answer, ?live=1 = counsellor given the tick */
+  /* prototype switches (not on live), all reachable from the shell's Demo control (registerDemo below):
+     ?instant=karnal|chandigarh|both shows the instant-delivery note, ?sheetmode=webhook hides Sync Sheet,
+     ?sync=partial|refused|paused|error picks the sync answer, ?live=1 = counsellor given the tick, ?state=empty = no events */
   /* subject words = live deliveryNoteSubject (lib/fbPages.ts:601-606) with both pages connected: FB_PAGE_NAMES for one page, 'Facebook' for both */
   var INSTANT = { karnal: 'Facebook Leads Karnal', chandigarh: 'Facebook Leads Chandigarh', both: 'Facebook' }[P.get('instant')] || null;
   var SYNC_MODE = P.get('sync') || '';
 
   var S = {
     source: readSource(P.get('source')),
+    failedOnly: P.get('status') === 'failed',
+    retried: {},
     tests: [], testSeq: 0,
     syncing: null, actApi: null,
     shown: 20,
@@ -224,6 +244,8 @@
   };
   function readSource(v) { return SOURCES.some(function (s) { return s.v === v; }) ? v : ''; }
   function srcLabel(v) { var s = SOURCES.filter(function (x) { return x.v === v; })[0]; return s ? s.l : 'All sources'; }
+  /* the filter in words: 'Landing page', 'Landing page · Failed only', 'Failed only' or 'All sources' */
+  function filterLabel() { return S.failedOnly ? (S.source ? srcLabel(S.source) + ' · Failed only' : 'Failed only') : srcLabel(S.source); }
   function role() { return H.role(); }
   function isAdmin() { var r = role(); return r === 'owner' || r === 'admin'; }
   function scoped() { return !isAdmin(); }
@@ -289,18 +311,23 @@
   function events() {
     var list = allEvents();
     if (S.source) list = list.filter(function (e) { return e.source === S.source; });
+    if (S.failedOnly) list = list.filter(function (e) { return e.status === 'failed'; });
     return list.slice(0, 50);   /* latest 50 (livefeed.routes.js:32) */
   }
+  /* Today = every delivery per channel (live countsTodayBySource: added, duplicate and failed alike), so it is worded as
+     arrivals, never as new leads; the failed part of each channel is counted out so the strip agrees with the cards above */
   function counts() {
-    if (S.empty) return { today: [], last_hour: 0, total: 0 };
-    var c = D.feed.counts(), today = c.today.map(function (x) { return { source: x.source, label: x.label, count: x.count }; }), lh = c.last_hour;
-    if (S.tests.length) { today.push({ source: 'test', label: 'Test', count: S.tests.length }); lh += S.tests.length; }
-    return { today: today, last_hour: lh, total: today.reduce(function (a, x) { return a + x.count; }, 0) };
+    if (S.empty) return { today: [], last_hour: 0, total: 0, failed: 0 };
+    var c = D.feed.counts(), failed = {};
+    D.feed.events({ day: D.TODAY, status: 'failed' }).forEach(function (e) { if (e.received_at <= D.NOW) failed[e.source] = (failed[e.source] || 0) + 1; });
+    var today = c.today.map(function (x) { return { source: x.source, label: x.label, count: x.count, failed: failed[x.source] || 0 }; }), lh = c.last_hour;
+    if (S.tests.length) { today.push({ source: 'test', label: 'Test', count: S.tests.length, failed: 0 }); lh += S.tests.length; }
+    return { today: today, last_hour: lh, total: today.reduce(function (a, x) { return a + x.count; }, 0), failed: today.reduce(function (a, x) { return a + x.failed; }, 0) };
   }
+  /* the row's title: the person's name (the phone and the channel chip follow on the meta line, so nothing repeats) */
   function summary(e) {
-    var label = CHANNEL[e.source] || e.source;
-    if (scoped()) return label;                                     /* counsellor: the channel only (liveFeedService.js:65) */
-    return [e.name || 'Unknown', e.phone ? F.phone(e.phone) : null, label].filter(Boolean).join(' — ');
+    if (scoped()) return CHANNEL[e.source] || e.source;              /* counsellor: the channel only (liveFeedService.js:65) */
+    return e.name || 'Unknown';
   }
   /* phone: Call is its own 44 px button in the action row (a link inside the wrapped summary could not be 44 px without covering the lines around it) */
   function callHtml(e) {
@@ -325,23 +352,16 @@
     setHtml(document.getElementById('lf-phonebar'),
       '<span class="lf-upd' + (busy ? ' is-busy' : '') + '" role="status"' + (busy ? ' aria-busy="true"' : '') + '><span class="lf-pulse" aria-hidden="true"></span><span data-lf-updated>' + esc(txt) + '</span></span>' +
       '<button class="btn btn--icon btn--ghost' + (busy ? ' is-loading' : '') + '" type="button" id="lf-refresh" aria-label="' + (busy ? 'Sync running' : 'Refresh the feed') + '"' + (busy ? ' aria-busy="true" disabled' : ' data-tip="Refresh"') + '>' + H.icon('refresh') + '</button>');
-    appbarAction();
+    /* phone app bar ⋯ (owner/admin): a shell action, so it sits where every page's actions sit */
+    var want = isAdmin() ? 1 : 0;
+    if (H.shell && H.shell.setActions && S.actsSet !== want) {
+      S.actsSet = want;
+      H.shell.setActions(want ? [{ icon: 'dots', label: 'Live Feed actions', id: 'lf-acts', fn: function () { openActions(); } }] : []);
+    }
   }
   function syncBtn(src, label) {
     var busy = S.syncing === src, dis = !!S.syncing;
     return '<button class="btn' + (busy ? ' is-loading' : '') + '" type="button" data-sync="' + src + '" data-online-only' + (dis || !online() ? ' disabled' : '') + (busy ? ' aria-busy="true"' : '') + '>' + H.icon('refresh') + '<span>' + esc(label) + '</span></button>';
-  }
-  /* the phone app bar has no action slot in the shell: the page adds its own ⋯ next to search (listed in open) */
-  function appbarAction() {
-    var bar = document.querySelector('.b-appbar'); if (!bar) return;
-    var old = bar.querySelector('[data-lf-actions]');
-    if (!isAdmin()) { if (old) old.remove(); return; }
-    if (old) return;
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'b-circle'; b.setAttribute('data-lf-actions', ''); b.setAttribute('aria-label', 'Live Feed actions'); b.setAttribute('aria-haspopup', 'dialog');
-    b.innerHTML = H.icon('dots');
-    var search = bar.querySelector('[data-open-palette]');
-    bar.insertBefore(b, search);
   }
   /* phone ⋯ only (laptop shows the three buttons in the head) */
   function openActions() {
@@ -374,11 +394,11 @@
   function noteHtml() {
     if (!isAdmin() || !INSTANT) return '';
     return '<p class="lf-note">' + H.icon('info') + '<span>' + esc(INSTANT) + ' is not sending these leads the moment they are submitted — they are being picked up by the 5-minute sync instead, which is why they arrive several at a time. Nothing is lost. ' +
-      link(SETTINGS, '', 'Turn on instant delivery in Settings →') + '</span></p>';
+      link(CONN_SETTINGS.facebook, '', 'Turn on instant delivery in Settings →') + '</span></p>';
   }
   function renderConns() {
     var wrap = document.getElementById('lf-conn-wrap'), list = sources();
-    var head = '<div class="lf-sec hide-phone"><h2 class="lf-sec__t" id="lf-conn-h">Source Connections</h2><p class="lf-sec__s">Health of Facebook / Sheet ingestion</p></div>';
+    var head = '<div class="lf-sec hide-phone"><h2 class="lf-sec__t" id="lf-conn-h">Source connections</h2><p class="lf-sec__s">Health of Facebook / Sheet ingestion</p></div>';
     if (!list.length) {
       setHtml(wrap, head + stateBlock('settings', 'No sources configured', 'Connect Facebook or Sheet in Settings', ''));
       return;
@@ -389,7 +409,8 @@
         '<div class="lf-conn__top"><span class="icsq lf-icsq' + (s.status === 'error' ? ' icsq--bad' : s.status === 'stale' || s.status === 'off' ? ' icsq--warn' : '') + '">' + H.icon(c.i) + '</span>' +
         '<div class="lf-conn__id"><h3 class="lf-conn__name">' + esc(c.n) + '</h3><p class="lf-conn__desc">' + esc(c.d) + '</p></div>' + healthPill(s.status) + '</div>' +
         (s.message ? '<p class="lf-conn__msg' + (s.status === 'error' ? ' is-bad' : '') + '" title="' + esc(s.message) + '">' + esc(s.message) + '</p>' : '') +
-        '<p class="lf-conn__foot">' + lastLine(s, true) + '</p></article>';
+        '<div class="lf-conn__foot"><span>' + lastLine(s, true) + '</span>' +
+          (s.status === 'error' && failedOf(s.source) ? '<button class="lf-conn__link" type="button" data-see-failed="' + s.source + '">See failed rows</button>' : '') + '</div></article>';
     }).join('');
     var rows = list.map(function (s) {
       var c = CONN[s.source];
@@ -402,32 +423,57 @@
     }).join('');
     var note = noteHtml();
     setHtml(wrap, head + '<div class="lf-conns hide-phone">' + cards + '</div>' + (note ? '<div class="hide-phone">' + note + '</div>' : '') +
-      '<div class="card lf-conncard only-phone"><div class="card__head"><div class="card__titles"><h2 class="card__title">Source Connections</h2><p class="card__sub">Health of Facebook / Sheet ingestion</p></div></div>' +
+      '<div class="card lf-conncard only-phone"><div class="card__head"><div class="card__titles"><h2 class="card__title">Source connections</h2><p class="card__sub">Health of Facebook / Sheet ingestion</p></div></div>' +
       '<ul class="lf-crows">' + rows + '</ul>' + (note ? '<div class="card__foot">' + note + '</div>' : '') + '</div>');
   }
+  /* failed rows of a source in the latest 50 (what the stream can show) */
+  function failedOf(src) { return allEvents().slice(0, 50).filter(function (e) { return e.source === src && e.status === 'failed'; }).length; }
+  /* phone: a connection row opens its details and the two ways on: its rows in the stream, and its settings (owner/admin) */
   function openConn(src) {
     var s = sources().filter(function (x) { return x.source === src; })[0]; if (!s) return;
-    var c = CONN[src], m = HEALTH[s.status] || HEALTH.never;
+    var c = CONN[src], nFail = failedOf(src);
+    var acts = [];
+    if (nFail) acts.push({ k: 'failed', ic: 'alert', t: 'See failed rows', sub: nFail + ' failed ' + F.plural(nFail, 'delivery', 'deliveries') + ' in the stream' });
+    else acts.push({ k: 'events', ic: 'filter', t: 'See its events', sub: 'Show only ' + srcLabel(src) + ' in the stream' });
+    if (isAdmin()) acts.push({ k: 'settings', ic: 'settings', t: 'Open settings', sub: 'Where ' + c.n + ' is connected' });
     var body = (s.message ? '<p class="lf-sheetmsg' + (s.status === 'error' ? ' is-bad' : '') + '">' + esc(s.message) + '</p>' : '') +
       '<dl class="lf-sheetdl"><dt>Status</dt><dd>' + healthPill(s.status) + '</dd>' +
-      '<dt>Last success</dt><dd>' + (s.last_success_at ? esc(F.when(s.last_success_at)) + ' · ' + esc(F.ago(s.last_success_at)) : 'No successful sync yet') + '</dd></dl>';
-    H.sheet({ title: c.n + ' · ' + c.d, body: body, size: 'sm',
-      footer: '<button class="btn btn--block" type="button" data-sheet-close>Close</button>' });
+      '<dt>Last success</dt><dd>' + (s.last_success_at ? esc(F.when(s.last_success_at)) + ' · ' + esc(F.ago(s.last_success_at)) : 'No successful sync yet') + '</dd></dl>' +
+      '<ul class="sheet-actions lf-sheetacts" role="list">' + acts.map(function (a) {
+        var inner = '<span class="sheet-action__ic">' + H.icon(a.ic) + '</span><span>' + esc(a.t) + '<span class="sheet-action__sub">' + esc(a.sub) + '</span></span>';
+        return '<li>' + (a.k === 'settings' ? '<a class="sheet-action" href="' + esc(CONN_SETTINGS[src]) + '">' + inner + '</a>' : '<button class="sheet-action' + (a.k === 'failed' ? ' lf-act--fail' : '') + '" type="button" data-conn-act="' + a.k + '">' + inner + '</button>') + '</li>';
+      }).join('') + '</ul>';
+    var api = H.sheet({ title: c.n + ' · ' + c.d, body: body, size: 'sm',
+      footer: '<button class="sheet-btn sheet-btn--block" type="button" data-sheet-close>Close</button>' });
+    api.el.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-conn-act]'); if (!b) return;
+      var k = b.getAttribute('data-conn-act'); api.close('action');
+      setTimeout(function () { setFilter(src, k === 'failed', true); }, 10);
+    });
   }
 
   /* ------------------------------------------------------------------ Today */
   function renderToday() {
     var el = document.getElementById('lf-today'), c = counts();
+    /* arrivals, not leads: a failed delivery made no lead, so it is said once here and marked on its channel */
     var head = '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="lf-today-h">Today</h2>' +
-      (c.total ? '<p class="card__sub">' + c.total + ' ' + F.plural(c.total, 'new lead') + ' from connected channels. Leads typed in by hand are not counted here.</p>' : '') + '</div></div>';
+      (c.total ? '<p class="card__sub">' + F.num(c.total) + ' ' + F.plural(c.total, 'arrival') + ' from connected channels' + (c.failed ? ' (' + F.num(c.failed) + ' failed)' : '') + '. Leads typed in by hand are not counted here.</p>' : '') + '</div></div>';
     if (!c.today.length) { setHtml(el, head + '<p class="lf-today__empty">No leads have arrived from a connected channel today</p>'); return; }
     var figs = c.today.map(function (x) {
-      return '<div class="lf-fig"><span class="lf-fig__l" title="' + esc(x.label) + '"><span class="lf-dot ' + (DOTS[x.source] || 'lf-c5') + '" aria-hidden="true"></span>' + esc(x.label) + '</span><b class="lf-fig__n">' + x.count + '</b></div>';
-    }).join('') + '<div class="lf-fig lf-fig--hour"><span class="lf-fig__l">Last hour</span><b class="lf-fig__n">' + c.last_hour + '</b></div>';
-    var line = c.today.map(function (x) { return '<span class="' + (DOTS[x.source] || 'lf-c5') + '" style="width:' + (x.count / c.total * 100).toFixed(2) + '%"></span>'; }).join('');
+      return '<div class="lf-fig"><span class="lf-fig__l" title="' + esc(x.label) + '"><span class="lf-dot ' + (DOTS[x.source] || 'lf-c5') + '" aria-hidden="true"></span>' + esc(x.label) + '</span>' +
+        '<span class="lf-fig__nrow"><b class="lf-fig__n">' + F.num(x.count) + '</b>' + (x.failed ? '<span class="lf-fig__f">' + F.num(x.failed) + ' failed</span>' : '') + '</span></div>';
+    }).join('') + '<div class="lf-fig lf-fig--hour"><span class="lf-fig__l">Last hour</span><span class="lf-fig__nrow"><b class="lf-fig__n">' + F.num(c.last_hour) + '</b></span></div>';
+    /* one part per channel; its failed share is hatched red, so the line does not claim a lead that never came */
+    var pct = function (n) { return (n / c.total * 100).toFixed(2) + '%'; };
+    var line = c.today.map(function (x) {
+      var ok = x.count - x.failed, h = '';
+      if (ok) h += '<span class="' + (DOTS[x.source] || 'lf-c5') + '" style="width:' + pct(ok) + '"></span>';
+      if (x.failed) h += '<span class="lf-failpart" style="width:' + pct(x.failed) + '"></span>';
+      return h;
+    }).join('');
     /* the line shares the figures' column count, so it can end where the Last hour column starts */
     setHtml(el, head + '<div class="strip lf-figs" style="--n:' + (c.today.length + 1) + '">' + figs + '</div>' +
-      '<div class="lf-line hide-phone" style="--n:' + (c.today.length + 1) + '" role="img" aria-label="' + esc(c.today.map(function (x) { return x.label + ' ' + x.count; }).join(', ')) + '">' + line + '</div>');
+      '<div class="lf-line hide-phone" style="--n:' + (c.today.length + 1) + '" role="img" aria-label="' + esc(c.today.map(function (x) { return x.label + ' ' + x.count + (x.failed ? ' (' + x.failed + ' failed)' : ''); }).join(', ')) + '">' + line + '</div>');
   }
 
   /* ------------------------------------------------------------------ Incoming Stream */
@@ -439,7 +485,7 @@
       var mn = scoped() ? 'lead #' + e.merged_into.lead_id : (e.merged_into.lead_name || 'lead #' + e.merged_into.lead_id);
       return link(leadHref(e.merged_into.lead_id), 'lf-go', 'Merged into ' + esc(mn) + ' →', ' data-tip="No new lead was created — this enquiry was matched to lead #' + e.merged_into.lead_id + ', already in the CRM"');
     }
-    if (e.lead_id) return link(leadHref(e.lead_id), 'lf-go', esc(scoped() ? 'Lead' : (e.lead_name || 'Lead')) + ' →');
+    if (e.lead_id) return link(leadHref(e.lead_id), 'lf-go', 'Open lead →', ' aria-label="Open lead ' + esc(scoped() ? '#' + e.lead_id : (e.lead_name || '#' + e.lead_id)) + '"');
     if (isAdmin() && e.status === 'failed') {
       return '<button class="btn btn--sm" type="button" data-retry="' + e.id + '" data-online-only' + (online() ? '' : ' disabled') + ' data-tip="Feed this enquiry through ingestion again — safe to press twice, it is matched on its source id">' + H.icon('refresh') + '<span>Retry</span></button>';
     }
@@ -450,28 +496,35 @@
     var full = F.when(e.received_at), ago = F.ago(e.received_at);
     var page = e.source === 'facebook' && e.fb_page_slot ? '<span class="badge badge--outline">' + esc(PAGE_CITY[e.fb_page_slot]) + '</span>' : '';
     var act = actionHtml(e) + (dial ? callHtml(e) : ''), sum = summary(e);
+    /* processed is the usual case: a quiet dot, so Failed / Duplicate / Merged stand out */
+    var stHtml = !e.merged_into && e.status === 'processed' ? '<span class="lf-ok">Processed</span>' : '<span class="badge ' + st.c + '">' + st.w + '</span>';
+    var ph = !scoped() && e.phone ? '<span class="lf-ph lf-tnum">' + esc(F.phone(e.phone)) + '</span>' : '';
+    var chip = scoped() ? '' : '<span class="badge">' + esc(SRC_BADGE[e.source] || e.source) + '</span>';   /* counsellor: the title is already the channel */
+    var tried = S.retried[e.id] ? '<span class="lf-retried">Tried again ' + esc(F.time(S.retried[e.id])) + '</span>' : '';
     return '<li class="lf-ev" data-ev="' + e.id + '">' +
-      '<div class="lf-ev__badge"><span class="badge ' + st.c + '">' + st.w + '</span></div>' +
+      '<div class="lf-ev__badge">' + stHtml + '</div>' +
       (dial ? '<span class="lf-ev__time lf-tnum">' + esc(F.whenDay(e.received_at) === 'Today' ? ago + ' · ' + F.time(e.received_at) : full) + '</span>' : '') +
       '<div class="lf-ev__main"><p class="lf-ev__sum"' + (dial ? '' : ' title="' + esc(sum) + '"') + '>' + esc(sum) + '</p>' +
-        '<p class="lf-ev__meta"><span class="badge">' + esc(SRC_BADGE[e.source] || e.source) + '</span>' + page +
-        (dial ? '' : '<span class="lf-when lf-tnum" data-tip="' + esc(full) + '">' + esc(ago) + '</span>') +
+        '<p class="lf-ev__meta">' + ph + chip + page +
+        (dial ? '' : '<span class="lf-when lf-tnum" data-tip="' + esc(full) + '">' + esc(ago) + '</span>') + tried +
         (e.status === 'failed' && e.error ? '<span class="lf-err"' + (dial ? '' : ' title="' + esc(e.error) + '"') + '>' + esc(e.error) + '</span>' : '') + '</p></div>' +
       (act ? '<div class="lf-ev__act">' + act + '</div>' : '') + '</li>';
   }
   function renderStream() {
     var el = document.getElementById('lf-stream'), list = events(), dial = phone(), admin = isAdmin();
-    var filtered = !!S.source, lab = srcLabel(S.source);
-    var head = '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="lf-stream-h">Incoming Stream' + (filtered ? '<span class="lf-filt"> · ' + esc(lab) + '</span>' : '') + '</h2>' +
-      '<p class="card__sub lf-sub">' + (filtered ? 'Only ' + esc(lab) + ' events' : 'Every channel') + ' ' + H.tip.button(STREAM_SUB_FULL, 'About this stream') + '</p></div>' +
+    var filtered = !!S.source || S.failedOnly, lab = filterLabel();
+    var subWords = S.failedOnly ? 'Only failed ' + (S.source ? srcLabel(S.source) + ' ' : '') + 'deliveries' : S.source ? 'Only ' + srcLabel(S.source) + ' events' : 'Every channel';
+    var head = '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="lf-stream-h">Incoming stream' + (filtered ? '<span class="lf-filt"> · ' + esc(lab) + '</span>' : '') + '</h2>' +
+      '<p class="card__sub lf-sub">' + esc(subWords) + ' ' + H.tip.button(STREAM_SUB_FULL, 'About this stream') + '</p></div>' +
       '<div class="card__actions hide-phone">' +
         '<button class="pill lf-src' + (filtered ? ' is-selected' : '') + '" type="button" id="lf-src" aria-haspopup="dialog" aria-label="Source: ' + esc(lab) + '. Change">' + H.icon('filter') + '<span>' + esc(lab) + '</span>' + H.icon('chevron-down') + '</button>' +
-        (filtered ? '<button class="btn btn--icon lf-clear" type="button" data-clear-source aria-label="Show all sources" data-tip="Show all sources">' + H.icon('close') + '</button>' : '') +
+        (filtered ? '<button class="btn btn--icon lf-clear" type="button" data-clear-source aria-label="Show every event" data-tip="Show every event">' + H.icon('close') + '</button>' : '') +
       '</div></div>' +
-      '<button class="lf-srcrow only-phone" type="button" id="lf-srcrow" aria-haspopup="dialog"><span class="lf-srcrow__l">Source:</span><span class="lf-srcrow__v">' + esc(lab) + '</span>' + H.icon('chevron-right') + '</button>';
+      '<button class="lf-srcrow only-phone" type="button" id="lf-srcrow" aria-haspopup="dialog" aria-label="Source: ' + esc(lab) + '. Change"><span class="lf-srcrow__l">Source:</span><span class="lf-srcrow__v">' + esc(lab) + '</span>' + H.icon('chevron-right') + '</button>';
     var body;
     if (!list.length) {
-      if (filtered) body = stateBlock('filter', 'Nothing from this source yet', 'Nothing has arrived through this channel — pick All sources to see everything', '<button class="sheet-btn" type="button" data-clear-source>Show all sources</button>');
+      if (S.failedOnly) body = stateBlock('check-circle', 'No failed deliveries', (S.source ? 'Nothing from ' + srcLabel(S.source) + ' failed' : 'Nothing failed') + ' in the latest 50 events', '<button class="sheet-btn" type="button" data-clear-source>Show every event</button>');
+      else if (filtered) body = stateBlock('filter', 'Nothing from this source yet', 'Nothing has arrived through this channel — pick All sources to see everything', '<button class="sheet-btn" type="button" data-clear-source>Show all sources</button>');
       else body = stateBlock('live', 'No events yet', admin ? 'Send a test lead, run a sync or import a CSV — new events appear here live' : 'New events appear here live as leads arrive',
         admin ? '<button class="sheet-btn" type="button" data-test-lead data-online-only' + (online() ? '' : ' disabled') + '>Send Test Lead</button>' : '');
     } else {
@@ -486,30 +539,56 @@
     setHtml(el, head + body);
   }
 
-  function renderPreviewNote() {
-    var slot = document.getElementById('lf-prev-slot');
-    var note = document.querySelector('.b-rolenote');
-    if (role() === 'counsellor' && P.get('live') === '1') {
-      if (note) note.hidden = true;
-      slot.innerHTML = '<p class="lf-prev">' + H.icon('eye') + '<span>Preview: a counsellor who was given the Live Feed tick in Users. Names and phone numbers are hidden; each event shows its channel only, and there are no Sync, Test lead or Retry buttons.</span></p>';
-    } else { slot.innerHTML = ''; if (note) note.hidden = false; }
+  /* §00y: every prototype switch lives in the shell's one Demo control, never in the page */
+  function demoHref(set) {
+    var u; try { u = new Addr(location.href); } catch (x) { return 'live-feed.html'; }
+    Object.keys(set).forEach(function (k) { if (set[k] === undefined) return; if (set[k]) u.searchParams.set(k, set[k]); else u.searchParams.delete(k); });
+    return u.pathname.split('/').pop() + u.search;
+  }
+  function registerDemo() {
+    if (!H.demo || !H.demo.add) return;
+    var tick = role() === 'counsellor' && P.get('live') === '1', back = H.viewAs && H.viewAs() !== 'counsellor' ? H.viewAs() : 'owner';
+    H.demo.add({ id: 'lf-preview', title: 'Live Feed', sub: 'A counsellor sees it only with the tick in Users', items: [
+      { label: 'Normal', checked: !tick, href: demoHref({ as: tick ? back : undefined, live: null }) },
+      { label: 'Counsellor with the tick', sub: 'Channel only: no names, phones, Sync, Test lead or Retry', checked: tick, href: demoHref({ as: 'counsellor', live: '1' }) }
+    ] });
+    if (tick) return;
+    var inst = P.get('instant') || '';
+    H.demo.add({ id: 'lf-instant', title: 'Instant delivery', sub: 'The note when a Facebook page falls back to the 5-minute sync', items: [
+      ['', 'Off'], ['karnal', 'Karnal page not instant'], ['chandigarh', 'Chandigarh page not instant'], ['both', 'Both pages not instant']
+    ].map(function (x) { return { label: x[1], checked: inst === x[0], href: demoHref({ instant: x[0] }) }; }) });
+    H.demo.add({ id: 'lf-sync', title: 'Sync answer', sub: 'What Sync Facebook / Sync Sheet reports', items: [
+      ['', 'Works'], ['partial', 'Fails part way'], ['refused', 'Not configured'], ['paused', 'Paused in Settings'], ['error', 'Fails']
+    ].map(function (x) { return { label: x[1], checked: SYNC_MODE === x[0], href: demoHref({ sync: x[0] }) }; }).concat([
+      { label: 'Sheet sends by webhook (no Sync Sheet)', checked: P.get('sheetmode') === 'webhook', href: demoHref({ sheetmode: P.get('sheetmode') === 'webhook' ? null : 'webhook' }) }
+    ]) });
+    if (H.demo.states) H.demo.states(['loading', 'empty', 'error', 'offline'], { labels: { empty: 'No events yet' } });
   }
 
   function render() {
-    renderTools(); renderPreviewNote(); renderConns(); renderToday(); renderStream();
+    renderTools(); renderConns(); renderToday(); renderStream();
   }
 
   /* ------------------------------------------------------------------ actions */
-  function setSource(v) {
-    S.source = readSource(v); S.shown = 20;
-    try { var u = new window.URL (location.href); if (S.source) u.searchParams.set('source', S.source); else u.searchParams.delete('source'); history.replaceState(history.state, '', u.toString()); } catch (x) { /* ignore */ }
+  /* source (and Failed only, from a connection's 'See failed rows'); kept in the address so a reload shows the same rows */
+  function setFilter(v, failedOnly, reveal) {
+    S.source = readSource(v); S.failedOnly = !!failedOnly; S.shown = 20;
+    try {
+      var u = new Addr(location.href);
+      if (S.source) u.searchParams.set('source', S.source); else u.searchParams.delete('source');
+      if (S.failedOnly) u.searchParams.set('status', 'failed'); else u.searchParams.delete('status');
+      history.replaceState(history.state, '', u.toString());
+    } catch (x) { /* ignore */ }
     renderStream();
+    var st = document.getElementById('lf-stream');
+    if (reveal && st) st.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     var focusEl = document.getElementById(phone() ? 'lf-srcrow' : 'lf-src'); if (focusEl) focusEl.focus({ preventScroll: true });
   }
+  function setSource(v) { setFilter(v, false); }
   function openSourcePicker() {
     var opts = [{ v: '', l: 'All sources' }].concat(SOURCES);
     var body = '<ul class="sheet-actions" role="list">' + opts.map(function (o) {
-      var on = o.v === S.source;
+      var on = o.v === S.source && !S.failedOnly;
       return '<li><button class="sheet-action" type="button" data-src="' + o.v + '" aria-pressed="' + on + '"><span class="sheet-action__ic">' + H.icon(on ? 'check' : (o.v ? 'live' : 'layers')) + '</span><span>' + esc(o.l) + '</span></button></li>';
     }).join('') + '</ul>';
     var api = H.sheet({ title: 'Show events from', body: body, size: 'sm' });
@@ -518,15 +597,33 @@
       var v = b.getAttribute('data-src'); api.close('action'); setTimeout(function () { setSource(v); }, 10);
     });
   }
+  /* a test lead is a real lead: it is handed to the other pages of this tab through sessionStorage 'hsim.added'
+     (data.js replays it, as lead-new.html does), tagged so this page can rebuild its Test rows after a reload */
+  var ADDED = 'hsim.added', TEST_TAG = 'live-feed-test';
+  function handedOff() { try { return JSON.parse(sessionStorage.getItem(ADDED) || '[]') || []; } catch (x) { return []; } }
+  function testEvent(seq, l, at) {
+    return { id: 9000 + seq, source: 'test', status: 'processed', name: l.name, phone: l.phone, lead_id: l.id, lead_name: l.name, merged_into: null, fb_page_slot: null, received_at: at, error: null };
+  }
+  function restoreTests() {
+    handedOff().forEach(function (x) {
+      var d = x && x.kind === 'created' && x.data; if (!d || d.via !== TEST_TAG) return;
+      var l = D.lead ? D.lead(d.id) : D.leads.filter(function (y) { return y.id === d.id; })[0]; if (!l) return;
+      S.testSeq++; S.tests.unshift(testEvent(S.testSeq, l, d.at || D.NOW));
+    });
+  }
   function sendTest() {
     if (!online()) return;
-    var lastId = D.leads[D.leads.length - 1].id, id = lastId + 1;
-    var name = TEST_NAMES[S.testSeq % TEST_NAMES.length];
-    var r = D.mutate.addLead({ name: name, phone: '900001' + String(id).slice(-4), at: D.NOW });
+    var max = D.leads.reduce(function (m, l) { return Math.max(m, l.id); }, 0);
+    handedOff().forEach(function (x) { if (x && x.kind === 'created' && x.data && +x.data.id > max) max = +x.data.id; });
+    var id = max + 1, name = TEST_NAMES[S.testSeq % TEST_NAMES.length], phoneNo = '900001' + String(id).slice(-4);
+    var r = D.mutate.addLead({ id: id, name: name, phone: phoneNo, at: D.NOW });
     if (!r.ok) { H.toast(r.error || 'Test lead failed', { type: 'error' }); return; }
+    try {
+      var list = handedOff(); list.push({ kind: 'created', data: { id: r.lead.id, name: r.lead.name, phone: r.lead.phone, at: D.NOW, via: TEST_TAG } });
+      sessionStorage.setItem(ADDED, JSON.stringify(list));
+    } catch (x) { /* storage off: the lead lives on this page only */ }
     S.testSeq++;
-    S.tests.unshift({ id: 9000 + S.testSeq, source: 'test', status: 'processed', name: r.lead.name, phone: r.lead.phone, lead_id: r.lead.id, lead_name: r.lead.name,
-      merged_into: null, fb_page_slot: null, received_at: D.NOW, error: null });
+    S.tests.unshift(testEvent(S.testSeq, r.lead, D.NOW));
     S.empty = false;
     render();
     H.toast('Test lead created (lead #' + r.lead.id + ')');
@@ -554,8 +651,12 @@
     btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true');
     setTimeout(function () {
       btn.classList.remove('is-loading'); btn.removeAttribute('aria-busy');
-      /* the stored payload still has no usable phone, so ingestion refuses it again: live answers status 'failed' → "Replayed" as an error */
-      H.toast('Replayed', { type: 'error' });
+      /* the stored payload still has no usable phone, so ingestion refuses it again (live answers status 'failed'):
+         say that it failed again and why, and mark the row so the press is visible */
+      S.retried[e.id] = D.NOW;
+      renderStream();
+      H.toast('Tried again — still failing: ' + (e.error || 'the enquiry was refused again'), { type: 'error' });
+      var again = document.querySelector('#lf-list [data-retry="' + e.id + '"]'); if (again && btn === document.activeElement) again.focus({ preventScroll: true });
     }, 900);
   }
   function refresh(done) {
@@ -567,7 +668,7 @@
   document.addEventListener('click', function (ev) {
     var t = ev.target; if (!t.closest) return; var b;
     if ((b = t.closest('[data-sync]'))) { runSync(b.getAttribute('data-sync')); return; }
-    if ((b = t.closest('[data-lf-actions]'))) { ev.preventDefault(); openActions(); return; }
+    if ((b = t.closest('[data-see-failed]'))) { setFilter(b.getAttribute('data-see-failed'), true, true); return; }
     if ((b = t.closest('#lf-src, #lf-srcrow'))) { openSourcePicker(); return; }
     if ((b = t.closest('[data-clear-source]'))) { setSource(''); return; }
     if ((b = t.closest('[data-test-lead]'))) { sendTest(); return; }
@@ -580,7 +681,7 @@
     }
     if ((b = t.closest('#lf-refresh'))) { b.setAttribute('aria-busy', 'true'); refresh(function () { b.removeAttribute('aria-busy'); }); }
   });
-  document.addEventListener('hsim:role', render);
+  document.addEventListener('hsim:role', function () { registerDemo(); render(); });
   document.addEventListener('hsim:bp', function () { S.shown = 20; renderStream(); });
   window.addEventListener('online', function () { setTimeout(render, 30); });
   window.addEventListener('offline', function () { setTimeout(render, 30); });
@@ -589,6 +690,8 @@
   /* poll every 10 s; stopped while the tab is hidden or offline (LiveFeed.tsx:804-813) */
   setInterval(function () { if (document.hidden || !online() || (H.state.current && H.state.current())) return; refresh(); }, 10000);
 
+  restoreTests();
+  registerDemo();
   render();
   if (H.pullToRefresh) H.pullToRefresh(document.getElementById('lf-body'), function (done) { refresh(done); });
   /* ?state=empty is this page's own empty (connections stay; no events): undo the shared block that parts.js puts up on load */

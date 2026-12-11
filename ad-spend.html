@@ -90,6 +90,10 @@
   .as-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .as-badges .badge, .as-rec .badge { white-space: normal; height: auto; min-height: 24px; line-height: 1.3; padding-top: 2px; padding-bottom: 2px; }
   .as-table td.as-nowrap { white-space: nowrap; }
+  .as-table .as-fit { width: 1%; white-space: nowrap; }
+  .as-table .as-end { text-align: right; }
+  .as-table th.as-fit, .as-table td.as-fit { padding-left: 32px; }
+  .as-li__badge { margin-top: 8px; }
   .as-badges .badge:not(.badge--gold) { white-space: nowrap; }
   .as-src { min-width: 120px; }
   .badge--gold { background: #FFF4D6; color: #7A4B00; }
@@ -124,7 +128,6 @@
      Recorded spend first: at 1280-1366 a 2/3 column cuts the table into a sideways scroll. */
   @media (min-width: 1500px) { .as-mgrid { grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr); } }
   @media (max-width: 1499.98px) { .as-mgrid .as-imports { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px 24px; align-items: start; } }
-  .as-st { color: var(--muted); } .as-st--warn { color: var(--warn); font-weight: 600; }
   .as-fbwhy { margin: 8px 0 0; font-size: var(--fs-label); font-weight: 600; color: var(--warn); }
   .as-fb { display: flex; flex-direction: column; gap: 14px; }
   .as-fb .card__head { margin-bottom: 0; }
@@ -224,12 +227,16 @@
 
   .as-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0; font-size: var(--fs-label); color: var(--muted); }
 
-  @media (min-width: 768px) { .as-locked { max-width: 640px; } }
-  .as-locked .as-empty__t { font-size: 18px; }
+  /* the empty page (?state=empty): nothing set up and nothing recorded */
+  .as-emptypage { padding: 48px 24px; }
+  .as-emptypage .state-text { max-width: 380px; }
+  .as-emptyacts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+  .as-emptyacts .sheet-btn { margin-top: 0; min-width: 148px; }
 
   .as-fab { position: fixed; right: 16px; bottom: calc(var(--shell-bottom, 64px) + 16px); z-index: 30; width: 56px; height: 56px; border-radius: 50%; border: 0;
     display: grid; place-items: center; background: var(--brand-btn); color: #fff; box-shadow: 0 8px 24px rgba(18,110,240,.35); cursor: pointer; }
   .as-fab .ic { width: 24px; height: 24px; }
+  @media (hover: hover) { .as-fab:hover { background: var(--brand-btn-hover, var(--brand-btn-active)); box-shadow: 0 10px 28px rgba(18,110,240,.42); } }
   .as-fab:active { background: var(--brand-btn-active); }
   .as-fab-space { height: 72px; }
   html.sheet-lock .as-fab { visibility: hidden; }
@@ -264,21 +271,30 @@
     .as-rec .row-swact--edit { background: var(--brand-btn); }
     .as-rec .row-swact--delete { background: var(--bad); }
     .as-rec .as-badges { margin-top: 6px; }
+    @media (hover: hover) { .as-rec .row-main:hover { background: var(--tile); } } /* a narrow laptop window has a mouse */
   }
   @media (min-width: 768px) { .as-rec .row-acts, .as-rec .row-more { display: none; } }
 </style>
 </head>
 <body>
-<main id="main">
+<main id="main" data-state-own>
   <header class="b-head">
     <div class="b-head__text">
-      <h1 class="b-head__title">Ad spend</h1>
+      <h1 class="b-head__title">Ad Spend</h1>
       <p class="b-head__sub" id="as-sub">What you paid Meta each day and each month, per ad.</p>
     </div>
     <div class="b-head__tools hide-phone" id="as-tools"></div>
   </header>
 
-  <section class="card as-locked" id="as-locked" hidden></section>
+  <section class="state-block state-block--empty as-emptypage" id="as-empty" role="status" hidden>
+    <div class="state-ic" id="as-empty-ic"></div>
+    <h2 class="state-title">No ad spend yet</h2>
+    <p class="state-text">Connect an ad account in Settings, or add spend by hand.</p>
+    <div class="as-emptyacts">
+      <a class="sheet-btn sheet-btn--primary" href="settings.html#adaccounts">Ad accounts</a>
+      <button class="sheet-btn" type="button" data-add>Add by hand</button>
+    </div>
+  </section>
 
   <div id="as-app">
     <div class="as-switch">
@@ -297,14 +313,17 @@
 (function () {
   'use strict';
   var H = window.HSIM, D = window.HSIM_DATA, esc = H.esc, F = D.fmt;
-  HSIM.mountShell({ active: 'more', title: 'Ad spend', page: 'ad-spend', back: { label: 'Home', href: 'home.html' } });
+  HSIM.mountShell({ active: 'more', title: 'Ad Spend', page: 'ad-spend', back: 'more' });
 
   var params = new URLSearchParams(location.search);
   var NOTE = params.get('note') || '';
   var TODAY = D.TODAY, NOW = D.NOW;
-  var STATE = (location.hash || '').replace('#', ''); /* ?state= is the shared system's own (parts.js) */
+  /* page states: ?state= (the Demo control) or the older #hash. <main data-state-own>: the page draws them itself; offline is the shared banner */
+  var STATE = params.get('state') || (location.hash || '').replace('#', '');
   if (['loading', 'empty', 'error'].indexOf(STATE) < 0) STATE = '';
-  var NOTSET = NOTE === 'notset';
+  /* empty = nothing set up and nothing recorded: no ad account and no figure in any month, until one is added by hand */
+  var EMPTY = STATE === 'empty';
+  var NOTSET = NOTE === 'notset' || EMPTY;
   var ALLOFF = NOTE === 'alloff';
 
   /* ------------------------------------------------------------------ accounts (the same list as Settings → Facebook ad accounts) */
@@ -335,12 +354,9 @@
   function possessive(n) { return /s$/i.test(n) ? n + "'" : n + "'s"; }
   function notSetLabel() { return 'Not set (counts as ' + (LEGACY.id ? LEGACY.name : 'the first account') + ')'; }
 
-  /* ------------------------------------------------------------------ roles: money only for owner, or admin with the Ad spend tick */
-  function canMoney() {
-    var r = H.role(); if (r === 'counsellor') return false;
-    if (r === 'admin' && params.get('money') === '0') return false;
-    var p = H.person(); return D.canSeeMoney(p.id || r);
-  }
+  /* ------------------------------------------------------------------ roles: money only for the owner, or an admin with the Ad Spend tick.
+     Anyone else never sees this page: the shell sends them on first, as live's router does (counsellor → Reports). */
+  function canMoney() { return H.canOpen ? H.canOpen('ad-spend') : H.role() !== 'counsellor'; }
 
   /* ------------------------------------------------------------------ sticky state (live keys: acct dpreset dfrom dto dpage dcampaign dad; view is layout only) */
   var KEY = 'hsim.adspend.' + H.role();
@@ -362,7 +378,6 @@
     run: null, after: null
   };
   if (NOTE === 'toolong') { S.dpreset = 'custom'; S.dfrom = '2025-01-01'; S.dto = TODAY; }
-  if (STATE === 'empty') { S.month = '2026-09'; S.dpreset = 'custom'; S.dfrom = '2026-09-01'; S.dto = '2026-09-30'; }
   if (S.acct && !BYID[S.acct]) S.acct = ''; /* a remembered account that no longer exists is dropped */
   if (['daily', 'month'].indexOf(S.view) < 0) S.view = 'daily';
   function persist() { H.store.set(KEY, JSON.stringify({ view: S.view, acct: S.acct, dpreset: S.dpreset, dfrom: S.dfrom, dto: S.dto, dpage: S.dpage, dcamp: S.dcamp, dad: S.dad, btab: S.btab, sort: S.sort })); }
@@ -442,7 +457,7 @@
   function monthStore(ym) {
     if (MONTHS[ym]) return MONTHS[ym];
     var m = D.spend.month(ym), rows = fbSource(ym);
-    m.hand.forEach(function (h) { rows.push({ id: 'h' + h.id, src: 'manual', campaign: h.campaign, ad: h.ad || '', acct: h.notFacebook ? 'none' : (h.accountId || null), amount: h.amount, typed_at: h.at, by: h.by }); });
+    if (!EMPTY) m.hand.forEach(function (h) { rows.push({ id: 'h' + h.id, src: 'manual', campaign: h.campaign, ad: h.ad || '', acct: h.notFacebook ? 'none' : (h.accountId || null), amount: h.amount, typed_at: h.at, by: h.by }); });
     /* ?note=double: one typed figure beside ANOTHER owner's Meta money (a preview of the May double pair; this state only) */
     if (NOTE === 'double' && ym === THIS_MONTH && MANY) rows.push({ id: 'hd1', src: 'manual', campaign: 'Chandigarh Admissions', ad: '', acct: LEGACY.id, amount: 1200, typed_at: TODAY + ' 10:05', by: H.person().name });
     /* ?note=standin: Oct's Karnal Lead Form A figure typed by hand with no account instead of fetched (L's stand-in; this state only, same ₹) */
@@ -696,13 +711,13 @@
     html += '<div class="as-hero" aria-live="polite">' + (bn ? '<div class="as-banners" style="margin-bottom:16px">' + bn + '</div>' : '') +
       '<div class="as-hero__num">' + (tooLong ? '—' : inr(fig.all)) + '<small>spent ' + esc(rangeWords(r.from, r.to)) + '</small></div>' +
       '<p class="as-hero__words">' + esc(words.length ? words.join(' · ') : (phone ? acctFilterName() + ' · every page, campaign and ad' : 'Every page, campaign and ad')) + '</p>' +
-      '<p class="as-asof"><span>as of ' + esc(whenWords(S.asOf)) + ' · updates every 15 min<span class="hide-phone"> ·</span></span>' +
+      '<p class="as-asof"><span>as of ' + esc(whenWords(S.asOf)) + ' · updates every 15 min</span>' +
       '<button class="btn btn--ghost btn--sm" type="button" data-refresh' + (S.refreshing ? ' disabled aria-busy="true"' : '') + '>' + ic('refresh', 'ic--sm') + '<span>' + (S.refreshing ? 'Refreshing…' : 'Refresh') + '</span></button></p>' +
       (S.problem ? '<p class="as-problem" role="status">' + esc(S.problem) + '</p>' : '') +
       '<div class="tiles ' + (filtered() ? 'tiles--3' : 'tiles--4') + ' as-tiles">' +
         tile('Karnal', fig.karnal) + tile('Chandigarh', fig.chandigarh) +
         tile('Page not known', fig.unknown, 'Ads Meta has not tied to Karnal or Chandigarh, or ties to both') +
-        (filtered() ? '' : tile('Not split to an ad', fig.notSplit, 'Money Meta reports for the ad account that it did not tie to any ad that day')) +
+        (filtered() ? '' : tile('Not split', fig.notSplit, 'Not split to an ad: money Meta reports for the ad account that it did not tie to any ad that day')) +
       '</div>';
     var notes = [];
     if (filtered()) notes.push('<span>Filtered: only money Meta tied to a matching ad is counted. Money Meta did not tie to any ad belongs to no page, campaign or ad, so it is left out here.</span>');
@@ -737,20 +752,22 @@
       /* live byAccountRows + accountStatus: Updated = the last read; an account never read shows "—", not ₹0 */
       var rowsA = ACCTS.map(function (a) {
         var amt = sum(fig.rows.filter(function (x) { return x.account_id === a.id; }), function (x) { return x.amount; });
-        var st = !a.on ? { w: 'Off', warn: false } : a.tokenFailed ? { w: 'Token not working', warn: true } : a.stale ? { w: a.asOf ? 'Behind' : 'Not read yet', warn: true } : { w: 'Up to date', warn: false };
+        var st = !a.on ? { w: 'Off', tone: '' } : a.tokenFailed ? { w: 'Token not working', tone: 'bad' } : a.stale ? { w: a.asOf ? 'Behind' : 'Not read yet', tone: 'warn' } : { w: 'Up to date', tone: 'good' };
         return { a: a, amt: amt, read: !!a.asOf, updated: a.asOf ? whenWords(a.asOf) : '—', st: st };
       });
       var money = function (x, n) { return x.read ? inr(n) : '<span class="as-grey" tabindex="0" data-tip="Not read from Facebook yet">—</span>'; };
-      var stH = function (x) { return '<span class="as-st' + (x.st.warn ? ' as-st--warn' : '') + '">' + esc(x.st.w) + '</span>'; };
+      /* status colour + dot: good = read on time, warn = behind or never read, bad = token refused, grey = off */
+      var stH = function (x) { return '<span class="badge badge--dot' + (x.st.tone ? ' badge--' + x.st.tone : '') + '">' + esc(x.st.w) + '</span>'; };
       if (phone) {
         return '<ul class="as-list">' + rowsA.map(function (x) {
-          return '<li class="as-li"><div class="as-li__main"><div class="as-li__title">' + esc(x.a.name) + '</div><div class="as-li__sub">' + (f || !x.read ? '' : '<span class="as-nw">Not split ' + inr(0) + '</span> · ') + (x.a.asOf ? '<span class="as-nw">Updated ' + esc(x.updated) + '</span> · ' : '') + stH(x) + '</div></div><div class="as-li__amt">' + (x.read ? inr(x.amt) : '—') + '</div></li>';
+          var meta = [].concat(f || !x.read ? [] : ['<span class="as-nw">Not split ' + inr(0) + '</span>']).concat(x.a.asOf ? ['<span class="as-nw">Updated ' + esc(x.updated) + '</span>'] : []);
+          return '<li class="as-li"><div class="as-li__main"><div class="as-li__title">' + esc(x.a.name) + '</div>' + (meta.length ? '<div class="as-li__sub">' + meta.join(' · ') + '</div>' : '') + '<div class="as-li__badge">' + stH(x) + '</div></div><div class="as-li__amt">' + (x.read ? inr(x.amt) : '—') + '</div></li>';
         }).join('') + '<li class="as-li as-li--total"><div class="as-li__main"><div class="as-li__title">Total</div></div><div class="as-li__amt">' + inr(fig.all) + '</div></li></ul>';
       }
-      return '<div class="as-tablewrap"><table class="as-table"><thead><tr><th>Account</th><th class="num">Spend</th>' + (f ? '' : '<th class="num">Not split</th>') + '<th>Updated</th><th>Status</th></tr></thead><tbody>' +
+      return '<div class="as-tablewrap"><table class="as-table"><thead><tr><th>Account</th><th class="num as-fit">Spend</th>' + (f ? '' : '<th class="num as-fit">Not split</th>') + '<th class="as-fit">Updated</th><th class="as-fit as-end">Status</th></tr></thead><tbody>' +
         rowsA.map(function (x) {
-          return '<tr><td><span class="as-cell-name">' + esc(x.a.name) + '</span><span class="as-cell-sub">' + esc(x.a.id + ' · ' + x.a.page + ' page') + '</span></td><td class="num">' + money(x, x.amt) + '</td>' + (f ? '' : '<td class="num">' + money(x, 0) + '</td>') +
-            '<td>' + esc(x.updated) + '</td><td>' + stH(x) + '</td></tr>';
+          return '<tr><td><span class="as-cell-name">' + esc(x.a.name) + '</span><span class="as-cell-sub">' + esc(x.a.id + ' · ' + x.a.page + ' page') + '</span></td><td class="num as-fit">' + money(x, x.amt) + '</td>' + (f ? '' : '<td class="num as-fit">' + money(x, 0) + '</td>') +
+            '<td class="as-fit">' + esc(x.updated) + '</td><td class="as-fit as-end">' + stH(x) + '</td></tr>';
         }).join('') + '</tbody><tfoot><tr><td>Total</td><td class="num">' + inr(fig.all) + '</td>' + (f ? '' : '<td class="num">' + inr(fig.notSplit) + '</td>') + '<td></td><td></td></tr></tfoot></table></div>';
     }
     if (S.btab === 'day') {
@@ -1340,7 +1357,8 @@
       if (KNOWN_MONTHS.indexOf(ym) < 0) KNOWN_MONTHS.push(ym);
       api.close('save');
       S.month = ym; S.noacct = S.noacct && noAcctAll().length > 0;
-      renderMonth();
+      if (EMPTY && !editing) { S.view = 'month'; renderAll(); } /* the first figure ends the empty page */
+      else renderMonth();
       H.toast(editing ? 'Spend updated' : 'Spend added');
     }
     paint();
@@ -1422,32 +1440,61 @@
     closeMenu(false);
   }
 
-  /* ------------------------------------------------------------------ role gate + first paint */
-  function renderLocked() {
-    var r = H.role(), el = document.getElementById('as-locked');
-    var counsellor = r === 'counsellor';
-    /* a counsellor gets only the shell's preview role bar (live redirects with no notice); an admin without the tick, one card
-       pointing where live sends her: the first section she can open, Home */
-    if (counsellor) { el.innerHTML = ''; el.hidden = true; return; }
-    el.innerHTML = '<div class="as-empty"><span class="icsq icsq--grey">' + ic('lock') + '</span><span class="as-empty__t">This login has no Ad spend tick</span>' +
-      '<span>On live this address opens the first section this login can open, which is Home. No money figure is shown to this login, here or on Reports.</span>' +
-      '<a class="btn btn--primary" href="home.html">' + ic('home', 'ic--sm') + '<span>Go to Home</span></a></div>';
-  }
+  /* ------------------------------------------------------------------ first paint */
+  function anyRecorded() { return Object.keys(MONTHS).some(function (ym) { return MONTHS[ym].rows.length > 0; }); }
   function renderAll() {
     var money = canMoney();
-    document.getElementById('as-locked').hidden = money;
-    document.getElementById('as-app').hidden = !money;
-    document.getElementById('as-tools').hidden = !money;
+    var empty = money && EMPTY && !anyRecorded();
+    document.getElementById('as-empty').hidden = !empty;
+    document.getElementById('as-app').hidden = !money || empty;
+    document.getElementById('as-tools').hidden = !money || empty;
+    if (!money) return; /* the shell is already sending this person on (live router) */
     var sub = document.getElementById('as-sub');
-    sub.innerHTML = money ? 'What you paid Meta each day and each month, per ad.' + tip('Fetched from Facebook; the monthly figures are what turn leads into cost per lead and cost per admission on Reports.', 'About Ad spend').replace('class="tip"', 'class="tip as-head-tip"') : 'Only for the owner and admins with the Ad spend tick.';
-    if (!money) { renderLocked(); return; }
+    sub.innerHTML = 'What you paid Meta each day and each month, per ad.' + tip('Fetched from Facebook; the monthly figures are what turn leads into cost per lead and cost per admission on Reports.', 'About Ad Spend').replace('class="tip"', 'class="tip as-head-tip"');
+    if (empty) { document.getElementById('as-empty-ic').innerHTML = ic('rupee', 'state-ic-svg'); return; }
     renderTools(); showView(); renderDaily(); renderMonth();
   }
+  document.getElementById('as-empty').addEventListener('click', function (e) { if (e.target.closest('[data-add]')) openForm(null); });
   document.addEventListener('hsim:role', function () { KEY = 'hsim.adspend.' + H.role(); renderAll(); });
-  window.addEventListener('hashchange', function () { var s = location.hash.replace('#', ''); STATE = ['loading', 'empty', 'error'].indexOf(s) >= 0 ? s : ''; if (STATE === 'empty') { S.month = '2026-09'; } renderAll(); });
+  window.addEventListener('hashchange', function () {
+    var h = location.hash.replace('#', '');
+    if (h === STATE || (['loading', 'empty', 'error'].indexOf(h) < 0 && !STATE)) return;
+    location.reload(); /* the empty state changes what the page holds, so a new state starts from a fresh load */
+  });
   var mq = window.matchMedia('(max-width: 767.98px)');
   var onBp = function () { closeMenu(false); if (canMoney()) { renderTools(); renderDaily(); renderMonth(); } };
   if (mq.addEventListener) mq.addEventListener('change', onBp); else mq.addListener(onBp);
+  /* ------------------------------------------------------------------ prototype cases: only in the shell's Demo control (§00y), never in the page */
+  function demoHref(set) {
+    var Addr = window.URL, u; /* named so tools/linkcheck.mjs does not read it as a CSS url */
+    try { u = new Addr(location.href); } catch (x) { return 'ad-spend.html'; }
+    u.hash = '';
+    Object.keys(set).forEach(function (k) { if (set[k]) u.searchParams.set(k, set[k]); else u.searchParams.delete(k); });
+    return u.pathname.split('/').pop() + u.search;
+  }
+  function registerDemo() {
+    if (!H.demo || !H.demo.add) return;
+    var cases = [
+      ['', 'Normal'],
+      ['behind', 'One account behind', 'HSIM Tricity Leads last read 1:45 PM'],
+      ['firstread', 'New account not read yet'],
+      ['stale', 'Every account behind'],
+      ['wait', 'Facebook asked to wait'],
+      ['noanswer', 'Refresh got no answer'],
+      ['token', 'Ads token stopped working'],
+      ['appdown', 'Meta limited the app'],
+      ['alloff', 'Every account off'],
+      ['notset', 'No ad account set up'],
+      ['toolong', 'More than 400 days picked'],
+      ['double', 'May double (Dec)', 'A typed figure beside another account’s Meta figure'],
+      ['standin', 'Typed stand-in (Oct)', 'A figure typed with no account for a Meta ad']
+    ];
+    H.demo.add({ id: 'as-demo', title: 'Ad Spend', sub: 'Show another case', items: cases.map(function (c) {
+      return { label: c[1], sub: c[2], checked: NOTE === c[0] && !params.get('acct'), href: demoHref({ note: c[0], acct: '', state: '' }) };
+    }).concat([{ label: 'An account that is off', sub: 'HSIM Old Promo Ads, off since 31 Oct', checked: params.get('acct') === 'act_600000001196', href: demoHref({ note: '', acct: 'act_600000001196', state: '' }) }]) });
+    if (H.demo.states) H.demo.states(['loading', 'empty', 'error', 'offline'], { labels: { empty: 'Nothing set up yet' } });
+  }
+  registerDemo();
   renderAll();
 })();
 </script>

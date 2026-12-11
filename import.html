@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="HSIM">
-<title>Import leads · HSIM</title>
+<title>Import · HSIM</title>
 <link rel="stylesheet" href="assets/app.css">
 <script src="assets/app.js"></script>
 <style>
@@ -21,25 +21,32 @@
      One file for laptop and phone: laptop = full-width steps + tables + a floating glass bar; phone = segmented stepper,
      one column, sheets for every "Import as" choice, card lists instead of tables, a sticky Back/Continue bar above the tabs. */
   .imp { display: flex; flex-direction: column; gap: var(--gap); }
-  .imp-head .badge { min-height: 30px; padding: 0 12px; font-size: 14px; }
 
-  /* stepper: three pills, back by tap, forward only by the buttons */
-  .imp-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 6px; list-style: none; background: var(--frame); border-radius: var(--r-pill); }
-  .imp-step { width: 100%; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 14px; border: 0; border-radius: var(--r-pill);
-    background: transparent; color: var(--muted); font: 600 14px/1.2 var(--font-text); cursor: default; }
-  .imp-step__n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--ink-2); font: 600 13px/1 var(--font-title); font-variant-numeric: tabular-nums; }
+  /* stepper: a progress line, not tabs. Number circle + label, joined by a 1 px line. Only a done step is a button
+     (back by tap); the current and upcoming steps are plain text, so nothing that cannot be pressed looks pressable. */
+  .imp-steps { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; min-width: 0; }
+  .imp-steps > li { flex: 1 1 0; min-width: 0; display: flex; align-items: center; }
+  .imp-steps > li:last-child { flex: 0 0 auto; }
+  .imp-steps > li:not(:last-child)::after { content: ''; flex: 1 1 auto; min-width: 16px; height: 1px; margin: 0 14px; background: var(--line-2); }
+  .imp-steps > li.is-past:not(:last-child)::after { background: var(--ink-2); }
+  .imp-step { flex: 0 1 auto; min-width: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 10px; padding: 0; border: 0; border-radius: 12px;
+    background: none; color: var(--muted); font: 500 15px/1.2 var(--font-text); text-align: left; cursor: default; }
+  .imp-step__n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--muted);
+    box-shadow: inset 0 0 0 1.5px var(--line-2); font: 600 13px/1 var(--font-title); font-variant-numeric: tabular-nums; }
   .imp-step__n .ic { width: 15px; height: 15px; stroke-width: 2.4; }
   .imp-step__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .imp-step__c { flex: none; min-width: 24px; height: 22px; padding: 0 7px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .7); color: var(--ink-2); font: 600 12px/22px var(--font-text); font-variant-numeric: tabular-nums; }
-  .imp-step[aria-current='step'] { background: var(--black); color: #fff; }
-  .imp-step[aria-current='step'] .imp-step__n { background: rgba(255, 255, 255, .16); color: #fff; }
-  .imp-step[aria-current='step'] .imp-step__c { background: rgba(255, 255, 255, .16); color: #fff; }
-  .imp-step.is-done { background: #fff; color: var(--ink); cursor: pointer; box-shadow: 0 1px 2px rgba(17, 24, 39, .06); }
-  .imp-step.is-done .imp-step__n { background: var(--good-tint); color: var(--good); }
-  .imp-step.is-done .imp-step__c { background: var(--tile); color: var(--ink-2); }
-  .imp-step:disabled { opacity: 1; }
-  @media (hover: hover) { .imp-step.is-done:not(:disabled):hover { background: var(--tile-hover); color: var(--ink); } }
-  .imp-step:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+  .imp-step__c { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .imp-step[aria-current='step'] { color: var(--ink); font-weight: 600; }
+  .imp-step[aria-current='step'] .imp-step__n { background: var(--black); color: #fff; box-shadow: none; }
+  .imp-step.is-done { color: var(--ink); }
+  button.imp-step.is-done { cursor: pointer; }
+  .imp-step.is-done .imp-step__n { background: var(--good-tint); color: var(--good); box-shadow: none; }
+  button.imp-step:disabled { opacity: 1; cursor: default; }
+  @media (hover: hover) { button.imp-step.is-done:not(:disabled):hover .imp-step__t { color: var(--brand-text); text-decoration: underline; text-underline-offset: 3px; } }
+  .imp-step:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 4px; }
+
+  /* the head's count: plain text that takes you to the history, not a second button */
+  .imp-countlink { min-height: 44px; padding: 0; font-size: var(--fs-body); }
 
   /* step 1 */
   .imp-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 260px; padding: 40px 24px; border: 2px dashed var(--line-2); border-radius: var(--r-tile);
@@ -56,7 +63,6 @@
   .imp-facts { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
   .imp-facts p { display: flex; gap: 8px; align-items: flex-start; }
   .imp-facts .ic { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--brand-text); }
-  .imp-try { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: var(--fs-body); color: var(--muted); }
 
   /* notes (alerts) */
   .imp-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: var(--r-tile); font-size: var(--fs-body); line-height: 1.5; }
@@ -203,8 +209,8 @@
   @media (max-width: 767.98px) {
     .imp-head .b-head__tools { width: 100%; }
     .imp-head .b-head__tools .btn { flex: 1 1 auto; min-height: 44px; }
-    .imp-steps { padding: 4px; gap: 8px; }
-    .imp-step { gap: 8px; padding: 0 8px; font-size: 14px; }
+    .imp-steps > li:not(:last-child)::after { margin: 0 10px; min-width: 12px; }
+    .imp-step { gap: 8px; font-size: 14px; }
     .imp-step__c, .imp-step__long { display: none; }
     .imp-drop { min-height: 0; padding: 28px 18px; gap: 8px; }
     .imp-drop__t { font-size: 20px; }
@@ -222,11 +228,12 @@
     /* the fixed bar sits on the tab bar: the page end gets its height as clearance (set from the bar's real height) */
     html.imp-has-bar .b-main { padding-bottom: calc(var(--shell-bottom) + 28px + var(--imp-bar-h, 98px)); }
     html.imp-has-bar { --toast-offset: var(--imp-bar-h, 98px); }
+    .imp-fail { align-items: stretch; text-align: left; padding-top: 4px; }   /* one left edge with the card on a narrow screen */
+    .imp-fail .icsq { align-self: flex-start; }
     .imp-fail__t { font-size: 20px; }
     .imp-fail .btns .btn { flex: 1 1 auto; min-height: 44px; }
     .imp-actions .btn { flex: 1 1 auto; min-height: 48px; }
     .imp-why { min-height: 44px; }
-    .imp-try .btn { min-height: 44px; }
   }
   @media (max-width: 339.98px) { .imp-li__figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
@@ -236,11 +243,11 @@
   <div class="imp" id="imp">
     <header class="b-head imp-head">
       <div class="b-head__text">
-        <h1 class="b-head__title" id="imp-title" tabindex="-1">Import leads</h1>
+        <h1 class="b-head__title" id="imp-title" tabindex="-1">Import</h1>
         <p class="b-head__sub">Bring a spreadsheet in. Nothing is written until the last step.</p>
       </div>
       <div class="b-head__tools">
-        <span class="badge" id="imp-count" hidden></span>
+        <a class="link link--muted imp-countlink" id="imp-count" href="#imp-history" hidden></a>
         <button class="btn" type="button" id="imp-sample"></button>
       </div>
     </header>
@@ -258,7 +265,9 @@
 (function () {
   'use strict';
   var H = window.HSIM, D = window.HSIM_DATA, esc = H.esc, ic = H.icon;
-  HSIM.mountShell({ active: 'more', title: 'Import leads', page: 'import', back: { label: 'More', href: 'home.html?open=more' } });
+  /* ?tick=1 previews a counsellor the owner gave the Import tick in Users (live forceAssignee): the page handles that case itself */
+  var TICK = new URLSearchParams(location.search).get('tick') === '1';
+  HSIM.mountShell({ active: 'more', title: 'Import', page: 'import', back: 'more', access: TICK ? 'page' : undefined });
 
   var params = new URLSearchParams(location.search);
   var FAIL = params.get('fail') === '1';               /* ?fail=1: the run fails part-way (row 24 of the example) → Resume from the next sheet row */
@@ -337,6 +346,11 @@
     var counsellors = D.counsellors().map(function (u) { return u.name; });
     var dupes = D.leads.filter(function (l) { return l.isOpen && l.phone; }).slice(0, 4);
     var DUPE_AT = { 4: 0, 16: 1, 23: 2, 42: 3 }, FAIL_AT = { 10: 1, 38: 1 };
+    /* the old tracker's own stage words (live STAGE_ALIASES): "Follow Up" and "Visited" resolve quietly; "Demo done" and
+       "Admitted" with a next call lose the call (a running demo / a closed lead); "Not interested" is Lost with no reason;
+       "Demo taken" on the unreadable date has no enquiry date; "Interested" is an opinion, not a stage, so it starts at New */
+    var STAGE_AT = { 2: 'Follow Up', 5: 'Demo done', 11: 'Visited', 14: 'Admitted', 27: 'Not interested', 31: 'Demo taken', 36: 'Interested', 40: 'Contacted' };
+    var NEXT_AT = { 2: '14/12/2026', 5: '15/12/2026', 8: '14/12/2026', 11: '16/12/2026', 14: '18/12/2026', 20: '15/12/2026', 29: '17/12/2026' };
     var rows = [], k = 0;
     for (var i = 0; i < 48; i++) {
       var day = 2 + Math.floor(i * 38 / 48), mon = day > 30 ? 12 : 11, dd = day > 30 ? day - 30 : day;
@@ -354,11 +368,13 @@
       if (i % 6 === 2 && DUPE_AT[i] == null && !FAIL_AT[i]) alt = '90000 ' + (13101 + i);   /* a second number on some rows */
       var course = i === 25 ? 'Video Editing' : L.courses[i % L.courses.length].name;   /* sheet row 27 */
       if (i === 31) date = '31/31/2026';                           /* sheet row 33 */
-      rows.push([name, phone, alt, email, L.cities[i % 6], course, i % 5 === 4 ? '' : counsellors[i % counsellors.length], date, REMARKS[i % REMARKS.length], 'AD-' + (2291 + (i % 5))]);
+      rows.push([name, phone, alt, email, L.cities[i % 6], course, STAGE_AT[i] || '', i % 5 === 4 ? '' : counsellors[i % counsellors.length], date, NEXT_AT[i] || '',
+        REMARKS[i % REMARKS.length], 'AD-' + (2291 + (i % 5))]);
     }
     /* what live's matcher makes of these headings: Alternate Mobile = Needs your decision (Mobile is the better Phone column),
-       Location = Check (City from the heading only), Ad ID = Ignored (recognised, nowhere to store it), the rest Mapped */
-    var headers = ['Name', 'Mobile', 'Alternate Mobile', 'Email ID', 'Location', 'Course', 'Counsellor', 'Date', 'Remarks', 'Ad ID'];
+       Location = Check (City from the heading only), Ad ID = Ignored (recognised, nowhere to store it), the rest Mapped
+       (Next call = Follow-up date: the heading says next, and every date is in the future) */
+    var headers = ['Name', 'Mobile', 'Alternate Mobile', 'Email ID', 'Location', 'Course', 'Stage', 'Counsellor', 'Date', 'Next call', 'Remarks', 'Ad ID'];
     return { name: 'leads-dec.csv', size: toCsv(headers, rows).length, headers: headers, rows: rows };
   }
 
@@ -741,7 +757,26 @@
 
   /* ------------------------------------------------------------------ the server side, in the browser (importService.js) */
   function norm(s) { return String(s || '').trim().toLowerCase(); }
-  function inList(list, v) { v = norm(v); return list.some(function (x) { return norm(x) === v; }); }
+  /* resolveByName (importService.js): the name verbatim, then with - _ / read as spaces and spacing collapsed
+     (so "Follow Up" finds Follow-up), then, for stages only, the alias table. Returns the CRM's own name or null. */
+  function nameKey(v) { return String(v).trim().toLowerCase().replace(/[-_/]+/g, ' ').replace(/\s+/g, ' '); }
+  var STAGE_ALIASES = {
+    'further follow up': 'Follow-up', 'followup': 'Follow-up', 'follow ups': 'Follow-up', 'following up': 'Follow-up',
+    'demo scheduled': 'Demo Booked', 'demo done': 'Demo Initiated', 'demo taken': 'Demo Initiated',
+    'visit scheduled': 'Visit Booked', 'visited': 'Visit Done',
+    'admitted': 'Admission', 'joined': 'Admission', 'enrolled': 'Admission',
+    'not interested': 'Lost', 'dropped': 'Lost', 'closed': 'Lost'
+  };
+  function resolveName(list, v, aliases) {
+    if (v == null || String(v).trim() === '') return null;
+    var raw = norm(v), i;
+    for (i = 0; i < list.length; i++) if (norm(list[i]) === raw) return list[i];
+    var key = nameKey(raw);
+    for (i = 0; i < list.length; i++) if (nameKey(list[i]) === key) return list[i];
+    if (aliases && own.call(aliases, key)) { var want = nameKey(aliases[key]); for (i = 0; i < list.length; i++) if (nameKey(list[i]) === want) return list[i]; }
+    return null;
+  }
+  function inList(list, v) { return resolveName(list, v) !== null; }
   /* the phone rule (validate.js PHONE_RE, ingestionService.js firstPhone / phoneTakenWhole): any one number of 7-15 digits is kept as typed */
   var PHONE_RE = /^[0-9+\-\s().]{7,20}$/;
   function digitsIn(s) { return (String(s).match(/\d/g) || []).length; }
@@ -780,6 +815,7 @@
   D.leads.forEach(function (l) { if (l.phone) CRM_PHONES[phoneKey(l.phone)] = l; if (l.alt_phone) CRM_PHONES[phoneKey(l.alt_phone)] = l; if (l.email) CRM_EMAILS[norm(l.email)] = l; });
   var COURSE_NAMES = L.courses.map(function (c) { return c.name; }).concat(L.courses.map(function (c) { return c.short; }));
   var STAGE_NAMES = L.stages.map(function (s) { return s.name; });
+  var STAGE_BY = {}; L.stages.forEach(function (s) { STAGE_BY[s.name] = s; });
   var ACTIVE = D.users.filter(function (u) { return u.is_active; });
 
   /* one row, in live's order: name → phone → duplicate (phone OR email) → lookups (resolveRow) → phone warning → email warning */
@@ -805,19 +841,33 @@
       else warn('campaign', r.campaign, 'Campaign "' + r.campaign + '" is not in the list — left empty');
     }
     if (r.course && !inList(COURSE_NAMES, r.course)) warn('course', r.course, 'Course "' + r.course + '" is not in the list — left empty');
-    if (r.stage && !inList(STAGE_NAMES, r.stage)) warn('stage', r.stage, 'Stage "' + r.stage + '" is not in the list — lead starts at New');
+    var stageName = resolveName(STAGE_NAMES, r.stage, STAGE_ALIASES);
+    if (r.stage && stageName === null) warn('stage', r.stage, 'Stage "' + r.stage + '" is not in the list — lead starts at New');
     if (r.assigned) {
-      var hits = ACTIVE.filter(function (u) { return norm(u.name) === norm(r.assigned); });
+      var hits = ACTIVE.filter(function (u) { return nameKey(u.name) === nameKey(r.assigned); });
       /* a counsellor's import is forced to herself (forceAssignee), so an unknown name gives no warning there */
       if (!canSeeAll() && hits.length === 1 && hits[0].id !== me().id) warn('assigned', r.assigned, 'You can only import leads to yourself — assigned to you instead');
       if (hits.length > 1) warn('assigned', r.assigned, 'More than one active user is called "' + r.assigned + '" — left unassigned so it is not given to the wrong one');
       else if (!hits.length && canSeeAll()) warn('assigned', r.assigned, 'No active user named "' + r.assigned + '" — lead left unassigned');
     }
     if (r.tier && !/^(a|b|city|village)$/i.test(r.tier.trim())) warn('tier', r.tier, 'Tier "' + r.tier + '" not recognised — expected A / B (or City / Village)');
-    if (r.enquiry_date && !readDate(r.enquiry_date, dateOrder())) warn('enquiry_date', r.enquiry_date, 'Could not read the date "' + r.enquiry_date + '" — expected DD/MM/YYYY, DD-MM-YYYY or YYYY-MM-DD');
+    var enquiry = r.enquiry_date ? readDate(r.enquiry_date, dateOrder()) : null;
+    if (r.enquiry_date && !enquiry) warn('enquiry_date', r.enquiry_date, 'Could not read the date "' + r.enquiry_date + '" — expected DD/MM/YYYY, DD-MM-YYYY or YYYY-MM-DD');
     if (phoneWarning !== null) warn('phone', typedPhone, phoneWarning);
     if (r.email && !email) warn('email', r.email, 'Email "' + r.email + '" is not an email address — left empty');
-    return { status: 'inserted', warnings: w };
+    /* M3, the stage rules every other path enforces (importService.js 836-886) */
+    var stage = stageName === null ? null : STAGE_BY[stageName], followUp = r.follow_up_at ? readDate(r.follow_up_at, dateOrder()) : null;
+    if (stage && stage.name === 'Demo Initiated' && !enquiry)
+      warn('stage', r.stage, 'Demo Initiated with no enquiry date — the Day 1/2/3 counter cannot be trusted for this row');
+    /* followupService.stageEndsChase: a closed stage (Admission, Lost) or a running demo */
+    if (stage && (stage.terminal || stage.name === 'Demo Initiated') && followUp) {
+      warn('follow_up_at', r.follow_up_at, stage.terminal
+        ? 'Follow-up dropped — the row is ' + stage.name + ' and a closed lead is never reminded about'
+        : 'Follow-up dropped — the row is ' + stage.name + ', and a running demo is chased by the demo alerts instead');
+      followUp = null;
+    }
+    if (stage && stage.name === 'Lost') warn('stage', r.stage, 'Imported as Lost with no reason — it will show as "Unknown" in the lost-reason report');
+    return { status: 'inserted', warnings: w, lead: { name: r.name, phone: phone, stage: stage ? stage.name : 'New', followUp: followUp } };
   }
 
   /* ------------------------------------------------------------------ small renderers */
@@ -843,11 +893,13 @@
 
   /* ------------------------------------------------------------------ head, stepper */
   function renderHead() {
-    var cnt = H.qs('#imp-count'), total = historyAll().length;
+    var cnt = H.qs('#imp-count'), total = HIST_STATE === 'empty' ? 0 : historyAll().length;
+    /* live PageHead: the pill is left out while the count is unknown (loading, error) rather than flashing a zero */
     cnt.hidden = HIST_STATE === 'error' || HIST_STATE === 'loading';
-    cnt.textContent = n(HIST_STATE === 'empty' ? 0 : total) + ' ' + plural(total, 'import', 'imports') + ' so far';
+    cnt.textContent = n(total) + ' ' + plural(total, 'import', 'imports') + ' so far';
     H.qs('#imp-sample').innerHTML = ic('download') + 'Download sample CSV';
   }
+  /* back by a done step; forward only by the buttons (live Tabs onChange refuses target >= step) */
   function renderSteps() {
     var running = S.phase === 'running';
     var items = [
@@ -857,11 +909,14 @@
     ];
     H.qs('#imp-steps').innerHTML = items.map(function (it) {
       var cur = it.k === S.step, done = it.k < S.step, canGo = done && !running;
-      return '<li><button class="imp-step' + (done ? ' is-done' : '') + '" type="button" data-step="' + it.k + '" data-fk="step:' + it.k + '"' +
-        (cur ? ' aria-current="step"' : '') + (canGo ? '' : ' disabled') + ' aria-label="Step ' + it.k + ', ' + it.short + it.long + (done ? ', done' : cur ? ', current' : '') + '">' +
-        '<span class="imp-step__n" aria-hidden="true">' + (done ? ic('check') : it.k) + '</span>' +
-        '<span class="imp-step__t">' + it.short + '<span class="imp-step__long">' + it.long + '</span></span>' +
-        (it.count != null ? '<span class="imp-step__c" aria-hidden="true">' + n(it.count) + '</span>' : '') + '</button></li>';
+      var inner = '<span class="imp-step__n" aria-hidden="true">' + (done ? ic('check') : it.k) + '</span>' +
+        '<span class="imp-step__t">' + it.short + '<span class="imp-step__long">' + it.long + '</span>' +
+        (it.count != null ? '<span class="imp-step__c"> · ' + n(it.count) + ' ' + plural(it.count, 'row', 'rows') + '</span>' : '') + '</span>';
+      var state = done ? ', done' : cur ? ', current' : ', not yet';
+      var el = canGo
+        ? '<button class="imp-step is-done" type="button" data-step="' + it.k + '" data-fk="step:' + it.k + '" aria-label="Back to step ' + it.k + ', ' + it.short + it.long + '">' + inner + '</button>'
+        : '<span class="imp-step' + (done ? ' is-done' : '') + '"' + (cur ? ' aria-current="step"' : '') + '>' + inner + (cur ? '' : '<span class="sr-only">' + state + '</span>') + '</span>';
+      return '<li' + (done ? ' class="is-past"' : '') + '>' + el + '</li>';
     }).join('');
   }
 
@@ -877,9 +932,8 @@
         '<span class="imp-drop__s" id="imp-drop-s">' + (phone ? '.csv only' : 'or click to choose — .csv only') + '</span>' +
       '</div>' + bad +
       '<div class="imp-facts">' +
-        '<p>' + ic('refresh') + '<span>A row whose phone or email is already in the CRM is not added again: it is logged on that lead and counted as a duplicate.</span></p>' + who +
+        '<p>' + ic('copy') + '<span>A row whose phone or email is already in the CRM is not added again: it is logged on that lead and counted as a duplicate.</span></p>' + who +
       '</div>' +
-      '<div class="imp-try"><span>No file at hand?</span><button class="btn btn--sm" type="button" data-demo data-fk="demo">' + ic('note') + 'Try leads-dec.csv · 48 rows</button></div>' +
     '</section>';
   }
 
@@ -1047,7 +1101,7 @@
         '<div class="tile tile--bad"><span class="tile__label">Failed</span><span class="tile__num imp-tile-num">' + n(r.failed) + '</span></div>' +
         '<div class="tile"><span class="tile__label">With warnings</span><span class="tile__num imp-tile-num">' + n(wr) + '</span></div>' +
       '</div>' +
-      '<div class="card__foot btns imp-actions"><a class="btn btn--primary" href="leads.html" data-fk="view">' + ic('users') + 'View leads</a>' +
+      '<div class="card__foot btns imp-actions"><button class="btn btn--primary" type="button" data-added data-fk="view"' + (r.inserted ? '' : ' disabled') + '>' + ic('users') + 'View leads</button>' +
       '<button class="btn" type="button" data-reset data-fk="new">' + ic('plus') + 'New import</button></div></section>');
     var cards = [];
     if (r.errors.length) {
@@ -1108,6 +1162,18 @@
     else if (!r.problems.length) body = '<p class="imp-grey">No reasons recorded</p>';
     else body = '<div class="imp-list">' + r.problems.map(function (p) { return '<div class="imp-li"><span class="imp-li__t">Sheet row ' + p.sheet_row + '</span><span class="imp-li__b">' + esc(p.message) + '</span></div>'; }).join('') + '</div>';
     H.sheet({ title: 'Why ' + n(r.failed) + ' ' + plural(r.failed, 'row', 'rows') + ' failed', sub: r.filename + ' · ' + D.fmt.when(r.created_at) + ' · ' + r.user_name, size: 'sm', body: body,
+      footer: '<button class="btn btn--primary" type="button" data-sheet-close>Close</button>' });
+  }
+
+  /* the leads this run added, in sheet order: what "View leads" opens (this preview keeps an import in the page only) */
+  function openAdded() {
+    var r = S.result; if (!r || !r.added.length) return;
+    var body = '<div class="imp-list" id="imp-added">' + r.added.map(function (l) {
+      var bits = ['Sheet row ' + l.sheet_row, l.phone ? l.phone : 'No phone', l.stage];
+      if (l.followUp) bits.push('Next call ' + D.fmt.when(l.followUp + ' 09:00'));   /* live parseFollowUpAt: a date alone is 9:00 AM */
+      return '<div class="imp-li"><span class="imp-li__t">' + esc(l.name) + '</span><span class="imp-li__s">' + esc(bits.join(' · ')) + '</span></div>';
+    }).join('') + '</div>';
+    H.sheet({ title: n(r.inserted) + ' new ' + plural(r.inserted, 'lead', 'leads'), sub: S.file.name + ' · in the order of your sheet', body: body,
       footer: '<button class="btn btn--primary" type="button" data-sheet-close>Close</button>' });
   }
 
@@ -1217,7 +1283,7 @@
   function run() {
     var rows = built().rows, total = rows.length, sig = signature();
     if (S.committed > 0 && S.runSig !== sig) { S.committed = 0; S.result = null; }     /* the mapping changed: start again from row 1 */
-    if (!S.result) S.result = { inserted: 0, duplicates: 0, failed: 0, errors: [], warnings: [] };
+    if (!S.result) S.result = { inserted: 0, duplicates: 0, failed: 0, errors: [], warnings: [], added: [] };
     S.runSig = sig; S.phase = 'running'; S.progress = S.committed; render();
     window.addEventListener('beforeunload', leave);
     var t0 = Date.now(), from = S.committed, dur = Math.max(1400, Math.min(6000, (total - from) * 25));
@@ -1229,7 +1295,7 @@
         var i = S.committed, res = importRow(rows[i], sheetRow(i));
         if (res.status === 'failed') { S.result.failed++; S.result.errors.push({ sheet_row: sheetRow(i), message: res.message }); }
         else if (res.status === 'duplicate') S.result.duplicates++;
-        else { S.result.inserted++; S.result.warnings = S.result.warnings.concat(res.warnings); }
+        else { S.result.inserted++; S.result.warnings = S.result.warnings.concat(res.warnings); res.lead.sheet_row = sheetRow(i); S.result.added.push(res.lead); }
         S.committed++;
         if (failAt >= 0 && S.committed === failAt) break;
       }
@@ -1275,7 +1341,6 @@
     var t = e.target, el;
     if (!t.closest) return;
     if ((el = t.closest('#imp-drop')) || t.closest('[data-another]')) { input.click(); return; }
-    if (t.closest('[data-demo]')) { useFile(demoFile()); return; }
     if ((el = t.closest('[data-step]')) && !el.disabled) { var k = +el.getAttribute('data-step'); if (k < S.step && S.phase !== 'running') moveTo(k); return; }
     if ((el = t.closest('[data-go]')) && !el.disabled) { moveTo(+el.getAttribute('data-go')); return; }
     if ((el = t.closest('[data-use]'))) { var c = S.sug.columns.filter(function (x) { return x.header === el.getAttribute('data-use'); })[0]; if (c) setField(c.header, c.alternative); return; }
@@ -1284,6 +1349,8 @@
     if ((el = t.closest('[data-pick]'))) { openPicker(el.getAttribute('data-pick')); return; }
     if ((el = t.closest('[data-open-list]'))) { openList(el.getAttribute('data-open-list')); return; }
     if (t.closest('[data-run]')) { run(); return; }
+    if ((el = t.closest('[data-added]')) && !el.disabled) { openAdded(); return; }
+    if (t.closest('#imp-count')) { e.preventDefault(); toHistory(); return; }
     if (t.closest('[data-reset]')) { resetAll(); return; }
     if ((el = t.closest('[data-why]'))) { openWhy(el.getAttribute('data-why')); return; }
     if ((el = t.closest('[data-retry]'))) { H.busy(el, 700, function () { HIST_STATE = ''; renderHead(); renderHistory(); H.toast('Loaded', { type: 'info' }); }); return; }
@@ -1306,15 +1373,49 @@
   document.addEventListener('hsim:bp', function () { render(); });
   document.addEventListener('hsim:role', function () { render(); });
 
-  /* deep links for review: #step-2 (the example file mapped), #step-3 (ready to import), #done */
+  function toHistory() {
+    var el = H.qs('#imp-history');
+    el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    var t = H.qs('#imp-hist-t'); if (t) { t.setAttribute('tabindex', '-1'); try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+  }
+
+  /* the example file at a given step: 2 = mapped, 3 = ready to import, 'done' = imported */
+  function example(at) {
+    if (S.phase === 'running') return;
+    S.file = demoFile(); S.sug = suggest(S.file); S.overrides = {}; S.confirmed = {}; S.orderChoice = null;
+    S.phase = 'ready'; S.progress = 0; S.committed = 0; S.runSig = null; S.result = null; S.error = null; S.badFile = null;
+    if (at !== 2) { S.confirmed['Alternate Mobile'] = true; S.confirmed.Location = true; }
+    go(at === 2 ? 2 : 3);
+    if (at === 'done') run();
+  }
+
+  /* §00y: prototype-only switches live in the shell's one collapsed Demo control, never in the page */
+  function urlWith(key, val) {
+    var q = new URLSearchParams(location.search);
+    if (val) q.set(key, val); else q.delete(key);
+    var qs = q.toString(); return 'import.html' + (qs ? '?' + qs : '');
+  }
+  function registerDemo() {
+    if (!H.demo) return;
+    H.demo.add({ id: 'imp-demo', title: 'Import', sub: 'Walk through it without a file of your own', items: [
+      { label: 'Try leads-dec.csv (48 rows)', sub: 'Opens step 2 with the example file', icon: 'note', fn: function () { example(2); } },
+      { label: 'Ready to import', sub: 'The example file, mapped', icon: 'arrow-right', fn: function () { example(3); } },
+      { label: 'Finished import', sub: 'Inserted, duplicates, failed and warnings', icon: 'check', fn: function () { example('done'); } },
+      { label: 'Fails half-way, then Resume', checked: FAIL, href: urlWith('fail', FAIL ? '' : '1') },
+      { label: 'Why? cannot load its reasons', checked: WHY_STATE === 'error', href: urlWith('why', WHY_STATE === 'error' ? '' : 'error') },
+      { label: 'Counsellor given the Import tick', sub: 'Her imports are assigned to her', checked: TICK && H.role() === 'counsellor',
+        href: TICK ? 'import.html?as=owner' : 'import.html?as=counsellor&tick=1' }
+    ] });
+    H.demo.states(['loading', 'empty', 'error', 'many'], { param: 'history', title: 'Import history', labels: { many: 'More than 20 runs' } });
+  }
+
+  /* deep links for review (also in the Demo control): #step-2 (the example file mapped), #step-3 (ready to import), #done */
   var h = location.hash;
-  if (h === '#step-2' || h === '#step-3' || h === '#done') {
-    S.file = demoFile(); S.sug = suggest(S.file);
-    if (h !== '#step-2') { S.confirmed['Alternate Mobile'] = true; S.confirmed.Location = true; }
-    S.step = h === '#step-2' ? 2 : 3;
-    render();
-    if (h === '#done') run();
-  } else render();
+  if (h === '#step-2') example(2);
+  else if (h === '#step-3') example(3);
+  else if (h === '#done') example('done');
+  else render();
+  registerDemo();
 })();
 </script>
 <script src="assets/pwa.js"></script>
