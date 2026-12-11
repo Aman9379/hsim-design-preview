@@ -19,14 +19,21 @@
 <style>
   /* Email Templates (live: web/src/pages/EmailTemplates.tsx). Page-only styles; tokens and parts come from the shared system.
      Laptop/tablet: one editor card per template (2 columns from 1180 px). Phone: one list card of rows, the editor is a full sheet. */
-  .et-banner { display: flex; align-items: flex-start; gap: 14px; background: var(--warn-tint); box-shadow: none; margin-bottom: var(--gap); }
-  .et-banner__text { flex: 1; min-width: 0; }
+  /* No-mailbox banner: a bare warning glyph (no tinted square, which vanished on the same tint) at the card inset, its centre on the
+     title's first line. Laptop: glyph | text column. Phone: glyph + title on one line, the text and the button use the full width. */
+  .et-banner { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; align-items: start; background: var(--warn-tint); box-shadow: none; margin-bottom: var(--gap); }
+  .et-banner__ic { grid-column: 1; display: flex; align-items: center; height: 21.6px; color: var(--warn); }
+  .et-banner__ic .ic { width: 20px; height: 20px; }
+  .et-banner__text { grid-column: 2; min-width: 0; }
   .et-banner__title { font: 600 16px/1.35 var(--font-text); color: var(--ink); }
   .et-banner__desc { margin-top: 4px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
   .et-banner__act { margin-top: 12px; }
 
-  .et-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
-  @media (min-width: 1180px) { .et-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* Cards packed into the shortest column, like live's Masonry (components/ui/Masonry.tsx: columns of at least 420 px, cards stay in
+     source order and only move with left/top). Until packed, and on narrow widths, one column in normal flow. */
+  .et-grid { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+  .et-grid.is-packed { display: block; position: relative; }
+  .et-grid.is-packed > .et-card { position: absolute; }
   .et-card { display: flex; flex-direction: column; gap: 16px; }
   .et-card .card__head { margin-bottom: 0; align-items: flex-start; }
   .et-card .card__head .badge { margin-top: 4px; }
@@ -36,8 +43,10 @@
   .et-switch { align-self: flex-start; min-height: 36px; color: var(--ink); font-weight: 500; }
   /* hovering the label text moves the track too, like hovering the track itself (core.css .switch input:hover) */
   @media (hover: hover) {
-    .et-switch:hover input:not(:disabled), .et-sheet-sw .switch:hover input:not(:disabled) { background: #9AA2AE; }
-    .et-switch:hover input:checked:not(:disabled), .et-sheet-sw .switch:hover input:checked:not(:disabled) { background: var(--brand-btn-hover); }
+    .et-switch:hover input:not(:disabled), .et-sheet-sw .switch:hover input:not(:disabled), .et-row__sw:hover input:not(:disabled) { background: #9AA2AE; }
+    .et-switch:hover input:checked:not(:disabled), .et-sheet-sw .switch:hover input:checked:not(:disabled), .et-row__sw:hover input:checked:not(:disabled) { background: var(--brand-btn-hover); }
+    .et-switch, .et-sheet-sw .switch { transition: color .15s; }
+    .et-switch:hover, .et-sheet-sw .switch:hover { color: var(--brand-text); }
   }
 
   .et-field .field__hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -48,12 +57,12 @@
   .et-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
   .et-status { font-size: var(--fs-label); color: var(--muted); }
   .et-status.is-dirty { color: var(--warn); font-weight: 600; }
-  .et-foot .et-prev { margin-left: auto; }
+  /* the ghost button has no box until hover, so its LABEL is what lines up with the 24 px inset the fields above end at */
+  .et-foot .et-prev { margin-left: auto; margin-right: -12px; }
 
   .et-preview { padding: 16px; border-radius: var(--r-tile); background: var(--tile); border: 1px solid var(--line); min-width: 0; }
   .et-preview__subject { font-weight: 600; color: var(--ink); margin-bottom: 6px; overflow-wrap: anywhere; }
   .et-preview__body { white-space: pre-wrap; font-size: var(--fs-sm); line-height: 1.55; color: var(--ink-2); overflow-wrap: anywhere; }
-  .et-preview__note { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
 
   /* phone list */
   .et-list { padding-top: 6px; padding-bottom: 6px; }
@@ -63,8 +72,11 @@
   .et-row__main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 0; border: 0; background: none;
     text-align: left; color: var(--ink); cursor: pointer; border-radius: 12px; font: inherit; }
   .et-row__main { margin-left: -8px; padding-left: 8px; padding-right: 8px; transition: background-color .15s; }
-  .et-row__main:hover, .et-row__main:active { background: var(--tile); }
-  .et-row__main:hover .et-row__title { color: var(--brand-text); }
+  .et-row__main:active { background: var(--tile); }
+  @media (hover: hover) {
+    .et-row__main:hover { background: var(--tile); }
+    .et-row__main:hover .et-row__title { color: var(--brand-text); }
+  }
   .et-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .et-row__title { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
   .et-row__hint { font-size: 14px; line-height: 1.4; color: var(--muted); }
@@ -81,10 +93,14 @@
   @media (min-width: 1180px) { .et-skel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
   @media (max-width: 767.98px) {
-    .et-banner { flex-direction: column; gap: 10px; }
+    .et-banner__text { display: contents; }
+    .et-banner__title { grid-column: 2; }
+    .et-banner__desc, .et-banner__act { grid-column: 1 / -1; }
     .et-banner__act { width: 100%; }
     .et-banner__act .btn { width: 100%; min-height: 44px; }
     .b-head__tools .badge { min-height: 30px; font-size: 14px; }
+    /* this footer starts with status TEXT, so it takes the sheet's 20 px text inset (parts.css gives phone footers 16 px, fine for buttons) */
+    .et-sheet .sheet-foot { padding-left: 20px; padding-right: 20px; }
   }
 </style>
 </head>
@@ -215,7 +231,7 @@
     if (MAIL_READY) return '';
     var setup = H.canOpen('settings') ? '<div class="et-banner__act"><a class="btn btn--sm" href="' + 'settings.html#email' + '">' + H.icon('settings', 'ic--sm') + '<span>Set up email</span></a></div>' : '';
     return '<section class="card et-banner" role="alert">' +
-      '<span class="icsq icsq--warn et-ic">' + H.icon('alert') + '</span>' +
+      '<span class="et-banner__ic">' + H.icon('alert') + '</span>' +
       '<div class="et-banner__text"><p class="et-banner__title">No email is being sent — this CRM has no mailbox configured</p>' +
       '<p class="et-banner__desc">These switches decide WHICH emails would go out. Until Settings → Email is set up, none of them are delivered, and a template being on says nothing about a student receiving it.</p>' +
       setup + '</div></section>';
@@ -233,7 +249,12 @@
     each('[data-err="subject"][data-k="' + key + '"]', function (p) { p.hidden = t.subject.trim() !== ''; });
     each('[data-err="body"][data-k="' + key + '"]', function (p) { p.hidden = t.body.trim() !== ''; });
     each('[data-onoff="' + key + '"]', function (b) { b.textContent = t.enabled ? 'On' : 'Off'; b.className = 'badge' + (t.enabled ? ' badge--good' : ''); });
-    each('[data-status="' + key + '"]', function (s) { s.textContent = isDirty ? 'Not saved yet' : 'Saved'; s.classList.toggle('is-dirty', isDirty); });
+    /* In the phone sheet the field errors can be hidden behind the Preview tab and a disabled button's title never shows on touch,
+       so the footer says why Save is off (spec 18). The laptop card shows the error under the field itself. */
+    each('[data-status="' + key + '"]', function (s) {
+      var why2 = !ok && s.closest('.sheet-panel') ? why : '';
+      s.textContent = why2 || (isDirty ? 'Not saved yet' : 'Saved'); s.classList.toggle('is-dirty', isDirty || !!why2);
+    });
     each('[data-save="' + key + '"]', function (b) {
       b.disabled = !isDirty || !ok;
       if (b.disabled) b.title = why; else b.removeAttribute('title');
@@ -247,6 +268,7 @@
       if (inSheet || t.preview) p.innerHTML = previewHTML(t);
     });
     each('[data-rowdirty="' + key + '"]', function (s) { s.hidden = !(t.subject !== t.stored.subject || t.body !== t.stored.body); });
+    queuePack(); /* a preview, an error line or a status can change a card's height; the observer also catches it, but only when frames run */
   }
   function paintCount() {
     var c = document.getElementById('et-count');
@@ -266,7 +288,50 @@
     H.hydrate(document.getElementById('et-body'));
     T.forEach(function (t) { paint(t.key); });
     paintCount();
+    watchPack();
   }
+
+  /* ------------------------------------------------------------------ masonry (live Masonry.tsx): each card goes into the shortest column */
+  var MIN_COL = 420, MAX_COLS = 2, packRO = null, packQueued = false;
+  function pack() {
+    packQueued = false;
+    var grid = document.getElementById('et-grid');
+    var cards = H.qsa('.et-card', grid);
+    var w = grid.clientWidth;
+    var gap = parseFloat(getComputedStyle(grid).rowGap) || 16;
+    /* at most 2: four cards in 3 columns leave one alone under a wide hole (measured at 1920); 2 x 2 reads as two even rows */
+    var cols = w > 0 ? Math.min(MAX_COLS, Math.max(1, Math.floor((w + gap) / (MIN_COL + gap)))) : 1;
+    if (cols < 2 || !cards.length) {
+      grid.classList.remove('is-packed'); grid.style.height = '';
+      cards.forEach(function (c) { c.style.left = c.style.top = c.style.width = ''; });
+      return;
+    }
+    var cw = (w - gap * (cols - 1)) / cols, run = [];
+    for (var i = 0; i < cols; i++) run.push(0);
+    grid.classList.add('is-packed');
+    cards.forEach(function (c) { c.style.width = cw + 'px'; });
+    cards.forEach(function (c) {
+      var k = 0; for (var j = 1; j < cols; j++) if (run[j] < run[k]) k = j;
+      c.style.left = (k * (cw + gap)) + 'px'; c.style.top = run[k] + 'px';
+      run[k] += c.offsetHeight + gap;
+    });
+    grid.style.height = Math.max(0, Math.max.apply(null, run) - gap) + 'px';
+  }
+  /* queued (a task, not a frame: background tabs pause frames) so a repack never runs inside the observer's own callback,
+     which would raise the "ResizeObserver loop" error */
+  function queuePack() { if (packQueued) return; packQueued = true; setTimeout(pack, 0); }
+  function watchPack() {
+    var grid = document.getElementById('et-grid');
+    if (packRO) packRO.disconnect();
+    if (typeof ResizeObserver !== 'undefined') {
+      packRO = new ResizeObserver(queuePack);
+      packRO.observe(grid);
+      H.qsa('.et-card', grid).forEach(function (c) { packRO.observe(c); });
+    }
+    pack();
+  }
+  window.addEventListener('resize', queuePack);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(queuePack);
 
   /* ------------------------------------------------------------------ saving (PUT /api/email-templates with one template; the server keeps the others) */
   function save(t, next, onError) {
@@ -312,7 +377,6 @@
         '<div class="et-pane" id="et-pane-edit" role="tabpanel" aria-labelledby="et-tab-edit" style="margin-top:16px">' + fields(t, 's') + '</div>' +
         '<div class="et-pane" id="et-pane-prev" role="tabpanel" aria-labelledby="et-tab-prev" style="margin-top:16px" hidden>' +
           '<div class="et-preview" data-pv="' + key + '"></div>' +
-          '<p class="et-preview__note">Filled in with a sample student. Nothing is sent from here.</p>' +
         '</div>' +
       '</div>';
     var foot = '<span class="et-status" data-status="' + key + '" aria-live="polite"></span>' +
