@@ -358,8 +358,9 @@ html.b-scrolled .b-top__in {
     --b-left: 16px; --b-right: 16px;
     --shell-top: calc(var(--appbar-h) + var(--safe-t));
     --shell-bottom: calc(var(--bar-h) + var(--safe-b));
+    --fab-rise: 22px;            /* toasts clear the raised Call button by 8px (it rises 26px above the bar) */
   }
-  html.b-notabs { --shell-bottom: var(--safe-b); }
+  html.b-notabs { --shell-bottom: var(--safe-b); --fab-rise: 0px; }
   /* layer budget: while a sheet or the full-screen search is open, the bars under it stop blurring */
   html.sheet-lock, html.b-pal-lock { --chrome-bg: var(--glass-bg-solid); --chrome-filter: none; }
   /* no glass on glass (§00x): under an open sheet the tab bar (its blue Call button) and a page's sticky action bar

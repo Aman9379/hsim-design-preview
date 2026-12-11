@@ -41,7 +41,7 @@
    .js file as a CSS reference, so the constructor is never written that way in this file. */
 const Address = self.URL;
 
-const VERSION = 'b-1';                         // b-1: first build for the 11 Dec design (blue H icons)
+const VERSION = 'b-2';                         // b-2: data-extra never kept; notification clicks open the app (b-1: first 11 Dec build)
 const FAMILY = 'hsim-b-';                      // this app's caches (all start with "hsim-")
 const CACHE = FAMILY + 'static-' + VERSION;
 const SCOPE = new Address(self.registration.scope).pathname;   // e.g. "/new/" on 8765, "/" on live
@@ -49,8 +49,10 @@ const SCOPE = new Address(self.registration.scope).pathname;   // e.g. "/new/" o
 /* What may be cached: static folders and two named files, all inside the scope. */
 const STATIC_DIRS = ['assets/', 'icons/'];             // the fonts sit in assets/fonts/
 const STATIC_FILES = ['manifest.webmanifest', 'offline.html'];
-/* Never kept, even inside a static folder: the fake data module stands in for /api/. */
+/* Never kept, even inside a static folder: the fake data modules stand in for /api/ (data.js and every
+   file under assets/data-extra/), so they must never be served from a cache. */
 const NEVER = ['assets/data.js'];
+const NEVER_DIRS = ['assets/data-extra/'];
 
 /* Precached at install, next to the offline kit. Missing files are skipped, never fatal. */
 const CORE = [
@@ -64,7 +66,7 @@ const CORE = [
 function relPath(pathname) { return pathname.startsWith(SCOPE) ? pathname.slice(SCOPE.length) : null; }
 function isStaticPath(pathname) {
   const r = relPath(pathname);
-  if (r === null || r === '' || NEVER.indexOf(r) > -1) return false;
+  if (r === null || r === '' || NEVER.indexOf(r) > -1 || NEVER_DIRS.some((d) => r.startsWith(d))) return false;
   if (r.indexOf('/api/') > -1 || r.indexOf('api/') === 0) return false;
   return STATIC_DIRS.some((d) => r.startsWith(d)) || STATIC_FILES.indexOf(r) > -1;
 }
@@ -222,4 +224,27 @@ self.addEventListener('message', (event) => {
       await cacheOfflineKit().catch(() => undefined);
     })());
   }
+});
+
+/* A tap on a device notification (shown by the page through registration.showNotification, §00z) opens the
+   link it carries: an open HSIM window is focused and sent there, else a new window opens. Only links inside
+   this app's scope are followed; anything else opens Home. */
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const raw = (event.notification.data && event.notification.data.link) || 'home.html';
+  let target;
+  try { target = new Address(raw, self.registration.scope); } catch (e) { target = new Address('home.html', self.registration.scope); }
+  if (target.origin !== self.location.origin || !target.pathname.startsWith(SCOPE)) target = new Address('home.html', self.registration.scope);
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const mine = wins.filter((c) => { try { return new Address(c.url).pathname.startsWith(SCOPE); } catch (e) { return false; } });
+    const w = mine.find((c) => c.focused) || mine[0];
+    if (w) {
+      try { await w.focus(); } catch (e) { /* focus may be refused; still navigate */ }
+      if ('navigate' in w) { try { await w.navigate(target.href); return; } catch (e) { /* not controlled: fall through */ } }
+      w.postMessage({ type: 'hsim-open', link: target.href });
+      return;
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target.href);
+  })());
 });

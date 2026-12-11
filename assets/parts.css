@@ -28,6 +28,10 @@ html.sheet-lock, html.sheet-lock body { overflow: hidden; }
 .sheet-btn--ghost:hover { background: var(--tile, #F5F6F8); border-color: var(--line, #E6E8EC); }
 .sheet-btn--block { width: 100%; }
 .sheet-btn.is-busy { pointer-events: none; opacity: .75; }
+/* disabled: visibly off (a blue Save that does nothing must not look live); no hover change */
+.sheet-btn:disabled, .sheet-btn[aria-disabled='true'], .sheet-btn:disabled:hover, .sheet-btn[aria-disabled='true']:hover {
+  opacity: .45; cursor: not-allowed; pointer-events: none;
+}
 .sheet-btn.is-busy::before { content: ''; width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: ptr-spin .7s linear infinite; }
 
 /* ======================================================================= SHEET / DIALOG / PANEL
@@ -88,6 +92,8 @@ html.sheet-lock, html.sheet-lock body { overflow: hidden; }
 .sheet-action--warn .sheet-action__ic { background: var(--warn-tint, #FFF3DD); color: var(--warn, #935400); }
 .sheet-action--bad { color: var(--bad, #C42B2B); }
 .sheet-action--bad .sheet-action__ic { background: var(--bad-tint, #FDECEC); color: var(--bad, #C42B2B); }
+.sheet-action:disabled, .sheet-action[aria-disabled='true'] { opacity: .5; cursor: not-allowed; pointer-events: none; }
+.sheet-action__ic .ic { width: 20px; height: 20px; }
 
 /* segmented toggle inside parts' own sheets (install how-to) */
 .sheet-seg { display: flex; gap: 4px; padding: 4px; background: var(--tile, #F5F6F8); border-radius: var(--r-pill, 999px); }
@@ -264,7 +270,9 @@ html.is-standalone .sheet-install, html.is-standalone [data-install] { display: 
   .sheet-titles { padding-top: 8px; }
   .sheet-title { font-size: 19px; }
   .sheet-body { padding: 4px 20px 20px; }
-  .sheet-foot, .panel-root .sheet-foot { border-radius: 0; padding: 12px 16px calc(12px + var(--safe-b, 0px)); flex-wrap: nowrap; }
+  /* the footer keeps the body's 20px inset, so its text and buttons line up with the fields above */
+  .sheet-foot, .panel-root .sheet-foot { border-radius: 0; padding: 12px 20px calc(12px + var(--safe-b, 0px)); flex-wrap: nowrap; }
+  .sheet-action__sub { font-size: 14px; }
   .sheet-foot > .sheet-btn, .sheet-foot > .btn, .sheet-foot > button, .sheet-foot > a { flex: 1; }
   .sheet-foot > .sheet-btn--ghost { flex: 0 0 auto; }
   .sheet-body:last-child { padding-bottom: calc(20px + var(--safe-b, 0px)); }
@@ -344,7 +352,7 @@ html.is-standalone .sheet-install, html.is-standalone [data-install] { display: 
 
   .state-block { padding: 32px 16px; }
   .state-skel-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .state-banner { border-radius: 0; margin: 0 -16px 12px; top: calc(var(--appbar-h, 56px) + var(--safe-t, 0px)); }
+  .state-banner { margin: 0 0 12px; top: calc(var(--appbar-h, 56px) + var(--safe-t, 0px) + 8px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -359,7 +367,7 @@ html.is-standalone .sheet-install, html.is-standalone [data-install] { display: 
    no backdrop-filter, or prefers-reduced-transparency -> solid). */
 .sheet-scrim { background: rgba(17, 24, 39, .32); }
 .sheet-panel {
-  background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+  background: var(--glass-bg-sheet, var(--glass-bg-strong)); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
   border: 1px solid var(--glass-border);
   box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow), 0 24px 60px rgba(15, 23, 42, .18);
   --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); --brand-text-hover: var(--glass-brand-text-hover);

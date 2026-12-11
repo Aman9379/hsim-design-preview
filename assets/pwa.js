@@ -152,6 +152,12 @@
       wantReload = false;
       location.reload();
     });
+    /* the worker's notificationclick asks an open window that it cannot steer to go to the notification's link */
+    navigator.serviceWorker.addEventListener('message', function (e) {
+      var d = e.data || {};
+      if (d.type !== 'hsim-open' || !d.link) return;
+      try { if (new Address(d.link, location.href).origin === location.origin) location.href = d.link; } catch (x) { noop(); }
+    });
     var register = function () {
       navigator.serviceWorker.register(new Address('sw.js', APP).href, { scope: APP, updateViaCache: 'none' }).then(function (reg) {
         if (reg.waiting && navigator.serviceWorker.controller) onWaiting(reg.waiting);

@@ -45,7 +45,9 @@
     download: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
     arrowR: '<path d="M5 12h14M13 6l6 6-6 6"/>'
   };
-  var ic = function (name, cls) { return '<svg class="' + (cls || 'sheet-ic') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (I[name] || I.info) + '</svg>'; };
+  /* a name parts does not draw itself (e.g. 'whatsapp', 'pulse', 'map-pin') comes from core.js's set, so pages can use
+     either set's names; only a name neither has falls back to (i) */
+  var ic = function (name, cls) { var g = I[name] || (H.ICONS && H.ICONS[name]) || I.info; return '<svg class="' + (cls || 'sheet-ic') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + g + '</svg>'; };
   H.partsIcon = ic;
 
   /* time in 12-hour style, e.g. 4:57 PM */
@@ -213,16 +215,30 @@
   H.closeSheet = function () { var top = stack[stack.length - 1]; if (top) closeEntry(top, 'close'); };
   H.sheetsOpen = function () { return stack.length; };
 
+  /* HSIM.actionSheet({ title, sub, actions: [{ label, sub, icon, tone, href, fn, disabled }], anchor })
+     anchor (an element): on laptop/tablet the actions open as a glass popover under that button (closes on outside
+     click and Esc), not a centred dialog; the phone always gets the bottom sheet. */
+  var ICON_CORE = { arrowR: 'arrow-right', plusSq: 'plus-square', dotsV: 'dots-v', wifiOff: 'wifi-off', x: 'close', more: 'dots-v' };
   H.actionSheet = function (o) {
     o = o || {};
+    if (o.anchor && !isPhone() && H.shell && typeof H.shell.menu === 'function') {
+      var items = (o.actions || []).map(function (a) {
+        return { label: a.label, sub: a.sub, icon: ICON_CORE[a.icon] || a.icon || 'arrow-right', tone: a.tone === 'bad' ? 'bad' : '', disabled: !!a.disabled,
+          fn: function () { if (a.fn) a.fn(); else if (a.href) location.href = a.href; } };
+      });
+      var m = H.shell.menu(o.anchor, o.title || 'Actions', items, o.place || '');
+      return { el: m && m.el, close: function () { if (m && m.close) m.close(); }, popover: true };
+    }
     var ul = '<ul class="sheet-actions">' + (o.actions || []).map(function (a, i) {
       var inner = '<span class="sheet-action__ic">' + ic(a.icon || 'arrowR') + '</span><span>' + esc(a.label) + (a.sub ? '<span class="sheet-action__sub">' + esc(a.sub) + '</span>' : '') + '</span>';
       var cls = 'sheet-action' + (a.tone ? ' sheet-action--' + a.tone : '');
-      return '<li>' + (a.href ? '<a class="' + cls + '" href="' + esc(a.href) + '" data-i="' + i + '">' + inner + '</a>' : '<button class="' + cls + '" type="button" data-i="' + i + '">' + inner + '</button>') + '</li>';
+      var dis = a.disabled ? ' aria-disabled="true"' + (a.href ? ' tabindex="-1"' : ' disabled') : '';
+      return '<li>' + (a.href ? '<a class="' + cls + '" href="' + esc(a.href) + '" data-i="' + i + '"' + dis + '>' + inner + '</a>' : '<button class="' + cls + '" type="button" data-i="' + i + '"' + dis + '>' + inner + '</button>') + '</li>';
     }).join('') + '</ul>';
     var api = H.sheet({ title: o.title || 'Actions', sub: o.sub, body: ul, size: 'sm', onClose: o.onClose });
     api.el.addEventListener('click', function (e) {
       var b = e.target.closest('.sheet-action'); if (!b) return;
+      if (b.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
       var a = o.actions[+b.getAttribute('data-i')];
       if (!a.href) e.preventDefault();
       api.close('action');
@@ -238,8 +254,9 @@
       var api = H.sheet({
         title: o.title || 'Are you sure?', size: 'sm',
         body: o.text ? '<p style="margin:0">' + esc(o.text) + '</p>' : '',
-        footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>' + esc(o.cancel || 'Cancel') + '</button>' +
-          '<button class="sheet-btn ' + (o.danger ? 'sheet-btn--danger' : 'sheet-btn--primary') + '" type="button" data-yes autofocus>' + esc(o.ok || 'Yes') + '</button>',
+        /* a destructive confirm puts focus on the safe button, so Esc-then-Enter never throws work away */
+        footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close' + (o.danger ? ' autofocus' : '') + '>' + esc(o.cancel || 'Cancel') + '</button>' +
+          '<button class="sheet-btn ' + (o.danger ? 'sheet-btn--danger' : 'sheet-btn--primary') + '" type="button" data-yes' + (o.danger ? '' : ' autofocus') + '>' + esc(o.ok || 'Yes') + '</button>',
         onClose: function () { if (!done) resolve(false); }
       });
       qs('[data-yes]', api.el).addEventListener('click', function () { done = true; api.close('yes'); resolve(true); });
@@ -488,7 +505,14 @@
       return isPhone() && !stack.length && !refreshing && (window.scrollY || doc.documentElement.scrollTop) <= 0 &&
         !t.closest('.row.is-swipe, input, textarea, select, [data-no-ptr], [role=tablist], .sheet-root');
     };
+    /* the ball comes down just above the refreshing list (under the app bar at the least), never over the page's head text */
+    var placeInd = function () {
+      ensureInd();
+      var bar = qs('.b-appbar'), barB = bar ? bar.getBoundingClientRect().bottom : 56, hostT = el.getBoundingClientRect().top;
+      ptrInd.style.top = Math.round(Math.max(barB + 6, hostT - 52)) + 'px';
+    };
     var show = function (p) {
+      if (!ptrInd || !ptrInd.classList.contains('is-pulling')) placeInd();
       ensureInd(); ptrInd.classList.add('is-pulling');
       var ready = p > 70; ptrInd.classList.toggle('is-ready', ready);
       qs('.ptr-label', ptrInd).textContent = ready ? 'Release to refresh' : 'Pull to refresh';
@@ -530,10 +554,23 @@
 
   /* ================================================================ STATES */
   var STATES = ['loading', 'empty', 'error', 'offline'];
+  /* where the ?state= blocks go: every [data-state-host], else <main>. A page that draws its own states puts
+     data-state-own on <main> (or <body>) and gets none of them; the offline banner still shows. */
+  function mainEl() { return qs('.shell-content') || qs('.shell-main') || qs('main'); }
+  function ownStates() { var m = mainEl(); return !!((m && m.hasAttribute('data-state-own')) || (doc.body && doc.body.hasAttribute('data-state-own'))); }
   function hostsOf() {
     var h = qsa('[data-state-host]');
-    if (!h.length) { var m = qs('.shell-content') || qs('.shell-main') || qs('main'); if (m) h = [m]; }
+    if (!h.length && !ownStates()) { var m = mainEl(); if (m) h = [m]; }
     return h;
+  }
+  function bannerHost() {
+    var h = qsa('[data-state-host]').filter(function (n) { return !n.hidden && n.offsetParent !== null; })[0];
+    var m = mainEl(); if (!h && m) h = qs('.b-view', m) || m;
+    return h || doc.body;
+  }
+  function offlineText() {
+    var src = qs('[data-offline-text]');
+    return (src && src.getAttribute('data-offline-text')) || 'No internet. Calls and notes are not saved until you are back online.';
   }
   function skeleton(kind) {
     var line = function (w) { return '<div class="state-skel' + (w ? ' state-skel--' + w : '') + '"></div>'; };
@@ -547,8 +584,8 @@
     var g = function (k, d) { return host.getAttribute('data-' + k) || d; };
     var map = {
       empty: { icon: 'inbox', title: g('empty-title', 'Nothing here yet'), text: g('empty-text', 'When there is something to show, it appears here.'), btn: g('empty-action', ''), href: g('empty-href', '') },
-      error: { icon: 'alert', title: g('error-title', 'Could not load this page'), text: g('error-text', 'Something went wrong on our side or the internet dropped. Your saved work is safe.'), btn: 'Try again', retry: true },
-      offline: { icon: 'wifiOff', title: 'You are offline', text: 'No internet: calls and notes are not saved until you are back online.', btn: 'Try again', retry: true }
+      error: { icon: 'alert', title: g('error-title', 'Could not load this page'), text: g('error-text', 'Something went wrong on our side or the internet dropped. Your saved work is safe.'), btn: g('error-action', 'Retry'), retry: true },
+      offline: { icon: 'wifiOff', title: 'You are offline', text: g('offline-text', 'No internet: calls and notes are not saved until you are back online.'), btn: g('error-action', 'Retry'), retry: true }
     }[kind];
     var btn = '';
     if (map.btn) btn = map.retry ? '<button class="sheet-btn sheet-btn--primary" type="button" data-state-retry>' + ic('refresh') + esc(map.btn) + '</button>'
@@ -560,10 +597,10 @@
     root.classList.toggle('is-offline', !!on);
     var b = qs('#state-offline-banner');
     if (on && !b) {
-      var host = hostsOf()[0] || doc.body;
+      var host = bannerHost(), crumbs = qs(':scope > .b-crumbs', host);
       b = doc.createElement('div'); b.id = 'state-offline-banner'; b.className = 'state-banner'; b.setAttribute('role', 'status');
-      b.innerHTML = ic('wifiOff', 'state-ic-svg') + '<span>No internet. Calls and notes are not saved until you are back online.</span>';
-      host.insertBefore(b, host.firstChild);
+      b.innerHTML = ic('wifiOff', 'state-ic-svg') + '<span>' + esc(offlineText()) + '</span>';
+      if (crumbs) crumbs.insertAdjacentElement('afterend', b); else host.insertBefore(b, host.firstChild);
     }
     if (b) b.hidden = !on;
     qsa('[data-online-only]').forEach(function (x) { x.setAttribute('aria-disabled', on ? 'true' : 'false'); if ('disabled' in x) x.disabled = !!on; });
@@ -621,20 +658,34 @@
   var isIOS = params.get('ios') === '1' || /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (standalone) root.classList.add('is-standalone');
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; });
-  window.addEventListener('appinstalled', function () { deferred = null; root.classList.add('is-standalone'); toast('HSIM installed'); });
+  window.addEventListener('appinstalled', function () {
+    deferred = null; root.classList.add('is-standalone');
+    /* after Install, offer notifications once (§00z), never a nag */
+    var canAsk = H.notify && typeof H.notify.status === 'function' && H.notify.status() === 'default';
+    if (canAsk && typeof H.toast === 'function') H.toast('HSIM installed', { action: { label: 'Turn on notifications', fn: function () { H.notify.turnOn(); } } });
+    else toast('HSIM installed');
+  });
   H.install = {
     standalone: standalone, ios: isIOS,
-    open: function () {
-      if (deferred) { var p = deferred; deferred = null; p.prompt(); (p.userChoice || Promise.resolve({})).then(function (c) { if (c.outcome === 'accepted') toast('Installing HSIM…'); }); return; }
+    /* HSIM.install.open() runs the browser's own install prompt when it has one, else the how-to sheet.
+       HSIM.install.open({ steps: 'ios' | 'and' | 'laptop' }) always shows the how-to sheet on that pane. */
+    open: function (opt) {
+      opt = opt || {};
+      if (deferred && !opt.steps) { var p = deferred; deferred = null; p.prompt(); (p.userChoice || Promise.resolve({})).then(function (c) { if (c.outcome === 'accepted') toast('Installing HSIM…'); }); return; }
       var http = /^https?:$/.test(location.protocol);
+      var isAnd = /Android/.test(navigator.userAgent);
+      var pick = opt.steps === 'ios' || opt.steps === 'and' || opt.steps === 'laptop' ? opt.steps : isIOS ? 'ios' : isAnd ? 'and' : (isPhone() ? 'and' : 'laptop');
       var ios = '<ol class="sheet-steps"><li><span>Tap <b>Share</b> ' + ic('share') + ' in Safari’s bottom bar.</span></li><li><span>Scroll and tap <b>Add to Home Screen</b> ' + ic('plusSq') + '.</span></li><li><span>Tap <b>Add</b>. HSIM opens from its own icon, full screen.</span></li></ol>';
       var and = '<ol class="sheet-steps"><li><span>Open the browser menu ' + ic('dotsV') + ' at the top right.</span></li><li><span>Tap <b>Install app</b> or <b>Add to Home screen</b>.</span></li><li><span>Tap <b>Install</b>. HSIM opens from its own icon, full screen.</span></li></ol>';
+      var lap = '<ol class="sheet-steps"><li><span>In Chrome or Edge, click the install icon ' + ic('download') + ' at the right end of the address bar.</span></li><li><span>Click <b>Install</b>.</span></li><li><span>HSIM opens in its own window, and you can pin it to the taskbar or Dock.</span></li></ol>';
+      var tab = function (k, label) { return '<button type="button" role="tab" data-k="' + k + '" aria-selected="' + (pick === k) + '">' + label + '</button>'; };
+      var pane = function (k, html) { return '<div data-pane="' + k + '"' + (pick === k ? '' : ' hidden') + '>' + html + '</div>'; };
       var api = H.sheet({
         id: 'sheet-install', title: 'Install HSIM', size: 'sm',
         body: '<div class="sheet-app"><div class="sheet-app__icon" aria-hidden="true">H</div><div><b>HSIM CRM</b><span>Opens full screen from its own icon. Same account, same data.</span></div></div>' +
           (http ? '' : '<div class="sheet-note">' + ic('info') + '<span>Install works from a web address (like http://localhost), not from a file.</span></div>') +
-          '<div class="sheet-seg" role="tablist" aria-label="Phone type"><button type="button" role="tab" data-k="ios" aria-selected="' + isIOS + '">iPhone</button><button type="button" role="tab" data-k="and" aria-selected="' + !isIOS + '">Android / Chrome</button></div>' +
-          '<div data-pane="ios"' + (isIOS ? '' : ' hidden') + '>' + ios + '</div><div data-pane="and"' + (isIOS ? ' hidden' : '') + '>' + and + '</div>',
+          '<div class="sheet-seg" role="tablist" aria-label="Device">' + tab('ios', 'iPhone') + tab('and', 'Android') + tab('laptop', 'Laptop') + '</div>' +
+          pane('ios', ios) + pane('and', and) + pane('laptop', lap),
         footer: '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" data-sheet-close>Got it</button>'
       });
       var seg = qs('.sheet-seg', api.el);

@@ -72,6 +72,7 @@
     upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
     share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/>',
     'plus-square': '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>',
+    inbox: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Z"/>',
     dots: '<circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/>',
     'dots-v': '<circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/>',
@@ -128,6 +129,8 @@
     'trend-up': '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
     'trend-down': '<path d="m3 7 6 6 4-4 8 8"/><path d="M15 17h6v-6"/>'
   };
+  /* the names parts.js uses for the same glyphs, so either name works anywhere */
+  I.plusSq = I['plus-square']; I.arrowR = I['arrow-right']; I.dotsV = I['dots-v']; I.wifiOff = I['wifi-off']; I.x = I.close; I.more = I['dots-v'];
   H.ICONS = I;
   /* HSIM.icon('phone') → '<svg class="ic">…</svg>'; extra classes as 2nd arg. Unknown names fall back to 'info'. */
   H.icon = function (name, cls) {
@@ -206,7 +209,7 @@
       (o.undo ? '<button class="toast__act" type="button" data-t="undo">Undo</button>' : '') +
       (o.action ? '<button class="toast__act" type="button" data-t="act">' + H.esc(o.action.label) + '</button>' : '') +
       '<button class="toast__x" type="button" data-t="x" aria-label="Close message">' + H.icon('close', 'ic--sm') + '</button>';
-    h.appendChild(t); current = t;
+    h.appendChild(t); current = t; t._sticky = o.duration === 0; placeToasts();
     function dismiss() { if (!t.parentNode) return; t.classList.add('is-out'); setTimeout(function () { t.remove(); if (current === t) current = null; }, 180); }
     t.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return; var k = b.getAttribute('data-t');
@@ -219,6 +222,21 @@
     if (o.duration !== 0) timer = setTimeout(dismiss, o.duration || (o.undo || o.action ? 6000 : 3200));
     return { dismiss: dismiss, el: t };
   };
+
+  /* Phone, with a sheet open: the tab bar is hidden under it, so a toast sits just above the sheet's footer (never on
+     its buttons or fields' bottom edge). A short toast left over from the last action is closed when a sheet opens, so
+     it never lands on the new sheet's content; a toast that stays (duration 0, e.g. "New version") moves instead. */
+  function placeToasts() {
+    var r = doc.documentElement;
+    if (!H.isPhone() || !r.classList.contains('sheet-lock')) { r.style.removeProperty('--toast-sheet-bottom'); return; }
+    var roots = H.qsa('.sheet-root.is-open'), top = roots[roots.length - 1], foot = top && top.querySelector('.sheet-panel > .sheet-foot');
+    if (foot) r.style.setProperty('--toast-sheet-bottom', (foot.offsetHeight + 12) + 'px'); else r.style.removeProperty('--toast-sheet-bottom');
+  }
+  doc.addEventListener('hsim:sheet-open', function () {
+    if (H.isPhone() && current && !current._sticky) { clearTimeout(timer); var c = current; current = null; c.remove(); }
+    setTimeout(placeToasts, 30);
+  });
+  doc.addEventListener('hsim:sheet-close', function () { setTimeout(placeToasts, 30); });
 
   /* ------------------------------------------------------------------ tooltips for [data-tip] (hover, keyboard focus, tap on the (i)) */
   var box = null, owner = null, tipSeq = 0;

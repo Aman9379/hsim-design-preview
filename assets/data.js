@@ -171,8 +171,10 @@
   var ST = { C: 'Connected', NP: 'Not Picked', SO: 'Switched Off', B: 'Busy', WN: 'Wrong Number' };
   var OUTCOMES = ['Rescheduled', 'Interested - Callback', 'Still Deciding', 'Not Interested', 'Unreachable'];
   var OC = { R: 'Rescheduled', IC: 'Interested - Callback', SD: 'Still Deciding', NI: 'Not Interested', U: 'Unreachable' };
-  var NEXT_ACTIONS = ['Call again', 'Send details', 'Book visit', 'Confirm visit', 'Close - enrolled', 'Mark lost', 'Demo Initiated'];
-  var TIERS = [{ value: 'A', label: 'A · City students' }, { value: 'B', label: 'B · Working / other cities' }];
+  /* live after migration 043: four imperatives (the three that named a destination were retired) */
+  var NEXT_ACTIONS = ['Call again', 'Send details', 'Book visit', 'Confirm visit'];
+  /* live metaService tiers */
+  var TIERS = [{ value: 'A', label: 'A - City Students' }, { value: 'B', label: 'B - Village Students' }];
   var SOURCES = {
     facebook: 'Facebook Lead Ad', sheet: 'Website form', landing: 'Landing page', whatsapp: 'WhatsApp form',
     csv: 'CSV import', manual: 'Manual (+ New lead)', api: 'API', test: 'Test'
@@ -233,20 +235,25 @@
     var base = ROLE_DEFAULTS[role];
     ALL_IDS.forEach(function (id) { eff[id] = role === 'owner' ? true : (overrides && id in overrides ? !!overrides[id] : base[id]); });
     var custom = role !== 'owner' && !!overrides && Object.keys(overrides).some(function (k) { return overrides[k] !== base[k]; });
+    /* live permissions.hasFullAccess: an admin holding every VISIBLE section, Team live included (FULL_ACCESS_IDS) */
+    var full = role === 'admin' && MODULES.filter(function (m) { return !m.hidden; }).every(function (m) { return eff[m.id]; });
     return {
       id: r[0], name: r[1], first: r[1].split(' ')[0], initials: fmt.initials(r[1]), role: role,
       roleLabel: role === 'counsellor' && eff.allteam ? 'Master counsellor' : ROLE_LABEL[role],
       email: r[3], phone: r[4], is_active: !o.inactive, assignment_paused: !!o.paused, telegram: !!o.telegram,
       created_at: full(o.created), last_login_at: full(o.lastLogin), deleted_at: null,
-      permissions: overrides, effective_permissions: eff, customAccess: custom,
-      access: role === 'owner' ? 'Owner' : role === 'admin' ? (custom ? 'Custom access' : 'Full access') : (eff.allteam ? "All team's leads" : 'Own leads')
+      permissions: overrides, effective_permissions: eff, customAccess: custom, full_access: full,
+      /* the Users row badge (live lib/fullAccess accessBadgeOf): 'full' green, 'custom' amber, else none */
+      accessBadge: role === 'owner' ? null : full ? 'full' : custom ? 'custom' : null,
+      access: role === 'owner' ? 'Owner' : role === 'admin' ? (full ? 'Full access' : custom ? 'Custom access' : 'Admin default') : (eff.allteam ? "All team's leads" : 'Own leads')
     };
   });
   var UBY = {}; USERS.forEach(function (u) { UBY[u.id] = u; });
   var OWNER_CODE = { P: 4, S: 5, K: 6, A: 7, O: 8, R: 9, U: 10, '': null };
   function seesAll(u) { u = typeof u === 'object' ? u : UBY[u]; return !!u && (u.role === 'owner' || u.role === 'admin' || !!u.effective_permissions.allteam); }
   function canSeeMoney(u) { u = typeof u === 'object' ? u : UBY[u]; return !!u && (u.role === 'owner' || u.role === 'admin') && !!u.effective_permissions.adspend; }
-  var PERSONA_ID = { owner: 1, admin: 2, counsellor: 4 };
+  /* giver = the admin Team live was given to (Team live + Can give it to others): Manoj Bhatia */
+  var PERSONA_ID = { owner: 1, admin: 2, counsellor: 4, giver: 3 };
 
   /* ======================================================================== Meta: ad accounts, ads, SMS marks, spend */
   var ACCOUNTS = [
@@ -311,7 +318,8 @@
   function L(name, created, owner, course, ch, o, ev) { RAW.push({ name: name, created: full(created), owner: owner, course: course, ch: ch, o: o || {}, ev: ev || [] }); }
 
   /* ---------- October ---------- */
-  L('Rakesh Yadav', '10-01 11:00', 'U', 'dmf', 'kA', { city: 'Karnal', tier: 'A' }, [
+  L('Rakesh Yadav', '10-01 11:00', 'U', 'dmf', 'kA', { city: 'Karnal', tier: 'A',
+    merged: [{ id: 2200, name: 'Rakesh Yadav', created: '10-01 10:40', source: 'sheet', at: '10-02 10:15', by: 2 }] }, [
     ['10-01 11:20', 'c', 'NP'], ['10-03 11:10', 'c', 'NP'],
     ['10-10 11:00', 'c', 'NP', '', 'Third day with no answer. Closing it.', '', 'Lost', { lost: 'Unreachable' }]]);
   L('Meenakshi Juneja', '10-02 14:00', 'U', 'gd', 'web', { city: 'Karnal', tier: 'A', email: true, referral: { name: 'Amit Kumar' } }, [
@@ -424,7 +432,7 @@
     ['11-09 12:10', 'c', 'C', 'IC', 'Comparing with one more institute. Send the fee plan.', '11-12 12:00', 'Qualified'],
     ['11-09 12:12', 'w', 'Course details & fee'],
     ['11-12 12:05', 'c', 'NP', '', '', '11-14 12:00'],
-    ['11-14 12:00', 'c', 'NP', '', '', '11-18 12:00'],
+    ['11-14 12:00', 'c', 'NP', '', '', '11-18 12:00', '', { logged: '11-14 18:30' }],
     ['11-18 12:30', 'c', 'C', 'SD', 'Waiting for his December salary. Call in December.', '12-08 12:00'],
     ['12-08 12:15', 'c', 'C', 'IC', 'Ready for the online batch from January. Send the joining form.', '12-11 12:00'],
     ['12-11 12:20', 'c', 'C', 'IC', 'Got the form. Will pay the first instalment on Monday.', '12-14 11:00']]);
@@ -438,7 +446,7 @@
     ['11-12 13:20', 'c', 'SO', '', '', '11-16 13:00'],
     ['11-16 13:10', 'c', 'NP', '', '', '11-23 13:00'],
     ['11-23 13:30', 'w', 'Could not reach', '11-28 13:00'],
-    ['11-28 13:10', 'c', 'NP', '', 'No reply on WhatsApp either. Closing it.', '', 'Lost', { lost: 'Unreachable' }]]);
+    ['11-28 13:10', 's', 'Lost', 'No reply on WhatsApp either. Closing it.', '', { lost: 'Unreachable' }]]);
   L('Ajay Rathee', '11-09 12:00', 'R', 'dmw', 'web', { city: 'Karnal', tier: 'A' }, [
     ['11-09 12:20', 'c', 'C', 'IC', 'Weekend batch.', '11-13 12:00', 'Contacted'],
     ['11-13 12:10', 'c', 'NP', '', '', '11-15 12:00'],
@@ -456,8 +464,8 @@
     ['11-21 12:10', 's', 'Visit Done', 'Visited with a friend.', '11-24 12:00'],
     ['11-24 12:20', 'c', 'C', 'SD', 'Wants to try a class first.', '12-08 12:00'],
     ['12-08 12:15', 'c', 'C', 'IC', 'Booked the demo for Saturday 12 Dec, 11 AM.', '12-11 17:00', 'Demo Booked', { demo: '12-12 11:00' }]]);
-  L('Pallavi Mittal', '11-11 17:00', 'O', 'dmf', 'kA', { city: 'Karnal', tier: 'A', email: true }, [
-    ['11-11 17:20', 'c', 'C', 'IC', 'Graduate. Full course.', '11-14 12:00', 'Contacted'],
+  L('Pallavi Mittal', '11-12 10:00', 'O', 'dmf', 'kA', { city: 'Karnal', tier: 'A', email: true }, [
+    ['11-12 10:20', 'c', 'C', 'IC', 'Graduate. Full course.', '11-14 12:00', 'Contacted'],
     ['11-14 12:10', 'c', 'C', 'IC', 'Visit on Saturday.', '11-21 11:00', 'Visit Booked', { visit: '11-21 11:00' }],
     ['11-21 11:20', 's', 'Visit Done', 'Visited.', '11-24 12:00'],
     ['11-24 12:10', 'c', 'C', 'IC', 'Booked the demo class.', '12-01 10:00', 'Demo Booked', { demo: '12-01 10:00' }],
@@ -525,11 +533,11 @@
     ['11-25 15:10', 'c', 'C', 'IC', 'Referred by her cousin, our student.', '11-28 15:00', 'Qualified'],
     ['11-28 15:10', 'c', 'C', 'SD', 'Will join in January. Call on 11 Dec.', '12-11 10:30'],
     ['12-11 10:45', 'c', 'C', 'IC', 'Visit on Saturday. Wants to see the design lab.', '12-12 11:30', 'Visit Booked', { visit: '12-12 11:30' }]]);
-  L('Karan Mehta', '11-26 16:00', 'P', 'dmw', 'web', { city: 'Karnal', tier: 'A' }, [
+  L('Karan Mehta', '11-26 16:00', 'P', 'dmw', 'web', { city: 'Karnal', tier: 'A', email: 'karan.mehta@example.in' }, [
     ['11-26 16:20', 'c', 'C', 'IC', 'Wants the weekend batch. Will visit.', '11-30 12:00', 'Contacted'],
     ['11-30 12:10', 'c', 'C', 'IC', 'Visit fixed for 11 Dec, 1 PM.', '12-11 13:00', 'Visit Booked', { visit: '12-11 13:00' }],
     ['12-11 13:40', 's', 'Visit Done', 'Came with his cousin. Wants to see a demo class first.', '12-14 16:00']]);
-  L('Abhishek Mehta', '11-26 18:00', 'O', 'dmw', 'rl', { city: 'Karnal', tier: 'B' }, [
+  L('Abhishek Mehta', '11-26 18:00', 'O', 'dmw', 'rl', { city: 'Karnal', tier: 'B', email: 'karan.mehta@example.in' }, [
     ['11-27 10:15', 'c', 'C', 'IC', 'Weekend batch. Works in a bank.', '12-01 10:00', 'Contacted'],
     ['12-01 10:20', 'c', 'C', 'R', 'Year-end at the bank. Call on 11 Dec.', '12-11 11:00'],
     ['12-11 11:10', 'c', 'B', '', '', '12-11 15:30'],
@@ -689,7 +697,11 @@
     { name: 'Follow-up later', text: 'Hello {name}, {counsellor} from HSIM Institute. You had asked me to get in touch after some time regarding the {course}. Our next batch is starting soon — would you like me to hold a seat for you?' },
     { name: 'Admission confirmed', text: 'Congratulations {name}! Your admission for the {course} at HSIM Institute is confirmed. I will share the batch timing and the first class date shortly. — {counsellor}' }
   ];
-  /* admin actions that are not on a lead (Activity log "System & admin"); bulk counts come from the lead rows */
+  /* admin actions that are not on a lead (Activity log "System & admin"); bulk counts come from the lead rows.
+     [at, by, action, entity, summary, edits]. The older rows keep this module's own action keys (pages map them);
+     rows added on 11 Dec carry live's own entity/action pair in those two slots. Every row also gets live_entity /
+     live_action / entity_id / subject (auditRepo's columns) from LIVE_AUDIT below. CSV imports write no audit row on
+     live (import.routes has no auditRepo.log): they show only as the per-lead "Imported" activities. */
   var AUDIT_RAW = [
     ['10-31 17:50', 1, 'spend.add', 'Ad spend', 'Spend recorded: ₹2,500 · Oct 2026 · Karnal Walk-in Promo'],
     ['10-31 18:00', 1, 'adaccount.off', 'HSIM Old Promo Ads', 'Ad account turned off: HSIM Old Promo Ads', [{ field: 'on', from: true, to: false }]],
@@ -700,15 +712,27 @@
     ['12-01 10:00', 1, 'settings.sms_ad', 'Karnal Lead Form A', 'SMS verified by ad: Karnal Lead Form A marked SMS on from 1 Dec'],
     ['12-01 10:02', 1, 'settings.sms_ad', 'Karnal Lead Form B', 'SMS verified by ad: Karnal Lead Form B marked not verified from 1 Dec'],
     ['12-01 10:15', 1, 'settings.form_owner', 'DM Course · Chandigarh lead form', 'Form owner set: DM Course · Chandigarh lead form → Simran Kaur'],
-    ['12-04 12:30', 2, 'spend.add', 'Ad spend', 'Spend recorded: ₹600 · Dec 2026 · Karnal Admissions 2026 (no account)'],
+    ['12-02 11:00', 1, 'settings.sms_ad', 'GD portfolio carousel', 'SMS verified by ad: GD portfolio carousel marked SMS on from 1 Dec'],
+    ['12-02 11:04', 1, 'remove', 'ad_sms_period', 'SMS verified by ad: mark removed for GD portfolio carousel (SMS on from 1 Dec)'],
+    ['12-04 12:30', 2, 'spend.add', 'Ad spend', 'Spend recorded: ₹500 · Dec 2026 · Karnal Admissions 2026 (no account)'],
+    ['12-04 12:45', 2, 'update', 'ad_spend', 'Spend changed: ₹500 → ₹600 · Dec 2026 · Karnal Admissions 2026 (no account)', [{ field: 'amount', from: 500, to: 600 }]],
     ['12-05 10:00', 1, 'settings.sms_ad', 'Chandigarh Lead Form', 'SMS verified by ad: Chandigarh Lead Form marked SMS on from 5 Dec'],
     ['12-07 11:30', 1, 'adaccount.add', 'HSIM Tricity Leads', 'Ad account added: HSIM Tricity Leads'],
     ['12-09 17:40', 1, 'user.team_access', 'Manoj Bhatia', 'Team live given to Manoj Bhatia, who can give it to other admins', [{ field: 'team', from: false, to: true }, { field: 'team_grant', from: false, to: true }]],
     ['12-11 09:40', 2, 'user.update', 'Rahul Sharma', 'New leads paused for Rahul Sharma (half day)', [{ field: 'assignment_paused', from: false, to: true }]],
     ['12-11 14:15', 2, 'settings.whatsapp_template', 'Demo reminder', 'WhatsApp template edited: Demo reminder']
   ];
+  /* this module's action key → live's audit_log (entity, action, entity_id). Activity log kind: lead rows are "Lead changes". */
+  var LIVE_AUDIT = {
+    'spend.add': ['ad_spend', 'create'], 'adaccount.off': ['fb_ad_account', 'turn_off'], 'adaccount.add': ['fb_ad_account', 'create'],
+    'user.team_access': ['user', 'permissions'], 'settings.sms_ad': ['ad_sms_period', 'mark'],
+    'settings.form_owner': ['settings', 'update', 'facebook'], 'settings.whatsapp_template': ['settings', 'update', 'whatsapp'],
+    'lead.bulk_assign': ['lead', 'bulk_update']
+  };
   /* Team live presence today (the CRM's own beats: can't be derived from the lead rows, so it is set here and
-     checked against them by check()). minutes active / idle / outside CRM add up to the span first → now. */
+     checked against them by check()). minutes active / idle / outside CRM add up to the day: first → end, where end is
+     NOW for anyone whose CRM still beats (open, idle or in a background tab) and the last counted beat for someone who
+     closed it (live presenceRepo dayFigures: day_start .. day_end). Rahul left at 2:10 PM; his tab beat on till 2:50 PM. */
   var PRESENCE = {
     1: { status: 'active', page: 'home', first: '09:58', last: '16:10', a: 190, i: 37, o: 145 },
     2: { status: 'background', page: null, first: '09:31', last: '15:12', a: 236, i: 40, o: 123 },
@@ -718,7 +742,7 @@
     6: { status: 'active', page: 'lead', lead: 'Nisha Garg', first: '09:20', last: '16:10', a: 290, i: 60, o: 60 },
     7: { status: 'idle', page: 'followups', first: '09:55', last: '15:58', a: 250, i: 70, o: 55 },
     8: { status: 'active', page: 'lead', lead: 'Yash Chawla', first: '10:20', last: '16:10', a: 260, i: 40, o: 50 },
-    9: { status: 'offline', page: null, first: '09:30', last: '14:10', a: 210, i: 30, o: 160 },
+    9: { status: 'offline', page: null, first: '09:30', last: '14:10', end: '14:50', a: 210, i: 30, o: 80 },
     10: null
   };
   var LAST_SEEN_BEFORE = { 3: '2026-12-10 18:05', 10: '2026-11-19 18:02' };
