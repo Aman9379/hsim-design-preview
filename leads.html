@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>Leads · HSIM</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js"></script>
+<script src="assets/data-extra/leads.js"></script>
+<style>
+  /* Leads (live: web/src/pages/Leads.tsx + Demo.tsx). One file for laptop and phone.
+     Laptop (>= 1024): title + saved-view tabs + one filter row + a calm rich table (>= 900 px wide), floating glass bulk bar.
+     Phone (< 768): sticky search, saved-view tab strip, chip row, card list with swipe (Call · WhatsApp · Log), long-press select,
+     bottom glass bulk bar, FAB +. Below 900 px the table is never shown (live L:335). Page-only classes: lv- (page), lt- (table), lc- (card), dm- (Demo). */
+  .lv-head { margin-bottom: 20px; }
+  .lv-head .b-head__sub b { font-weight: 600; color: var(--ink); }
+  .lv-note { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 12px 16px; border-radius: var(--r-tile); background: var(--warn-tint); color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+  .lv-note .ic { color: var(--warn); flex: none; margin-top: 1px; }
+
+  /* row 2: saved views + List | Board + admin ⋯ */
+  .lv-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .lv-views { flex: 1 1 auto; min-width: 0; }
+  .lv-views > a .chip__count { min-width: 22px; }
+  .lv-bar__end { display: flex; align-items: center; gap: 8px; flex: none; }
+
+  /* row 3: one filter row (laptop) */
+  .lv-filters { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; min-width: 0; }
+  .lv-search { flex: 1 1 260px; max-width: 400px; min-width: 200px; }
+  .lv-search .input { width: 100%; padding-right: 44px; }
+  .lv-search__x { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+  .lv-search__x .ic { width: 16px; height: 16px; }
+  @media (hover: hover) { .lv-search__x:hover { background: var(--tile-hover); color: var(--ink); } }
+  .lv-sel { width: auto; min-width: 0; max-width: 190px; border-radius: var(--r-pill); }
+  .lv-sel.is-set { border-color: var(--ink-2); color: var(--ink); font-weight: 600; }
+  .lv-fbtn .chip__count { margin-left: 2px; }
+  .lv-kbd { margin-left: 4px; }
+
+  /* row 4: applied chips */
+  .lv-chips { margin: 0 0 14px; }
+  .lv-chips:empty { display: none; }
+  .lv-chip { max-width: 100%; }
+  .lv-chip__t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
+  .lv-clear { min-height: 36px; }
+
+  /* list card */
+  .lv-card { padding: 0; overflow: hidden; }
+  .lv-wrap { width: 100%; overflow-x: auto; }
+  table.lt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; color: var(--ink-2); }
+  .lt th { text-align: left; padding: 16px 8px 12px; border-bottom: 1px solid var(--line); font: 500 13px/1.3 var(--font-text); color: var(--muted); white-space: nowrap; background: var(--card); }
+  .lt td { padding: 12px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+  .lt tbody tr:last-child td { border-bottom: 0; }
+  .lt th:first-child, .lt td:first-child { padding-left: 16px; width: 28px; }
+  .lt th:last-child, .lt td:last-child { padding-right: 18px; }
+  .lt td.lt-lead { white-space: normal; }
+  .lt tbody tr { cursor: pointer; transition: background var(--dur) ease; }
+  @media (hover: hover) { .lt tbody tr:hover { background: #F7F8FA; } }
+  .lt tbody tr.is-sel { background: var(--brand-tint); }
+  @media (hover: hover) { .lt tbody tr.is-sel:hover { background: var(--brand-tint-2); } }
+  .lt-check { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; }
+  .lt-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand-btn); cursor: pointer; }
+  @media (hover: hover) { .lt-check:hover { background: var(--tile-hover); } }
+  .lt-sort { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin: -4px -8px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+  .lt-sort .ic { width: 14px; height: 14px; opacity: .8; }
+  .lt-sort.is-on { color: var(--ink); font-weight: 600; }
+  .lt-sort.is-on .ic { opacity: 1; }
+  @media (hover: hover) { .lt-sort:hover { background: var(--tile-hover); color: var(--ink); } .lt-sort:hover .ic { opacity: 1; } }
+  .lt-who { display: flex; align-items: center; gap: 12px; min-width: 210px; }
+  .lt-who .avatar { width: 36px; height: 36px; font-size: 12.5px; }
+  .lt-who__t { min-width: 0; max-width: 204px; }
+  @media (min-width: 1340px) { .lt-who__t { max-width: 236px; } }
+  @media (max-width: 1339.98px) { .lt-who > .avatar { display: none; } .lt-who { min-width: 190px; } }
+  .lt-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .lt-name { font: 600 15px/1.3 var(--font-text); color: var(--ink); text-decoration: none; border-radius: 6px; max-width: 204px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (hover: hover) { .lt-name:hover { color: var(--brand-text); text-decoration: underline; } }
+  .lt-sub { margin-top: 3px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lt-sub .tabnum { color: var(--ink-2); }
+  .lt-tag { display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; background: var(--tile); color: var(--ink-2); }
+  .lt-tag .ic { width: 13px; height: 13px; stroke-width: 2.2; }
+  .lt-tag--good { background: var(--good-tint); color: var(--good); }
+  .lt-tag--blue { background: var(--brand-tint); color: var(--brand-text); }
+  .lt-tag--warn { background: var(--warn-tint); color: var(--warn); }
+  .lt-muted { color: var(--muted); }
+  .lt-small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+  .lt-bad { color: var(--bad); font-weight: 600; }
+  .lt-warn { color: var(--warn); font-weight: 600; }
+  .lt-ellip { display: inline-block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+  .lt-acts { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .lt-act { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease; }
+  .lt-act .ic { width: 17px; height: 17px; }
+  .lt-act--call { color: var(--brand-text); }
+  .lt-act--wa { color: var(--good); }
+  @media (hover: hover) {
+    .lt-act:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .lt-act--call:hover { background: var(--brand-btn); border-color: var(--brand-btn); color: #fff; }
+    .lt-act--wa:hover { background: var(--good); border-color: var(--good); color: #fff; }
+  }
+  .lt-act:focus-visible { outline: none; box-shadow: var(--ring); }
+  .lt-restore { white-space: nowrap; }
+
+  /* pager */
+  .lv-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-top: 1px solid var(--line); }
+  .lv-pager__t { font-size: 14px; color: var(--muted); }
+  .lv-pager__btns { display: flex; align-items: center; gap: 8px; }
+  .lv-pager__btns .pill { min-width: 40px; padding: 0 12px; }
+
+  /* card list (below 900 px) built on the shared .row-list (swipe on phone) */
+  .lc-list .row-main { text-decoration: none; color: inherit; }
+  .lc-list .row-avatar { position: relative; }
+  .lc-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .lc-top .row-title { flex: 0 1 auto; min-width: 0; }
+  .lc-top .badge { flex: none; }
+  .lc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .lc-line { display: block; margin-top: 6px; font-size: 14px; line-height: 1.4; color: var(--muted); white-space: normal; }
+  .lc-line--warn { color: var(--warn); font-weight: 600; }
+  .lc-line--lost { font-style: italic; color: var(--ink-2); }
+  .lc-foot { display: block; margin-top: 6px; font-size: 13px; color: var(--ink-2); }
+  .lc-tick { display: none; position: absolute; inset: 0; border-radius: 50%; background: var(--brand-btn); color: #fff; place-items: center; }
+  .lc-tick .ic { width: 20px; height: 20px; stroke-width: 2.6; }
+  .lc-list .row.is-sel { background: var(--brand-tint); }
+  .lc-list .row.is-sel .row-main { background: var(--brand-tint); }
+  .lc-list .row.is-sel .lc-tick { display: grid; }
+  html.lv-selecting .lc-list .row-avatar { box-shadow: inset 0 0 0 2px var(--line-2); background: var(--card); color: transparent; }
+  html.lv-selecting .lc-list .row.is-sel .row-avatar { box-shadow: none; }
+  .row-act--visit { width: auto !important; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; gap: 6px; }
+  .row-swact--wa { background: var(--good) !important; }
+  .row-swact--log { background: var(--ink) !important; }
+  .row-swact--visit { background: var(--warn) !important; }
+  .lc-more { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; border-top: 1px solid var(--line); }
+  .lc-more__t { font-size: 14px; color: var(--muted); }
+  .lc-selbar { display: none; }
+  html.lv-selecting .lc-selbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+
+  /* bulk bar: floating glass bar (bottom centre on laptop, above the tab bar on phone) */
+  .lv-bulk {
+    position: fixed; z-index: calc(var(--z-sheet) - 2); bottom: 24px; left: calc(50% + (var(--b-left) - var(--b-right)) / 2); transform: translateX(-50%);
+    display: flex; align-items: center; gap: 8px; max-width: calc(100vw - var(--b-left) - var(--b-right)); padding: 8px 8px 8px 20px; border-radius: 999px;
+    background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+    border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow), 0 0 0 1px var(--glass-hairline), 0 12px 32px rgba(15, 23, 42, .12);
+    --muted: var(--glass-muted); --brand-text: var(--glass-brand-text);
+  }
+  .lv-bulk[hidden] { display: none; }
+  html.lv-bulk-on { --toast-offset: 76px; }
+  html.sheet-lock .lv-bulk { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-bg-solid); }
+  .lv-bulk__n { font: 600 15px/1.2 var(--font-text); color: var(--ink); white-space: nowrap; margin-right: 6px; }
+  .lv-bulk__btns { display: flex; align-items: center; gap: 8px; }
+  .lv-bulk .btn .ic { width: 16px; height: 16px; }
+
+  /* FAB (phone) */
+  .lv-fab { display: none; }
+
+  /* trash + restore notes */
+  .lv-alert { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 12px 16px; border-radius: var(--r-tile); font-size: 14px; line-height: 1.45; color: var(--ink-2); background: var(--brand-tint); }
+  .lv-alert--warn { background: var(--warn-tint); }
+  .lv-alert--bad { background: var(--bad-tint); }
+  .lv-alert .ic { flex: none; margin-top: 1px; }
+  .lv-alert--warn .ic { color: var(--warn); }
+  .lv-alert--bad .ic { color: var(--bad); }
+  .lv-alert__t { font-weight: 600; color: var(--ink); }
+  .lv-alert__x { margin-left: auto; flex: none; }
+  .lv-alert a { color: var(--brand-text); font-weight: 600; }
+
+  /* empty state inside the card */
+  .lv-empty { padding: 48px 24px; }
+
+  /* sheets: filter panel and dialogs */
+  .lf { display: flex; flex-direction: column; gap: 18px; }
+  .lf-sec { display: flex; flex-direction: column; gap: 12px; }
+  .lf-sec + .lf-sec { padding-top: 18px; border-top: 1px solid var(--line); }
+  .lf-sec__t { font: 600 14px/1.3 var(--font-text); color: var(--ink); }
+  .lf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .lf-grid .field { min-width: 0; }
+  .lf-grid .select, .lf-grid .input { width: 100%; }
+  .lf-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; }
+  .lf-hint { font-size: 13px; color: var(--muted); }
+  .lf-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lg-status { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lg-names { margin: 10px 0 0; padding: 12px 14px; border-radius: var(--r-tile); background: var(--tile); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+  .lg-names b { color: var(--ink); }
+  .lg-stage { display: flex; flex-direction: column; gap: 4px; }
+  .lg-stage .check { justify-content: flex-start; padding: 4px 8px; margin: 0 -8px; }
+  .lg-stage .check[aria-disabled='true'] { color: var(--muted); cursor: not-allowed; }
+  .lg-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* Demo tab */
+  .dm-filter { margin-bottom: 16px; }
+  .dm-filter .lv-sel { max-width: 240px; }
+  .dm-tiles { margin-bottom: 10px; }
+  .dm-link { display: inline-flex; margin: 0 0 18px; }
+  .dm-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  @media (min-width: 1280px) { .dm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .dm-card { padding: 0; overflow: hidden; }
+  .dm-card .card__head { padding: 20px 20px 4px; margin: 0; }
+  .dm-list { list-style: none; margin: 0; padding: 0 0 6px; }
+  .dm-item { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .dm-item:first-child { border-top: 0; }
+  .dm-item__top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dm-item__name { font: 600 15px/1.3 var(--font-text); color: var(--ink); text-decoration: none; border-radius: 6px; }
+  @media (hover: hover) { .dm-item__name:hover { color: var(--brand-text); text-decoration: underline; } }
+  .dm-item__meta { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .dm-item__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dm-empty { padding: 8px 20px 22px; }
+  .dm-empty__t { font-weight: 600; color: var(--ink); }
+  .dm-empty__s { margin-top: 4px; font-size: 14px; color: var(--muted); }
+  .dm-more { padding: 6px 20px 16px; }
+  .dm-seg { display: none; }
+
+  @media (max-width: 1100px) { .lv-filters .lv-sel--opt { display: none; } }
+  @media (max-width: 1023.98px) {
+    .lv-filters .lv-sel { display: none; }
+    .lv-search { max-width: none; }
+  }
+
+  /* ------------------------------------------------------------------ phone */
+  @media (max-width: 767.98px) {
+    .lv-head { margin-bottom: 12px; }
+    .lv-head .b-head__tools { display: none; }
+    .lv-tools { position: sticky; top: var(--shell-top); z-index: 5; margin: 0 -16px 10px; padding: 8px 16px; background: var(--canvas); }
+    .lv-filters { margin: 0; gap: 8px; }
+    .lv-search { flex: 1 1 auto; min-width: 0; max-width: none; }
+    .lv-fbtn, .lv-morebtn { flex: none; min-height: 48px; }
+    .lv-fbtn { padding: 0 14px; min-width: 48px; }
+    .lv-fbtn #lv-fbtn-l .lv-fbtn__w { display: none; }
+    .lv-bar { margin: 0 -16px 12px; }
+    .lv-bar .lv-views { margin: -2px 0; padding: 2px 16px; scroll-padding: 0 16px; }
+    .lv-bar__end { display: none; }
+    .lv-chips { margin-bottom: 12px; }
+    .lv-chip__t { max-width: 210px; }
+    .lv-kbd { display: none; }
+    .lc-list .row-main { align-items: start; padding-top: 14px; padding-bottom: 14px; }
+    .lc-list .row-main > .row-avatar { grid-row: span 1; }
+    .lv-bulk { left: 12px; right: 12px; transform: none; max-width: none; bottom: calc(var(--shell-bottom) + 22px); border-radius: 20px; padding: 10px 12px; flex-direction: column; align-items: stretch; gap: 8px; }
+    .lv-bulk__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .lv-bulk__n { margin: 0 0 0 4px; }
+    .lv-bulk__btns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+    .lv-bulk__btns .btn { flex-direction: column; gap: 2px; min-height: 52px; padding: 4px 2px; font-size: 13px; border-radius: 14px; }
+    .lv-bulk__btns .btn .lv-bulk__l { white-space: nowrap; }
+    html.lv-bulk-on { --toast-offset: 146px; }
+    html.lv-bulk-on .b-main { padding-bottom: calc(var(--shell-bottom) + 150px); }
+    .lv-fab { position: fixed; z-index: calc(var(--z-bar) - 1); right: 16px; bottom: calc(var(--shell-bottom) + 16px); display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%;
+      background: var(--brand-btn); color: #fff; box-shadow: 0 10px 24px rgba(18, 110, 240, .32), 0 2px 6px rgba(17, 24, 39, .12); }
+    .lv-fab .ic { width: 24px; height: 24px; stroke-width: 2.4; }
+    .lv-fab:active { background: var(--brand-btn-active); }
+    .lv-fab:focus-visible { outline: none; box-shadow: var(--ring); }
+    html.lv-bulk-on .lv-fab, .lv-fab[hidden] { display: none; }
+    .lv-end-spacer { height: 72px; }
+    .lf-grid { grid-template-columns: minmax(0, 1fr); }
+    .lv-alert { font-size: 14px; }
+    .dm-seg { display: flex; margin-bottom: 12px; }
+    .dm-item__name { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; }
+    .dm-item__meta { font-size: 14px; }
+    .dm-item .lt-act { width: 44px; height: 44px; }
+    .dm-grid > [data-dm-pane][hidden] { display: none; }
+    .dm-card .card__head { padding: 18px 18px 4px; }
+    .dm-item { padding: 14px 18px; }
+    .dm-empty { padding: 8px 18px 20px; }
+    .dm-more { padding: 6px 18px 16px; }
+  }
+  @media (min-width: 768px) { .lv-end-spacer { display: none; } .lv-bulk__top { display: contents; } }
+</style>
+</head>
+<body>
+<main id="lv">
+  <header class="b-head lv-head">
+    <div class="b-head__text">
+      <h1 class="b-head__title" id="lv-title" tabindex="-1">Leads</h1>
+      <p class="b-head__sub" id="lv-sub"></p>
+    </div>
+    <div class="b-head__tools" id="lv-tools-head">
+      <button class="btn" type="button" id="lv-export" data-online-only><i data-i="download"></i>Export CSV</button>
+      <a class="btn btn--primary" href="lead-new.html" id="lv-new"><i data-i="plus"></i>New lead</a>
+    </div>
+  </header>
+
+  <div id="lv-notes"></div>
+
+  <div class="lv-bar">
+    <nav class="tabs lv-views" id="lv-views" aria-label="Saved views"></nav>
+    <div class="lv-bar__end">
+      <div class="seg seg--sm" role="group" aria-label="Layout">
+        <a href="leads.html" aria-current="page" id="lv-list-link"><i data-i="list"></i>List</a>
+        <a href="leads-board.html" id="lv-board-link"><i data-i="kanban"></i>Board</a>
+      </div>
+      <button class="btn btn--icon" type="button" id="lv-admin" aria-label="Unassigned leads and Trash" data-tip="Unassigned · Trash" hidden><i data-i="dots"></i></button>
+    </div>
+  </div>
+
+  <div class="lv-tools">
+    <div class="lv-filters" id="lv-filters">
+      <label class="search lv-search">
+        <i data-i="search"></i>
+        <span class="sr-only">Search leads</span>
+        <input class="input" type="search" id="lv-q" placeholder="Search name / phone / email…" autocomplete="off" enterkeyhint="search">
+        <button class="lv-search__x" type="button" id="lv-qx" aria-label="Clear search" hidden><i data-i="close"></i></button>
+      </label>
+      <span id="lv-selects" class="lv-filters" style="margin:0"></span>
+      <button class="btn lv-fbtn" type="button" id="lv-fbtn"><i data-i="filter"></i><span id="lv-fbtn-l">Filters</span></button>
+      <button class="btn btn--icon lv-morebtn only-phone" type="button" id="lv-more" aria-label="More: Board, Export CSV, select"><i data-i="dots-v"></i></button>
+    </div>
+  </div>
+
+  <div class="chips lv-chips" id="lv-chips" aria-label="Applied filters"></div>
+
+  <section class="card lv-card" id="lv-host" data-state-host data-skeleton="list" aria-label="Leads list">
+    <div id="lv-body"></div>
+  </section>
+  <div class="lv-end-spacer" aria-hidden="true"></div>
+</main>
+
+<div class="lv-bulk" id="lv-bulk" role="toolbar" aria-label="Bulk actions" hidden></div>
+<a class="lv-fab" id="lv-fab" href="lead-new.html" aria-label="New lead"><i data-i="plus"></i></a>
+
+<script>
+(function () {
+  'use strict';
+  var H = window.HSIM, D = window.HSIM_DATA, F = D.fmt;
+  var esc = H.esc, ic = function (n, c) { return H.icon(n, c); };
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var P = new URLSearchParams(location.search);
+
+  /* ================================================================ which list this is */
+  var VIEW_KEYS = ['all', 'online-batch', 'visit-booked', 'demo', 'admissions', 'lost'];
+  var VIEW_LABEL = { all: 'All leads', 'online-batch': 'Online Batch', 'visit-booked': 'Visit Booked', demo: 'Demo', admissions: 'Admissions', lost: 'Lost' };
+  var VIEW = VIEW_KEYS.indexOf(P.get('view')) > 0 ? P.get('view') : 'all';
+  var PENDING = (P.get('pending') === 'visit' || P.get('pending') === 'demo') && VIEW === 'all' ? P.get('pending') : '';
+  var QUICK = VIEW === 'all' && !PENDING && (P.get('quick') === 'deleted' || P.get('quick') === 'unassigned') ? P.get('quick') : '';
+  var PENDING_WORDS = { visit: { chip: 'Visit booked, not visited', title: 'Visit not done', booked: 'a visit', file: 'visit-not-done.csv' },
+    demo: { chip: 'Demo booked, not done', title: 'Demo not done', booked: 'a demo', file: 'demo-not-done.csv' } };
+  var CLOSED_VIEW = VIEW === 'admissions' || VIEW === 'lost';
+  var WAITING = VIEW === 'visit-booked';
+  var TRASH = QUICK === 'deleted';
+  var BOOKED_LIST = WAITING || !!PENDING;
+
+  /* ================================================================ role */
+  function role() { return H.role(); }
+  function me() { return H.person(); }
+  function isAdmin() { var r = role(); return r === 'owner' || r === 'admin'; }
+  function money() { try { return D.canSeeMoney(role()); } catch (e) { return false; } }
+
+  /* ================================================================ options (live wording) */
+  var SORTS = [
+    ['-created_at', 'Newest'], ['created_at', 'Oldest'], ['-score', 'Score: hottest'], ['score', 'Score: coldest'],
+    ['follow_up_at', 'Follow-up: soonest'], ['-follow_up_at', 'Follow-up: latest'], ['name', 'Name: A–Z'], ['-name', 'Name: Z–A'],
+    ['stage', 'Stage: earliest'], ['-stage', 'Stage: furthest'], ['assigned', 'Counsellor: A–Z'], ['-assigned', 'Counsellor: Z–A']
+  ];
+  var BOOKED_SORTS = [['booked_at', 'Booked: oldest'], ['-booked_at', 'Booked: newest']];
+  function sortOptions() { return BOOKED_LIST ? BOOKED_SORTS.concat(SORTS) : SORTS; }
+  function defaultSort() { return BOOKED_LIST ? 'booked_at' : '-created_at'; }
+  var SCORE_OPTS = [['hot', 'Hot'], ['warm', 'Warm'], ['cold', 'Cold']];
+  var FU_OPTS = [['overdue', 'Overdue'], ['today', 'Due today'], ['upcoming', 'Next 14 days'], ['none', 'No next step']];
+  var SOURCE_OPTS = [['manual', 'Manual'], ['csv', 'CSV'], ['facebook', 'Facebook'], ['sheet', 'Website'], ['landing', 'Landing page'], ['whatsapp', 'WhatsApp form'], ['api', 'API'], ['test', 'Test']];
+  var ONLINE_OPTS = [['yes', 'Yes'], ['no', 'No'], ['unknown', 'Not asked yet']];
+  var PAGE_OPTS = [['Karnal', 'Karnal'], ['Chandigarh', 'Chandigarh']];
+  var SMS_OPTS = [['verified', 'Verified'], ['not_verified', 'Not verified'], ['unknown', 'Unknown']];
+  var STAGES = D.lookups.stages.map(function (s) { return s.name; });
+  function uniq(field) { var seen = {}, out = []; D.leads.forEach(function (l) { var v = l[field]; if (v && !seen[v]) { seen[v] = 1; out.push([v, v]); } }); return out.sort(function (a, b) { return a[1] < b[1] ? -1 : 1; }); }
+  function staffOpts() { return D.staffOptions().filter(function (o) { return o.value !== ''; }).map(function (o) { return [String(o.value), o.label]; }); }
+  function axisLabel() { return VIEW === 'admissions' ? 'Admitted' : VIEW === 'lost' ? 'Lost' : BOOKED_LIST ? (WAITING ? 'Booking date' : 'Booked') : 'Created'; }
+
+  /* Every filter: key, label (chip), all-label (select), options, where offered. */
+  var DEFS = [
+    { k: 'stage', label: 'Stage', all: 'All stages', opts: function () { return STAGES.map(function (s) { return [s, s]; }); }, offered: function () { return !CLOSED_VIEW && !WAITING && !TRASH && !PENDING; }, row: 1 },
+    { k: 'staff', label: 'Counsellor', all: 'All counsellors', opts: staffOpts, offered: function () { return isAdmin() && QUICK !== 'unassigned' && !TRASH; }, row: 1 },
+    { k: 'score', label: 'Score', all: 'All scores', opts: function () { return SCORE_OPTS; }, offered: function () { return !TRASH; }, row: 1, more: WAITING },
+    { k: 'fu', label: 'Follow-up', all: 'Any follow-up', opts: function () { return FU_OPTS; }, offered: function () { return !CLOSED_VIEW && !TRASH; }, row: 1, more: WAITING },
+    { k: 'platform', label: 'Platform', all: 'All platforms', opts: function () { return D.lookups.platforms.map(function (p) { return [p, p]; }); }, offered: function () { return !TRASH; }, row: WAITING ? 1 : 0 },
+    { k: 'source', label: 'Source', all: 'All sources', opts: function () { return SOURCE_OPTS; }, offered: function () { return !TRASH; } },
+    { k: 'online', label: 'Online batch', all: 'Any online batch', opts: function () { return ONLINE_OPTS; }, offered: function () { return VIEW !== 'online-batch' && !TRASH; } },
+    { k: 'course', label: 'Course', all: 'All courses', opts: function () { return D.lookups.courses.map(function (c) { return [c.name, c.name]; }); }, offered: function () { return !!S.course; } },
+    { k: 'form', label: 'Form', all: 'All forms', opts: function () { return uniq('form_name'); }, offered: function () { return !TRASH; } },
+    { k: 'ad', label: 'Ad', all: 'All ads', opts: function () { return uniq('ad_name'); }, offered: function () { return !TRASH; } },
+    { k: 'adset', label: 'Ad set', all: 'All ad sets', opts: function () { return uniq('adset_name'); }, offered: function () { return !TRASH; } },
+    { k: 'campaign', label: 'Campaign', all: 'All campaigns', opts: function () { return uniq('ad_campaign_name'); }, offered: function () { return !TRASH; } },
+    { k: 'page', label: 'Page', all: 'All pages', opts: function () { return PAGE_OPTS; }, offered: function () { return !TRASH; } },
+    { k: 'sms', label: 'SMS', all: 'SMS: All', opts: function () { return SMS_OPTS; }, offered: function () { return !TRASH; }, chipLabel: 'SMS verified' }
+  ];
+  var DEF = {}; DEFS.forEach(function (d) { DEF[d.k] = d; });
+  var FILTER_KEYS = DEFS.map(function (d) { return d.k; }).concat(['from', 'to']);
+
+  /* ================================================================ state + sticky filters (live: lib/stickyFilters.ts) */
+  var STORE_KEY = 'hsim.leads.f.' + (PENDING ? 'pending-' + PENDING : TRASH ? 'trash' : VIEW);
+  var S = { q: '', sort: defaultSort(), closed: VIEW === 'online-batch' ? 'all' : 'hide', account: '', later: false, pg: 1, shown: 50 };
+  (function seed() {
+    var kept = H.store.get(STORE_KEY, null) || {};
+    var urlHas = FILTER_KEYS.some(function (k) { return P.has(k); }) || P.has('sort') || P.has('closed');
+    FILTER_KEYS.forEach(function (k) { S[k] = urlHas ? (P.get(k) || '') : (kept[k] || ''); });
+    var so = P.get('sort') || (!urlHas && kept.sort) || '';
+    if (sortOptions().some(function (o) { return o[0] === so; })) S.sort = so;
+    var cl = P.get('closed') || (!urlHas && kept.closed) || '';
+    if (VIEW === 'all' && !PENDING && cl === 'all') S.closed = 'all';
+    if (VIEW === 'online-batch' && cl === 'hide') S.closed = 'hide';
+    S.q = P.get('q') || '';
+    S.account = P.get('ad_account') || '';
+    S.later = P.get('later') === '1';
+    DEFS.forEach(function (d) { if (S[d.k] && !d.opts().some(function (o) { return o[0] === S[d.k]; })) S[d.k] = ''; });
+  })();
+  function persist() {
+    var keep = {}; FILTER_KEYS.forEach(function (k) { if (S[k]) keep[k] = S[k]; });
+    if (S.sort !== defaultSort()) keep.sort = S.sort;
+    if (VIEW === 'all' && S.closed === 'all') keep.closed = 'all';
+    if (VIEW === 'online-batch' && S.closed === 'hide') keep.closed = 'hide';
+    H.store.set(STORE_KEY, keep);
+    var u = new URLSearchParams();
+    if (VIEW !== 'all') u.set('view', VIEW);
+    if (PENDING) u.set('pending', PENDING);
+    if (QUICK) u.set('quick', QUICK);
+    FILTER_KEYS.forEach(function (k) { if (S[k]) u.set(k, S[k]); });
+    if (S.sort !== defaultSort()) u.set('sort', S.sort);
+    if (keep.closed) u.set('closed', keep.closed);
+    if (S.q) u.set('q', S.q);
+    if (S.account) u.set('ad_account', S.account);
+    if (S.later) u.set('later', '1');
+    ['as', 'state'].forEach(function (k) { if (P.get(k)) u.set(k, P.get(k)); });
+    var qs = u.toString();
+    try { history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash); } catch (e) { /* ignore */ }
+  }
+
+  /* ================================================================ page-local changes (in memory, like data.js mutations) */
+  var deleted = {};              // id -> { at, by } (deleted on this visit)
+  var restoredTrash = {};        // trash row id -> true
+  var demoAt = {};               // lead id -> 'YYYY-MM-DD HH:MM' booked on this visit
+  var selected = {};             // id -> true
+
+  /* ================================================================ the rows */
+  function accountOf(raw) {
+    var m = /^\s*(act_)?(\d{4,24})\s*$/i.exec(raw || ''); if (!m) return { err: 'unread' };
+    var tail = m[2].slice(-4), a = D.spend.accounts.filter(function (x) { return x.id === 'act_' + m[2] || x.id.slice(-4) === tail && m[2].length <= 4 || x.id === 'act_' + m[2]; })[0];
+    if (!a) a = D.spend.accounts.filter(function (x) { return x.id.slice(-4) === tail; })[0];
+    return a ? { acct: a } : { err: 'gone' };
+  }
+  var ACCT = null, ACCT_NOTE = '';
+  function resolveAccount() {
+    ACCT = null; ACCT_NOTE = '';
+    if (!S.account) return;
+    if (!money()) { ACCT_NOTE = "This link’s Ad account filter is not available to you, so it is not applied."; return; }
+    var r = accountOf(S.account);
+    if (r.err === 'unread') ACCT_NOTE = "This link’s Ad account filter could not be read, so it is not applied.";
+    else if (r.err === 'gone') ACCT_NOTE = "This link’s Ad account filter is not one of the ad accounts set up, so it is not applied.";
+    else ACCT = r.acct;
+  }
+  function scope() {
+    var p = me(), list = p.id != null ? D.visibleTo(p.id) : D.leads.slice();
+    return list.filter(function (l) { return !deleted[l.id]; });
+  }
+  function inView(l, v) {
+    if (v === 'online-batch') return l.online_batch === true;
+    if (v === 'visit-booked') return l.stage === 'Visit Booked';
+    if (v === 'demo') return l.stage === 'Demo Booked' || l.stage === 'Demo Initiated';
+    if (v === 'admissions') return l.stage === 'Admission';
+    if (v === 'lost') return l.stage === 'Lost';
+    return true;
+  }
+  function day(at) { return at ? at.slice(0, 10) : ''; }
+  function bookedAt(l) { return PENDING === 'demo' ? (l.firstReach && l.firstReach['Demo Booked']) || null : l.booked_at || null; }
+  function axisAt(l) { return VIEW === 'admissions' ? l.wonAt : VIEW === 'lost' ? l.lostAt : BOOKED_LIST ? bookedAt(l) : l.created_at; }
+  function fuSets() {
+    var s = { overdue: {}, today: {}, upcoming: {} };
+    D.followups.overdue({}).forEach(function (x) { s.overdue[x.lead.id] = 1; });
+    D.followups.today({}).forEach(function (x) { s.today[x.lead.id] = 1; });
+    D.followups.upcoming({}).forEach(function (x) { s.upcoming[x.lead.id] = 1; });
+    return s;
+  }
+  function passes(l, fs, skip) {
+    skip = skip || {};
+    if (S.stage && !skip.stage && l.stage !== S.stage) return false;
+    if (S.staff && !skip.staff) { if (S.staff === 'none' ? l.ownerId !== null : String(l.ownerId) !== S.staff) return false; }
+    if (S.score && l.score_band !== S.score) return false;
+    if (S.fu) { if (S.fu === 'none' ? !(l.isOpen && !l.pendingFollowup) : !fs[S.fu][l.id]) return false; }
+    if (S.platform && l.platform !== S.platform) return false;
+    if (S.source && l.source !== S.source) return false;
+    if (S.online && VIEW !== 'online-batch') { var ob = l.online_batch; if (S.online === 'yes' ? ob !== true : S.online === 'no' ? ob !== false : ob != null) return false; }
+    if (S.course && l.course !== S.course) return false;
+    if (S.form && l.form_name !== S.form) return false;
+    if (S.ad && l.ad_name !== S.ad) return false;
+    if (S.adset && l.adset_name !== S.adset) return false;
+    if (S.campaign && l.ad_campaign_name !== S.campaign) return false;
+    if (S.page && l.pageCity !== S.page) return false;
+    if (S.sms && (l.sms_verified || 'unknown') !== S.sms) return false;
+    if (ACCT && (!l.ad || l.ad.accountId !== ACCT.id)) return false;
+    if (S.later && !(l.merged || l.re_enquiry_count)) return false;
+    if (S.from || S.to) { var d = day(axisAt(l)); if (!d || (S.from && d < S.from) || (S.to && d > S.to)) return false; }
+    return true;
+  }
+  function closedShown() { return S.closed === 'all' || (S.stage === 'Admission' || S.stage === 'Lost'); }
+  function rows() {
+    var fs = fuSets(), base = scope();
+    var out = base.filter(function (l) {
+      if (PENDING) return PENDING === 'visit' ? l.stage === 'Visit Booked' : l.stage === 'Demo Booked';
+      if (!inView(l, VIEW)) return false;
+      if (QUICK === 'unassigned' && l.ownerId !== null) return false;
+      if ((VIEW === 'all' || VIEW === 'online-batch') && !closedShown() && !l.isOpen) return false;
+      return true;
+    }).filter(function (l) { return passes(l, fs); });
+    if (S.q) {
+      var q = S.q.toLowerCase().trim(), dg = S.q.replace(/\D/g, '');
+      out = out.filter(function (l) { return l.name.toLowerCase().indexOf(q) >= 0 || (l.email || '').toLowerCase().indexOf(q) >= 0 || (dg.length >= 3 && (l.phone.indexOf(dg) >= 0 || (l.alt_phone || '').indexOf(dg) >= 0)) || l.code.toLowerCase() === q; });
+    }
+    return sortRows(out);
+  }
+  function sortRows(out) {
+    var key = S.sort.replace(/^-/, ''), dir = S.sort.charAt(0) === '-' ? -1 : 1;
+    var val = {
+      created_at: function (l) { return l.created_at; }, score: function (l) { return l.score; },
+      follow_up_at: function (l) { return l.follow_up_at || (dir > 0 ? '9999' : '0000'); }, name: function (l) { return l.name.toLowerCase(); },
+      stage: function (l) { return l.stageIdx; }, assigned: function (l) { return l.owner ? l.owner.toLowerCase() : (dir > 0 ? '~' : ''); },
+      booked_at: function (l) { return bookedAt(l) || (dir > 0 ? '9999' : '0000'); }
+    }[key] || function (l) { return l.created_at; };
+    return out.slice().sort(function (a, b) { var x = val(a), y = val(b); return x < y ? -dir : x > y ? dir : (a.created_at < b.created_at ? 1 : -1); });
+  }
+  function trashRows() {
+    var fromData = (D.trash || []).filter(function (r) { return !restoredTrash[r.id]; });
+    var fromPage = Object.keys(deleted).map(function (id) { var l = D.lead(id), d = deleted[id]; return { id: l.id, name: l.name, phone: l.phone, course: l.course, courseShort: l.courseShort, stage: l.stage, code: l.code, initials: l.initials, deleted_at: d.at, deleted_by: d.by, was_with: { id: l.ownerId, name: l.owner }, restore: null, page: true }; });
+    var out = fromPage.concat(fromData);
+    if (S.q) { var q = S.q.toLowerCase(), dg = S.q.replace(/\D/g, ''); out = out.filter(function (r) { return r.name.toLowerCase().indexOf(q) >= 0 || (dg.length >= 3 && r.phone.indexOf(dg) >= 0); }); }
+    return out.sort(function (a, b) { return a.deleted_at < b.deleted_at ? 1 : -1; });
+  }
+  function viewCounts() {
+    var base = scope(), c = {};
+    VIEW_KEYS.forEach(function (v) { c[v] = base.filter(function (l) { return inView(l, v) && (v !== 'all' || l.isOpen); }).length; });
+    return c;
+  }
+
+  /* ================================================================ words */
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
+  function stageBadge(stage) { var t = D.stageTone(stage); return '<span class="badge' + (t ? ' badge--' + t : '') + '">' + esc(stage) + '</span>'; }
+  function neverCalled(l) { return !l.last_call_status && !l.last_outcome && !l.last_call_at; }
+  function callCell(l, tagOnly) {
+    if (neverCalled(l)) return '<span class="lt-tag lt-tag--warn" data-tip="Nobody has called this lead yet">Not Initiated</span>';
+    var s = l.last_call_status;
+    if (!s) return tagOnly ? '' : '<span class="lt-muted">—</span>';
+    var tone = s === 'Connected' ? 'good' : s === 'Wrong Number' ? 'bad' : 'warn';
+    var out = '<span class="badge badge--' + tone + '">' + esc(s) + '</span>';
+    return out;
+  }
+  function triesWords(l) { if (!l.isOpen || !l.missed_calls) return ''; var r = D.retry(l); return r && r.words ? r.words : ''; }
+  function scoreCell(l) {
+    if (l.stage === 'Admission') return '<span class="badge badge--good">100</span>';
+    var b = l.score_band, t = b === 'hot' ? 'bad' : b === 'warm' ? 'warn' : '';
+    return '<span class="badge' + (t ? ' badge--' + t : '') + '" data-tip="Score ' + l.score + ' of 99">' + (b ? b.charAt(0).toUpperCase() + b.slice(1) : '') + ' ' + l.score + '</span>';
+  }
+  function fuCell(l, compact) {
+    if (!l.isOpen) return compact ? '' : '<span class="lt-muted">—</span>';
+    if (!l.pendingFollowup) return '<span class="lt-warn">No next step</span>';
+    var at = l.follow_up_at, rel = F.rel(at), od = day(at) < D.TODAY, today = day(at) === D.TODAY, late = at < D.NOW;
+    var cls = od || late ? 'lt-bad' : today ? 'lt-warn' : '';
+    if (compact) return rel;
+    return '<span class="' + cls + '">' + esc(rel) + '</span><span class="lt-small" title="' + esc(F.when(at)) + '">' + esc(F.dayShort(day(at)) + ', ' + F.time(at)) + '</span>';
+  }
+  function tags(l) {
+    var t = '';
+    if (l.sms_verified === 'verified') t += '<span class="lt-tag lt-tag--good" data-tip="Facebook checked this phone by SMS">' + ic('verified') + 'SMS verified</span>';
+    else if (l.sms_verified === 'not_verified') t += '<span class="lt-tag" data-tip="Facebook says this phone was not checked by SMS">SMS not verified</span>';
+    if (l.pageCity) t += '<span class="lt-tag" data-tip="Came from the ' + esc(l.pageCity) + ' Facebook page">' + esc(l.pageCity) + '</span>';
+    if (l.merged) t += '<span class="lt-tag lt-tag--blue" data-tip="Enquired again from another channel; Reports counts the first one">' + esc(l.merged.label) + '</span>';
+    if (l.re_enquiry_count) t += '<span class="lt-tag lt-tag--blue" data-tip="Enquired ' + (1 + l.re_enquiry_count) + ' times">×' + (1 + l.re_enquiry_count) + '</span>';
+    return t;
+  }
+  function phoneText(p) { return p ? F.phone(p) : 'No phone'; }
+
+  /* ================================================================ head */
+  function viewTitle() {
+    if (TRASH) return 'Trash';
+    if (PENDING) return PENDING_WORDS[PENDING].title;
+    return { all: 'Leads', 'online-batch': 'Online Batch', 'visit-booked': 'Visit Booked', demo: 'Demo Tracker', admissions: 'Admissions', lost: 'Lost leads' }[VIEW];
+  }
+  function dated() { return !!(S.from || S.to); }
+  function subLine(list) {
+    var n = list.length, words;
+    if (TRASH) return '<b>' + (n === 1 ? '1 lead deleted' : n + ' leads deleted') + '</b> · Deleted leads are kept — restore one with its stage, owner and full history.';
+    if (VIEW === 'demo') return 'Every student takes a 3-day demo class before admission. Nobody should be forgotten mid-demo.';
+    var count = WAITING ? '<b>' + n + ' waiting for a visit</b>' : '<b>' + plural(n, 'lead') + '</b>';
+    if (VIEW === 'admissions') words = dated() ? 'Students who ENROLLED in these dates — not the ones who enquired in them.' : 'Every student enrolled right now.';
+    else if (VIEW === 'lost') words = dated() ? 'Leads MARKED LOST in these dates — not the ones who enquired in them.' : 'Every lead written off right now.';
+    else if (WAITING) words = dated() ? 'In Visit Booked now, booked in these dates, and not visited yet — oldest booking first.' : 'In Visit Booked now and not visited since the booking — oldest booking first.';
+    else if (PENDING) words = 'Booked for ' + PENDING_WORDS[PENDING].booked + ' that has not happened — whatever stage they are in now.';
+    else if (VIEW === 'online-batch') words = 'Every lead whose answer to Online batch is Yes.';
+    else words = '';
+    if (VIEW === 'all' && !PENDING && closedShown()) {
+      var open = list.filter(function (l) { return l.isOpen; }).length;
+      words = (dated() ? 'came in ' + F.range({ from: S.from || '2026-10-01', to: S.to || D.TODAY }) + ' · ' : '') + open + ' open, ' + (n - open) + ' closed';
+    }
+    if (role() === 'counsellor') {
+      var p = me(), mine = list.filter(function (l) { return l.ownerId === p.id; }).length, shared = n - mine;
+      if (shared > 0) words = (words ? words + ' · ' : '') + mine + ' yours + ' + shared + ' shared with you';
+    }
+    return count + (words ? ' · ' + esc(words).replace(/&lt;b&gt;|&lt;\/b&gt;/g, '') : '');
+  }
+
+  function renderViews() {
+    var c = viewCounts(), canDemo = H.canOpen('demo');
+    var cur = TRASH || PENDING || QUICK ? '' : VIEW;
+    $('#lv-views').innerHTML = VIEW_KEYS.filter(function (v) { return v !== 'demo' || canDemo; }).map(function (v) {
+      var on = v === cur;
+      return '<a href="leads.html' + (v === 'all' ? '' : '?view=' + v) + '"' + (on ? ' aria-current="page"' : '') + '>' + esc(VIEW_LABEL[v]) + '<span class="chip__count">' + c[v] + '</span></a>';
+    }).join('');
+    var t = $('#lv-views [aria-current]'), nav = $('#lv-views'); if (t && t !== nav.firstElementChild) requestAnimationFrame(function () { nav.scrollLeft = Math.max(0, t.offsetLeft - nav.offsetLeft - 16); });
+    $('#lv-admin').hidden = !isAdmin();
+  }
+
+  /* ================================================================ filter row (laptop) + chips */
+  function selHtml(d, extraCls) {
+    var o = d.opts();
+    return '<label class="sr-only" for="lv-s-' + d.k + '">' + esc(d.label) + '</label><select class="select lv-sel' + (S[d.k] ? ' is-set' : '') + (extraCls || '') + '" id="lv-s-' + d.k + '" data-f="' + d.k + '">' +
+      '<option value="">' + esc(d.all) + '</option>' + o.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (S[d.k] === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>';
+  }
+  function rowDefs() { return DEFS.filter(function (d) { return d.row && !d.more && d.offered(); }); }
+  function panelDefs() { return DEFS.filter(function (d) { return d.offered() && !(d.row && !d.more); }); }
+  function renderSelects() {
+    var html = rowDefs().map(function (d, i) { return selHtml(d, i >= 3 ? ' lv-sel--opt' : ''); }).join('');
+    $('#lv-selects').innerHTML = html;
+    $('#lv-selects').hidden = !html || VIEW === 'demo';
+    var n = hiddenSetCount();
+    var lbl = WAITING ? 'More filters' : 'Filters';
+    $('#lv-fbtn-l').innerHTML = '<span class="lv-fbtn__w">' + esc(lbl) + '</span>' + (n ? ' <span class="chip__count">' + n + '</span>' : '');
+    $('#lv-fbtn').setAttribute('aria-label', lbl + (n ? ', ' + n + ' set' : ''));
+  }
+  function hiddenSetCount() {
+    var phone = !window.matchMedia('(min-width: 1024px)').matches;
+    var n = 0;
+    DEFS.forEach(function (d) { if (!d.offered() || !S[d.k]) return; if (phone || !(d.row && !d.more)) n++; });
+    if (S.from || S.to) n++;
+    return n;
+  }
+  function chipHtml(key, label, value, tip) {
+    return '<span class="chip chip--applied lv-chip" data-tip="' + esc(tip || 'Kept from your last visit. × removes it.') + '"><span class="lv-chip__t">' + esc(label) + ': ' + esc(value) + '</span>' +
+      '<button class="chip__x" type="button" data-unset="' + esc(key) + '" aria-label="Remove filter ' + esc(label) + '">' + ic('close', 'ic--sm') + '</button></span>';
+  }
+  function renderChips() {
+    var out = [], narrowing = 0;
+    if (QUICK === 'unassigned') { out.push(chipHtml('quick', 'Showing', 'Unassigned leads', 'Leads nobody owns yet — hand them to a counsellor')); narrowing++; }
+    if (PENDING) { out.push(chipHtml('pending', 'Showing', PENDING_WORDS[PENDING].chip, 'From the Booked, not done link. × goes back to all leads.')); narrowing++; }
+    if (S.later) { out.push(chipHtml('later', 'Showing', 'Only through a later or merged enquiry', 'From the Reports link. × removes it.')); narrowing++; }
+    if (ACCT) { out.push(chipHtml('account', 'Ad account', ACCT.name + ' (' + ACCT.masked.replace('act_', '') + ')', 'From the link you opened. × removes it. It is not kept for next time.')); narrowing++; }
+    DEFS.forEach(function (d) {
+      if (!S[d.k] || !d.offered()) return;
+      var o = d.opts().filter(function (x) { return x[0] === S[d.k]; })[0];
+      out.push(chipHtml(d.k, d.chipLabel || d.label, o ? o[1] : S[d.k])); narrowing++;
+    });
+    if (S.from || S.to) { out.push(chipHtml('dates', axisLabel(), S.from && S.to ? F.range({ from: S.from, to: S.to }) : S.from ? 'from ' + F.dayShort(S.from) : 'until ' + F.dayShort(S.to))); narrowing++; }
+    if (closedShown() && S.closed === 'all' && !PENDING && (VIEW === 'all' || VIEW === 'online-batch') && S.stage !== 'Lost' && S.stage !== 'Admission') {
+      out.push(chipHtml('closed', 'Closed leads', 'shown too', 'Admission and Lost leads are in this list too. × shows only the leads still being worked.'));
+    }
+    if (narrowing > 1) out.push('<button class="btn btn--ghost btn--sm lv-clear" type="button" data-clear-all>Clear all</button>');
+    $('#lv-chips').innerHTML = VIEW === 'demo' ? '' : out.join('');
+  }
+  function renderNotes() {
+    var h = '';
+    if (ACCT_NOTE) h += '<div class="lv-note" role="status">' + ic('alert') + '<span>' + esc(ACCT_NOTE) + '</span></div>';
+    if (restoreNote) h += restoreNote;
+    $('#lv-notes').innerHTML = h;
+  }
+  var restoreNote = '';
+
+  /* ================================================================ columns (Customise; stored like live hsim.leads.view) */
+  var COLS = {
+    stage: { label: 'Stage', sort: 'stage' }, call: { label: 'Call Status' }, score: { label: 'Score', sort: '-score' }, fu: { label: 'Follow-up', sort: 'follow_up_at' },
+    lost: { label: 'Lost reason' }, owner: { label: 'Assigned', sort: 'assigned' }, code: { label: 'Lead ID' }, platform: { label: 'Platform' },
+    form: { label: 'Form' }, ad: { label: 'Ad' }, adset: { label: 'Ad set' }, campaign: { label: 'Campaign' }, created: { label: 'Created', sort: '-created_at' },
+    booked: { label: 'Booked on', sort: 'booked_at' }, bookedBy: { label: 'Booked by' }, waiting: { label: 'Waiting', sort: 'booked_at' }
+  };
+  var CUSTOM = ['stage', 'call', 'score', 'fu', 'owner', 'created', 'code', 'platform', 'form', 'ad', 'adset', 'campaign'];
+  var DEFAULT_COLS = ['stage', 'call', 'score', 'fu', 'owner', 'created'];
+  function chosenCols() { var c = H.store.get('hsim.leads.view', null); return c && c.cols && c.cols.length ? c.cols : DEFAULT_COLS; }
+  function cols() {
+    if (WAITING) return ['booked', 'waiting', 'call', 'score', 'owner'];
+    var chosen = chosenCols(), c = CUSTOM.filter(function (k) { return chosen.indexOf(k) >= 0; });
+    if (CLOSED_VIEW) c = c.filter(function (k) { return k !== 'fu' && k !== 'stage'; });
+    if (PENDING) c = c.filter(function (k) { return k !== 'fu' && k !== 'created'; });
+    if (VIEW === 'lost' || PENDING) { var i = c.indexOf('owner'); c.splice(i < 0 ? c.length : i, 0, 'lost'); }
+    if (PENDING) c.unshift('booked');
+    return c;
+  }
+  function cell(k, l) {
+    switch (k) {
+      case 'stage': return stageBadge(l.stage) + (l.isOpen ? '<span class="lt-small">' + plural(l.days_in_stage || 0, 'day') + ' in stage</span>' : '');
+      case 'call': var t = triesWords(l); return callCell(l) + (t && l.last_call_status !== 'Connected' ? '<span class="lt-small">' + esc(t) + '</span>' : '');
+      case 'score': return scoreCell(l);
+      case 'fu': return fuCell(l);
+      case 'lost': return l.lost_reason ? '<span class="lt-ellip" title="' + esc(l.lost_reason) + '">' + esc(l.lost_reason) + '</span>' : '<span class="lt-muted">—</span>';
+      case 'owner': return l.owner ? esc(l.owner) + (l.sharedWith && l.sharedWith.length ? '<span class="lt-small" title="Shared with ' + esc(l.sharedWith.join(', ')) + '">Shared with ' + esc(l.sharedWith.join(', ')) + '</span>' : '') : '<span class="lt-warn">Unassigned</span>';
+      case 'code': return '<span class="tabnum">' + esc(l.code) + '</span>';
+      case 'platform': return esc(l.platform || '—');
+      case 'form': return l.form_name ? '<span class="lt-ellip" title="' + esc(l.form_name) + '">' + esc(l.form_name) + '</span>' : '<span class="lt-muted">—</span>';
+      case 'ad': return l.ad_name ? '<span class="lt-ellip" title="' + esc(l.ad_name) + '">' + esc(l.ad_name) + '</span>' : '<span class="lt-muted">—</span>';
+      case 'adset': return l.adset_name ? esc(l.adset_name) : '<span class="lt-muted">—</span>';
+      case 'campaign': return l.ad_campaign_name ? '<span class="lt-ellip" title="' + esc(l.ad_campaign_name) + '">' + esc(l.ad_campaign_name) + '</span>' : '<span class="lt-muted">—</span>';
+      case 'created': return esc(F.ago(l.created_at)) + '<span class="lt-small" title="' + esc(F.when(l.created_at)) + '">' + esc(F.dayShort(day(l.created_at)) + ', ' + F.time(l.created_at)) + '</span>';
+      case 'booked': var b = bookedAt(l); return (b ? esc(F.when(b)) : '<span class="lt-muted">Not recorded</span>') + (l.booked_by_name ? '<span class="lt-small">by ' + esc(l.booked_by_name) + '</span>' : '');
+      case 'bookedBy': return l.booked_by_name ? esc(l.booked_by_name) : '<span class="lt-muted">—</span>';
+      case 'waiting': var w = l.days_waiting || 0; return '<span class="tabnum' + (w >= 7 ? ' lt-bad' : '') + '" data-tip="' + plural(w, 'day') + ' since the latest booking">' + w + 'd</span>';
+    }
+    return '';
+  }
+  function actsHtml(l, forCards) {
+    var n = esc(l.name), a = '';
+    if (l.phone) a += '<a class="' + (forCards ? 'row-act' : 'lt-act lt-act--call') + '" data-act="call" href="' + F.tel(l.phone) + '" aria-label="Call ' + n + '" data-tip="Call">' + ic('phone') + '</a>';
+    if (l.phone) a += '<button class="' + (forCards ? 'row-act' : 'lt-act lt-act--wa') + '" type="button" data-act="wa" data-label="WhatsApp" data-side="end" aria-label="WhatsApp ' + n + '" data-tip="WhatsApp">' + ic('whatsapp') + '</button>';
+    a += '<button class="' + (forCards ? 'row-act' : 'lt-act') + '" type="button" data-act="log" data-label="Log" data-side="end" aria-label="Log a call for ' + n + '" data-tip="Log call">' + ic('note') + '</button>';
+    if (WAITING) a += '<button class="' + (forCards ? 'row-act row-act--visit' : 'btn btn--sm btn--soft') + '" type="button" data-act="visit" data-label="Visit done" data-side="end" aria-label="Mark visit done for ' + n + '">' + ic('check') + '<span>Visit done</span></button>';
+    return a;
+  }
+
+  /* ================================================================ list rendering */
+  var wideMQ = window.matchMedia('(min-width: 900px)');
+  var LIST = [];
+  function render() {
+    resolveAccount();
+    document.title = viewTitle() + ' · HSIM';
+    $('#lv-title').textContent = viewTitle();
+    renderViews(); renderSelects(); renderChips(); renderNotes();
+    $('#lv-q').value = S.q; $('#lv-qx').hidden = !S.q;
+    $('#lv-q').placeholder = H.isPhone() ? 'Search leads' : 'Search name / phone / email…';
+    var showSearch = VIEW !== 'demo';
+    $('.lv-tools').hidden = !showSearch;
+    $('#lv-export').hidden = TRASH || VIEW === 'demo';
+    $('#lv-fab').hidden = TRASH;
+    $('#lv-fbtn').hidden = TRASH;
+    if (VIEW === 'demo') { renderDemo(); return; }
+    if (TRASH) { LIST = trashRows(); $('#lv-sub').innerHTML = subLine(LIST); renderTrash(); syncBulk(); return; }
+    LIST = rows();
+    $('#lv-sub').innerHTML = subLine(LIST);
+    var max = Math.ceil(LIST.length / 50) || 1; if (S.pg > max) S.pg = max;
+    if (!LIST.length) { $('#lv-body').innerHTML = emptyHtml(); syncBulk(); return; }
+    if (wideMQ.matches) renderTable(); else renderCards();
+    syncBulk();
+  }
+  function anyFilter() { return !!(S.q || S.account || S.later || QUICK === 'unassigned' || FILTER_KEYS.some(function (k) { return S[k]; })); }
+  function emptyHtml() {
+    var t, s, act = '';
+    var filtered = anyFilter();
+    if (WAITING) { t = 'Nobody is waiting for a visit'; s = filtered ? 'Nobody waiting for a visit matches these filters.' : 'Every lead booked for a visit has had it, or has moved on to another stage.'; }
+    else if (PENDING) { t = 'Nobody is waiting'; s = filtered ? 'Nobody matches these filters.' : 'Every lead booked for ' + PENDING_WORDS[PENDING].booked + ' has had it.'; }
+    else if (filtered) { t = 'No leads found'; s = 'Try changing the filters, or create a new lead'; act = '<a class="btn btn--primary" href="lead-new.html">' + ic('plus') + 'New Lead</a>'; }
+    else if (VIEW === 'admissions') { t = 'No admissions yet'; s = 'A lead lands here when its stage is set to Admission'; }
+    else if (VIEW === 'lost') { t = 'No lost leads'; s = 'Nothing has been marked Lost — closed leads appear here with their reason'; }
+    else if (VIEW === 'online-batch') { t = 'Nobody has asked for the online batch yet'; s = 'Open a lead and set Online batch to Yes, under Interest — every lead whose answer is Yes appears here.'; }
+    else { t = 'No leads yet'; s = 'New enquiries arrive from the ad sync and from CSV imports. You can also add the first one by hand.'; act = '<a class="btn btn--primary" href="lead-new.html">' + ic('plus') + 'New Lead</a>'; }
+    if (filtered && !WAITING && !PENDING) act = '<button class="btn" type="button" data-clear-all>Clear filters</button>' + act;
+    return '<div class="state-block lv-empty" role="status"><div class="state-ic">' + H.partsIcon('inbox', 'state-ic-svg') + '</div><h2 class="state-title">' + esc(t) + '</h2><p class="state-text">' + esc(s) + '</p>' + (act ? '<div class="btns" style="justify-content:center">' + act + '</div>' : '') + '</div>';
+  }
+  function pageSlice() { var from = (S.pg - 1) * 50; return LIST.slice(from, from + 50); }
+  function renderTable() {
+    var c = cols(), list = pageSlice();
+    var allOn = list.length && list.every(function (l) { return selected[l.id]; });
+    var th = function (k) {
+      var col = COLS[k]; if (!col.sort) return '<th scope="col">' + esc(col.label) + '</th>';
+      var base = col.sort.replace(/^-/, ''), on = S.sort.replace(/^-/, '') === base, desc = on && S.sort.charAt(0) === '-';
+      var srt = on ? (desc ? 'descending' : 'ascending') : 'none';
+      return '<th scope="col" aria-sort="' + srt + '"><button class="lt-sort' + (on ? ' is-on' : '') + '" type="button" data-sort="' + col.sort + '">' + esc(col.label) + ic(on ? (desc ? 'arrow-down' : 'arrow-up') : 'sort') + '</button></th>';
+    };
+    var nameOn = S.sort.replace(/^-/, '') === 'name', nameDesc = nameOn && S.sort.charAt(0) === '-';
+    var h = '<div class="lv-wrap"><table class="lt"><thead><tr>' +
+      '<th scope="col"><label class="lt-check" data-tip="Select all on this page"><input type="checkbox" data-selall' + (allOn ? ' checked' : '') + ' aria-label="Select all on this page"></label></th>' +
+      '<th scope="col" aria-sort="' + (nameOn ? (nameDesc ? 'descending' : 'ascending') : 'none') + '"><button class="lt-sort' + (nameOn ? ' is-on' : '') + '" type="button" data-sort="name">Lead' + ic(nameOn ? (nameDesc ? 'arrow-down' : 'arrow-up') : 'sort') + '</button></th>' +
+      c.map(th).join('') + '<th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>';
+    h += list.map(function (l) {
+      var sub = '<span class="tabnum">' + esc(phoneText(l.phone)) + '</span> · ' + esc(l.courseShort || l.course || '');
+      var nudge = l.isOpen && D.retry(l) && D.retry(l).nudge && l.last_call_status !== 'Connected' ? '<span class="lt-small lt-warn">' + esc(D.retry(l).nudge) + '</span>' : '';
+      return '<tr data-id="' + l.id + '"' + (selected[l.id] ? ' class="is-sel"' : '') + '>' +
+        '<td><label class="lt-check"><input type="checkbox" data-sel="' + l.id + '"' + (selected[l.id] ? ' checked' : '') + ' aria-label="Select ' + esc(l.name) + '"></label></td>' +
+        '<td class="lt-lead"><div class="lt-who"><span class="avatar" aria-hidden="true">' + esc(l.initials) + '</span><div class="lt-who__t"><div class="lt-line"><a class="lt-name" href="lead.html?id=' + l.id + '" title="' + esc(l.name) + '">' + esc(l.name) + '</a>' + tags(l) + '</div><div class="lt-sub" title="' + esc(phoneText(l.phone) + ' · ' + (l.course || '')) + '">' + sub + '</div>' + nudge + '</div></div></td>' +
+        c.map(function (k) { return '<td>' + cell(k, l) + '</td>'; }).join('') +
+        '<td><div class="lt-acts">' + actsHtml(l, false) + '</div></td></tr>';
+    }).join('');
+    h += '</tbody></table></div>' + pagerHtml();
+    $('#lv-body').innerHTML = h;
+    H.hydrate($('#lv-body'));
+  }
+  function pagerHtml() {
+    var n = LIST.length, max = Math.ceil(n / 50); if (n <= 50) return '<div class="lv-pager"><span class="lv-pager__t">Showing 1–' + n + ' of ' + n + '</span></div>';
+    var from = (S.pg - 1) * 50 + 1, to = Math.min(n, S.pg * 50), btns = '';
+    btns += '<button class="pill pill--sm" type="button" data-pg="' + (S.pg - 1) + '"' + (S.pg <= 1 ? ' disabled' : '') + ' aria-label="Previous page">' + ic('chevron-left') + '</button>';
+    for (var i = 1; i <= max; i++) btns += '<button class="pill pill--sm" type="button" data-pg="' + i + '"' + (i === S.pg ? ' aria-current="page"' : '') + ' aria-label="Page ' + i + '">' + i + '</button>';
+    btns += '<button class="pill pill--sm" type="button" data-pg="' + (S.pg + 1) + '"' + (S.pg >= max ? ' disabled' : '') + ' aria-label="Next page">' + ic('chevron-right') + '</button>';
+    return '<div class="lv-pager"><span class="lv-pager__t">Showing ' + from + '–' + to + ' of ' + n + '</span><div class="lv-pager__btns">' + btns + '</div></div>';
+  }
+  function cardChips(l) {
+    var c = '';
+    if (l.isOpen || l.last_call_status || neverCalled(l)) c += callCell(l, true);
+    c += scoreCell(l);
+    if (l.isOpen && l.days_in_stage) c += '<span class="lt-tag" data-tip="Days in this stage">' + (l.days_in_stage || 0) + 'd in stage</span>';
+    var fu = fuCell(l, true); if (fu && l.pendingFollowup) { var late = l.follow_up_at < D.NOW; c += '<span class="lt-tag' + (late ? ' lt-tag--warn' : '') + '">' + ic('clock') + esc(fu) + '</span>'; }
+    else if (l.isOpen && !l.pendingFollowup) c += '<span class="lt-tag lt-tag--warn">No next step</span>';
+    var t = triesWords(l); if (t && l.last_call_status !== 'Connected') c += '<span class="lt-tag">' + esc(t) + '</span>';
+    return c + tags(l);
+  }
+  function cardHtml(l) {
+    var nudge = l.isOpen && D.retry(l) && D.retry(l).nudge && l.last_call_status !== 'Connected' ? '<span class="lc-line lc-line--warn">' + esc(D.retry(l).nudge) + '</span>' : '';
+    var booking = BOOKED_LIST ? '<span class="lc-line">Booked ' + (bookedAt(l) ? esc(F.when(bookedAt(l))) : 'Not recorded') + (l.booked_by_name ? ' by ' + esc(l.booked_by_name) : '') + (WAITING ? ' · waiting ' + (l.days_waiting || 0) + 'd' : '') + '</span>' : '';
+    var lost = (VIEW === 'lost' || PENDING) && l.lost_reason ? '<span class="lc-line lc-line--lost">' + esc(l.lost_reason) + '</span>' : '';
+    var axis = VIEW === 'admissions' && l.wonAt ? 'Admitted ' + F.when(l.wonAt) : VIEW === 'lost' && l.lostAt ? 'Lost ' + F.when(l.lostAt) : 'Came in ' + F.when(l.created_at) + (day(l.created_at) < D.TODAY ? ' · ' + F.ago(l.created_at) : '');
+    return '<li class="row' + (selected[l.id] ? ' is-sel' : '') + '" data-id="' + l.id + '">' +
+      '<a class="row-main" href="lead.html?id=' + l.id + '">' +
+      '<span class="row-avatar" aria-hidden="true">' + esc(l.initials) + '<span class="lc-tick">' + ic('check') + '</span></span>' +
+      '<span class="row-text"><span class="lc-top"><span class="row-title">' + esc(l.name) + '</span>' + stageBadge(l.stage) + '</span>' +
+      '<span class="row-sub">' + esc(phoneText(l.phone)) + ' · ' + esc(l.owner || 'Unassigned') + '</span>' +
+      '<span class="lc-chips">' + cardChips(l) + '</span>' + booking + lost + nudge +
+      '<span class="lc-line">' + esc(axis) + '</span></span></a>' +
+      '<div class="row-acts">' + actsHtml(l, true) + '</div></li>';
+  }
+  function renderCards() {
+    var list = LIST.slice(0, S.shown);
+    var allOn = list.length && list.every(function (l) { return selected[l.id]; });
+    var h = '<div class="lc-selbar"><span class="lv-pager__t">Tap leads to select them</span><button class="btn btn--sm" type="button" data-selall-cards>' + (allOn ? 'Unselect all' : 'Select all on this page') + '</button></div>' +
+      '<ul class="row-list lc-list" id="lv-cards">' + list.map(cardHtml).join('') + '</ul>';
+    if (LIST.length > list.length) h += '<div class="lc-more"><span class="lc-more__t">Showing ' + list.length + ' of ' + LIST.length + '</span><button class="btn" type="button" data-loadmore>Load more</button></div>';
+    else h += '<div class="lc-more"><span class="lc-more__t">Showing ' + list.length + ' of ' + LIST.length + '</span></div>';
+    $('#lv-body').innerHTML = h;
+    H.hydrate($('#lv-body'));
+    H.swipe($('#lv-cards'));
+  }
+
+  /* ================================================================ Trash */
+  function renderTrash() {
+    if (!isAdmin()) { $('#lv-body').innerHTML = '<div class="state-block lv-empty" role="status"><div class="state-ic">' + H.partsIcon('info', 'state-ic-svg') + '</div><h2 class="state-title">Trash is for owners and admins</h2><p class="state-text">Ask an admin to restore a deleted lead.</p><a class="btn" href="leads.html">Back to leads</a></div>'; return; }
+    var list = LIST;
+    if (!list.length) { $('#lv-body').innerHTML = '<div class="state-block lv-empty" role="status"><div class="state-ic">' + H.partsIcon('inbox', 'state-ic-svg') + '</div><h2 class="state-title">Nothing has been deleted</h2><p class="state-text">Deleted leads are never thrown away — they show up here, ready to restore</p></div>'; return; }
+    if (wideMQ.matches) {
+      var allOn = list.every(function (r) { return selected[r.id]; });
+      var h = '<div class="lv-wrap"><table class="lt"><thead><tr><th scope="col"><label class="lt-check" data-tip="Select all on this page"><input type="checkbox" data-selall' + (allOn ? ' checked' : '') + ' aria-label="Select all on this page"></label></th>' +
+        '<th scope="col">Name</th><th scope="col">Phone</th><th scope="col">Stage</th><th scope="col">Was with</th><th scope="col">Deleted</th><th scope="col"><span class="sr-only">Restore</span></th></tr></thead><tbody>';
+      h += list.map(function (r) {
+        return '<tr data-trash="' + r.id + '"' + (selected[r.id] ? ' class="is-sel"' : '') + '><td><label class="lt-check"><input type="checkbox" data-sel="' + r.id + '"' + (selected[r.id] ? ' checked' : '') + ' aria-label="Select ' + esc(r.name) + '"></label></td>' +
+          '<td><div class="lt-who"><span class="avatar avatar--grey" aria-hidden="true">' + esc(r.initials) + '</span><div class="lt-who__t"><div class="lt-line"><span class="lt-name">' + esc(r.name) + '</span></div><div class="lt-sub">' + esc(r.code) + ' · ' + esc(r.courseShort || r.course) + '</div></div></div></td>' +
+          '<td class="tabnum">' + esc(F.phone(r.phone)) + '</td><td>' + stageBadge(r.stage) + '</td><td>' + esc(r.was_with && r.was_with.name || 'Unassigned') + '</td>' +
+          '<td>' + esc(F.when(r.deleted_at)) + '<span class="lt-small">by ' + esc(r.deleted_by.name) + '</span></td>' +
+          '<td><div class="lt-acts"><button class="btn btn--sm btn--soft lt-restore" type="button" data-restore="' + r.id + '" data-tip="Put this lead back with its stage, owner and full history">' + ic('undo') + 'Restore</button></div></td></tr>';
+      }).join('');
+      $('#lv-body').innerHTML = h + '</tbody></table></div><div class="lv-pager"><span class="lv-pager__t">Showing 1–' + list.length + ' of ' + list.length + '</span></div>';
+    } else {
+      $('#lv-body').innerHTML = '<ul class="row-list lc-list">' + list.map(function (r) {
+        return '<li class="row" data-trash="' + r.id + '"><div class="row-main"><span class="row-avatar" aria-hidden="true">' + esc(r.initials) + '</span><span class="row-text"><span class="lc-top"><span class="row-title">' + esc(r.name) + '</span>' + stageBadge(r.stage) + '</span>' +
+          '<span class="row-sub">' + esc(F.phone(r.phone)) + ' · was with ' + esc(r.was_with && r.was_with.name || 'nobody') + '</span><span class="lc-line">Deleted ' + esc(F.when(r.deleted_at)) + ' by ' + esc(r.deleted_by.name) + '</span></span></div>' +
+          '<div class="row-acts" style="display:flex;padding:0 16px 14px 68px"><button class="btn btn--sm btn--soft" type="button" data-restore="' + r.id + '">' + ic('undo') + 'Restore</button></div></li>';
+      }).join('') + '</ul>';
+    }
+    H.hydrate($('#lv-body'));
+  }
+  function restore(ids) {
+    var back = 0, notes = [], already = 0;
+    ids.forEach(function (id) {
+      id = +id;
+      if (deleted[id]) { delete deleted[id]; back++; }
+      else { var r = (D.trash || []).filter(function (x) { return x.id === id; })[0]; if (!r || restoredTrash[id]) { already++; return; } restoredTrash[id] = true; back++; if (r.restore) notes.push(r); }
+      delete selected[id];
+    });
+    restoreNote = notes.map(function (r) {
+      if (r.restore.kind === 'clash') {
+        var links = r.restore.with.map(function (id) { var l = D.lead(id); return '<a href="lead.html?id=' + id + '">Open ' + esc(l.code) + '</a>'; }).join(' · ');
+        var other = D.lead(r.restore.with[0]);
+        return '<div class="lv-alert lv-alert--warn" role="status">' + ic('alert') + '<div><p class="lv-alert__t">Restored — and another live lead has the same details</p><p>' + esc(r.name) + ' shares ' + esc(F.phone(r.phone)) + ' with ' + esc(other.name) + '. ' + links + '</p></div></div>';
+      }
+      if (r.restore.kind === 'kept') { var into = D.lead(r.restore.into); return '<div class="lv-alert" role="status">' + ic('info') + '<div><p class="lv-alert__t">Restored. Part of an earlier merge stays where it is</p><p>' + r.restore.calls + ' calls the merge gave ' + esc(into.name) + ' (<a href="lead.html?id=' + into.id + '">' + esc(into.code) + '</a>) stay on that lead, because they were logged there after the merge.</p></div></div>'; }
+      return '<div class="lv-alert lv-alert--bad" role="alert">' + ic('alert') + '<div><p class="lv-alert__t">Restore stopped part way</p><p>The server was busy. ' + esc(r.name) + ' is back; press Restore again for the rest.</p></div></div>';
+    }).join('');
+    render();
+    if (back) H.toast(back === 1 ? '1 lead restored' : back + ' leads restored');
+    else if (already) H.toast('Nothing to restore — those leads are already back', { type: 'info' });
+  }
+
+  /* ================================================================ Demo tab (live /demo) */
+  var dmPane = 'running', dmAllDone = false;
+  function demoWhen(at) {
+    if (!at) return { text: 'No time set', tone: 'warn' };
+    var d = day(at);
+    if (at < D.NOW) return { text: 'Overdue — ' + F.when(at), tone: 'bad' };
+    var t = F.hour ? F.time(at).replace(':00 ', ' ') : F.time(at);
+    if (d === D.TODAY) return { text: 'Today, ' + t, tone: '' };
+    var tm = new Date(D.TODAY + 'T00:00'); tm.setDate(tm.getDate() + 1);
+    var tmS = tm.getFullYear() + '-' + String(tm.getMonth() + 1).padStart(2, '0') + '-' + String(tm.getDate()).padStart(2, '0');
+    if (d === tmS) return { text: 'Tomorrow, ' + t, tone: '' };
+    return { text: F.day(d) + ', ' + t, tone: '' };
+  }
+  function demoData() {
+    var staffF = isAdmin() && S.staff ? S.staff : '';
+    var base = scope().filter(function (l) { return !staffF || (staffF === 'none' ? !l.ownerId : String(l.ownerId) === staffF); });
+    var from30 = (function () { var x = new Date(D.TODAY + 'T00:00'); x.setDate(x.getDate() - 29); return x.toISOString().slice(0, 10); })();
+    var running = base.filter(function (l) { return l.stage === 'Demo Initiated'; }).sort(function (a, b) { return (b.demo_day || 0) - (a.demo_day || 0); });
+    var upcoming = base.filter(function (l) { return l.stage === 'Demo Booked'; }).map(function (l) { return { l: l, at: demoAt[l.id] || l.demo_at || null }; })
+      .sort(function (a, b) { return (a.at || '0') < (b.at || '0') ? -1 : 1; });
+    var done = base.filter(function (l) { var st = l.firstReach && l.firstReach['Demo Initiated'], end = l.wonAt || l.lostAt; return st && !l.isOpen && end && day(end) >= from30; })
+      .sort(function (a, b) { return (a.wonAt || a.lostAt) < (b.wonAt || b.lostAt) ? 1 : -1; });
+    var adm = done.filter(function (l) { return l.stage === 'Admission'; }).length;
+    var pending = D.reports.bookedNotDone(staffF ? { staff: staffF === 'none' ? 'none' : +staffF } : {}).total.demo;
+    if (role() === 'counsellor') pending = scope().filter(function (l) { return l.stage === 'Demo Booked'; }).length;
+    return { running: running, upcoming: upcoming, done: done, pct: done.length ? Math.round(adm * 100 / done.length) + '%' : '—', pending: pending };
+  }
+  function renderDemo() {
+    var d = demoData();
+    $('#lv-sub').innerHTML = subLine([]);
+    var staffSel = isAdmin() ? '<div class="dm-filter">' + selHtml(DEF.staff) + '</div>' : '';
+    var tiles = '<div class="tiles tiles--4 dm-tiles">' +
+      '<div class="tile"><span class="tile__label">Upcoming demos</span><span class="tile__num">' + d.upcoming.length + '</span></div>' +
+      '<div class="tile"><span class="tile__label">Running now</span><span class="tile__num">' + d.running.length + '</span></div>' +
+      '<div class="tile"><span class="tile__label">Completed (30 days)</span><span class="tile__num">' + d.done.length + '</span></div>' +
+      '<div class="tile"><span class="tile__label">Demo → Admission</span><span class="tile__num">' + d.pct + '</span></div></div>' +
+      '<a class="link dm-link" href="leads.html?pending=demo' + (isAdmin() && S.staff ? '&staff=' + encodeURIComponent(S.staff) : '') + '">Booked, demo not done: <span class="tabnum">&nbsp;' + d.pending + '&nbsp;</span>→</a>';
+    var seg = '<div class="seg seg--block dm-seg" role="tablist" aria-label="Demo lists">' + [['running', 'Running'], ['upcoming', 'Upcoming'], ['done', 'Done']].map(function (x) {
+      return '<button type="button" role="tab" data-dm="' + x[0] + '" aria-selected="' + (dmPane === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+    var who = function (l) { return '<a class="dm-item__name" href="lead.html?id=' + l.id + '">' + esc(l.name) + '</a>'; };
+    var contact = function (l) { return '<a class="lt-act lt-act--call" href="' + F.tel(l.phone) + '" aria-label="Call ' + esc(l.name) + '" data-tip="Call">' + ic('phone') + '</a><button class="lt-act lt-act--wa" type="button" data-dm-wa="' + l.id + '" aria-label="WhatsApp ' + esc(l.name) + '" data-tip="WhatsApp">' + ic('whatsapp') + '</button>'; };
+    var run = d.running.length ? '<ul class="dm-list">' + d.running.map(function (l) {
+      var dd = l.demo_day || 1, over = dd > 3;
+      return '<li class="dm-item"><div class="dm-item__top"><span class="badge ' + (over ? 'badge--bad' : 'badge--blue') + '"' + (over ? ' data-tip="This demo has run past the 3-day plan — close it today"' : '') + '>' + (over ? 'Overdue — Day ' + dd : 'Day ' + dd + '/3') + '</span>' + who(l) + '</div>' +
+        '<div class="dm-item__meta"><span class="tabnum">' + esc(F.phone(l.phone)) + '</span> · ' + esc(l.platform) + ' · ' + esc(l.owner || 'Unassigned') + ' · Started ' + esc(F.day(day(l.demo_started_at || l.firstReach['Demo Initiated']))) + '</div>' +
+        '<div class="dm-item__acts">' + contact(l) + '<button class="btn btn--sm btn--good" type="button" data-dm-adm="' + l.id + '" data-tip="Close this demo as an admission">' + ic('cap') + 'Admission</button><button class="btn btn--sm btn--danger-soft" type="button" data-dm-lost="' + l.id + '">Mark lost</button></div></li>';
+    }).join('') + '</ul>' : '<div class="dm-empty"><p class="dm-empty__t">No demos running right now</p><p class="dm-empty__s">When a student joins their first class, start the demo from the Upcoming list below.</p></div>';
+    var noTime = d.upcoming.filter(function (x) { return !x.at; }).length;
+    var up = d.upcoming.length ? '<ul class="dm-list">' + d.upcoming.map(function (x) {
+      var l = x.l, w = demoWhen(x.at);
+      return '<li class="dm-item"><div class="dm-item__top"><span class="badge' + (w.tone ? ' badge--' + w.tone : '') + '">' + esc(w.text) + '</span>' + who(l) + '</div>' +
+        '<div class="dm-item__meta"><span class="tabnum">' + esc(F.phone(l.phone)) + '</span> · ' + esc(l.platform) + ' · ' + esc(l.owner || 'Unassigned') + '</div>' +
+        '<div class="dm-item__acts">' + contact(l) + '<button class="btn btn--sm" type="button" data-dm-sched="' + l.id + '">' + ic('calendar') + (x.at ? 'Reschedule' : 'Schedule demo') + '</button><button class="btn btn--sm btn--soft" type="button" data-dm-start="' + l.id + '" data-tip="Mark day 1 of the demo as started">' + ic('monitor-play') + 'Start demo</button></div></li>';
+    }).join('') + '</ul>' : '<div class="dm-empty"><p class="dm-empty__t">Nothing scheduled</p><p class="dm-empty__s">Nothing scheduled — book a demo from a lead’s page.</p></div>';
+    var doneList = dmAllDone ? d.done : d.done.slice(0, 10);
+    var fin = d.done.length ? '<ul class="dm-list">' + doneList.map(function (l) {
+      var won = l.stage === 'Admission';
+      return '<li class="dm-item"><div class="dm-item__top"><span class="badge ' + (won ? 'badge--good' : 'badge--bad') + '">' + (won ? 'Admission' : 'Lost') + '</span>' + who(l) + '</div>' +
+        '<div class="dm-item__meta">' + (won ? '' : esc(l.lost_reason || '') + ' · ') + esc(l.owner || 'Unassigned') + ' · Closed ' + esc(F.day(day(l.wonAt || l.lostAt))) + '</div></li>';
+    }).join('') + '</ul>' + (d.done.length > 10 ? '<div class="dm-more"><button class="btn btn--sm" type="button" data-dm-all>' + (dmAllDone ? 'Show less' : 'Show all ' + d.done.length) + '</button></div>' : '')
+      : '<div class="dm-empty"><p class="dm-empty__t">No demos completed in the last 30 days</p><p class="dm-empty__s">Once a demo is closed as an admission or lost, it appears here with its outcome.</p></div>';
+    var card = function (pane, icon, title, sub, body) {
+      return '<section class="card dm-card" data-dm-pane="' + pane + '"' + (H.isPhone() && dmPane !== pane ? ' hidden' : '') + '><div class="card__head"><div class="card__titles"><h2 class="card__title">' + esc(title) + '</h2><p class="card__sub">' + esc(sub) + '</p></div></div>' + body + '</section>';
+    };
+    var html = staffSel + tiles + seg + '<div class="dm-grid">' +
+      card('running', 'monitor-play', 'Running now', 'Demos in progress, day 1 to day 3', run) +
+      card('upcoming', 'calendar', 'Upcoming demos', noTime ? plural(noTime, 'of these has', 'of these have').replace(/^(\d+) /, '$1 ') + ' no time set — book them so somebody is expecting the student' : 'Scheduled demo classes waiting to start', up) +
+      card('done', 'check-circle', 'Recently completed', 'Demos closed in the last 30 days', fin) + '</div>';
+    var host = $('#lv-host');
+    host.classList.remove('card', 'lv-card');
+    host.setAttribute('data-error-title', 'Demo tracker failed to load');
+    $('#lv-body').innerHTML = html;
+    H.hydrate($('#lv-body'));
+    syncBulk();
+  }
+
+  /* ================================================================ selection + bulk */
+  function selIds() { return Object.keys(selected).filter(function (k) { return selected[k]; }).map(Number); }
+  function setSel(id, on) { if (on) selected[id] = true; else delete selected[id]; }
+  function syncBulk() {
+    var ids = selIds(), bar = $('#lv-bulk'), n = ids.length;
+    if (!n || VIEW === 'demo') { bar.hidden = true; document.documentElement.classList.remove('lv-bulk-on'); if (!n) document.documentElement.classList.remove('lv-selecting'); return; }
+    var btn = function (k, icon, label, cls, tip) { return '<button class="btn btn--sm' + (cls ? ' ' + cls : '') + '" type="button" data-bulk="' + k + '"' + (tip ? ' data-tip="' + esc(tip) + '"' : '') + '>' + ic(icon) + '<span class="lv-bulk__l">' + label + '</span></button>'; };
+    var b = '';
+    if (TRASH) b = btn('restore', 'undo', 'Restore', 'btn--soft');
+    else {
+      if (isAdmin()) b += btn('assign', 'user-plus', H.isPhone() ? 'Assign' : 'Assign to…');
+      b += btn('move', 'arrow-right', H.isPhone() ? 'Move' : 'Move to…');
+      if (!CLOSED_VIEW) b += btn('fu', 'calendar', H.isPhone() ? 'Follow-up' : 'Follow-up…');
+      if (isAdmin()) b += btn('delete', 'trash', 'Delete', 'btn--danger-soft');
+    }
+    bar.innerHTML = '<div class="lv-bulk__top"><span class="lv-bulk__n" aria-live="polite">' + n + ' selected</span>' +
+      '<button class="btn btn--ghost btn--sm only-phone" type="button" data-bulk="clear">Clear</button></div>' +
+      '<div class="lv-bulk__btns">' + b + '<button class="btn btn--ghost btn--sm hide-phone" type="button" data-bulk="clear">' + ic('close') + '<span class="lv-bulk__l">Clear</span></button></div>';
+    bar.hidden = false; document.documentElement.classList.add('lv-bulk-on');
+  }
+  function clearSel() { selected = {}; document.documentElement.classList.remove('lv-selecting'); render(); }
+  function namesBlock(ids) {
+    var onPage = {}; (wideMQ.matches ? pageSlice() : LIST.slice(0, S.shown)).forEach(function (l) { onPage[l.id] = 1; });
+    var names = ids.slice(0, 8).map(function (id) { var l = D.lead(id); return '<b>' + esc(l ? l.name : '') + '</b>'; }).join(', ');
+    var more = ids.length > 8 ? ' and ' + (ids.length - 8) + ' more' : '';
+    var off = ids.filter(function (id) { return !onPage[id]; }).length;
+    return '<p class="lg-names">' + names + more + (off ? '<br><span class="lf-hint">' + off + ' of them ' + (off === 1 ? 'is' : 'are') + ' not on the page.</span>' : '') + '</p>';
+  }
+  function tooMany(ids) { if (ids.length > 200) { H.toast('Max 200 leads at a time — reduce your selection', { type: 'warn' }); return true; } return false; }
+  function chasing(stage) { return stage !== 'Admission' && stage !== 'Lost' && stage !== 'Demo Initiated'; }
+  function dtLocal(at) { return at ? at.replace(' ', 'T') : ''; }
+  function fromLocal(v) { return v ? v.replace('T', ' ').slice(0, 16) : ''; }
+  function addDays(n, hh) { var x = new Date(D.TODAY + 'T00:00'); x.setDate(x.getDate() + n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0') + ' ' + (hh || '10:00'); }
+  var PRESETS = [['Tomorrow, 10 AM', function () { return addDays(1); }], ['In 3 days', function () { return addDays(3); }], ['In 1 week', function () { return addDays(7); }], ['In 1 month', function () { return addDays(31); }]];
+  var MIN_DT = dtLocal(D.NOW);
+
+  function bulkAssign(ids) {
+    var opts = D.counsellors({}).filter(function (u) { return u.is_active; });
+    var body = '<div class="field"><label class="field__label" for="lb-to">Assign to</label><select class="select" id="lb-to"><option value="">Pick a counsellor</option>' +
+      opts.map(function (u) { return '<option value="' + u.id + '">' + esc(u.name) + (u.assignment_paused ? ' (new leads paused)' : '') + '</option>'; }).join('') + '</select><p class="field__err" id="lb-err" hidden>Pick who gets these leads</p></div>';
+    var api = H.sheet({ title: 'Assign ' + plural(ids.length, 'lead'), body: body, size: 'sm',
+      footer: '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--primary" type="button" data-go>Next</button>' });
+    $('[data-go]', api.el).addEventListener('click', function () {
+      var to = $('#lb-to', api.el).value; if (!to) { $('#lb-err', api.el).hidden = false; $('#lb-to', api.el).setAttribute('aria-invalid', 'true'); return; }
+      api.close('next');
+      var u = D.user(to);
+      confirmNames('Reassign leads', plural(ids.length, 'lead') + ' will be handed to ' + u.name + '.', ids, function () {
+        var n = 0; ids.forEach(function (id) { var r = D.mutate.reassign(id, +to, me().id); if (r.ok) n++; });
+        selected = {}; render(); H.toast(plural(n, 'lead') + ' updated');
+      });
+    });
+  }
+  function confirmNames(title, text, ids, fn, danger) {
+    var api = H.sheet({ title: title, size: 'sm', body: '<p style="margin:0">' + esc(text) + '</p>' + namesBlock(ids),
+      footer: '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn ' + (danger ? 'btn--danger' : 'btn--primary') + '" type="button" data-yes autofocus>Apply</button>' });
+    $('[data-yes]', api.el).addEventListener('click', function () { api.close('yes'); fn(); });
+  }
+  function bulkMove(ids) {
+    var cur = null;
+    var body = '<div class="lg-stage" role="radiogroup" aria-label="Move to stage">' + STAGES.map(function (s) {
+      var lost = s === 'Lost';
+      return '<label class="check"' + (lost ? ' aria-disabled="true" data-tip="Lost can\'t be set in bulk — open the lead and choose a lost reason"' : '') + '><input type="radio" name="lb-stage" value="' + esc(s) + '"' + (lost ? ' disabled' : '') + '>' + esc(s) + '</label>';
+    }).join('') + '</div><div class="field" id="lb-next-f" hidden style="margin-top:14px"><label class="field__label" for="lb-next">Next call (optional)</label><input class="input" type="datetime-local" id="lb-next" min="' + MIN_DT + '"><p class="field__hint">Leads that already have a call booked keep it when you leave this empty.</p></div>' +
+      '<p class="field__err" id="lb-err" hidden>Pick a stage</p>';
+    var api = H.sheet({ title: 'Move ' + plural(ids.length, 'lead') + ' to…', body: body, size: 'sm',
+      footer: '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--primary" type="button" data-go>Next</button>' });
+    api.el.addEventListener('change', function (e) { if (e.target.name === 'lb-stage') { cur = e.target.value; $('#lb-next-f', api.el).hidden = !chasing(cur); $('#lb-err', api.el).hidden = true; } });
+    $('[data-go]', api.el).addEventListener('click', function () {
+      if (!cur) { $('#lb-err', api.el).hidden = false; return; }
+      var next = fromLocal($('#lb-next', api.el).value);
+      api.close('next');
+      confirmNames('Move leads', plural(ids.length, 'lead') + ' will be moved to ' + cur + '.', ids, function () {
+        var ok = 0, skip = 0;
+        ids.forEach(function (id) { var l = D.lead(id); var r = l && l.stage !== cur ? D.mutate.setStage(id, cur, { next: chasing(cur) ? next : '', by: me().id }) : { ok: false }; if (r.ok) ok++; else skip++; });
+        selected = {}; render(); H.toast(skip ? ok + ' updated, ' + skip + ' skipped' : plural(ok, 'lead') + ' updated', { type: skip && !ok ? 'warn' : 'success' });
+      });
+    });
+  }
+  function bulkFollowup(ids) {
+    var acts = PRESETS.map(function (p) { var at = p[1](); return { label: p[0], sub: F.when(at), icon: 'clock', fn: function () { applyFollowup(ids, at, ''); } }; });
+    acts.push({ label: 'Pick date & time…', icon: 'plusSq', fn: function () { pickFollowup(ids); } });
+    H.actionSheet({ title: 'Follow-up for ' + plural(ids.length, 'lead'), actions: acts });
+  }
+  function pickFollowup(ids) {
+    var body = '<div class="field"><label class="field__label" for="lb-at">Next call <span class="req">*</span></label><input class="input" type="datetime-local" id="lb-at" min="' + MIN_DT + '" required><p class="field__err" id="lb-err" hidden>Pick the day and time of the next call</p></div>' +
+      '<div class="field" style="margin-top:14px"><label class="field__label" for="lb-why">Reason (optional)</label><input class="input" id="lb-why" placeholder="e.g. Fee discussion"></div>';
+    var api = H.sheet({ title: 'Follow-up for ' + plural(ids.length, 'lead'), body: body, size: 'sm',
+      footer: '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--primary" type="button" data-go>Apply</button>' });
+    $('[data-go]', api.el).addEventListener('click', function () {
+      var v = fromLocal($('#lb-at', api.el).value);
+      if (!v || v < D.NOW) { $('#lb-err', api.el).hidden = false; $('#lb-at', api.el).setAttribute('aria-invalid', 'true'); return; }
+      api.close('yes'); applyFollowup(ids, v, $('#lb-why', api.el).value);
+    });
+  }
+  function applyFollowup(ids, at, why) {
+    if (tooMany(ids)) return;
+    var ok = 0, closed = 0, demo = 0, skip = 0;
+    ids.forEach(function (id) {
+      var l = D.lead(id); if (!l) return;
+      if (!l.isOpen) { closed++; return; }
+      if (l.stage === 'Demo Initiated') { demo++; return; }
+      var r = D.mutate.snooze(id, at); if (r.ok) ok++; else skip++;
+    });
+    selected = {}; render();
+    var msg = 'Follow-up set on ' + plural(ok, 'lead') + ' — ' + F.when(at);
+    if (closed) msg += ' · ' + plural(closed, 'closed lead') + ' skipped';
+    if (demo) msg += ' · ' + plural(demo, 'lead') + ' in a running demo skipped';
+    if (skip) msg += ' · ' + skip + ' skipped';
+    H.toast(msg);
+  }
+  function bulkDelete(ids) {
+    var api = H.sheet({ title: 'Delete leads', size: 'sm',
+      body: '<p style="margin:0">' + esc(plural(ids.length, 'lead') + ' will be removed from the lists. Nothing is erased — you can Undo straight after, or restore them any time from "Trash".') + '</p><p class="lf-hint" style="margin-top:12px">Deleting:</p>' + namesBlock(ids),
+      footer: '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--danger" type="button" data-yes autofocus>Delete</button>' });
+    $('[data-yes]', api.el).addEventListener('click', function () {
+      api.close('yes');
+      var by = { id: me().id, name: me().name };
+      ids.forEach(function (id) { deleted[id] = { at: D.NOW, by: by }; });
+      selected = {}; render();
+      H.toast(plural(ids.length, 'lead') + ' deleted. Nothing is lost — they are in Trash.', { duration: 25000, undo: function () { ids.forEach(function (id) { delete deleted[id]; }); render(); } });
+    });
+  }
+
+  /* ================================================================ per-row actions: Log call, WhatsApp, Mark visit done */
+  function logSheet(id) {
+    var l = D.lead(id); if (!l) return;
+    var st = { status: '', stage: l.stage };
+    var body = '<div class="lf">' +
+      '<div class="lf-sec"><span class="lf-sec__t" id="lg-st-l">How did the call go?</span><div class="lg-status" role="radiogroup" aria-labelledby="lg-st-l">' +
+      D.lookups.callStatuses.map(function (s) { return '<button class="chip" type="button" role="radio" aria-checked="false" data-status="' + esc(s) + '">' + esc(s) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="lf-sec"><div class="lf-grid"><div class="field" id="lg-out-f" hidden><label class="field__label" for="lg-out">Outcome</label><select class="select" id="lg-out"><option value="">No outcome</option>' +
+      D.lookups.outcomes.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field"><label class="field__label" for="lg-stage">Stage</label><select class="select" id="lg-stage">' + STAGES.map(function (s) { return '<option' + (s === l.stage ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="field" id="lg-lost-f" hidden><label class="field__label" for="lg-lost">Lost reason <span class="req">*</span></label><select class="select" id="lg-lost"><option value="">Pick a reason</option>' + D.lookups.lostReasons.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '</select></div></div></div>' +
+      '<div class="lf-sec" id="lg-next-s"><span class="lf-sec__t">Next follow-up <span class="req">*</span></span><div class="lg-presets">' +
+      PRESETS.map(function (p, i) { return '<button class="chip" type="button" data-preset="' + i + '" aria-pressed="false">' + esc(p[0]) + '</button>'; }).join('') + '</div>' +
+      '<div class="field"><label class="sr-only" for="lg-next">Next follow-up date and time</label><input class="input" type="datetime-local" id="lg-next" min="' + MIN_DT + '"><p class="field__hint" id="lg-hint">Pick the next call — ' + esc(l.stage) + ' is still being chased.</p></div></div>' +
+      '<div class="lf-sec"><div class="field"><label class="field__label" for="lg-note">Note (optional)</label><textarea class="textarea" id="lg-note" rows="2" placeholder="What did they say?"></textarea></div></div>' +
+      '<p class="field__err" id="lg-err" hidden></p></div>';
+    var api = H.sheet({ title: 'Log call', sub: l.name + ' · ' + phoneText(l.phone), body: body,
+      footer: '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--primary" type="button" data-save>Save</button>' });
+    var el = api.el;
+    function sync() {
+      st.stage = $('#lg-stage', el).value;
+      var closed = st.stage === 'Admission' || st.stage === 'Lost' || st.stage === 'Demo Initiated' && st.stage !== l.stage;
+      $('#lg-next-s', el).hidden = closed;
+      $('#lg-lost-f', el).hidden = st.stage !== 'Lost';
+      $('#lg-out-f', el).hidden = st.status !== 'Connected';
+      $('#lg-hint', el).textContent = 'Pick the next call — ' + st.stage + ' is still being chased.';
+    }
+    el.addEventListener('click', function (e) {
+      var s = e.target.closest('[data-status]');
+      if (s) { $$('[data-status]', el).forEach(function (b) { b.setAttribute('aria-checked', b === s ? 'true' : 'false'); }); st.status = s.getAttribute('data-status'); sync(); return; }
+      var p = e.target.closest('[data-preset]');
+      if (p) { $$('[data-preset]', el).forEach(function (b) { b.setAttribute('aria-pressed', b === p ? 'true' : 'false'); }); $('#lg-next', el).value = dtLocal(PRESETS[+p.getAttribute('data-preset')][1]()); $('#lg-next', el).removeAttribute('aria-invalid'); }
+    });
+    $('#lg-stage', el).addEventListener('change', sync);
+    $('#lg-next', el).addEventListener('input', function () { $$('[data-preset]', el).forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); });
+    $('[data-save]', el).addEventListener('click', function () {
+      var err = $('#lg-err', el), next = fromLocal($('#lg-next', el).value), closed = $('#lg-next-s', el).hidden;
+      var fail = function (m) { err.textContent = m; err.hidden = false; };
+      if (!st.status) return fail('Pick how the call went');
+      if (!closed && !next) { $('#lg-next', el).setAttribute('aria-invalid', 'true'); return fail('Pick the next follow-up date and time'); }
+      if (!closed && next < D.NOW) return fail('That time has already passed — pick a later one');
+      if (st.stage === 'Lost' && !$('#lg-lost', el).value) return fail('Pick why the lead was lost');
+      var r = D.mutate.logCall(id, { status: st.status, outcome: $('#lg-out', el).value, note: $('#lg-note', el).value, next: closed ? '' : next, stage: st.stage, lostReason: $('#lg-lost', el).value, by: me().id });
+      if (!r.ok) return fail(r.error || 'Could not save');
+      api.close('saved'); render();
+      H.toast('Saved' + (closed ? '' : ' · next call ' + F.when(next)));
+    });
+  }
+  function waSheet(id) {
+    var l = D.lead(id); if (!l) return;
+    H.actionSheet({ title: 'WhatsApp ' + l.name, sub: F.phone(l.phone) + ' · pick a message',
+      actions: D.waTemplates.slice(0, 6).map(function (t) { return { label: t.name, sub: t.text.length > 70 ? t.text.slice(0, 68) + '…' : t.text, icon: 'share', fn: function () {
+        var r = D.mutate.whatsapp(id, t.name); render(); H.toast(r.ok ? 'WhatsApp sent to ' + l.name + ' — on the timeline' : 'Could not send', { type: r.ok ? 'success' : 'error' }); } }; }) });
+  }
+  function visitDone(id) {
+    var l = D.lead(id); if (!l) return;
+    var body = '<p style="margin:0">Moving <b>' + esc(l.name) + '</b> to <b>Visit Done</b>. A logged call or a stage move has to say when to call next — a date booked earlier does not count, because this call or move is what decides the next one. If the lead should stop being chased, move it to Admission, Lost or Demo Initiated instead.</p>' +
+      '<div class="field" style="margin-top:14px"><label class="field__label" for="vd-next">Next follow-up <span class="req">*</span></label><input class="input" type="datetime-local" id="vd-next" min="' + MIN_DT + '"><p class="field__hint">Pick the next call — Visit Done is still being chased.</p><p class="field__err" id="vd-err" hidden>Pick the day and time of the next call</p></div>';
+    var api = H.sheet({ title: 'Next follow-up', size: 'sm', body: body,
+      footer: '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--primary" type="button" data-go disabled>Mark visit done</button>' });
+    var inp = $('#vd-next', api.el), go = $('[data-go]', api.el);
+    inp.addEventListener('input', function () { go.disabled = !inp.value; });
+    go.addEventListener('click', function () {
+      var v = fromLocal(inp.value);
+      if (!v || v < D.NOW) { $('#vd-err', api.el).hidden = false; $('#vd-err', api.el).textContent = v ? 'That time has already passed — pick a later one' : 'Pick the day and time of the next call'; inp.setAttribute('aria-invalid', 'true'); return; }
+      var r = D.mutate.setStage(id, 'Visit Done', { next: v, by: me().id });
+      if (!r.ok) { $('#vd-err', api.el).hidden = false; $('#vd-err', api.el).textContent = r.error; return; }
+      api.close('yes'); delete selected[id]; render();
+      H.toast('Marked visit done — next call ' + F.when(v));
+    });
+  }
+  /* Demo dialogs */
+  function demoAdmission(id) {
+    var l = D.lead(id);
+    var api = H.sheet({ title: 'Confirm admission?', size: 'sm', body: '<p style="margin:0">' + esc(l.name) + ' will be moved to the Admission stage and the demo will be closed.</p>',
+      footer: '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--good" type="button" data-yes autofocus>Yes, admission</button>' });
+    $('[data-yes]', api.el).addEventListener('click', function () { api.close('yes'); var r = D.mutate.setStage(id, 'Admission', { by: me().id }); render(); H.toast(r.ok ? l.name + ' marked as an admission' : r.error, { type: r.ok ? 'success' : 'error' }); });
+  }
+  function demoLost(id) {
+    var l = D.lead(id);
+    var body = '<div class="field"><label class="field__label" for="dl-r">Lost reason <span class="req">*</span></label><select class="select" id="dl-r"><option value="">Pick a reason</option>' + D.lookups.lostReasons.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '</select><p class="field__err" id="dl-err" hidden>Please choose a reason</p></div>' +
+      '<div class="field" style="margin-top:14px"><label class="field__label" for="dl-n">Note (optional)</label><textarea class="textarea" id="dl-n" rows="2"></textarea></div>';
+    var api = H.sheet({ title: 'Mark demo as lost — ' + l.name, size: 'sm', body: body,
+      footer: '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--danger" type="button" data-yes>Mark lost</button>' });
+    $('[data-yes]', api.el).addEventListener('click', function () {
+      var why = $('#dl-r', api.el).value; if (!why) { $('#dl-err', api.el).hidden = false; $('#dl-r', api.el).setAttribute('aria-invalid', 'true'); return; }
+      api.close('yes'); var r = D.mutate.setStage(id, 'Lost', { lostReason: why, note: $('#dl-n', api.el).value, by: me().id }); render(); H.toast(r.ok ? l.name + ' marked as lost' : r.error, { type: r.ok ? 'success' : 'error' });
+    });
+  }
+  function demoSchedule(id) {
+    var l = D.lead(id), cur = demoAt[id] || l.demo_at, re = !!cur;
+    var body = '<div class="field"><label class="field__label" for="ds-at">Demo class <span class="req">*</span></label><input class="input" type="datetime-local" id="ds-at" min="' + MIN_DT + '" value="' + (cur && cur > D.NOW ? dtLocal(cur) : '') + '"><p class="field__err" id="ds-err" hidden></p></div>';
+    var api = H.sheet({ title: (re ? 'Reschedule demo — ' : 'Schedule demo — ') + l.name, size: 'sm', body: body,
+      footer: '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--primary" type="button" data-yes>' + (re ? 'Move demo' : 'Book demo') + '</button>' });
+    $('[data-yes]', api.el).addEventListener('click', function () {
+      var v = fromLocal($('#ds-at', api.el).value), err = $('#ds-err', api.el);
+      if (!v) { err.textContent = 'Pick the day and time of the class'; err.hidden = false; return; }
+      if (v < D.NOW) { err.textContent = 'That time has already passed — pick a later one'; err.hidden = false; return; }
+      demoAt[id] = v; api.close('yes'); render(); H.toast('Demo for ' + l.name + ' booked — ' + F.when(v));
+    });
+  }
+  function demoStart(id) {
+    var l = D.lead(id);
+    var r = D.mutate.setStage(id, 'Demo Initiated', { by: me().id, next: l.pendingFollowup ? '' : addDays(2) });
+    render(); H.toast(r.ok ? 'Demo started for ' + l.name + ' — day 1 of 3' : r.error, { type: r.ok ? 'success' : 'error' });
+  }
+
+  /* ================================================================ filter panel (laptop: right panel · phone: tall sheet with sticky Apply) */
+  function openFilters() {
+    var draft = {}; FILTER_KEYS.forEach(function (k) { draft[k] = S[k]; }); draft.sort = S.sort;
+    var phoneMode = !window.matchMedia('(min-width: 1024px)').matches;
+    var defs = phoneMode ? DEFS.filter(function (d) { return d.offered(); }) : panelDefs();
+    var field = function (d) { var o = d.opts(); return '<div class="field"><label class="field__label" for="pf-' + d.k + '">' + esc(d.chipLabel || d.label) + '</label><select class="select" id="pf-' + d.k + '" data-pf="' + d.k + '"><option value="">' + esc(d.all) + '</option>' + o.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (draft[d.k] === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></div>'; };
+    var html = '<div class="lf">' +
+      '<div class="lf-sec"><div class="field"><label class="field__label" for="pf-sort">Sort leads by</label><select class="select" id="pf-sort">' + sortOptions().map(function (o) { return '<option value="' + o[0] + '"' + (S.sort === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div></div>' +
+      (defs.length ? '<div class="lf-sec"><span class="lf-sec__t">Filters</span><div class="lf-grid">' + defs.map(field).join('') + '</div></div>' : '') +
+      '<div class="lf-sec"><span class="lf-sec__t">' + esc(axisLabel()) + '</span><div class="chips lg-presets">' +
+      [['Today', 0], ['Last 7 days', 6], ['Last 30 days', 29], ['This month', 'm']].map(function (p) { return '<button class="chip" type="button" data-range="' + p[1] + '" aria-pressed="false">' + p[0] + '</button>'; }).join('') + '</div>' +
+      '<div class="lf-grid"><div class="field"><label class="field__label" for="pf-from">From</label><input class="input" type="date" id="pf-from" max="' + D.TODAY + '" value="' + esc(draft.from) + '"></div>' +
+      '<div class="field"><label class="field__label" for="pf-to">To</label><input class="input" type="date" id="pf-to" max="' + D.TODAY + '" value="' + esc(draft.to) + '"></div></div></div>' +
+      (WAITING ? '' : '<div class="lf-sec"><div class="lf-row"><span class="lf-sec__t">Columns</span><button class="btn btn--ghost btn--sm" type="button" data-cols-reset>Reset to default</button></div><p class="lf-hint">Ticked = shown. Saved in this browser, for this laptop only.</p><div class="lf-cols">' +
+        CUSTOM.map(function (k) { return '<label class="check"><input type="checkbox" data-col="' + k + '"' + (chosenCols().indexOf(k) >= 0 ? ' checked' : '') + '>' + esc(COLS[k].label) + '</label>'; }).join('') + '</div></div>') +
+      '</div>';
+    var api = H.panel({ title: WAITING ? 'More filters' : 'Filters', sub: viewTitle(), body: html,
+      footer: '<button class="btn btn--ghost" type="button" data-pf-clear>Clear all</button><button class="btn btn--primary" type="button" data-pf-apply>Show leads</button>' });
+    var el = api.el;
+    function count() {
+      var save = {}; FILTER_KEYS.forEach(function (k) { save[k] = S[k]; }); save.sort = S.sort;
+      FILTER_KEYS.forEach(function (k) { S[k] = draft[k] || ''; });
+      var n = TRASH ? trashRows().length : rows().length;
+      FILTER_KEYS.forEach(function (k) { S[k] = save[k]; }); S.sort = save.sort;
+      $('[data-pf-apply]', el).textContent = n === 0 ? 'No leads match' : 'Show ' + plural(n, 'lead');
+    }
+    el.addEventListener('change', function (e) {
+      var t = e.target;
+      if (t.hasAttribute('data-pf')) draft[t.getAttribute('data-pf')] = t.value;
+      if (t.id === 'pf-from') draft.from = t.value;
+      if (t.id === 'pf-to') draft.to = t.value;
+      if (t.id === 'pf-from' || t.id === 'pf-to') $$('[data-range]', el).forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+      if (t.id === 'pf-sort') draft.sort = t.value;
+      if (t.hasAttribute('data-col')) {
+        var on = $$('[data-col]', el).filter(function (c) { return c.checked; }).map(function (c) { return c.getAttribute('data-col'); });
+        H.store.set('hsim.leads.view', { cols: on.length ? on : DEFAULT_COLS }); render();
+      }
+      count();
+    });
+    el.addEventListener('click', function (e) {
+      var r = e.target.closest('[data-range]');
+      if (r) {
+        var v = r.getAttribute('data-range'), to = D.TODAY, from;
+        if (v === 'm') from = D.TODAY.slice(0, 8) + '01'; else { var x = new Date(D.TODAY + 'T00:00'); x.setDate(x.getDate() - (+v)); from = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
+        draft.from = from; draft.to = to; $('#pf-from', el).value = from; $('#pf-to', el).value = to;
+        $$('[data-range]', el).forEach(function (b) { b.setAttribute('aria-pressed', b === r ? 'true' : 'false'); });
+        count(); return;
+      }
+      if (e.target.closest('[data-cols-reset]')) { H.store.del('hsim.leads.view'); $$('[data-col]', el).forEach(function (c) { c.checked = DEFAULT_COLS.indexOf(c.getAttribute('data-col')) >= 0; }); render(); return; }
+      if (e.target.closest('[data-pf-clear]')) { FILTER_KEYS.forEach(function (k) { draft[k] = ''; }); $$('[data-pf]', el).forEach(function (s) { s.value = ''; }); $('#pf-from', el).value = ''; $('#pf-to', el).value = ''; $$('[data-range]', el).forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); count(); return; }
+      if (e.target.closest('[data-pf-apply]')) {
+        FILTER_KEYS.forEach(function (k) { S[k] = draft[k] || ''; });
+        if (S.from && S.to && S.from > S.to) { var t = S.from; S.from = S.to; S.to = t; }
+        S.sort = draft.sort; S.pg = 1; S.shown = 50; api.close('apply'); changed();
+      }
+    });
+    count();
+  }
+
+  /* ================================================================ events */
+  function changed() { S.pg = Math.max(1, S.pg); persist(); render(); }
+  var qTimer = null;
+  $('#lv-q').addEventListener('input', function () {
+    var v = this.value; $('#lv-qx').hidden = !v;
+    clearTimeout(qTimer); qTimer = setTimeout(function () { S.q = v.trim(); S.pg = 1; S.shown = 50; changed(); }, 300);
+  });
+  $('#lv-qx').addEventListener('click', function () { $('#lv-q').value = ''; S.q = ''; S.pg = 1; changed(); $('#lv-q').focus(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && !e.metaKey && !e.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) && !H.sheetsOpen() && VIEW !== 'demo') { e.preventDefault(); $('#lv-q').focus(); }
+    if (e.key === 'Escape' && selIds().length && !H.sheetsOpen()) clearSel();
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.hasAttribute('data-f')) { S[t.getAttribute('data-f')] = t.value; S.pg = 1; S.shown = 50; changed(); return; }
+    if (t.hasAttribute('data-sel')) { setSel(t.getAttribute('data-sel'), t.checked); var tr = t.closest('tr'); if (tr) tr.classList.toggle('is-sel', t.checked); var all = $('[data-selall]'); if (all) all.checked = (TRASH ? LIST : pageSlice()).every(function (l) { return selected[l.id]; }); syncBulk(); return; }
+    if (t.hasAttribute('data-selall')) { (TRASH ? LIST : pageSlice()).forEach(function (l) { setSel(l.id, t.checked); }); render(); return; }
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var x = t.closest('[data-unset]');
+    if (x) {
+      var k = x.getAttribute('data-unset');
+      if (k === 'quick' || k === 'pending') { location.href = 'leads.html'; return; }
+      if (k === 'account') { S.account = ''; } else if (k === 'later') { S.later = false; } else if (k === 'dates') { S.from = ''; S.to = ''; } else if (k === 'closed') { S.closed = 'hide'; } else S[k] = '';
+      S.pg = 1; changed();
+      var f = $('#lv-q'); if (f && !H.isPhone()) f.focus({ preventScroll: true });
+      return;
+    }
+    if (t.closest('[data-clear-all]')) { FILTER_KEYS.forEach(function (k) { S[k] = ''; }); S.account = ''; S.later = false; S.q = ''; if (VIEW === 'all') S.closed = 'hide'; S.pg = 1; if (QUICK === 'unassigned' || PENDING) { persist(); location.href = 'leads.html'; return; } changed(); return; }
+    if (t.closest('#lv-fbtn')) { openFilters(); return; }
+    var so = t.closest('[data-sort]');
+    if (so) { var v = so.getAttribute('data-sort'), base = v.replace(/^-/, ''); S.sort = S.sort.replace(/^-/, '') === base ? (S.sort.charAt(0) === '-' ? base : '-' + base) : v; S.pg = 1; changed(); return; }
+    var pg = t.closest('[data-pg]');
+    if (pg && !pg.disabled) { S.pg = +pg.getAttribute('data-pg'); render(); $('#lv-host').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (t.closest('[data-loadmore]')) { var first = S.shown; S.shown += 50; render(); var li = $$('#lv-cards > li')[first]; if (li) { var a = $('a', li); if (a) a.focus({ preventScroll: false }); } return; }
+    if (t.closest('[data-selall-cards]')) { var vis = LIST.slice(0, S.shown), on = !vis.every(function (l) { return selected[l.id]; }); vis.forEach(function (l) { setSel(l.id, on); }); render(); return; }
+    var rs = t.closest('[data-restore]'); if (rs) { restore([rs.getAttribute('data-restore')]); return; }
+    var bk = t.closest('[data-bulk]');
+    if (bk) {
+      var ids = selIds(), k2 = bk.getAttribute('data-bulk');
+      if (k2 === 'clear') { clearSel(); return; }
+      if (tooMany(ids)) return;
+      if (k2 === 'assign') bulkAssign(ids); else if (k2 === 'move') bulkMove(ids); else if (k2 === 'fu') bulkFollowup(ids); else if (k2 === 'delete') bulkDelete(ids); else if (k2 === 'restore') restore(ids);
+      return;
+    }
+    if (t.closest('#lv-admin')) {
+      H.actionSheet({ title: 'More lists', actions: [
+        { label: 'Unassigned', sub: 'Leads nobody owns yet — hand them to a counsellor', icon: 'inbox', href: 'leads.html?quick=unassigned' },
+        { label: 'Trash', sub: 'Deleted leads are kept — open this to put one back', icon: 'refresh', href: 'leads.html?quick=deleted' }] });
+      return;
+    }
+    if (t.closest('#lv-more')) {
+      var acts = [{ label: 'Board view', sub: 'Leads by stage', icon: 'arrowR', href: 'leads-board.html' }];
+      if (!TRASH && VIEW !== 'demo') acts.push({ label: 'Export CSV', sub: 'Every lead in this list, with the filters', icon: 'download', fn: exportCsv });
+      if (!TRASH && VIEW !== 'demo') acts.push({ label: 'Select leads', sub: 'Or press and hold a lead', icon: 'check', fn: function () { document.documentElement.classList.add('lv-selecting'); H.toast('Tap leads to select them', { type: 'info' }); } });
+      if (isAdmin()) { acts.push({ label: 'Unassigned', sub: 'Leads nobody owns yet', icon: 'inbox', href: 'leads.html?quick=unassigned' }); acts.push({ label: 'Trash', sub: 'Deleted leads, ready to restore', icon: 'refresh', href: 'leads.html?quick=deleted' }); }
+      H.actionSheet({ title: viewTitle(), actions: acts });
+      return;
+    }
+    if (t.closest('#lv-export')) { exportCsv(t.closest('#lv-export')); return; }
+    /* demo */
+    var dm = t.closest('[data-dm]'); if (dm) { dmPane = dm.getAttribute('data-dm'); render(); return; }
+    var dA = t.closest('[data-dm-adm]'); if (dA) { demoAdmission(+dA.getAttribute('data-dm-adm')); return; }
+    var dL = t.closest('[data-dm-lost]'); if (dL) { demoLost(+dL.getAttribute('data-dm-lost')); return; }
+    var dS = t.closest('[data-dm-sched]'); if (dS) { demoSchedule(+dS.getAttribute('data-dm-sched')); return; }
+    var dT = t.closest('[data-dm-start]'); if (dT) { demoStart(+dT.getAttribute('data-dm-start')); return; }
+    var dW = t.closest('[data-dm-wa]'); if (dW) { waSheet(+dW.getAttribute('data-dm-wa')); return; }
+    if (t.closest('[data-dm-all]')) { dmAllDone = !dmAllDone; render(); return; }
+    /* table row actions + row click */
+    var act = t.closest('.lt [data-act]');
+    if (act) { var id = +act.closest('tr').getAttribute('data-id'), a = act.getAttribute('data-act'); if (a === 'call') return; e.preventDefault(); rowAct(a, id); return; }
+    var tr2 = t.closest('.lt tbody tr[data-id]');
+    if (tr2 && !t.closest('a,button,input,label,select')) { location.href = 'lead.html?id=' + tr2.getAttribute('data-id'); }
+  });
+  function rowAct(a, id) { if (a === 'log') logSheet(id); else if (a === 'wa') waSheet(id); else if (a === 'visit') visitDone(id); }
+  /* phone/tablet cards: the shared swipe rows send hsim:row-action (button, swipe or the ⋯ sheet) */
+  document.addEventListener('hsim:row-action', function (e) {
+    var row = e.detail.row, id = row && +row.getAttribute('data-id'); if (!id) return;
+    var a = e.detail.act; if (a === 'call') return;
+    e.preventDefault(); rowAct(a, id);
+  });
+
+  /* long-press to select (phone), tap toggles while selecting */
+  (function longPress() {
+    var timer = null, start = null, fired = 0;
+    document.addEventListener('pointerdown', function (e) {
+      var m = e.target.closest('.lc-list .row-main'); if (!m || TRASH || e.button > 0) return;
+      start = { x: e.clientX, y: e.clientY, row: m.parentNode };
+      timer = setTimeout(function () {
+        var row = start && start.row; if (!row) return;
+        fired = Date.now();
+        document.documentElement.classList.add('lv-selecting');
+        var id = +row.getAttribute('data-id'); setSel(id, !selected[id]); row.classList.toggle('is-sel', !!selected[id]);
+        if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* ignore */ }
+        syncBulk(); var sb = $('[data-selall-cards]'); if (sb) sb.textContent = 'Select all on this page';
+      }, 480);
+    });
+    var cancel = function () { clearTimeout(timer); start = null; };
+    document.addEventListener('pointermove', function (e) { if (start && (Math.abs(e.clientX - start.x) > 8 || Math.abs(e.clientY - start.y) > 8)) cancel(); });
+    document.addEventListener('pointerup', cancel); document.addEventListener('pointercancel', cancel);
+    document.addEventListener('contextmenu', function (e) { if (e.target.closest('.lc-list .row-main')) e.preventDefault(); });
+    document.addEventListener('click', function (e) {
+      var m = e.target.closest('.lc-list .row-main'); if (!m) return;
+      if (Date.now() - fired < 600) { e.preventDefault(); e.stopPropagation(); return; }
+      if (document.documentElement.classList.contains('lv-selecting') && !TRASH) {
+        e.preventDefault(); e.stopPropagation();
+        var row = m.parentNode, id = +row.getAttribute('data-id'); setSel(id, !selected[id]); row.classList.toggle('is-sel', !!selected[id]);
+        if (!selIds().length) document.documentElement.classList.remove('lv-selecting');
+        syncBulk();
+      }
+    }, true);
+  })();
+
+  /* ================================================================ Export CSV (live GET /api/leads/export with the same filters) */
+  function exportCsv(btn) {
+    var name = PENDING ? PENDING_WORDS[PENDING].file : WAITING ? 'waiting-for-visit.csv' : 'leads.csv';
+    var go = function () {
+      var head = ['Lead ID', 'Name', 'Phone', 'Email', 'Course', 'Stage', 'Call status', 'Score', 'Follow-up', 'Assigned', 'Platform', 'Source', 'Page', 'SMS verified', 'Created'];
+      if (BOOKED_LIST) head.push('Booked on', 'Booked by', 'Waiting (days)');
+      if (VIEW === 'lost' || PENDING) head.push('Lost reason');
+      var q = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      var lines = [head.map(q).join(',')].concat(LIST.map(function (l) {
+        var r = [l.code, l.name, l.phone ? F.phone(l.phone) : '', l.email || '', l.course, l.stage, neverCalled(l) ? 'Not Initiated' : (l.last_call_status || ''), l.score,
+          l.pendingFollowup ? F.when(l.follow_up_at) : '', l.owner || 'Unassigned', l.platform || '', D.lookups.sources[l.source] || l.source || '', l.pageCity || '',
+          l.sms_verified === 'verified' ? 'Verified' : l.sms_verified === 'not_verified' ? 'Not verified' : 'Unknown', F.when(l.created_at)];
+        if (BOOKED_LIST) r.push(bookedAt(l) ? F.when(bookedAt(l)) : 'Not recorded', l.booked_by_name || '', l.days_waiting || 0);
+        if (VIEW === 'lost' || PENDING) r.push(l.lost_reason || '');
+        return r.map(q).join(',');
+      }));
+      try {
+        var blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+        var a = document.createElement('a'); a.href = URL.createObjectURL (blob); a.download = name; document.body.appendChild(a); a.click();
+        setTimeout(function () { URL.revokeObjectURL (a.href); a.remove(); }, 500);
+        H.toast('CSV downloaded');
+      } catch (err) { H.toast('Export failed', { type: 'error' }); }
+    };
+    if (btn && btn.nodeType === 1) { var lbl = btn.innerHTML; btn.disabled = true; btn.innerHTML = ic('download') + 'Preparing…'; setTimeout(function () { btn.disabled = false; btn.innerHTML = lbl; go(); }, 450); }
+    else go();
+  }
+
+  /* ================================================================ states (?state=loading|empty|error|offline|restarting) */
+  (function states() {
+    var host = $('#lv-host'), st = P.get('state');
+    host.setAttribute('data-error-title', TRASH ? 'Trash failed to load' : VIEW === 'demo' ? 'Demo tracker failed to load' : 'Leads failed to load');
+    host.setAttribute('data-error-text', 'Your filters are kept. Check the internet, then try again.');
+    if (st === 'empty') {
+      var t = emptyWords();
+      host.setAttribute('data-empty-title', t[0]); host.setAttribute('data-empty-text', t[1]);
+      if (VIEW === 'all' && !TRASH) { host.setAttribute('data-empty-action', '+ New Lead'); host.setAttribute('data-empty-href', 'lead-new.html'); }
+    }
+    if (st === 'restarting') {
+      host.setAttribute('data-error-title', 'List not available right now');
+      host.setAttribute('data-error-text', 'The CRM is restarting for an update. It is back in a minute — your filters are kept.');
+      var go = function () { setTimeout(function () { H.state('error'); }, 0); };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    }
+  })();
+  function emptyWords() {
+    if (TRASH) return ['Nothing has been deleted', 'Deleted leads are never thrown away — they show up here, ready to restore'];
+    if (WAITING) return ['Nobody is waiting for a visit', 'Every lead booked for a visit has had it, or has moved on to another stage.'];
+    if (PENDING) return ['Nobody is waiting', 'Every lead booked for ' + PENDING_WORDS[PENDING].booked + ' has had it.'];
+    if (VIEW === 'admissions') return ['No admissions yet', 'A lead lands here when its stage is set to Admission'];
+    if (VIEW === 'lost') return ['No lost leads', 'Nothing has been marked Lost — closed leads appear here with their reason'];
+    if (VIEW === 'online-batch') return ['Nobody has asked for the online batch yet', 'Open a lead and set Online batch to Yes, under Interest — every lead whose answer is Yes appears here.'];
+    if (VIEW === 'demo') return ['No demos yet', 'Book a demo from a lead’s page — it shows up here with its day.'];
+    return ['No leads yet', 'New enquiries arrive from the ad sync and from CSV imports. You can also add the first one by hand.'];
+  }
+
+  /* ================================================================ mount */
+  var back = TRASH || PENDING || QUICK ? { label: 'Leads', href: 'leads.html' } : null;
+  var pageKey = VIEW === 'all' ? 'leads' : VIEW;
+  var mount = { active: 'leads', title: viewTitle(), page: pageKey };
+  if (back) { mount.back = back; mount.crumbs = [{ label: 'Leads', href: 'leads.html' }, { label: viewTitle() }]; }
+  H.mountShell(mount);
+  if (VIEW === 'demo') { $('#lv-list-link').removeAttribute('aria-current'); }
+  if (TRASH && !isAdmin()) { /* live forces Trash off for counsellors (L:2523) */ }
+  var onBp = function () { render(); };
+  if (wideMQ.addEventListener) wideMQ.addEventListener('change', onBp); else wideMQ.addListener(onBp);
+  window.matchMedia('(min-width: 1024px)').addEventListener('change', onBp);
+  document.addEventListener('hsim:role', function () { selected = {}; DEFS.forEach(function (d) { if (S[d.k] && !d.offered()) S[d.k] = ''; }); render(); });
+  H.pullToRefresh && H.pullToRefresh($('#lv-host'), function (done) { setTimeout(function () { render(); done(); H.toast('Leads refreshed'); }, 600); });
+  persist();
+  render();
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>
