@@ -41,8 +41,12 @@
   .cq-why { margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
   .cq-why--bad { color: var(--bad); font-weight: 600; }
   .cq-code { white-space: nowrap; color: var(--muted); font-weight: 400; }
-  .cq-notes { white-space: pre-wrap; max-height: 110px; overflow-y: auto; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--tile);
+  .cq-notesw { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .cq-notes { align-self: stretch; white-space: pre-wrap; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--tile);
     font-size: 14px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+  /* long notes: four lines with an ellipsis, then "Show more" (spec §7) */
+  .cq-notes.is-clamped .cq-notes__t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+  .cq-more { min-height: 44px; padding: 0; }
   .cq-reach { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .cq-reach .btn { min-height: 52px; font-size: 16px; }
   .cq-wa .ic { color: var(--good); }
@@ -60,13 +64,23 @@
 
   /* the log form (laptop card, phone sheet) */
   .cq-form { display: flex; flex-direction: column; gap: 20px; }
-  /* two columns: the form card stays in view (sticky) and keeps Save note / Log call on screen; its fields scroll inside it */
+  /* the form's footer: why a button is off (info, amber and grey lines) sits right above Save note / Log call */
+  .cq-act { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+  /* two columns: the whole card scrolls with the page (no inner scroll, nothing cut); the footer is a sticky glass strip,
+     so the buttons and the reason beside them stay on screen while the fields scroll past */
   @media (min-width: 1180px) {
     .cq-head { margin-top: 8px; margin-bottom: 20px; }
-    .cq-form { position: sticky; top: calc(var(--shell-top) + 16px); max-height: var(--cq-form-max, none); gap: 16px; }
+    .cq-form { gap: 18px; overflow: clip; }   /* clip (not hidden): rounds the footer's corners at the card end and keeps sticky working */
     .cq-form .cq-fields { gap: 18px; }
-    .cq-form .cq-fields { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px; padding: 4px 6px 6px; }
-    .cq-form .cq-actions { padding-top: 16px; border-top: 1px solid var(--line); }
+    .cq-form .cq-act {
+      position: sticky; bottom: 0; z-index: 2;
+      margin: 0 calc(-1 * var(--pad-card)) calc(-1 * var(--pad-card)); padding: 14px var(--pad-card) 18px;
+      border-top: 0;
+      background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+      box-shadow: 0 -1px 0 var(--line), 0 -10px 24px -14px rgba(15, 23, 42, .18);
+    }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .cq-form .cq-act { background: var(--glass-bg-solid); } }
+    @media (prefers-reduced-transparency: reduce) { .cq-form .cq-act { background: var(--glass-bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   }
   .cq-form .card__head { margin-bottom: 0; }
   .cq-fields { display: flex; flex-direction: column; gap: 20px; }
@@ -85,13 +99,18 @@
   .cq-amber { font-size: 13.5px; line-height: 1.45; font-weight: 600; color: var(--warn); }
   .cq-grey { font-size: 13.5px; line-height: 1.45; color: var(--muted); }
   .cq-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .cq-actions .btn { min-width: 120px; }
-  .cq-either { margin-top: -10px; text-align: right; font-size: 13px; color: var(--muted); }
+  .cq-actions .btn { min-width: 112px; }
+  .cq-btns { display: flex; gap: 8px; flex: none; margin-left: auto; }
+  .cq-either { flex: 1 1 150px; margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 
   /* sheets */
   .cq-sheet .sheet-body { display: flex; flex-direction: column; gap: 20px; }
   .cq-sheet .sheet-body > * + * { margin-top: 0; }
+  .cq-sheet .sheet-foot { flex-wrap: wrap; }
   .cq-sheet .sheet-foot .sheet-btn { flex: 1 1 0; }
+  .cq-sheet .sheet-foot > .cq-lines { flex: 0 0 100%; }
+  /* shared .sheet-btn has no disabled look (open): a held Log call / Save note looks held, like .btn:disabled */
+  .cq-sheet .sheet-btn:disabled, .cq-sheet .sheet-btn:disabled:hover { background: #EEF0F3; border-color: #EEF0F3; color: var(--muted); cursor: not-allowed; box-shadow: none; }
   .cq-called { display: flex; flex-direction: column; gap: 10px; }
   .cq-called .cq-amber { margin: 0; }
   .cq-obx { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -100,8 +119,7 @@
   .cq-obx__m { margin-top: 2px; font-size: 13.5px; color: var(--muted); }
 
   /* states */
-  .cq-state { max-width: 640px; }
-  .cq-state .state-text { max-width: 460px; }
+  .cq-state .state-text { max-width: 520px; }
   .cq-state .link--inline, .cq-state .state-text a { color: var(--brand-text); font-weight: 600; }
   .cq-state__act { margin-top: 10px; }
 
@@ -113,14 +131,18 @@
     .cq-head .seg { width: 100%; }
     .cq-head .seg > * { flex: 1 1 0; }
     .cq-lead { gap: 16px; }
+    .cq-prog { display: none; }             /* the progress lives in the app bar on phone: one fixed place */
     .cq-name { font-size: 30px; line-height: 1.12; }
+    .cq-code { display: block; margin-top: 2px; }
+    .cq-code__dot { display: none; }
     .cq-phone { margin-top: 8px; font-size: 20px; }
     .cq-noans { padding-top: 16px; }
     .cq-noans__line, .cq-amber, .cq-grey { font-size: 14px; }
     .cq-noans .btn { min-height: 48px; }
-    .cq-state { max-width: none; }
     .cq-sheet .cq-pick { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .cq-sheet .sheet-foot > .cq-lines { padding: 0 4px; }   /* sheet body text sits 20 px in, the footer 16 px: line the reason up with the fields */
   }
+  .b-appbar__title .cq-apprg { font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -234,9 +256,11 @@
       var ids = {};
       return items.map(function (i) { return i.lead; }).filter(function (l) { if (ids[l.id]) return false; ids[l.id] = 1; return true; });
     }
+    /* live callQueueRepo: untouched_at = COALESCE(last touch that is not 'created'/'imported', created_at) */
+    var untouched = function (l) { return (l.last_activity_type && l.last_activity_type !== 'created' && l.last_activity_type !== 'imported' && l.last_activity_at) || l.created_at || ''; };
     return D.visibleTo(u).filter(function (l) { return l.isOpen && (!l.follow_up_at || l.follow_up_at <= NOW); })
       .sort(function (a, b) {
-        var ta = a.last_activity_at || '', tb = b.last_activity_at || '';
+        var ta = untouched(a), tb = untouched(b);
         return givenUp(a) - givenUp(b) || b.score - a.score || (ta < tb ? -1 : ta > tb ? 1 : 0) || a.id - b.id;
       });
   }
@@ -287,18 +311,37 @@
     grid.classList.toggle('is-single', phone);
     grid.innerHTML = cardHTML(l, phone) + (phone ? '' : '<section class="card cq-form" id="cq-form" aria-labelledby="cq-form-t">' + formCardInner(l) + '</section>');
     if (S.anim) { var c = grid.querySelector('.cq-lead'); if (c) c.classList.add('cq-in'); S.anim = false; }
+    setAppTitle(true);
+    clampNotes();
     if (phone) { formRoot = null; addBar(l); }
-    else { formRoot = document.getElementById('cq-form'); syncForm(); fitForm(); }
+    else { formRoot = document.getElementById('cq-form'); syncForm(); }
   }
 
-  /* the form card's height on two columns: from where it starts on the page to the bottom of the window (never under 420 px) */
-  function fitForm() {
-    var f = document.getElementById('cq-form'); if (!f) return;
-    if (window.innerWidth < 1180) { f.style.removeProperty('--cq-form-max'); return; }
-    var top = f.getBoundingClientRect().top + window.scrollY;
-    f.style.setProperty('--cq-form-max', Math.max(420, Math.round(window.innerHeight - top - 24)) + 'px');
+  /* phone: "n of N" sits in the app bar (spec 18), so it never moves while badges wrap */
+  function setAppTitle(withProgress) {
+    var at = document.querySelector('[data-apptitle]'); if (!at) return;
+    var p = withProgress && cur() ? progress() : '';
+    at.innerHTML = 'Call queue' + (p ? ' <span class="cq-apprg">· ' + esc(p) + '</span>' : '');
+    at.title = 'Call queue' + (p ? ' · ' + p : '');
   }
-  window.addEventListener('resize', fitForm);
+
+  /* notes longer than four lines: clamp with an ellipsis and a "Show more" link */
+  function clampNotes() {
+    var n = grid.querySelector('.cq-notes'), b = grid.querySelector('[data-act="more"]');
+    if (!n || !b) return;
+    var t = n.firstChild;
+    n.classList.add('is-clamped');
+    var long = t.scrollHeight > t.clientHeight + 2;
+    b.hidden = !long;
+    if (!long) n.classList.remove('is-clamped');
+    b.setAttribute('aria-expanded', 'false'); b.textContent = 'Show more';
+  }
+  function toggleNotes(b) {
+    var n = grid.querySelector('.cq-notes'); if (!n) return;
+    var open = n.classList.toggle('is-clamped') === false;
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    b.textContent = open ? 'Show less' : 'Show more';
+  }
 
   function bandBadge(b) {
     var m = { hot: ['Hot', 'badge--bad', 'zap'], warm: ['Warm', 'badge--warn', ''], cold: ['Cold', 'badge--blue', ''] }[b] || ['Cold', 'badge--blue', ''];
@@ -330,8 +373,9 @@
     h += '<div><h2 class="cq-name" title="' + esc(l.name) + '">' + esc(shown(l)) + '</h2>' +
       (l.phone ? '<p class="cq-phone">' + esc(FM.phone(l.phone)) + '</p>' : '<p class="cq-phone cq-phone--none">no phone on record</p>') +
       '<p class="cq-meta">' + esc(meta) + '</p>' +
-      '<p class="cq-why' + (why.bad ? ' cq-why--bad' : '') + '">' + esc(why.text) + ' <span class="cq-code">· ' + esc(FM.code(l.id)) + '</span></p></div>';
-    if (l.notes && String(l.notes).trim()) h += '<div class="cq-notes" tabindex="0" aria-label="Notes">' + esc(l.notes) + '</div>';
+      '<p class="cq-why' + (why.bad ? ' cq-why--bad' : '') + '">' + esc(why.text) + ' <span class="cq-code"><span class="cq-code__dot" aria-hidden="true">· </span>' + esc(FM.code(l.id)) + '</span></p></div>';
+    if (l.notes && String(l.notes).trim()) h += '<div class="cq-notesw"><div class="cq-notes" id="cq-notes" aria-label="Notes"><div class="cq-notes__t">' + esc(l.notes) + '</div></div>' +
+      '<button class="link cq-more" type="button" data-act="more" aria-controls="cq-notes" aria-expanded="false" hidden>Show more</button></div>';
     if (!phone) {
       h += '<div class="cq-reach">' +
         (l.phone ? '<a class="btn btn--soft btn--lg" href="' + esc(FM.tel(l.phone)) + '" aria-label="' + esc('Call ' + shown(l)) + '">' + ic('phone') + 'Call</a>' : '') +
@@ -368,27 +412,26 @@
       chipsHTML('status', LK.callStatuses, p + '-st-l') + '<p class="field__err" data-err="status" hidden></p></div>';
     h += '<div class="cq-fld" data-fld="outcome"><div class="cq-flabel"><span class="field__label" id="' + p + '-oc-l">Outcome</span>' + (lastO ? '<span class="cq-last">' + esc(lastO) + '</span>' : '') + '</div>' +
       chipsHTML('outcome', LK.outcomes, p + '-oc-l') + '<p class="field__err" data-err="outcome" hidden></p></div>';
+    h += '<label class="field cq-fld" data-fld="stage"><span class="field__label">Move to stage</span><select class="select" data-f="stage"><option value="">Stays in ' + esc(l.stage) + '</option>' +
+      LK.stages.map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>'; }).join('') + '</select><span class="field__err" data-err="stage" hidden></span></label>';
+    h += '<label class="field cq-fld" data-fld="lost" hidden><span class="field__label">Lost reason <span class="req" aria-hidden="true">*</span></span><select class="select" data-f="lost" aria-required="true"><option value="">Pick a reason</option>' +
+      LK.lostReasons.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('') + '</select><span class="field__err" data-err="lost" hidden></span></label>';
+    h += '<label class="field cq-fld" data-fld="note"><span class="field__label">Note</span><textarea class="textarea" rows="2" data-f="note" placeholder="What was said, what\'s next…"></textarea><span class="field__err" data-err="note" hidden></span></label>';
     h += '<div class="cq-fld" data-fld="next"><div class="cq-flabel"><span class="field__label" id="' + p + '-nx-l">Next follow-up<span class="req" data-req hidden aria-hidden="true">*</span></span></div>' +
-      '<div class="chips' + (H.isPhone() ? ' chips--grid' : '') + '" role="group" aria-labelledby="' + p + '-nx-l">' +
+      '<div class="chips" role="group" aria-labelledby="' + p + '-nx-l">' +
       quickTimes().map(function (q) { return '<button class="chip" type="button" data-next="' + q.at + '" aria-pressed="false" title="' + esc(FM.when(q.at)) + '">' + esc(q.label) + '</button>'; }).join('') +
       '<button class="chip" type="button" data-pickdate aria-pressed="false" aria-expanded="false">' + ic('calendar') + 'Pick date &amp; time</button></div>' +
       '<div class="cq-pick" data-pickrow hidden><label class="field"><span class="field__label">Date</span><input class="input" type="date" data-f="pickDay" min="' + TODAY + '"></label>' +
       '<label class="field"><span class="field__label">Time</span><input class="input" type="time" data-f="pickTime" step="900"></label></div>' +
       '<p class="cq-chosen" data-chosen hidden></p>' +
       '<p class="field__hint" data-hint></p><p class="field__err" data-err="next" hidden></p></div>';
-    h += '<label class="field cq-fld" data-fld="stage"><span class="field__label">Move to stage</span><select class="select" data-f="stage"><option value="">Stays in ' + esc(l.stage) + '</option>' +
-      LK.stages.map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>'; }).join('') + '</select><span class="field__err" data-err="stage" hidden></span></label>';
-    h += '<label class="field cq-fld" data-fld="lost" hidden><span class="field__label">Lost reason <span class="req" aria-hidden="true">*</span></span><select class="select" data-f="lost" aria-required="true"><option value="">Pick a reason</option>' +
-      LK.lostReasons.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('') + '</select><span class="field__err" data-err="lost" hidden></span></label>';
-    h += '<label class="field cq-fld" data-fld="note"><span class="field__label">Note</span><textarea class="textarea" rows="2" data-f="note" placeholder="What was said, what\'s next…"></textarea><span class="field__err" data-err="note" hidden></span></label>';
-    h += '<div class="cq-lines" data-lines></div>';
     return h;
   }
   function formCardInner(l) {
     return '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="cq-form-t">Log this call</h2><p class="card__sub">' + esc(shown(l)) + ' · ' + esc(l.stage) + '</p></div></div>' +
       '<div class="cq-fields">' + fieldsHTML(l, 'cqf') + '</div>' +
-      '<div class="cq-actions"><button class="btn" type="button" data-act="note">Save note</button><button class="btn btn--primary" type="button" data-act="log">Log call</button></div>' +
-      '<p class="cq-either">Either one deals the next card</p>';
+      '<div class="cq-act"><div class="cq-lines" data-lines></div>' +
+      '<div class="cq-actions"><p class="cq-either">Either one deals the next card</p><div class="cq-btns"><button class="btn" type="button" data-act="note">Save note</button><button class="btn btn--primary" type="button" data-act="log">Log call</button></div></div></div>';
   }
 
   /* ---------------------------------------------------------------- the rule (CallQueue.tsx 389-394, chaseRule.ts) */
@@ -430,6 +473,8 @@
     if (g.moved) lines += '<div class="cq-info" role="status">' + ic('info') + '<div><b>' + esc(moveTitle(shown(l), l.stage, g.moved.name)) + '</b>' + (g.lostPicked && F.lost === '' ? esc(W.lostFirst) : '') + '</div></div>';
     if (g.dropped && g.canNote) lines += '<p class="cq-amber">' + esc(g.armed ? W.noteDrops : g.needsDate ? W.noteNeedsDate : W.noteAsks) + '</p>';
     if (!g.armed) lines += '<p class="cq-grey">' + esc(W.callNeedsValue) + '</p>';
+    /* the date is the last field (live order), often below the fold: its reason also sits beside the buttons */
+    else if (g.needsDate) lines += '<p class="cq-grey">' + esc(W.callNeedsDate) + '</p>';
     q('[data-lines]').innerHTML = lines;
     ['status', 'outcome', 'stage', 'lost', 'next', 'note'].forEach(function (k) {
       var e = q('[data-err="' + k + '"]'); if (!e) return;
@@ -479,9 +524,20 @@
     var f = t.getAttribute && t.getAttribute('data-f');
     if (!f) return;
     if (f === 'note') { F.note = t.value; clearErr('note'); syncForm(); return; }
-    if (f === 'stage') { F.stage = t.value; if (!(F.stage && F.stage !== cur().stage && F.stage === 'Lost')) F.lost = ''; clearErr('stage'); clearErr('next'); syncForm(); return; }
+    if (f === 'stage') {
+      F.stage = t.value; if (!(F.stage && F.stage !== cur().stage && F.stage === 'Lost')) F.lost = ''; clearErr('stage'); clearErr('next'); syncForm();
+      if (e.type === 'change') { var lf = formRoot.querySelector('[data-fld="lost"]'); keepVisible(lf && !lf.hidden ? lf : t); }
+      return;
+    }
     if (f === 'lost') { F.lost = t.value; clearErr('lost'); syncForm(); return; }
     if (f === 'pickDay' || f === 'pickTime') { F[f] = t.value; setPicked(); syncForm(); }
+  }
+  /* laptop: a field that grows (Lost reason) or a footer that grows (the move line) never leaves the control under the glass footer */
+  function keepVisible(el) {
+    if (!el || !formRoot || formRoot.id !== 'cq-form' || window.innerWidth < 1180) return;
+    var act = formRoot.querySelector('.cq-act'); if (!act) return;
+    var over = el.getBoundingClientRect().bottom - act.getBoundingClientRect().top + 16;
+    if (over > 0) window.scrollBy({ top: over, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   function setPicked() {
     clearErr('next');
@@ -635,20 +691,36 @@
     logSheet = H.sheet({
       title: 'Log call', sub: shown(l) + ' · ' + l.stage, size: 'lg',
       body: '<div class="cq-fields">' + fieldsHTML(l, 'cqs') + '</div><p class="cq-noans__line">Either one deals the next card</p>',
-      footer: '<button class="sheet-btn" type="button" data-act="note">Save note</button><button class="sheet-btn sheet-btn--primary" type="button" data-act="log">Log call</button>',
-      onClose: function () { logSheet = null; formRoot = null; }
+      footer: '<div class="cq-lines" data-lines></div><button class="sheet-btn" type="button" data-act="note">Save note</button><button class="sheet-btn sheet-btn--primary" type="button" data-act="log">Log call</button>',
+      onClose: function (why) { logSheet = null; formRoot = null; if (why !== 'saved') askDiscard(); }
     });
     logSheet.el.classList.add('cq-sheet');
     formRoot = logSheet.el;
     restoreForm();
   }
   function closeLogSheet() { if (logSheet) { var s = logSheet; logSheet = null; formRoot = null; s.close('saved'); } }
+  /* phone only (spec §4): a half-filled sheet closed by drag, x, scrim or Back asks first; nothing is written either way */
+  function dirty() { return !!F && !!(F.status || F.outcome || F.stage || F.lost || F.note.trim() || F.next || F.pickDay); }
+  function askDiscard() {
+    if (!dirty() || !H.isPhone()) return;
+    var id = S.curId;
+    setTimeout(function () {                    /* after the closed sheet's history step settles */
+      if (S.curId !== id || logSheet) return;
+      H.confirm({ title: 'Not saved yet', text: 'Close without saving? What you picked or typed will be lost.', ok: 'Discard', cancel: 'Keep editing', danger: true })
+        .then(function (yes) {
+          if (S.curId !== id || !F) return;
+          if (yes) F = { status: '', outcome: '', stage: '', lost: '', note: '', next: '', picking: false, pickDay: '', pickTime: '' };
+          else setTimeout(openLogSheet, 280);
+        });
+    }, 120);
+  }
 
   /* ---------------------------------------------------------------- page-level actions */
   grid.addEventListener('click', function (e) {
     var a = e.target.closest('[data-act]'); if (!a || a.closest('#cq-form')) return;
     var k = a.getAttribute('data-act');
     if (k === 'noanswer') noAnswer();
+    else if (k === 'more') toggleNotes(a);
     else if (k === 'skip') skip();
     else if (k === 'wa') whatsapp();
   });
@@ -677,6 +749,7 @@
 
   /* ---------------------------------------------------------------- states (live Deck 1303-1412) */
   function stateCard(o) {
+    setAppTitle(false);
     grid.classList.add('is-single');
     document.documentElement.classList.remove('b-notabs');
     formRoot = null;
@@ -688,6 +761,7 @@
     return canBoard ? 'Overdue follow-ups are not in this list — they are on the <a class="link link--inline" href="' + href('followups.html') + '#overdue">Follow-ups board</a>.' : 'Overdue follow-ups are not in this list.';
   }
   function renderLoading() {
+    setAppTitle(false);
     grid.classList.add('is-single'); formRoot = null;
     grid.innerHTML = '<div class="state-skel-card" aria-busy="true" aria-label="Loading the queue">' +
       '<div class="state-skel state-skel--w40"></div><div class="state-skel state-skel--title"></div><div class="state-skel state-skel--w60"></div>' +
