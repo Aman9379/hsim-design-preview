@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>Settings · HSIM</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js"></script>
+<script src="assets/data-extra/settings.js"></script>
+<style>
+  /* Settings (live: web/src/pages/Settings.tsx + components/SmsByAdCard.tsx + components/settings/*). Page-only styles.
+     Laptop >= 1180: sticky section list at the left, the open section at the right (cards in pairs when the column is wide).
+     768-1179: the section list is a pill row above. Phone: a grouped list of sections; a section opens as its own screen. */
+  .st-layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .st-nav { position: sticky; top: calc(var(--shell-top) + 12px); padding: 12px; max-height: calc(100vh - var(--shell-top) - 28px); overflow-y: auto; overscroll-behavior: contain; }
+  .st-nav__group { padding: 14px 12px 6px; font: 600 12px/1.2 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .st-nav__group:first-child { padding-top: 4px; }
+  .st-nav__list { display: flex; flex-direction: column; gap: 2px; }
+  .st-nav__item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 0 10px 0 12px; border: 0; border-radius: 12px; background: none;
+    color: var(--ink-2); font: 500 14px/1.25 var(--font-text); text-align: left; cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
+  .st-nav__item .ic { width: 18px; height: 18px; flex: none; }
+  .st-nav__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (hover: hover) { .st-nav__item:hover { background: var(--tile); color: var(--ink); } }
+  .st-nav__item[aria-current='true'], .st-nav__item[aria-current='true']:hover { background: var(--black); color: #fff; }
+  @media (hover: hover) { .st-nav__item[aria-current='true']:hover { background: var(--black-hover); } }
+  .st-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); flex: none; }
+  .st-nav__item[aria-current='true'] .st-dot { background: #FF8F8F; }
+  .st-tag { flex: none; padding: 3px 8px; border-radius: 999px; background: var(--warn-tint); color: var(--warn); font: 600 12px/1.1 var(--font-text); }
+  .st-nav__item[aria-current='true'] .st-tag { background: rgba(255,255,255,.18); color: #fff; }
+
+  .st-main { min-width: 0; container-type: inline-size; }
+  .st-sec { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+  .st-sec:focus { outline: none; }
+  .st-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  @container (min-width: 860px) { .st-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  @media (max-width: 1179.98px) {
+    .st-layout { grid-template-columns: minmax(0, 1fr); }
+    .st-nav { position: static; max-height: none; overflow: visible; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+    .st-nav__group { display: none; }
+    .st-nav__groups { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+    .st-nav__groups::-webkit-scrollbar { display: none; }
+    .st-nav__list { flex-direction: row; gap: 8px; }
+    .st-nav__item { width: auto; flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow-card); }
+    .st-nav__label { overflow: visible; }
+  }
+
+  /* cards */
+  .st-card { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: calc(var(--shell-top) + 16px); }
+  .st-card:focus { outline: none; }
+  .st-card .card__head { margin-bottom: 0; align-items: flex-start; flex-wrap: wrap; row-gap: 10px; }
+  .st-card .card__titles { flex: 1 1 220px; }
+  .st-card .card__actions { flex-wrap: wrap; justify-content: flex-end; }
+  .st-card.is-flash { animation: st-flash 1.6s ease; }
+  @keyframes st-flash { 0%, 30% { box-shadow: 0 0 0 3px var(--brand), var(--shadow-card); } 100% { box-shadow: var(--shadow-card); } }
+  @media (prefers-reduced-motion: reduce) { .st-card.is-flash { animation: none; box-shadow: 0 0 0 3px var(--brand), var(--shadow-card); } }
+  .st-ic { width: 40px; height: 40px; border-radius: 12px; }
+  .st-ic .ic { width: 18px; height: 18px; }
+  .st-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .st-fields--2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+  .st-group { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .st-group__title { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
+  .st-hint { font-size: var(--fs-label); line-height: 1.5; color: var(--muted); }
+  .st-text { font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  .st-mono { font: 500 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+  .st-badge-hint { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 6px; background: var(--tile); color: var(--ink-2); font: 500 12.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .st-inline { display: flex; align-items: flex-end; gap: 8px; }
+  .st-inline > .field { flex: 1; min-width: 0; }
+  .st-inline > .btn { flex: none; }
+  .st-check-sub { display: block; margin: -4px 0 0 28px; }
+  .st-radios { display: flex; flex-direction: column; gap: 2px; }
+  .st-radios .check { align-items: flex-start; padding: 6px 0; }
+  .st-radios .check input { margin-top: 2px; }
+
+  /* status badge: neutral words, only the dot carries the colour (live ConnectionBadge) */
+  .st-conn { background: var(--tile); color: var(--ink-2); }
+  .st-conn::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #8A919C; flex: none; }
+  .st-conn[data-s='ok']::before { background: #16A34A; }
+  .st-conn[data-s='error']::before { background: var(--bad); }
+  .st-conn[data-s='waiting']::before { background: #E08A00; }
+  .st-conn[data-s='checking']::before { background: var(--brand); }
+  .st-detail { font-size: var(--fs-label); line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+  .st-detail.is-bad { color: var(--bad); font-weight: 600; }
+
+  /* alerts */
+  .st-alert { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 14px; background: var(--brand-tint); color: var(--ink-2); }
+  .st-alert > .ic { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--brand-text); }
+  .st-alert__text { flex: 1; min-width: 0; font-size: var(--fs-sm); line-height: 1.5; }
+  .st-alert__title { display: block; font-weight: 600; color: var(--ink); }
+  .st-alert--warn { background: var(--warn-tint); } .st-alert--warn > .ic { color: var(--warn); }
+  .st-alert--bad { background: var(--bad-tint); } .st-alert--bad > .ic { color: var(--bad); }
+  .st-alert--good { background: var(--good-tint); } .st-alert--good > .ic { color: var(--good); }
+  .st-alert ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+
+  /* pause switch */
+  .st-pause { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: var(--tile); }
+  .st-pause__text { flex: 1; min-width: 0; }
+  .st-pause__title { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
+  .st-pause__sub { margin-top: 2px; font-size: var(--fs-label); line-height: 1.45; color: var(--muted); }
+  .st-pause.is-paused { background: var(--warn-tint); }
+  .st-pause .switch { flex: none; min-width: 44px; min-height: 44px; justify-content: flex-end; }
+
+  /* save row */
+  .st-saverow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .st-status { font-size: var(--fs-label); color: var(--muted); }
+  .st-status.is-dirty { color: var(--warn); font-weight: 600; }
+  .st-status.is-bad { color: var(--bad); font-weight: 600; }
+  .st-status.is-ok { color: var(--good); font-weight: 600; }
+  .st-saverow .st-saverow__end { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* scrolling list boxes (forms 220, SMS ads 460) */
+  .st-box { border: 1px solid var(--line); border-radius: 14px; overflow-y: auto; overscroll-behavior: contain; }
+  .st-box--forms { max-height: 220px; }
+  .st-box--ads { max-height: 460px; }
+  .st-box__head { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 14px 6px; background: #fff;
+    font: 600 13px/1.3 var(--font-text); color: var(--ink); }
+  .st-box__head span:last-child { font-weight: 500; color: var(--muted); flex: none; }
+  .st-box .check { display: flex; padding: 4px 14px; min-height: 40px; }
+  .st-box .check > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-box__empty { padding: 12px 14px; font-size: var(--fs-label); color: var(--muted); }
+  .st-lc { color: var(--muted); font-size: 12.5px; }
+
+  /* list rows inside cards (connections, ads, accounts, forms, templates) */
+  .st-rows { display: flex; flex-direction: column; }
+  .st-row { display: flex; align-items: flex-start; gap: 10px; padding: 14px 0; min-width: 0; }
+  .st-row + .st-row { border-top: 1px solid var(--line); }
+  .st-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .st-row__title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font: 600 15px/1.35 var(--font-text); color: var(--ink); min-width: 0; }
+  .st-row__title > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .st-row__line { font-size: var(--fs-label); line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+  .st-row__line.is-amber { color: var(--warn); }
+  .st-row__line.is-red { color: var(--bad); }
+  .st-row__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .st-row__end { flex: none; display: flex; align-items: center; gap: 8px; }
+  .st-link-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 0; border: 0; background: none; text-align: left; cursor: pointer; color: var(--ink); font: inherit; border-radius: 12px; text-decoration: none; }
+  .st-link-row + .st-link-row { border-top: 1px solid var(--line); }
+  .st-link-row .st-row__main { gap: 2px; }
+  .st-link-row > .ic { flex: none; color: var(--muted); width: 18px; height: 18px; }
+  @media (hover: hover) { .st-link-row:hover .st-row__title > span:first-child { color: var(--brand-text); } .st-link-row:hover > .ic { color: var(--ink); } }
+
+  .st-conns { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 32px; }
+  @container (min-width: 860px) { .st-conns { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-conns .st-link-row:nth-child(2) { border-top: 0; } }
+
+  .st-acct { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 3px; }
+  .st-accts { display: flex; flex-direction: column; gap: 10px; }
+  .st-acct__head { display: flex; align-items: flex-start; gap: 12px; }
+  .st-acct__head .st-row__title { flex: 1; }
+  .st-acct .switch { flex: none; min-height: 32px; }
+  .st-fold { border-top: 1px solid var(--line); padding-top: 12px; }
+  .st-fold__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; margin-left: -10px; border: 0; border-radius: 10px; background: none; cursor: pointer; font: 600 14px/1.2 var(--font-text); color: var(--ink-2); }
+  .st-fold__btn .ic { width: 16px; height: 16px; transition: transform var(--dur) ease; }
+  .st-fold.is-open > .st-fold__btn .ic, .st-details.is-open > .st-fold__btn .ic { transform: rotate(90deg); }
+  @media (hover: hover) { .st-fold__btn:hover { background: var(--tile); color: var(--ink); } }
+  .st-fold > .st-accts { margin-top: 10px; }
+
+  .st-ad__state { font-size: var(--fs-label); color: var(--ink-2); }
+  .st-hist { margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: var(--tile); display: flex; flex-direction: column; gap: 8px; }
+  .st-hist__item { display: flex; align-items: flex-start; gap: 10px; font-size: var(--fs-label); line-height: 1.45; color: var(--ink-2); }
+  .st-hist__item > div { flex: 1; min-width: 0; }
+  .st-hist__item.is-removed { color: var(--muted); text-decoration: line-through; }
+
+  .st-form { padding: 12px 0; }
+  .st-form + .st-form { border-top: 1px solid var(--line); }
+  .st-form__head { display: flex; align-items: center; gap: 10px; }
+  .st-form__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); flex: none; }
+  .st-form__dot.is-on { background: var(--brand); }
+  .st-form__name { flex: 1; min-width: 0; font: 600 14.5px/1.35 var(--font-text); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-form__line { margin: 2px 0 0 18px; font-size: var(--fs-label); color: var(--muted); overflow-wrap: anywhere; }
+  .st-form__line.is-amber { color: var(--warn); font-weight: 600; }
+  .st-form__open { margin: 10px 0 2px 18px; padding: 14px; border-radius: 14px; background: var(--tile); display: flex; flex-direction: column; gap: 12px; }
+  .st-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); column-gap: 12px; }
+
+  .st-tpl__text { font-size: var(--fs-label); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .st-counter { margin-left: auto; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .st-labelrow { display: flex; align-items: baseline; gap: 8px; }
+  .st-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); }
+  .st-details > .st-fold__btn { color: var(--brand-text); }
+  @media (hover: hover) { .st-details > .st-fold__btn:hover { background: var(--brand-tint); color: var(--brand-text-hover); } }
+  .st-details__body { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-label); line-height: 1.5; color: var(--ink-2); }
+
+  .st-ro { margin-bottom: var(--gap); }
+  .st-test { display: flex; flex-direction: column; gap: 4px; }
+
+  /* phone: grouped list of sections */
+  .st-plist { display: none; flex-direction: column; gap: var(--gap); }
+  .st-pgroup__label { margin: 4px 4px 8px; font: 600 13px/1.2 var(--font-text); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+  .st-pcard { padding-top: 4px; padding-bottom: 4px; }
+  .st-prow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 0; border: 0; background: none; text-align: left; cursor: pointer; font: inherit; color: var(--ink); border-radius: 12px; }
+  .st-prow + .st-prow { border-top: 1px solid var(--line); }
+  .st-prow__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .st-prow__title { font: 600 15px/1.3 var(--font-text); }
+  .st-prow__status { font-size: 14px; line-height: 1.35; color: var(--muted); }
+  .st-prow__status.is-bad { color: var(--bad); font-weight: 500; }
+  .st-prow__status.is-dirty { color: var(--warn); font-weight: 600; }
+  .st-prow > .ic { flex: none; width: 18px; height: 18px; color: var(--muted); }
+  .st-prow:active { background: var(--tile); }
+
+  /* phone sticky Save for the dirty card (glass, above the tab bar) */
+  .st-savebar { display: none; }
+
+  @media (max-width: 767.98px) {
+    .st-layout { display: block; }
+    .st-nav { display: none; }
+    .st-plist { display: flex; }
+    html.st-insec .st-plist, html.st-insec #st-head { display: none; }
+    html:not(.st-insec) .st-main { display: none; }
+    .st-card .card__actions { width: 100%; justify-content: flex-start; margin-left: 0; }
+    .st-saverow .st-saverow__end { margin-left: 0; width: 100%; }
+    .st-saverow .btn { flex: 1 1 auto; }
+    .st-inline { flex-direction: column; align-items: stretch; }
+    .st-acct .switch { min-height: 44px; min-width: 44px; justify-content: flex-end; }
+    .st-box .check { min-height: 44px; }
+    .st-fold__btn { min-height: 44px; }
+    .st-form__open { margin-left: 0; }
+    .st-form__name, .st-box .check > span, .st-tpl__text { white-space: normal; overflow: visible; overflow-wrap: anywhere; }   /* no hover on a phone: show the whole name */
+    .st-tpl__text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .st-form__line { margin-left: 18px; }
+    .st-row__end .btn { min-width: 44px; }
+    .st-check-sub { margin-left: 32px; }
+    .st-savebar {
+      position: fixed; left: 0; right: 0; bottom: var(--shell-bottom); z-index: calc(var(--z-bar) + 1);
+      align-items: center; gap: 12px; padding: 10px 16px;
+      background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--chrome-filter, var(--glass-filter)); backdrop-filter: var(--chrome-filter, var(--glass-filter));
+      border-top: 1px solid var(--glass-border); box-shadow: 0 -1px 0 var(--glass-hairline), 0 -6px 24px rgba(15, 23, 42, .06);
+      --muted: var(--glass-muted); --brand-text: var(--glass-brand-text);
+    }
+    html.st-dirtybar .st-savebar { display: flex; }
+    html.st-dirtybar { --toast-offset: 72px; }
+    html.st-dirtybar .st-main { padding-bottom: 76px; }
+    .st-savebar__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .st-savebar__title { font: 600 14px/1.3 var(--font-text); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .st-savebar__status { font-size: 13px; color: var(--muted); }
+    .st-savebar .btn { flex: none; min-width: 108px; }
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .st-savebar { background: var(--glass-bg-solid); } }
+  @media (prefers-reduced-transparency: reduce) { .st-savebar { background: #FBFBFC; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div id="st-page">
+    <header class="b-head" id="st-head">
+      <div class="b-head__text">
+        <h1 class="b-head__title">Settings</h1>
+        <p class="b-head__sub">Integrations and alerts — secrets are never shown again after saving.</p>
+      </div>
+    </header>
+    <div id="st-ro"></div>
+    <div id="st-body" data-state-host data-skeleton="list" data-error-title="Could not load settings" data-error-text="The server did not answer. Your saved settings are safe.">
+      <div class="st-layout">
+        <nav class="card st-nav" id="st-nav" aria-label="Settings sections"></nav>
+        <div class="st-plist" id="st-plist"></div>
+        <div class="st-main" id="st-main"></div>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="st-savebar" id="st-savebar" role="region" aria-label="Unsaved changes">
+  <div class="st-savebar__text"><span class="st-savebar__title" id="st-sb-title"></span><span class="st-savebar__status" id="st-sb-status" aria-live="polite"></span></div>
+  <button class="btn btn--primary" type="button" id="st-sb-save"><span>Save</span></button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var H = window.HSIM, D = window.HSIM_DATA, X = D.settingsPage, fmt = D.fmt, esc = H.esc;
+  var params = new URLSearchParams(location.search);
+  var FAIL = params.get('fail') === '1';
+  HSIM.mountShell({ active: 'more', title: 'Settings', page: 'settings', back: { label: 'Home', href: 'home.html' } });
+
+  /* ------------------------------------------------------------------ who may edit (live: canEdit = owner || admin; a
+     non-admin only arrives with the settings tick the owner gave, and then sees everything disabled). ?readonly=1
+     previews that ticked person. */
+  var READONLY_PREVIEW = params.get('readonly') === '1';
+  function roleNow() { return H.role(); }
+  function canEdit() { var r = roleNow(); return !READONLY_PREVIEW && (r === 'owner' || r === 'admin'); }
+  function allowed() { return READONLY_PREVIEW || H.canOpen('settings'); }
+
+  var SAVED_PH = '••• saved', KEEP = 'Leave blank to keep the current value';
+  var MAX_TPL = 10, MAX_ACCTS = 30;
+  var NOW = D.NOW;   /* '2026-12-11 16:10' */
+  var nowClock = function () { return fmt.time(NOW); };
+  var users = D.users.filter(function (u) { return u.is_active; });
+  var nameOf = function (id) { var u = D.user(id); return u ? u.name : 'someone no longer on the team'; };
+  var plural = function (n, one, many) { return n + ' ' + (n === 1 ? one : many); };
+  var monthWords = function (ym) { return ym ? fmt.month(ym) : ''; };
+  var dayClock = function (at) { return fmt.dayShort(at.slice(0, 10)) + ', ' + fmt.time(at); };
+  var whenLow = function (at) { var w = fmt.when(at); return /^(Today|Yesterday)/.test(w) ? w.charAt(0).toLowerCase() + w.slice(1) : w; };
+  var whenWords = function (at) { return at.slice(0, 10) === D.TODAY ? 'today, ' + fmt.time(at) : dayClock(at); };
+  var ic = function (n, c) { return H.icon(n, c); };
+
+  /* ------------------------------------------------------------------ sections (live card order, grouped) */
+  var GROUPS = [
+    { label: '', items: [{ k: 'overview', label: 'Overview', icon: 'pulse', cards: [] }] },
+    { label: 'Lead sources', items: [
+      { k: 'facebook', label: 'Facebook pages', icon: 'megaphone', cards: ['fb1', 'fb2'] },
+      { k: 'adaccounts', label: 'Ad accounts', icon: 'chart', cards: ['adacc'] },
+      { k: 'sms', label: 'SMS by ad', icon: 'verified', cards: ['sms'] },
+      { k: 'sheets', label: 'Google Sheets', icon: 'layers', cards: ['sheet', 'landing'] },
+      { k: 'whatsapp', label: 'WhatsApp Leads', icon: 'whatsapp', cards: ['wa'] }] },
+    { label: 'Lead handling', items: [
+      { k: 'assignment', label: 'Who gets new leads', icon: 'users', cards: ['leads'] },
+      { k: 'forms', label: 'Form owners', icon: 'list', cards: ['forms'] },
+      { k: 'tracker', label: 'Tracker sheet', icon: 'upload', cards: ['push'] }] },
+    { label: 'Alerts and messages', items: [
+      { k: 'alerts', label: 'Telegram and alerts', icon: 'bell', cards: ['telegram', 'alerts'] },
+      { k: 'templates', label: 'WhatsApp Templates', icon: 'message', cards: ['tpl'] }] },
+    { label: 'Sign-in and email', items: [
+      { k: 'signin', label: 'Security and email', icon: 'lock', cards: ['security', 'zoho'] }] }
+  ];
+  var SECS = {}, CARD_SEC = {};
+  GROUPS.forEach(function (g) { g.items.forEach(function (s) { SECS[s.k] = s; s.cards.forEach(function (c) { CARD_SEC[c] = s.k; }); }); });
+  /* hash aliases other pages link to (email-templates.html links #email) */
+  var ALIAS = { email: 'zoho', zoho: 'zoho', telegram: 'telegram', security: 'security', otp: 'security', 'sms-ads': 'sms', 'ad-accounts': 'adacc', 'sheet-push': 'push', templates: 'tpl', 'whatsapp-templates': 'tpl', 'form-owners': 'forms', landing: 'landing', website: 'sheet', 'facebook-karnal': 'fb1', 'facebook-chandigarh': 'fb2' };
+
+  /* ------------------------------------------------------------------ card state: saved (what the server holds) vs draft */
+  var C = {};
+  function card(key, o) { o.key = key; o.draft = JSON.parse(JSON.stringify(o.saved)); o.touched = {}; o.tried = false; o.saving = false; o.justSaved = false; C[key] = o; return o; }
+  var P1 = X.pages[0], P2 = X.pages[1];
+  card('security', { title: 'Security', saved: { otp: X.security.otp } });
+  card('telegram', { title: 'Telegram', saved: { token: '', chatId: X.telegram.chatId }, secrets: { token: { set: X.telegram.tokenSet, hint: X.telegram.tokenHint } } });
+  card('fb1', { title: P1.title, saved: { pageId: P1.pageId, token: '', verifyToken: P1.verifyToken, appSecret: '', ticks: X.forms.filter(function (f) { return f.ticked; }).map(function (f) { return f.id; }) },
+    secrets: { token: { set: P1.tokenSet, hint: P1.tokenHint }, appSecret: { set: P1.appSecretSet } } });
+  card('fb2', { title: P2.title, saved: { pageId: P2.pageId, token: '' }, secrets: { token: { set: P2.tokenSet, hint: P2.tokenHint } } });
+  card('adacc', { title: 'Facebook ad accounts', saved: { adToken: '' }, secrets: { adToken: { set: X.adToken.set, hint: X.adToken.hint } } });
+  card('sms', { title: 'SMS verification by ad', saved: {}, noSave: true });
+  ['sheet', 'landing'].forEach(function (k) {
+    var s = X.sheets[k];
+    card(k, { title: k === 'sheet' ? 'Website Form (Google Sheet)' : 'Landing Pages (Google Sheet)', saved: { mode: s.mode, url: s.url, secret: '' }, secrets: { secret: { set: s.secretSet, hint: s.secretHint } } });
+  });
+  card('wa', { title: 'WhatsApp Leads', saved: { verifyToken: X.whatsapp.verifyToken, appSecret: '', accessToken: '', flowId: X.whatsapp.flowId },
+    secrets: { appSecret: { set: X.whatsapp.appSecretSet }, accessToken: { set: X.whatsapp.accessTokenSet, hint: X.whatsapp.accessHint } } });
+  card('leads', { title: 'New lead assignment', saved: { mode: X.leads.mode, fixedTo: X.leads.fixedTo ? String(X.leads.fixedTo) : '', franchise: X.forms.filter(function (f) { return f.franchise; }).map(function (f) { return f.id; }) } });
+  card('forms', { title: 'Forms and the people on them', saved: { routing: X.routing } });
+  card('push', { title: 'Google Sheet (push)', saved: { sheetUrl: X.sheetpush.sheetUrl, scriptUrl: X.sheetpush.scriptUrl, secret: '', instant: X.sheetpush.instant }, secrets: { secret: { set: X.sheetpush.secretSet, hint: X.sheetpush.secretHint } } });
+  card('zoho', { title: 'Email', saved: { dc: X.zoho.dc, clientId: '', clientSecret: '', refresh: '', from: X.zoho.from, senderName: X.zoho.senderName },
+    secrets: { clientId: { set: X.zoho.clientIdSet, hint: X.zoho.clientIdHint }, clientSecret: { set: X.zoho.clientSecretSet }, refresh: { set: X.zoho.refreshSet } } });
+  card('alerts', { title: 'Alerts', saved: { untouchedHours: String(X.alerts.untouchedHours), digestTime: X.alerts.digestTime, instant: X.alerts.instant } });
+  card('tpl', { title: 'WhatsApp Templates', saved: { list: X.templates }, toastOnSave: true });
+
+  /* things that save at once (live PauseFeed + Reply to Hi): not part of a card's draft */
+  var LIVE = { fb1Paused: !!P1.paused, sheetPaused: !!X.sheets.sheet.paused, landingPaused: !!X.sheets.landing.paused, waPaused: !!X.whatsapp.paused, helloReply: !!X.whatsapp.helloReply };
+  var ST = JSON.parse(JSON.stringify(X.status));
+  var DELIVERY = { fb1: P1.delivery, fb2: P2.delivery };
+  var accounts = JSON.parse(JSON.stringify(X.adAccounts));
+  var smsAds = JSON.parse(JSON.stringify(X.smsAds));
+  var smsQ = '', smsHistOpen = null, openForm = null, tokenTest = null, offOpen = false, howOpen = false;
+
+  var same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+  function dirty(k) { var c = C[k]; return !c.noSave && !same(c.draft, c.saved); }
+  function anyDirty() { return Object.keys(C).some(dirty); }
+  function secretOf(k, f) { return (C[k].secrets || {})[f] || null; }
+
+  /* ------------------------------------------------------------------ validation (live error words) */
+  var DIGITS_MINUS = /^-?\d+$/;
+  var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  function errorsOf(k) {
+    var c = C[k], d = c.draft, e = {};
+    if (k === 'telegram' && d.chatId.trim() !== '' && !DIGITS_MINUS.test(d.chatId.trim())) e.chatId = 'Digits only, optional leading minus — a group id usually starts with -100';
+    if (k === 'fb1' && d.pageId.trim() !== '' && d.pageId.trim() === C.fb2.draft.pageId.trim()) e.pageId = 'This is the Page ID saved on Facebook Leads Chandigarh — each card needs its own page';
+    if (k === 'fb2' && d.pageId.trim() !== '' && d.pageId.trim() === C.fb1.draft.pageId.trim()) e.pageId = 'This is the Page ID saved on Facebook Leads Karnal — each card needs its own page';
+    if (k === 'zoho' && d.from.trim() !== '' && !EMAIL.test(d.from.trim())) e.from = 'Must be an email address';
+    if (k === 'alerts') {
+      var h = Number(d.untouchedHours);
+      if (d.untouchedHours.trim() === '' || !Number.isInteger(h) || h < 1 || h > 168) e.untouchedHours = 'Enter a value between 1 and 168 hours';
+      if (!d.digestTime) e.digestTime = 'Pick a time — the digest cannot be sent without one';
+    }
+    if (k === 'leads' && d.mode === 'fixed') {
+      if (!d.fixedTo) e.fixedTo = 'Choose who the leads should go to';
+      else { var u = D.user(+d.fixedTo); if (!u || !u.is_active) e.fixedTo = 'The person set here is no longer on the team'; else if (u.assignment_paused) e.fixedTo = 'paused'; }
+    }
+    return e;
+  }
+  function valid(k) { return !Object.keys(errorsOf(k)).length; }
+
+  /* ------------------------------------------------------------------ markup helpers */
+  function badgeConn(state, idle) {
+    if (!canEdit()) return '';
+    var map = { ok: 'Connected', error: 'Not working', waiting: 'Waiting for data', off: idle || 'Not set up', checking: 'Checking…' };
+    var s = ST[state] || { state: 'off' };
+    return '<span class="badge st-conn" data-s="' + s.state + '" title="' + esc(s.message || '') + '">' + esc(map[s.state] || map.off) + '</span>';
+  }
+  function detailConn(state) {
+    if (!canEdit()) return '';
+    var s = ST[state]; if (!s || !s.message) return '';
+    return '<p class="st-detail' + (s.state === 'error' ? ' is-bad' : '') + '">' + esc(s.message) + '</p>';
+  }
+  function head(key, iconName, tone, title, sub, actions) {
+    return '<div class="card__head"><span class="icsq st-ic ' + (tone || '') + '">' + ic(iconName) + '</span>' +
+      '<div class="card__titles"><h2 class="card__title" id="t-' + key + '">' + esc(title) + '</h2><p class="card__sub">' + esc(sub) + '</p></div>' +
+      (actions ? '<div class="card__actions">' + actions + '</div>' : '') + '</div>';
+  }
+  function cardOpen(key, cls) { return '<article class="card st-card ' + (cls || '') + '" id="card-' + key + '" data-card="' + key + '" tabindex="-1" aria-labelledby="t-' + key + '">'; }
+  function field(k, f, o) {
+    o = o || {};
+    var id = 'f-' + k + '-' + f, sec = secretOf(k, f);
+    var type = sec ? 'password' : (o.type || 'text');
+    var ph = sec && sec.set ? SAVED_PH : (o.ph || '');
+    var hint = sec && sec.set ? (o.keepHint || KEEP) : (o.hint || '');
+    var badge = sec && sec.set && sec.hint ? ' <span class="st-badge-hint" title="The last characters of the saved value">' + esc(sec.hint) + '</span>' : '';
+    var attrs = ' id="' + id + '" data-c="' + k + '" data-f="' + f + '" type="' + type + '"' + (o.inputmode ? ' inputmode="' + o.inputmode + '"' : '') +
+      (o.max ? ' maxlength="' + o.max + '"' : '') + (o.min != null ? ' min="' + o.min + '"' : '') + (o.maxn != null ? ' max="' + o.maxn + '"' : '') +
+      (o.readonly ? ' readonly' : '') + ' placeholder="' + esc(ph) + '" autocomplete="' + (sec ? 'new-password' : 'off') + '" spellcheck="false"' +
+      ' aria-describedby="' + id + '-h ' + id + '-e"';
+    var input = o.select ? '<select class="select"' + attrs.replace(' type="' + type + '"', '') + '>' + o.select.map(function (op) { return '<option value="' + esc(op[0]) + '">' + esc(op[1]) + '</option>'; }).join('') + '</select>'
+      : '<input class="input"' + attrs + '>';
+    var copy = o.copy ? '<button class="btn" type="button" data-copy="' + o.copy + '" aria-label="Copy ' + esc(o.label) + '">' + ic('copy', 'ic--sm') + '<span>Copy</span></button>' : '';
+    var body = copy ? '<div class="st-inline"><div class="field">' + input + '</div>' + copy + '</div>' : input;
+    return '<div class="field" data-wrap="' + k + '.' + f + '"' + (o.hidden ? ' hidden' : '') + '>' +
+      '<label class="field__label" for="' + id + '">' + esc(o.label) + '</label>' + body +
+      '<p class="field__hint" id="' + id + '-h"' + (hint || badge ? '' : ' hidden') + ' data-hint="' + k + '.' + f + '">' + esc(hint) + badge + '</p>' +
+      '<p class="field__err" id="' + id + '-e" data-err="' + k + '.' + f + '" hidden></p></div>';
+  }
+  function checkbox(k, f, label, sub) {
+    var id = 'f-' + k + '-' + f;
+    return '<div><label class="check" for="' + id + '"><input type="checkbox" id="' + id + '" data-c="' + k + '" data-f="' + f + '"><span>' + esc(label) + '</span></label>' +
+      (sub ? '<span class="st-hint st-check-sub">' + esc(sub) + '</span>' : '') + '</div>';
+  }
+  function radios(k, f, list, labelText) {
+    return '<fieldset class="field" style="border:0;padding:0;margin:0;min-width:0"><legend class="field__label" style="padding:0;margin-bottom:6px">' + esc(labelText) + '</legend><div class="st-radios">' +
+      list.map(function (o, i) {
+        var id = 'f-' + k + '-' + f + '-' + i;
+        return '<label class="check" for="' + id + '"><input type="radio" name="' + k + '-' + f + '" id="' + id + '" value="' + esc(o[0]) + '" data-c="' + k + '" data-f="' + f + '">' +
+          '<span>' + esc(o[1]) + (o[2] ? '<span class="st-hint" style="display:block">' + esc(o[2]) + '</span>' : '') + '</span></label>';
+      }).join('') + '</div></fieldset>';
+  }
+  function saveRow(k, extra) {
+    if (!canEdit()) return '';
+    return '<div class="st-saverow"><button class="btn btn--primary btn--sm" type="button" data-save="' + k + '"><span>Save</span></button>' +
+      '<span class="st-status" data-status="' + k + '" aria-live="polite"></span>' + (extra ? '<span class="st-saverow__end">' + extra + '</span>' : '') + '</div>';
+  }
+  function alertBox(tone, title, text, iconName, attrs) {
+    return '<div class="st-alert' + (tone ? ' st-alert--' + tone : '') + '" ' + (attrs || '') + '>' + ic(iconName || (tone === 'warn' || tone === 'bad' ? 'alert' : 'info')) +
+      '<div class="st-alert__text">' + (title ? '<span class="st-alert__title">' + esc(title) + '</span>' : '') + (text || '') + '</div></div>';
+  }
+  function pauseBox(liveKey, runningText, pausedText, label) {
+    var paused = LIVE[liveKey];
+    return '<div class="st-pause' + (paused ? ' is-paused' : '') + '" data-pausebox="' + liveKey + '"><div class="st-pause__text"><p class="st-pause__title">' + (paused ? 'Paused' : 'Taking leads') + '</p>' +
+      '<p class="st-pause__sub">' + esc(paused ? pausedText : runningText) + '</p></div>' +
+      '<label class="switch"><input type="checkbox" role="switch" data-live="' + liveKey + '"' + (paused ? '' : ' checked') + (canEdit() ? '' : ' disabled') + ' aria-label="' + esc(label || 'Take leads from this source') + '"></label></div>';
+  }
+
+  /* ------------------------------------------------------------------ Security */
+  function zohoCanSend() { var s = C.zoho.secrets; return s.clientId.set && s.clientSecret.set && s.refresh.set; }
+  function cardSecurity() {
+    return cardOpen('security') + head('security', 'lock', 'icsq--grey', 'Security', 'How people sign in to the CRM') +
+      checkbox('security', 'otp', 'Ask for an emailed code at sign-in', 'After the password is accepted, a six-digit code is emailed and must be entered. A browser can be trusted for 30 days so the code is not asked for every time.') +
+      alertBox('', 'If email stops working, sign-in stops too', 'A code that cannot be sent refuses the login rather than letting the password through on its own. Browsers trusted in the last 30 days still get in, so keep one — otherwise turning this back off needs access to the server.', 'info', 'data-show="sec-cansend" hidden') +
+      alertBox('warn', 'Not in force yet', 'A code is only required once this CRM can actually send one — set up the Email card further down this page. Until then everybody signs in with a password alone.', 'alert', 'data-show="sec-nosend" hidden') +
+      saveRow('security') + '</article>';
+  }
+
+  /* ------------------------------------------------------------------ Telegram */
+  function cardTelegram() {
+    var actions = badgeConn('telegram');
+    return cardOpen('telegram') + head('telegram', 'message', '', 'Telegram', 'One team group for every alert — new leads, follow-ups, daily digest', actions) +
+      '<div class="st-fields">' + field('telegram', 'token', { label: 'Bot token', ph: 'Paste the token from @BotFather' }) +
+      '<div class="st-inline">' + field('telegram', 'chatId', { label: 'Group chat ID', ph: '-1001234567890', inputmode: 'numeric' }) +
+      (canEdit() ? '<button class="btn" type="button" data-act="find-groups"><span>Find my group</span></button>' : '') + '</div>' +
+      '<div data-slot="groups" hidden></div></div>' + detailConn('telegram') +
+      saveRow('telegram', canEdit() ? '<button class="btn btn--sm" type="button" data-act="tg-test" title="Posts a real message to the group — proves delivery, not just reachability">' + ic('zap', 'ic--sm') + '<span>Send test message</span></button>' : '') + '</article>';
+  }
+
+  /* ------------------------------------------------------------------ Facebook Leads Karnal / Chandigarh */
+  var DELIVERY_BADGE = { checking: ['Checking…', 'checking'], not_configured: ['Not set up', 'off'], unknown: ["Can't check", 'error'], not_subscribed: ['Switched off', 'waiting'], partial: ['Not on for leads', 'waiting'], subscribed: ['Switched on', 'ok'] };
+  var POLL_SAFETY_NET = 'Nothing is being lost while this is off — the 5-minute sync is still bringing every lead in.';
+  function deliveryWords(slot) {
+    var st = DELIVERY['fb' + slot], app = X.pages[slot - 1].appName;
+    if (st === 'subscribed') return { head: 'Facebook is set to send this Page\'s new leads to the CRM as they come in, through ' + app + '.', next: null,
+      caveats: ['This is what Facebook is configured to do, not proof that a lead has arrived. The CRM stores a webhook lead and a lead the 5-minute sync picked up identically, so it cannot tell you from its own records which path a lead took.',
+        'If leads still arrive in batches, the two checks left are in the Meta app dashboard: the app-level leadgen webhook field subscription, and the app being in Live mode.'] };
+    if (st === 'not_subscribed') return { head: 'Instant delivery is NOT switched on. Facebook is not sending this Page\'s leads to the CRM at all, so they only appear when the 5-minute catch-up sync goes and fetches them — which is why they land in batches instead of one at a time.',
+      next: 'Switch on instant delivery below. This changes a setting on your Facebook Page.', caveats: [] };
+    if (st === 'unknown') return { head: 'The CRM could not reach the server to ask.', next: null, caveats: [], safety: true };
+    return { head: 'Add the Page ID and access token above first — until they are saved there is nothing to ask Facebook with.', next: null, caveats: [] };
+  }
+  function instantDelivery(slot) {
+    if (!canEdit()) return '';   /* live: if (!isAdmin) return null */
+    var st = DELIVERY['fb' + slot], b = DELIVERY_BADGE[st] || DELIVERY_BADGE.not_configured, w = deliveryWords(slot);
+    var btn = '';
+    if (st === 'not_subscribed' || st === 'partial') btn = '<button class="btn btn--sm btn--primary" type="button" data-act="turn-on" data-slot="' + slot + '"><span>' + (DELIVERY['fail' + slot] ? 'Try again' : 'Turn on instant delivery') + '</span></button>';
+    if (st === 'unknown') btn = '<button class="btn btn--sm" type="button" data-act="check-delivery" data-slot="' + slot + '"><span>Check again</span></button>';
+    var noSecret = slot === 1 ? !C.fb1.secrets.appSecret.set : !C.fb1.secrets.appSecret.set;
+    return '<div class="st-group" data-delivery="' + slot + '"><div class="hstack hstack--wrap" style="justify-content:space-between"><p class="st-group__title">Optional — instant delivery</p>' +
+      '<span class="badge st-conn" data-s="' + b[1] + '">' + esc(b[0]) + '</span></div>' +
+      '<p class="st-text">' + esc(w.head) + '</p>' + (w.next ? '<p class="st-hint">' + esc(w.next) + '</p>' : '') +
+      (w.safety ? '<p class="st-hint">' + esc(POLL_SAFETY_NET) + '</p>' : '') +
+      (btn ? '<div>' + btn + '</div>' : '') +
+      (noSecret ? alertBox('bad', 'Nothing can get in until the app secret is saved', 'Without it the CRM cannot tell a real delivery from Facebook apart from a forged one and turns every one of them away. Fill it in and press Save.', 'alert') : '') +
+      (w.caveats.length ? '<ul class="st-hint" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">' + w.caveats.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul>' : '') +
+      '</div>';
+  }
+  function formsBox() {
+    var ticks = C.fb1.draft.ticks, both = !!C.fb2.saved.pageId;
+    var shown = X.forms.filter(function (f) { return f.status !== 'ARCHIVED' || ticks.indexOf(f.id) >= 0; });
+    var hiddenArch = X.forms.length - shown.length;
+    var groups = both ? [1, 2] : [1];
+    var html = groups.map(function (slot) {
+      var list = shown.filter(function (f) { return f.slot === slot; });
+      var on = list.filter(function (f) { return ticks.indexOf(f.id) >= 0; }).length;
+      var rows = list.length ? list.map(function (f) {
+        var id = 'tick-' + f.id;
+        return '<label class="check" for="' + id + '" title="' + esc(f.name) + '"><input type="checkbox" id="' + id + '" data-tick="' + f.id + '"' + (ticks.indexOf(f.id) >= 0 ? ' checked' : '') + (canEdit() ? '' : ' disabled') + '>' +
+          '<span>' + esc(f.name) + (f.status !== 'ACTIVE' ? ' <span class="st-lc">' + esc(f.status.toLowerCase()) + '</span>' : '') + '</span></label>';
+      }).join('') : '<p class="st-box__empty">No live lead form on this page.</p>';
+      return (both ? '<div class="st-box__head"><span>' + esc(X.pages[slot - 1].pageName) + '</span><span>' + on + ' of ' + list.length + '</span></div>' : '') + rows;
+    }).join('');
+    var n = ticks.length;
+    var count = 'Reading ' + n + ' of ' + (X.forms.length) + ' forms' + (hiddenArch ? ' · ' + hiddenArch + ' archived hidden' : '');
+    var warn = n === 0 ? alertBox('warn', 'No form is ticked', 'The sync reads only the ticked forms, so no Facebook lead comes in until one is ticked.', 'alert') : '';
+    if (!canEdit()) return '<div class="field"><span class="field__label">Lead forms to read</span><p class="st-detail is-bad">Could not list the forms: only an owner or admin can ask Facebook for them.</p></div>';
+    return '<div class="field" data-forms><span class="field__label" id="forms-l">Lead forms to read</span><p class="st-hint" data-formcount>' + esc(count) + '</p>' + warn +
+      '<div class="st-box st-box--forms" role="group" aria-labelledby="forms-l">' + html + '</div></div>';
+  }
+  function cardFb1() {
+    var bothSet = !!C.fb2.saved.pageId;
+    var run = bothSet ? 'Switch off to stop new leads from both pages' : 'Switch off to stop new leads arriving';
+    var held = 'New leads' + (bothSet ? ' from both pages' : '') + ' are held in Live Feed — they come in when you switch this back on';
+    return cardOpen('fb1') + head('fb1', 'megaphone', '', P1.title, 'Lead forms straight into the CRM', badgeConn('fb1')) +
+      pauseBox('fb1Paused', run, held, 'Take leads from Facebook') +
+      '<div class="st-fields st-fields--2">' + field('fb1', 'pageId', { label: 'Page ID', ph: 'The number in your Page’s About section', inputmode: 'numeric' }) +
+      field('fb1', 'token', { label: 'Access token', ph: 'Paste a Page or System User token', hint: 'Must be a Page or System User token — a user token stops working after 60 days' }) + '</div>' +
+      '<div data-slot="forms">' + formsBox() + '</div>' + detailConn('fb1') +
+      '<div data-slot="delivery1">' + instantDelivery(1) + '</div>' +
+      '<div class="st-fields st-fields--2">' + field('fb1', 'verifyToken', { label: 'Verify token', ph: 'Any phrase — type the same in the Meta app', copy: 'fb-verify' }) +
+      field('fb1', 'appSecret', { label: 'App secret', ph: 'From the Meta app → Settings → Basic' }) + '</div>' +
+      saveRow('fb1') + '</article>';
+  }
+  function cardFb2() {
+    var connected = !!C.fb2.saved.pageId && ST.fb2 && ST.fb2.state === 'ok';
+    return cardOpen('fb2') + head('fb2', 'megaphone', 'icsq--orange', P2.title, 'A second page’s lead forms, into this same CRM', canEdit() ? (C.fb2.saved.pageId ? badgeConn('fb2') : '<span class="badge st-conn" data-s="off">Not connected yet</span>') : '') +
+      '<div data-show="fb2-paused"' + (LIVE.fb1Paused ? '' : ' hidden') + '>' + alertBox('warn', '', 'Paused on the Facebook Leads Karnal card, so this page’s new leads are held in Live Feed too.', 'alert') + '</div>' +
+      '<div class="st-fields st-fields--2">' + field('fb2', 'pageId', { label: 'Page ID', ph: 'The second page’s ID', inputmode: 'numeric' }) +
+      field('fb2', 'token', { label: 'Access token', ph: 'Paste a Page or System User token', hint: 'Must be a Page or System User token — a user token stops working after 60 days' }) + '</div>' +
+      '<p class="st-hint" data-show="fb2-removing" hidden>Saving with no Page ID stops reading this page. Its leads already in the CRM stay, with the city Chandigarh.</p>' +
+      detailConn('fb2') +
+      (connected ? '<div data-slot="delivery2">' + instantDelivery(2) + '</div><p class="st-hint">New leads from this page follow New lead assignment like any other lead. To give one form to one person, use Forms and the people on them.</p>' : '') +
+      '<p class="st-hint">Both pages must be under the same Facebook App: they share its verify token and app secret, kept on the Facebook Leads Karnal card. Its forms are ticked on that card too.</p>' +
+      saveRow('fb2') + '</article>';
+  }
+
+  /* ------------------------------------------------------------------ Facebook ad accounts */
+  function acctBadge() {
+    var on = accounts.filter(function (a) { return a.enabled; });
+    if (!accounts.length) return ['Not set', 'off'];
+    if (!on.length) return ['No account on', 'waiting'];
+    var look = on.filter(function (a) { return a.past && a.past.stopped; }).length;
+    return look ? [plural(on.length, 'account', 'accounts') + ' on · ' + look + ' ' + (look === 1 ? 'needs' : 'need') + ' a look', 'waiting'] : [plural(on.length, 'account', 'accounts') + ' on', 'ok'];
+  }
+  function acctLines(a) {
+    var out = [];
+    var meta = [a.label, a.currency, a.timezone, a.meta_status, 'Business: ' + a.business, 'checked ' + dayClock(a.checked_at)].join(' · ');
+    out.push('<p class="st-row__line">' + esc(meta) + '</p>');
+    out.push('<p class="st-row__line">' + esc(['Shared Ads token', 'System User', 'never expires', 'ads_read yes', 'spend readable'].join(' · ')) + '</p>');
+    out.push('<div class="hstack hstack--wrap" style="gap:4px 8px"><span class="st-row__line">' + esc(a.legacy ? 'Counts every month (the account the CRM imported before).' : 'Counts from ' + monthWords(a.count_from)) + '</span>' +
+      (!a.legacy && canEdit() ? '<button class="btn btn--ghost btn--sm" type="button" data-act="acct-edit" data-id="' + a.account_id + '"><span>Change</span></button>' : '') + '</div>');
+    if (a.enabled) out.push('<p class="st-row__line">' + esc(a.day_ok_at.slice(0, 10) === D.TODAY ? 'Today’s spend: updated ' + fmt.time(a.day_ok_at) : 'Today’s spend: last updated ' + dayClock(a.day_ok_at)) + '</p>');
+    else out.push('<p class="st-row__line">' + esc('Today’s spend: last updated ' + dayClock(a.day_ok_at)) + '</p>');
+    out.push('<p class="st-row__line">' + esc('Monthly: imported ' + whenWords(a.monthly_ok_at)) + '</p>');
+    var p = a.past;
+    if (p.stopped) out.push('<div class="hstack hstack--wrap" style="gap:4px 8px"><span class="st-row__line is-amber">' + esc('Past months: stopped after ' + p.fails + ' failures: ' + p.error) + '</span>' +
+      (canEdit() ? '<button class="btn btn--ghost btn--sm" type="button" data-act="acct-again" data-id="' + a.account_id + '"><span>Try again</span></button>' : '') + '</div>');
+    else if (p.queued) out.push('<p class="st-row__line">' + esc('Past months: money 0 of 2 · lead links 0 of 2 · next step about ' + fmt.time('2026-12-11 16:15')) + '</p>');
+    else out.push('<p class="st-row__line">' + esc('Past months: done ' + dayClock(p.done_at)) + '</p>');
+    if (a.tier === 'standard_access') out.push('<p class="st-row__line">Marketing API: Full</p>');
+    return out.join('');
+  }
+  function acctRow(a) {
+    return '<div class="st-acct" data-account="' + a.account_id + '"><div class="st-acct__head"><p class="st-row__title"><span>' + esc(a.label) + '</span>' +
+      '<span class="st-row__line">' + esc(a.account_id) + '</span>' + (a.page ? '<span class="badge badge--blue">' + esc(a.page) + '</span>' : '') + (!a.enabled ? '<span class="badge">off</span>' : '') + '</p>' +
+      '<label class="switch"><input type="checkbox" role="switch" data-act="acct-toggle" data-id="' + a.account_id + '"' + (a.enabled ? ' checked' : '') + (canEdit() ? '' : ' disabled') + ' aria-label="' + esc((a.enabled ? 'Turn off ' : 'Turn on ') + a.label) + '"></label></div>' +
+      acctLines(a) +
+      (canEdit() ? '<div class="st-row__acts"><button class="btn btn--sm" type="button" data-act="acct-edit" data-id="' + a.account_id + '">' + ic('edit', 'ic--sm') + '<span>Edit</span></button>' +
+        '<button class="btn btn--sm" type="button" data-act="acct-check" data-id="' + a.account_id + '">' + ic('refresh', 'ic--sm') + '<span>Check</span></button></div>' : '') + '</div>';
+  }
+  function acctList() {
+    var on = accounts.filter(function (a) { return a.enabled; }), off = accounts.filter(function (a) { return !a.enabled; });
+    if (!accounts.length) return '<p class="st-hint">None yet. The first account you add becomes the account the CRM imported before.</p>';
+    return (on.length ? '<div class="st-accts">' + on.map(acctRow).join('') + '</div>' : '<p class="st-hint">No account is on.</p>') +
+      (off.length ? '<div class="st-fold' + (offOpen ? ' is-open' : '') + '"><button class="st-fold__btn" type="button" data-act="fold-off" aria-expanded="' + offOpen + '" aria-controls="st-off">' + ic('chevron-right') + '<span>Turned off (' + off.length + ')</span></button>' +
+        '<div class="st-accts" id="st-off"' + (offOpen ? '' : ' hidden') + '>' + off.map(acctRow).join('') + '</div></div>' : '');
+  }
+  function cardAdAcc() {
+    var b = acctBadge(), full = accounts.length >= MAX_ACCTS;
+    return cardOpen('adacc') + head('adacc', 'chart', '', 'Facebook ad accounts', 'Monthly spend per ad from Ads Manager, for the Ad Spend page', canEdit() ? '<span class="badge st-conn" data-s="' + b[1] + '" data-acctbadge>' + esc(b[0]) + '</span>' : '') +
+      '<div class="field" data-wrap="adacc.adToken"><div class="st-labelrow"><label class="field__label" for="f-adacc-adToken">Shared Ads token</label>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-act="how" style="margin-left:auto">' + ic('help', 'ic--sm') + '<span>How?</span></button></div>' +
+      '<input class="input" id="f-adacc-adToken" data-c="adacc" data-f="adToken" type="password" autocomplete="new-password" placeholder="' + (C.adacc.secrets.adToken.set ? SAVED_PH : 'Paste a System User token with ads_read') + '" aria-describedby="f-adacc-adToken-h">' +
+      '<p class="field__hint" id="f-adacc-adToken-h">' + (C.adacc.secrets.adToken.set ? esc(KEEP) + ' <span class="st-badge-hint">' + esc(C.adacc.secrets.adToken.hint) + '</span><br>' : '') +
+      'Used by every account below that has no token of its own. Recommended: one System User token with ads_read, and every account shared with HSIM\'s Business Manager.</p></div>' +
+      '<div class="st-test" data-slot="tokentest"></div>' +
+      saveRow('adacc', canEdit() ? '<button class="btn btn--sm" type="button" data-act="token-test"><span>Test before saving</span></button>' : '') +
+      '<div class="st-group"><p class="st-group__title">Ad accounts</p><div data-slot="accts">' + acctList() + '</div>' +
+      (canEdit() ? '<div><button class="btn btn--sm" type="button" data-act="acct-add"' + (full ? ' disabled' : '') + '>' + ic('plus', 'ic--sm') + '<span>Add ad account</span></button>' +
+        (full ? '<p class="st-hint" style="margin-top:6px">30 ad accounts is the most the CRM keeps.</p>' : '') + '</div>' : '') + '</div></article>';
+  }
+
+  /* ------------------------------------------------------------------ SMS verification by ad */
+  function markNow(ad) {
+    var live = ad.history.filter(function (h) { return !h.removed; }).sort(function (a, b) { return a.from < b.from ? 1 : -1; })[0];
+    return live || null;
+  }
+  function markWords(m) { return m ? (m.on ? 'SMS on' : 'SMS off') + ' since ' + fmt.day(m.from) : 'Not marked — its leads read Unknown'; }
+  function smsRows() {
+    var q = smsQ.trim().toLowerCase();
+    var list = smsAds.filter(function (a) { return !q || a.ad_name.toLowerCase().indexOf(q) >= 0 || String(a.ad_id).indexOf(q) >= 0; });
+    if (!smsAds.length) return '<p class="st-hint">No Facebook lead has come from an ad yet.</p>';
+    if (!list.length) return '<p class="st-hint">No ad matches that search.</p>';
+    return '<div class="st-box st-box--ads"><div class="st-rows" style="padding:0 14px">' + list.map(function (a) {
+      var m = markNow(a), open = smsHistOpen === a.ad_id;
+      var hist = a.history.slice().sort(function (x, y) { return x.at < y.at ? 1 : -1; });
+      return '<div class="st-row" data-ad="' + a.ad_id + '"><div class="st-row__main">' +
+        '<p class="st-row__title"><span>' + esc(a.ad_name || 'Ad with no name') + '</span>' + (a.pending ? '<span class="badge badge--blue">Updating leads</span>' : '') + '</p>' +
+        '<p class="st-row__line">' + esc('ID ' + a.ad_id + ' · ' + plural(a.leads, 'lead', 'leads') + ' · newest ' + whenLow(a.newest)) + '</p>' +
+        '<p class="st-ad__state">' + esc(markWords(m)) + '</p>' +
+        '<div class="st-row__acts">' + (canEdit() ? '<button class="btn btn--sm" type="button" data-act="sms-mark" data-on="1" data-id="' + a.ad_id + '">' + ic('check', 'ic--sm') + '<span>Mark SMS on</span></button>' +
+          '<button class="btn btn--sm" type="button" data-act="sms-mark" data-on="0" data-id="' + a.ad_id + '">' + ic('close', 'ic--sm') + '<span>Mark SMS off</span></button>' : '') +
+          (hist.length ? '<button class="btn btn--ghost btn--sm" type="button" data-act="sms-hist" data-id="' + a.ad_id + '" aria-expanded="' + open + '">' + ic('history', 'ic--sm') + '<span>' + (open ? 'Hide history' : 'History (' + hist.length + ')') + '</span></button>' : '') + '</div>' +
+        (open ? '<div class="st-hist">' + hist.map(function (h) {
+          return '<div class="st-hist__item' + (h.removed ? ' is-removed' : '') + '"><div><b>' + esc((h.on ? 'SMS on' : 'SMS off') + ' from ' + fmt.day(h.from)) + '</b><br>' +
+            esc('Marked by ' + h.by + ' on ' + dayClock(h.at)) + (h.note ? '<br>' + esc('Note: ' + h.note) : '') + (h.removed ? ' · removed' : '') + '</div>' +
+            (canEdit() && !h.removed ? '<button class="btn btn--ghost btn--sm" type="button" data-act="sms-remove" data-id="' + a.ad_id + '" data-h="' + h.id + '">' + ic('trash', 'ic--sm') + '<span>Remove</span></button>' : '') + '</div>';
+        }).join('') + '</div>' : '') +
+        '</div></div>';
+    }).join('') + '</div></div>';
+  }
+  function cardSms() {
+    return cardOpen('sms') + head('sms', 'verified', 'icsq--good', 'SMS verification by ad', 'Which Facebook ads ask for an SMS code, for the Leads page\'s SMS filter') +
+      '<p class="st-hint">Facebook does not tell the CRM which ads have “Require SMS verification” on, so mark each ad the way it is set in Ads Manager. Its leads read Verified (SMS on) or Not verified (SMS off) from the start you pick; leads before it stay Unknown.</p>' +
+      '<div class="search">' + ic('search') + '<input class="input" type="search" id="sms-q" data-ro-keep aria-label="Search ads" placeholder="Search by ad name or ID" autocomplete="off"></div>' +
+      '<div data-slot="smsrows">' + smsRows() + '</div></article>';
+  }
+
+  /* ------------------------------------------------------------------ Website Form / Landing Pages */
+  function cardSheet(k) {
+    var mode = C[k].draft.mode;
+    var held = mode === 'poll' ? 'Rows stay in the sheet and arrive when you switch this back on' : 'New rows are held in Live Feed — they come in when you switch this back on';
+    var title = k === 'sheet' ? 'Website Form (Google Sheet)' : 'Landing Pages (Google Sheet)';
+    var sub = k === 'sheet' ? 'Enquiries from the hsim.in website enquiry form, via its Google Sheet' : 'Landing page enquiries from their sheet into the CRM';
+    return cardOpen(k) + head(k, 'layers', k === 'sheet' ? 'icsq--good' : 'icsq--orange', title, sub, badgeConn(k)) +
+      pauseBox(k + 'Paused', 'Switch off to stop new leads arriving', held) +
+      radios(k, 'mode', [['webhook', 'Webhook — instant push from the sheet (recommended)'], ['poll', 'Poll — cron fetches every few minutes']], 'Mode') +
+      '<div class="st-fields st-fields--2">' + field(k, 'url', { label: 'Apps Script URL', ph: 'The web app URL from Apps Script', hint: 'Poll mode only' }) +
+      field(k, 'secret', { label: 'Secret', ph: 'Shared secret — use the same value in Apps Script' }) + '</div>' +
+      detailConn(k) + saveRow(k) + '</article>';
+  }
+
+  /* ------------------------------------------------------------------ WhatsApp Leads */
+  function callbackUrl() { return location.origin + '/api/webhooks/whatsapp'; }
+  function cardWa() {
+    var karnal = C.fb1.saved.verifyToken;
+    var replyBadge = canEdit() ? (LIVE.helloReply ? '<span class="badge st-conn" data-s="' + ST.whatsapp_reply.state + '">' + (ST.whatsapp_reply.state === 'ok' ? 'Connected' : 'Not working') + '</span>' : '<span class="badge st-conn" data-s="off">Off</span>') : '';
+    return cardOpen('wa') + head('wa', 'whatsapp', 'icsq--good', 'WhatsApp Leads', 'Leads from your WhatsApp Flow form', badgeConn('whatsapp')) +
+      pauseBox('waPaused', 'Switch off to stop new leads arriving', 'Forms that arrive wait in the Live Feed — press Retry there to make each lead') +
+      '<div class="st-fields">' +
+      '<div class="field"><label class="field__label" for="f-wa-cb">Callback URL</label><div class="st-inline"><div class="field"><input class="input st-mono" id="f-wa-cb" type="text" readonly data-ro-keep value="' + esc(callbackUrl()) + '"></div>' +
+      '<button class="btn" type="button" data-copy="wa-cb" aria-label="Copy Callback URL"' + (canEdit() ? '' : ' disabled') + '>' + ic('copy', 'ic--sm') + '<span>Copy</span></button></div>' +
+      '<p class="field__hint">Paste this in the Meta app → WhatsApp → Configuration, with the verify token below.</p></div>' +
+      '<div class="st-fields st-fields--2">' + field('wa', 'verifyToken', { label: 'Verify token', ph: karnal || 'Type a verify token', copy: 'wa-verify' }) +
+      field('wa', 'appSecret', { label: 'App secret', ph: 'Paste the app secret', hint: karnal ? 'Blank = the app secret on the Facebook Leads Karnal card' : 'Blank = the app secret on the Facebook Leads Karnal card, which has none saved yet' }) + '</div>' +
+      '<div class="st-fields st-fields--2">' + field('wa', 'accessToken', { label: 'Access token', ph: 'Paste the System user token', hint: 'System user token with whatsapp_business_messaging and whatsapp_business_management — used only to send your Flow when someone says Hi' }) +
+      field('wa', 'flowId', { label: 'Flow ID', ph: '1234567890123456', inputmode: 'numeric', hint: 'The number in WhatsApp Manager → Flows' }) + '</div></div>' +
+      '<p class="st-hint">A lead is made when someone submits your WhatsApp Flow form. Name its questions name, city, course and email; every other answer is kept on the lead.</p>' +
+      detailConn('whatsapp') + saveRow('wa') +
+      '<div class="st-group"><div class="st-pause" style="background:var(--tile)"><div class="st-pause__text"><p class="st-pause__title">Reply to Hi with the form</p>' +
+      '<p class="st-pause__sub">When someone sends Hi, Hello or Namaste, the CRM replies with your Flow form — every time they send one — and thanks them, with HSIM\'s contact details, once they submit it. Paused WhatsApp Leads also stops these replies.</p></div>' +
+      '<label class="switch"><input type="checkbox" role="switch" data-live="helloReply"' + (LIVE.helloReply ? ' checked' : '') + (canEdit() ? '' : ' disabled') + ' aria-label="Reply to Hi with the form"></label></div>' +
+      (canEdit() ? '<div class="hstack hstack--wrap">' + replyBadge + '<span class="st-detail" data-replymsg>' + esc(LIVE.helloReply ? (LIVE.waPaused ? 'WhatsApp Leads is paused, so no reply goes out.' : ST.whatsapp_reply.message) : 'Off — a Hi gets no reply.') + '</span></div>' : '') +
+      '</div></article>';
+  }
+
+  /* ------------------------------------------------------------------ New lead assignment (+ franchise) */
+  var MODE_WORDS = { round_robin: 'shared out to whoever has the fewest open leads', fixed: 'all to one person', none: 'left unassigned' };
+  function fallbackTarget(d) { return d.mode === 'fixed' && d.fixedTo ? 'all to ' + nameOf(+d.fixedTo) : MODE_WORDS[d.mode]; }
+  function namedForms(ids) {
+    var n = ids.map(function (id) { var f = X.forms.filter(function (x) { return x.id === id; })[0]; return f ? f.name : ''; }).filter(Boolean);
+    return n.length <= 1 ? n.join('') : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
+  }
+  function franchiseState() {
+    var d = C.leads.draft, s = C.leads.saved;
+    if (!d.franchise.length && s.franchise.length) return alertBox('warn', 'Saving now switches franchise routing off', esc('Leads from ' + namedForms(s.franchise) + ' go back into the rule above, like any other lead: ' + fallbackTarget(d) + '.'), 'alert');
+    if (d.franchise.length) return alertBox('good', 'Franchise leads come to the owner', esc('Leads from ' + namedForms(d.franchise) + ' skip the rule above. They are matched on the form itself, so renaming ' + (d.franchise.length === 1 ? 'it' : 'them') + ' on Facebook changes nothing.'), 'check-circle');
+    return alertBox('', 'Franchise routing is off', esc('No form is ticked and no form name is set, so a franchise enquiry follows the rule above like any other lead: ' + fallbackTarget(d) + '.'), 'info');
+  }
+  function franchiseWarn() {
+    var out = '';
+    var unread = C.leads.draft.franchise.filter(function (id) { return C.fb1.saved.ticks.indexOf(id) < 0; });
+    if (unread.length) out += alertBox('warn', 'Not being read', esc(namedForms(unread) + (unread.length === 1 ? ' is' : ' are') + ' not ticked under Lead forms to read on the Facebook Leads Karnal card, so no lead comes from ' + (unread.length === 1 ? 'it' : 'them') + ' at all.'), 'alert');
+    if (X.ownerIds.length !== 1) out += alertBox('warn', X.ownerIds.length ? 'More than one owner' : 'No owner', 'There is no single account the CRM can call “the owner”, so a franchise lead arrives unassigned.', 'alert');
+    return out;
+  }
+  function cardLeads() {
+    var opts = [['', 'Choose a person']].concat(users.map(function (u) { return [String(u.id), u.name + (u.assignment_paused ? ' — paused from new leads' : '')]; }));
+    var fr = X.forms.filter(function (f) { return f.status === 'ACTIVE'; }).sort(function (a, b) { return (b.franchise ? 1 : 0) - (a.franchise ? 1 : 0); });   /* the franchise forms first, so the ticked ones show without scrolling */
+    return cardOpen('leads') + head('leads', 'users', '', 'New lead assignment', 'Leads that arrive on their own — Facebook, WhatsApp, the sheets, the API') +
+      radios('leads', 'mode', [['round_robin', 'Share them out — whoever has the fewest open leads'], ['fixed', 'One person gets all of them'], ['none', 'Nobody — leave them unassigned', 'They collect under the Unassigned chip on the Leads page for someone to claim']], 'When a new lead arrives') +
+      field('leads', 'fixedTo', { label: 'Give them all to', select: opts, hidden: true }) +
+      '<div data-slot="fixedalert"></div>' +
+      '<div class="st-group"><p class="st-group__title">Franchise enquiries</p>' +
+      '<p class="st-hint">Somebody asking to open an HSIM centre is not a student. Leads from a franchise form skip the rule above and go straight to the owner, and the team group announces them as a franchise lead.</p>' +
+      '<div data-slot="franchise">' + franchiseState() + franchiseWarn() + '</div>' +
+      '<div class="field"><span class="field__label" id="fr-l">Franchise lead forms</span><div class="st-box st-box--forms" role="group" aria-labelledby="fr-l">' +
+      fr.map(function (f) { var id = 'fr-' + f.id; return '<label class="check" for="' + id + '" title="' + esc(f.name) + '"><input type="checkbox" id="' + id + '" data-fr="' + f.id + '"' + (canEdit() ? '' : ' disabled') + '><span>' + esc(f.name) + '</span></label>'; }).join('') +
+      '</div></div></div>' + saveRow('leads') + '</article>';
+  }
+  function fixedAlert() {
+    var d = C.leads.draft; if (d.mode !== 'fixed' || !d.fixedTo) return '';
+    var u = D.user(+d.fixedTo); if (!u) return '';
+    if (u.assignment_paused) {
+      var saved = C.leads.saved.mode === 'fixed' && C.leads.saved.fixedTo === d.fixedTo;
+      return saved ? alertBox('warn', u.name + ' is away but still gets every new lead', 'In this mode one person gets every lead, even while away on the Users page. Resume them there, or choose someone else, before this card can be saved.', 'alert')
+        : alertBox('warn', u.name + ' is paused from new leads', 'Resume them on the Users page first — until then this cannot be saved.', 'alert');
+    }
+    return '';
+  }
+
+  /* ------------------------------------------------------------------ Forms and the people on them */
+  function fbForms() { return X.forms.filter(function (f) { return !f.franchise; }); }
+  function destLine(r) {
+    if (!r || !r.users.length) return null;
+    var others = r.users.filter(function (id) { return String(id) !== String(r.owner); }).map(nameOf);
+    if (r.owner) return 'All to ' + nameOf(r.owner) + (others.length ? ' · ' + others.join(', ') + ' can open them too' : '');
+    if (r.users.length === 1) return 'All to ' + nameOf(r.users[0]);
+    return 'In turn, one each: ' + r.users.map(nameOf).join(', ');
+  }
+  function cardForms() {
+    var R = C.forms.draft.routing, S = C.forms.saved.routing;
+    var all = fbForms(), shown = all.filter(function (f) { return f.status === 'ACTIVE' || R[f.id]; }), arch = all.length - shown.length;
+    var assigned = shown.filter(function (f) { return R[f.id] && R[f.id].users.length; }).length;
+    var count = (assigned ? assigned + ' of ' + shown.length + ' assigned' : 'No form assigned · ' + shown.length + ' listed') + (arch ? ' · ' + arch + ' archived hidden' : '');
+    var people = users.filter(function (u) { return u.role !== 'owner' || true; });
+    return cardOpen('forms') + head('forms', 'list', 'icsq--grey', 'Forms and the people on them', 'Send one Facebook form\'s leads to particular people: in turn, one each, or all to the owner you pick') +
+      '<p class="st-hint">' + esc(count) + '</p><div>' + shown.map(function (f) {
+        var r = R[f.id], line = destLine(r), removed = !r && S[f.id], isOpen = openForm === f.id && canEdit();
+        var unread = r && C.fb1.saved.ticks.indexOf(f.id) < 0;
+        var gone = r && r.users.filter(function (id) { var u = D.user(id); return !u || !u.is_active; }).length;
+        return '<div class="st-form" data-form="' + f.id + '"><div class="st-form__head"><span class="st-form__dot' + (line ? ' is-on' : '') + '" aria-hidden="true"></span>' +
+          '<span class="st-form__name" title="' + esc(f.name) + '">' + esc(f.name) + '</span>' +
+          (canEdit() ? '<button class="btn btn--sm' + (isOpen ? ' btn--black' : '') + '" type="button" data-act="form-open" data-id="' + f.id + '" aria-expanded="' + isOpen + '"><span>' + (isOpen ? 'Done' : line ? 'Change' : 'Assign') + '</span></button>' : '') + '</div>' +
+          (line ? '<p class="st-form__line">' + esc(line) + '</p>' : removed ? '<p class="st-form__line is-amber">Assignment removed — press Save</p>' : '<p class="st-form__line">Follows New lead assignment</p>') +
+          (unread ? '<p class="st-form__line is-amber">Not ticked under Lead forms to read, so no lead comes from it.</p>' : '') +
+          (gone ? '<p class="st-form__line is-amber">Someone on this form is no longer active.</p>' : '') +
+          (isOpen ? formEditor(f, r || { users: [], owner: null }) : '') + '</div>';
+      }).join('') + '</div>' +
+      '<p class="st-hint">Each lead has ONE owner, the person whose turn it was or the owner you picked, and counts on their card only. When you pick an owner, the other people ticked can open it too. Calls and stage moves count for whoever makes them.</p>' +
+      saveRow('forms') + '</article>';
+  }
+  function formEditor(f, r) {
+    var ownerOpts = '<option value="">In turn, one each</option>' + r.users.map(function (id) { return '<option value="' + id + '"' + (String(r.owner) === String(id) ? ' selected' : '') + '>' + esc(nameOf(id)) + '</option>'; }).join('');
+    return '<div class="st-form__open"><div class="field"><span class="field__label" id="pp-' + f.id + '">People on this form</span><div class="st-people" role="group" aria-labelledby="pp-' + f.id + '">' +
+      users.filter(function (u) { return u.role !== 'owner'; }).map(function (u) {
+        var id = 'pp-' + f.id + '-' + u.id;
+        return '<label class="check" for="' + id + '"><input type="checkbox" id="' + id + '" data-person="' + u.id + '" data-form-id="' + f.id + '"' + (r.users.indexOf(u.id) >= 0 ? ' checked' : '') + '><span>' + esc(u.name) + '</span></label>';
+      }).join('') + '</div></div>' +
+      '<div class="field"><label class="field__label" for="own-' + f.id + '">Who owns them</label><select class="select" id="own-' + f.id + '" data-owner-of="' + f.id + '"' + (r.users.length ? '' : ' disabled') + '>' + ownerOpts + '</select>' +
+      '<p class="field__hint">' + (r.owner ? esc('Every new lead goes to ' + nameOf(r.owner) + '. The other people ticked can open it too.') : 'New leads go to them in turn, one each. Only the person who gets a lead sees it.') + '</p></div>' +
+      (r.users.length ? '<div><button class="btn btn--danger-soft btn--sm" type="button" data-act="form-remove" data-id="' + f.id + '">' + ic('trash', 'ic--sm') + '<span>Remove assignment</span></button></div>' : '') + '</div>';
+  }
+
+  /* ------------------------------------------------------------------ Google Sheet (push) */
+  function cardPush() {
+    var sp = X.sheetpush;
+    var status = sp.lastSync ? sp.rows + ' leads · last full sync ' + whenWords(sp.lastSync) : sp.rows + ' leads ready — never synced';
+    var open = canEdit() || true ? '<button class="btn btn--sm" type="button" data-act="open-sheet" data-ro-keep' + (C.push.saved.sheetUrl ? ' title="Open the sheet in a new tab"' : ' disabled title="Paste the sheet link below and press Save"') + '>' + ic('external', 'ic--sm') + '<span>Open sheet</span></button>' : '';
+    return cardOpen('push') + head('push', 'upload', 'icsq--good', 'Google Sheet (push)', 'Send CRM leads out to your own tracker sheet', open) +
+      '<div><p class="st-text"><b>' + esc(status) + '</b></p><p class="st-hint">' + esc(C.push.saved.instant ? 'Updates as leads change, and reconciles every hour.' : 'Reconciles every hour. Instant updates are off.') + '</p></div>' +
+      '<div class="st-fields">' + field('push', 'sheetUrl', { label: 'Google Sheet link', ph: 'Paste the sheet’s address', hint: 'The sheet the leads land in — used for the Open sheet link above' }) +
+      '<div class="st-fields st-fields--2">' + field('push', 'scriptUrl', { label: 'Apps Script URL', ph: 'The web app URL from Apps Script', hint: 'Deploy docs/sheet-push.gs in your sheet as a web app, then paste its URL' }) +
+      field('push', 'secret', { label: 'Secret', ph: 'Shared secret — use the same value in Apps Script' }) + '</div></div>' +
+      checkbox('push', 'instant', 'Update the sheet as soon as a lead is added or edited') + saveRow('push') + '</article>';
+  }
+
+  /* ------------------------------------------------------------------ Email (Zoho) */
+  function cardZoho() {
+    var actions = (canEdit() ? '<button class="btn btn--sm" type="button" data-act="zoho-test" title="Mints a fresh token and reads the mailbox — sends nothing"><span>Test connection</span></button>' : '') + badgeConn('zoho');
+    return cardOpen('zoho') + head('zoho', 'mail', 'icsq--orange', 'Email', 'OAuth instead of an app password — scoped, and revocable from Zoho', actions) +
+      '<p class="st-hint">' + (zohoCanSend() ? 'This is the transport in use.' : 'Fill these in and this becomes the transport.') + '</p>' +
+      field('zoho', 'dc', { label: 'Data centre', select: [['in', 'India — zoho.in'], ['com', 'United States — zoho.com'], ['eu', 'Europe — zoho.eu'], ['com.au', 'Australia — zoho.com.au'], ['jp', 'Japan — zoho.jp']], hint: 'Where the Zoho account lives. A token from one region is refused by the others.' }) +
+      '<div class="st-fields st-fields--2">' + field('zoho', 'clientId', { label: 'Client ID', ph: 'Paste the client ID', hint: 'From the Self Client you create in the Zoho API console' }) +
+      field('zoho', 'clientSecret', { label: 'Client secret', ph: 'Paste the client secret' }) + '</div>' +
+      field('zoho', 'refresh', { label: 'Refresh token', ph: 'Paste the refresh token', hint: 'Not the grant token — exchange the grant once, and store what comes back' }) +
+      '<div class="st-fields st-fields--2">' + field('zoho', 'from', { label: 'Send from', type: 'email', inputmode: 'email', ph: 'Leave blank to use the mailbox\'s own address', hint: 'Must be an address this Zoho account owns, or Zoho refuses the send' }) +
+      field('zoho', 'senderName', { label: 'Sender name', ph: 'HSIM Institute', hint: 'What a student sees in their inbox' }) + '</div>' +
+      '<div class="st-details' + (howOpen ? ' is-open' : '') + '"><button class="st-fold__btn" type="button" data-act="fold-how" aria-expanded="' + howOpen + '" aria-controls="st-how-body">' + ic('chevron-right') + '<span>How to get these</span></button><div class="st-details__body" id="st-how-body"' + (howOpen ? '' : ' hidden') + '>' +
+      '<p>1. Open the Zoho API console for your data centre and create a <b>Self Client</b>.</p><p>2. Copy the <b>Client ID</b> and <b>Client Secret</b> into the fields above.</p>' +
+      '<p>3. Generate a grant token for these scopes: <code class="st-mono">' + esc(X.zoho.scopes) + '</code></p>' +
+      '<p>4. Exchange the grant token once for a <b>refresh token</b>, and paste that above.</p>' +
+      '<p class="st-hint">The refresh token does not expire. The hourly access token is fetched automatically and is never written to the database.</p>' +
+      '<p class="st-hint">Mailbox account id detected: <code class="st-mono">' + esc(X.zoho.accountId) + '</code></p></div></div>' +
+      detailConn('zoho') + saveRow('zoho') + '</article>';
+  }
+
+  /* ------------------------------------------------------------------ Alerts */
+  function cardAlerts() {
+    return cardOpen('alerts') + head('alerts', 'bell', 'icsq--orange', 'Alerts', 'When and how to send reminders') +
+      '<div class="st-fields st-fields--2">' + field('alerts', 'untouchedHours', { label: 'Untouched alert (hours)', type: 'number', inputmode: 'numeric', min: 1, maxn: 168, hint: 'Alert is sent if a lead has no activity for this many hours' }) +
+      field('alerts', 'digestTime', { label: 'Daily digest time', type: 'time', hint: 'Daily summary message at this time (IST)' }) + '</div>' +
+      '<p class="st-hint" data-digestwords></p>' +
+      checkbox('alerts', 'instant', 'Instant alert — message as soon as a new lead arrives') +
+      '<p class="st-hint" data-show="alerts-instant-off" hidden>Franchise enquiries are still announced to the group — see Franchise enquiries under New lead assignment.</p>' +
+      saveRow('alerts') + '</article>';
+  }
+
+  /* ------------------------------------------------------------------ WhatsApp Templates (+ Email Templates link) */
+  function cardTpl() {
+    var list = C.tpl.draft.list, full = list.length >= MAX_TPL;
+    return cardOpen('tpl') + head('tpl', 'message', 'icsq--good', 'WhatsApp Templates', 'Opens WhatsApp with the message ready — the counsellor still presses send',
+      canEdit() ? '<button class="btn btn--sm" type="button" data-act="tpl-add"' + (full ? ' disabled title="Max 10 templates allowed"' : '') + '>' + ic('plus', 'ic--sm') + '<span>Add template</span></button>' : '') +
+      (full && canEdit() ? '<p class="st-hint">Max 10 templates allowed</p>' : '') +
+      (list.length ? '<div class="st-rows">' + list.map(function (t, i) {
+        return '<div class="st-row"><div class="st-row__main"><p class="st-row__title"><span>' + esc(t.name) + '</span></p><p class="st-tpl__text" title="' + esc(t.text) + '">' + esc(t.text) + '</p></div>' +
+          (canEdit() ? '<div class="st-row__end"><button class="btn btn--sm btn--icon" type="button" data-act="tpl-edit" data-i="' + i + '" aria-label="Edit ' + esc(t.name) + '">' + ic('edit', 'ic--sm') + '</button>' +
+            '<button class="btn btn--sm btn--icon" type="button" data-act="tpl-del" data-i="' + i + '" aria-label="Delete ' + esc(t.name) + '">' + ic('trash', 'ic--sm') + '</button></div>' : '') + '</div>';
+      }).join('') + '</div>' : '<p class="st-hint">No templates yet — create your first with ‘+ Add template’</p>') +
+      saveRow('tpl') + '</article>' +
+      (H.canOpen('email-templates') ? '<a class="card st-card st-emailrow" href="email-templates.html"><span class="st-link-row" style="padding:0"><span class="icsq st-ic icsq--orange">' + ic('mail') + '</span>' +
+        '<span class="st-row__main"><span class="st-row__title"><span>Email Templates</span></span><span class="st-row__line">The emails students get on their own have their own page</span></span>' + ic('chevron-right') + '</span></a>' : '');
+  }
+
+  /* ------------------------------------------------------------------ Overview */
+  var CONNS = [
+    { card: 'fb1', st: 'fb1', label: 'Facebook Leads Karnal', icon: 'megaphone', field: 'token' },
+    { card: 'fb2', st: 'fb2', label: 'Facebook Leads Chandigarh', icon: 'megaphone', field: 'token' },
+    { card: 'adacc', acct: true, label: 'Facebook ad accounts', icon: 'chart' },
+    { card: 'sheet', st: 'sheet', label: 'Website Form (Google Sheet)', icon: 'layers', field: 'secret' },
+    { card: 'landing', st: 'landing', label: 'Landing Pages (Google Sheet)', icon: 'layers', field: 'secret' },
+    { card: 'wa', st: 'whatsapp', label: 'WhatsApp Leads', icon: 'whatsapp', field: 'accessToken' },
+    { card: 'wa', st: 'whatsapp_reply', label: 'Reply to Hi', icon: 'whatsapp', live: 'helloReply' },
+    { card: 'telegram', st: 'telegram', label: 'Telegram', icon: 'message', field: 'token' },
+    { card: 'zoho', st: 'zoho', label: 'Email (Zoho)', icon: 'mail', field: 'clientId' }
+  ];
+  var STATE_WORD = { ok: 'Connected', error: 'Not working', waiting: 'Waiting for data', off: 'Not set up', checking: 'Checking…' };
+  function connState(c) {
+    if (c.live && !LIVE[c.live]) return { state: 'off', message: 'Off — a Hi gets no reply.' };
+    if (c.acct) {
+      var b = acctBadge(), stop = accounts.filter(function (a) { return a.enabled && a.past && a.past.stopped; })[0];
+      return { state: b[1], message: stop ? stop.label + ': past months stopped after ' + stop.past.fails + ' failures — press Try again' : b[0] + '.' };
+    }
+    return ST[c.st] || { state: 'off', message: '' };
+  }
+  function needs() { return CONNS.filter(function (c) { var s = connState(c).state; return s === 'error' || s === 'waiting'; }); }
+  function secOverview() {
+    if (!canEdit()) {
+      return '<section class="st-sec" data-sec="overview" tabindex="-1" aria-label="Overview"><div class="card st-card"><div class="card__head"><span class="icsq st-ic icsq--grey">' + ic('lock') + '</span><div class="card__titles"><h2 class="card__title">Overview</h2>' +
+        '<p class="card__sub">Connection status needs an owner or admin account, so it is not shown here.</p></div></div>' + phoneConnList(true) + '</div></section>';
+    }
+    var n = needs();
+    var att = '<article class="card st-card" id="card-attention"><div class="card__head"><span class="icsq st-ic ' + (n.length ? 'icsq--bad' : 'icsq--good') + '">' + ic(n.length ? 'alert' : 'check-circle') + '</span>' +
+      '<div class="card__titles"><h2 class="card__title">' + (n.length ? (n.length === 1 ? '1 connection needs a look' : n.length + ' connections need a look') : 'Everything is connected') + '</h2>' +
+      '<p class="card__sub">' + (n.length ? 'From the status checks of each source. One click takes you to the field to fix.' : 'Every lead source and alert answered its last check.') + '</p></div></div>' +
+      (n.length ? '<div class="st-rows">' + n.map(function (c) {
+        var s = connState(c);
+        return '<div class="st-row"><span class="icsq st-ic icsq--bad">' + ic(c.icon) + '</span><div class="st-row__main"><p class="st-row__title"><span>' + esc(c.label) + '</span><span class="badge st-conn" data-s="' + s.state + '">' + (c.acct ? 'Needs a look' : STATE_WORD[s.state]) + '</span></p>' +
+          '<p class="st-row__line">' + esc(s.message) + '</p></div><div class="st-row__end"><button class="btn btn--sm btn--black" type="button" data-go="' + c.card + '" data-focus="' + (c.field || '') + '"><span>Fix</span>' + ic('chevron-right', 'ic--sm') + '</button></div></div>';
+      }).join('') + '</div>' : '') + '</article>';
+    return '<section class="st-sec" data-sec="overview" tabindex="-1" aria-label="Overview">' + att +
+      '<article class="card st-card"><div class="card__head"><span class="icsq st-ic">' + ic('pulse') + '</span><div class="card__titles"><h2 class="card__title">Every connection</h2><p class="card__sub">Where leads come in and where alerts and email go out</p></div></div>' +
+      phoneConnList(false) + '</article></section>';
+  }
+  function phoneConnList(noStatus) {
+    return '<div class="st-conns">' + CONNS.map(function (c) {
+      var s = connState(c);
+      return '<button class="st-link-row" type="button" data-go="' + c.card + '"><span class="icsq st-ic icsq--grey">' + ic(c.icon) + '</span><span class="st-row__main"><span class="st-row__title"><span>' + esc(c.label) + '</span>' +
+        (noStatus ? '' : '<span class="badge st-conn" data-s="' + s.state + '">' + (c.acct ? (s.state === 'ok' ? 'Reading' : 'Needs a look') : STATE_WORD[s.state]) + '</span>') + '</span>' +
+        (noStatus || !s.message ? '' : '<span class="st-row__line">' + esc(s.message) + '</span>') + '</span>' + ic('chevron-right') + '</button>';
+    }).join('') + '</div>';
+  }
+
+  /* ------------------------------------------------------------------ sections */
+  function secHTML(k) {
+    if (k === 'overview') return secOverview();
+    var inner = {
+      facebook: '<div class="st-pair">' + cardFb1() + cardFb2() + '</div>',
+      adaccounts: cardAdAcc(), sms: cardSms(),
+      sheets: '<div class="st-pair">' + cardSheet('sheet') + cardSheet('landing') + '</div>',
+      whatsapp: cardWa(), assignment: cardLeads(), forms: cardForms(), tracker: cardPush(),
+      alerts: '<div class="st-pair">' + cardTelegram() + cardAlerts() + '</div>',
+      templates: cardTpl(),
+      signin: '<div class="st-pair">' + cardSecurity() + cardZoho() + '</div>'
+    }[k];
+    return '<section class="st-sec" data-sec="' + k + '" tabindex="-1" aria-label="' + esc(SECS[k].label) + '">' + inner + '</section>';
+  }
+  function secState(k) {
+    var s = SECS[k], d = s.cards.some(dirty);
+    var bad = canEdit() && (k === 'overview' ? needs().length > 0 : CONNS.some(function (c) { var x = connState(c).state; return s.cards.indexOf(c.card) >= 0 && (x === 'error' || (c.acct && x === 'waiting')); }));
+    return { dirty: d, bad: bad };
+  }
+  function phoneStatus(k) {
+    var st = secState(k);
+    if (st.dirty) return { text: 'Unsaved', cls: 'is-dirty' };
+    if (st.bad) { var c = CONNS.filter(function (x) { var y = connState(x).state; return SECS[k].cards.indexOf(x.card) >= 0 && (y === 'error' || y === 'waiting'); })[0]; return { text: c.acct ? acctBadge()[0] : c.label.replace(/ \(Google Sheet\)/, '') + ': not working', cls: 'is-bad' }; }
+    var ro = !canEdit();
+    var on = accounts.filter(function (a) { return a.enabled; }).length;
+    var assigned = Object.keys(C.forms.saved.routing).length;
+    var marked = smsAds.filter(function (a) { return markNow(a); }).length;
+    var map = {
+      facebook: ro ? '2 pages' : 'Both pages connected' + (LIVE.fb1Paused ? ' · paused' : ''),
+      adaccounts: plural(on, 'account', 'accounts') + ' on',
+      sms: marked + ' of ' + plural(smsAds.length, 'ad', 'ads') + ' marked',
+      sheets: ro ? 'Website and landing pages' : 'Website connected',
+      whatsapp: ro ? 'Flow form' : (LIVE.waPaused ? 'Paused' : 'Connected') + (LIVE.helloReply ? ' · replies to Hi' : ''),
+      assignment: { round_robin: 'Share them out', fixed: 'One person gets all', none: 'Left unassigned' }[C.leads.saved.mode],
+      forms: assigned ? assigned + ' ' + (assigned === 1 ? 'form' : 'forms') + ' assigned' : 'No form assigned',
+      tracker: X.sheetpush.lastSync ? 'Last full sync ' + fmt.time(X.sheetpush.lastSync) : 'Never synced',
+      alerts: 'Digest at ' + fmt.time(D.TODAY + ' ' + C.alerts.saved.digestTime) + (C.alerts.saved.instant ? ' · instant alerts on' : ''),
+      templates: plural(C.tpl.saved.list.length, 'template', 'templates'),
+      signin: (C.security.saved.otp ? 'Emailed code on' : 'Password only') + ' · Zoho email'
+    };
+    return { text: map[k] || '', cls: '' };
+  }
+
+  /* ------------------------------------------------------------------ render */
+  var current = null, fromList = false;
+  function renderNav() {
+    document.getElementById('st-nav').innerHTML = '<div class="st-nav__groups">' + GROUPS.map(function (g) {
+      return (g.label ? '<p class="st-nav__group">' + esc(g.label) + '</p>' : '') + '<div class="st-nav__list">' + g.items.map(function (s) {
+        return '<button class="st-nav__item" type="button" data-sec-btn="' + s.k + '" aria-current="false">' + ic(s.icon) + '<span class="st-nav__label">' + esc(s.label) + '</span><span data-navend="' + s.k + '"></span></button>';
+      }).join('') + '</div>';
+    }).join('') + '</div>';
+  }
+  function renderPhoneList() {
+    var n = canEdit() ? needs() : [];
+    var att = n.length ? '<section class="card st-card" aria-label="Needs attention"><div class="card__head"><span class="icsq st-ic icsq--bad">' + ic('alert') + '</span><div class="card__titles"><h2 class="card__title">' +
+      (n.length === 1 ? '1 connection needs a look' : n.length + ' connections need a look') + '</h2></div></div><div class="st-rows">' + n.map(function (c) {
+        return '<button class="st-prow" type="button" data-go="' + c.card + '" data-focus="' + (c.field || '') + '"><span class="st-prow__text"><span class="st-prow__title">' + esc(c.label) + '</span><span class="st-prow__status is-bad">' + esc(connState(c).message) + '</span></span>' + ic('chevron-right') + '</button>';
+      }).join('') + '</div></section>' : '';
+    document.getElementById('st-plist').innerHTML = att + GROUPS.filter(function (g) { return g.label; }).map(function (g) {
+      return '<section aria-label="' + esc(g.label) + '"><h2 class="st-pgroup__label">' + esc(g.label) + '</h2><div class="card st-pcard">' + g.items.map(function (s) {
+        var st = phoneStatus(s.k);
+        return '<button class="st-prow" type="button" data-sec-btn="' + s.k + '"><span class="icsq icsq--sm">' + ic(s.icon) + '</span><span class="st-prow__text"><span class="st-prow__title">' + esc(s.label) + '</span>' +
+          '<span class="st-prow__status ' + st.cls + '" data-pstatus="' + s.k + '">' + esc(st.text) + '</span></span>' + ic('chevron-right') + '</button>';
+      }).join('') + '</div></section>';
+    }).join('');
+  }
+  function paintNav() {
+    Object.keys(SECS).forEach(function (k) {
+      var st = secState(k), end = document.querySelector('[data-navend="' + k + '"]');
+      if (end) end.innerHTML = st.dirty ? '<span class="st-tag">Unsaved</span>' : st.bad ? '<span class="st-dot" title="Not working"></span><span class="sr-only">, needs a look</span>' : '';
+      var ps = document.querySelector('[data-pstatus="' + k + '"]');
+      if (ps) { var p = phoneStatus(k); ps.textContent = p.text; ps.className = 'st-prow__status ' + p.cls; }
+    });
+    H.qsa('.st-nav [data-sec-btn]').forEach(function (b) {
+      var on = b.getAttribute('data-sec-btn') === current;
+      b.setAttribute('aria-current', on ? 'true' : 'false');
+      /* 768-1179: the list is a sideways pill row, keep the open section's pill in view */
+      if (on && innerWidth >= 768 && innerWidth < 1180) { var row = b.closest('.st-nav__groups'); if (row) row.scrollLeft = Math.max(0, b.offsetLeft - row.offsetLeft - 24); }
+    });
+  }
+  function renderSection(k) {
+    var main = document.getElementById('st-main');
+    main.innerHTML = secHTML(k);
+    H.hydrate(main);
+    fillValues(main);
+    if (!canEdit()) lockAll(main);
+    Object.keys(C).forEach(paintCard);
+    if (k === 'sms') { var q = document.getElementById('sms-q'); if (q) q.value = smsQ; }
+  }
+  function fillValues(root) {
+    H.qsa('[data-c][data-f]', root).forEach(function (el) {
+      var c = C[el.getAttribute('data-c')], f = el.getAttribute('data-f'), v = c.draft[f];
+      if (el.type === 'checkbox') el.checked = !!v;
+      else if (el.type === 'radio') el.checked = el.value === v;
+      else el.value = v == null ? '' : v;
+    });
+    H.qsa('[data-fr]', root).forEach(function (el) { el.checked = C.leads.draft.franchise.indexOf(el.getAttribute('data-fr')) >= 0; });
+  }
+  function lockAll(root) {
+    H.qsa('input, select, textarea, button', root).forEach(function (el) {
+      if (el.hasAttribute('data-ro-keep') || el.closest('[data-go]') || el.hasAttribute('data-go') || el.getAttribute('data-act') === 'sms-hist' || el.tagName === 'SUMMARY') return;
+      if (/^(how|fold-off|fold-how)$/.test(el.getAttribute('data-act') || '')) return;
+      el.disabled = true;
+    });
+  }
+
+  /* paint one card's dynamic bits (errors, status, save button, conditional blocks) without re-rendering it */
+  function paintCard(k) {
+    var c = C[k], el = document.getElementById('card-' + k);
+    var e = errorsOf(k), isDirty = dirty(k), ok = !Object.keys(e).length;
+    if (el) {
+      H.qsa('[data-err^="' + k + '."]', el).forEach(function (p) {
+        var f = p.getAttribute('data-err').split('.')[1], msg = e[f];
+        var show = !!msg && msg !== 'paused' && (c.touched[f] || c.tried);
+        p.hidden = !show; p.textContent = show ? msg : '';
+        var inp = el.querySelector('[data-c="' + k + '"][data-f="' + f + '"]'); if (inp) inp.setAttribute('aria-invalid', show ? 'true' : 'false');
+      });
+      H.qsa('[data-save="' + k + '"]', el).forEach(function (b) { b.disabled = !isDirty || c.saving; b.classList.toggle('is-loading', c.saving); b.setAttribute('aria-busy', c.saving ? 'true' : 'false'); });
+      H.qsa('[data-status="' + k + '"]', el).forEach(function (s) { var t = statusText(k); s.textContent = t.text; s.className = 'st-status ' + t.cls; });
+    }
+    if (k === 'security' && el) {
+      el.querySelector('[data-show="sec-cansend"]').hidden = !(c.draft.otp && zohoCanSend());
+      el.querySelector('[data-show="sec-nosend"]').hidden = !(c.draft.otp && !zohoCanSend());
+    }
+    if (k === 'leads' && el) {
+      var fx = el.querySelector('[data-wrap="leads.fixedTo"]'); if (fx) fx.hidden = c.draft.mode !== 'fixed';
+      el.querySelector('[data-slot="fixedalert"]').innerHTML = fixedAlert();
+      el.querySelector('[data-slot="franchise"]').innerHTML = franchiseState() + franchiseWarn();
+    }
+    if (k === 'alerts' && el) {
+      el.querySelector('[data-show="alerts-instant-off"]').hidden = !!c.draft.instant;
+      var dw = el.querySelector('[data-digestwords]'); dw.textContent = c.draft.digestTime ? 'The digest goes out at ' + fmt.time(D.TODAY + ' ' + c.draft.digestTime) + ' every day.' : ''; dw.hidden = !c.draft.digestTime;
+    }
+    if (k === 'fb2' && el) { var rm = el.querySelector('[data-show="fb2-removing"]'); if (rm) rm.hidden = !(c.saved.pageId && !c.draft.pageId.trim()); }
+    if (k === 'wa' && el) {
+      var vt = c.draft.verifyToken.trim(), kar = C.fb1.saved.verifyToken;
+      var h = el.querySelector('[data-hint="wa.verifyToken"]');
+      if (h) { h.hidden = false; h.textContent = vt ? 'This page\'s own verify token — type the same in the Meta app' : kar ? 'Using the verify token on the Facebook Leads Karnal card, shown in the box' : 'No verify token on the Facebook Leads Karnal card either — type one here'; }
+      var cp = el.querySelector('[data-copy="wa-verify"]'); if (cp) { var none = !vt && !kar; cp.disabled = none || !canEdit(); cp.title = none ? 'Type a verify token first' : 'Copy the verify token for Meta'; }
+    }
+    if (k === 'fb1' && el) { var fv = el.querySelector('[data-copy="fb-verify"]'); if (fv) { fv.disabled = !c.draft.verifyToken.trim() || !canEdit(); } }
+    paintNav(); paintSavebar();
+  }
+  function statusText(k) {
+    var c = C[k];
+    if (c.saving) return { text: 'Saving…', cls: '' };
+    if (dirty(k) && c.tried && !valid(k)) return { text: 'Not saved — fix the field above', cls: 'is-bad' };
+    if (dirty(k)) return { text: 'Not saved yet — press Save', cls: 'is-dirty' };
+    if (c.justSaved) return { text: 'Saved', cls: 'is-ok' };
+    return { text: '', cls: '' };
+  }
+
+  /* phone: one sticky Save for the dirty card of the open section */
+  function paintSavebar() {
+    var root = document.documentElement, k = null;
+    if (H.isPhone() && current && SECS[current] && canEdit()) k = SECS[current].cards.filter(function (x) { return dirty(x) || C[x].saving; })[0] || null;
+    root.classList.toggle('st-dirtybar', !!k);
+    var bar = document.getElementById('st-savebar');
+    bar.setAttribute('aria-hidden', k ? 'false' : 'true');
+    var btn = document.getElementById('st-sb-save');
+    btn.tabIndex = k ? 0 : -1;
+    if (!k) return;
+    document.getElementById('st-sb-title').textContent = C[k].title;
+    var t = statusText(k); document.getElementById('st-sb-status').textContent = t.text;
+    btn.setAttribute('data-save', k); btn.disabled = C[k].saving; btn.classList.toggle('is-loading', C[k].saving);
+  }
+
+  /* ------------------------------------------------------------------ navigation between sections */
+  function resolveHash(h) {
+    h = (h || '').replace(/^#/, ''); if (!h) return null;
+    if (SECS[h]) return { sec: h, card: null };
+    var ck = ALIAS[h] || (C[h] ? h : null);
+    if (ck && CARD_SEC[ck]) return { sec: CARD_SEC[ck], card: ck };
+    return null;
+  }
+  function show(sec, opts) {
+    opts = opts || {};
+    var phone = H.isPhone();
+    if (!sec) sec = phone ? null : 'overview';
+    current = sec;
+    document.documentElement.classList.toggle('st-insec', !!sec && phone);
+    if (sec) renderSection(sec);
+    var t = document.querySelector('[data-apptitle]');
+    if (t) { var title = phone && sec ? SECS[sec].label : 'Settings'; t.textContent = title; t.title = title; }
+    paintNav(); paintSavebar();
+    if (opts.card) {
+      var el = document.getElementById('card-' + opts.card);
+      if (el) {
+        el.scrollIntoView({ block: 'start', behavior: 'auto' });
+        el.classList.remove('is-flash'); void el.offsetWidth; el.classList.add('is-flash');
+        var f = opts.focus && el.querySelector('[data-c="' + opts.card + '"][data-f="' + opts.focus + '"]');
+        try { (f || el).focus({ preventScroll: true }); } catch (x) { (f || el).focus(); }
+      }
+    } else if (opts.focusSec) {
+      if (phone) window.scrollTo(0, 0);
+      var s = document.querySelector('.st-sec'); if (s && phone) try { s.focus({ preventScroll: true }); } catch (x) { s.focus(); }
+    }
+  }
+  function go(sec, card, focus) {
+    var h = '#' + (card ? (Object.keys(ALIAS).filter(function (a) { return ALIAS[a] === card; })[0] || card) : sec);
+    if (H.isPhone() && !current) fromList = true;
+    if (location.hash !== h) history.pushState({ stSec: sec }, '', h);
+    show(sec, { card: card, focus: focus, focusSec: !card });
+  }
+  window.addEventListener('popstate', function () {
+    if (H.sheetsOpen && H.sheetsOpen()) return;
+    var r = resolveHash(location.hash);
+    show(r ? r.sec : null, { card: r && r.card, focusSec: true });
+    if (!r) fromList = false;
+  });
+  /* phone app bar back: inside a section it goes back to the section list */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-back]');
+    if (!b || !H.isPhone() || !current) return;
+    e.preventDefault(); e.stopPropagation();
+    if (fromList) { fromList = false; history.back(); }
+    else { history.replaceState(null, '', location.pathname + location.search); show(null); }
+  }, true);
+  document.addEventListener('hsim:bp', function () { var r = resolveHash(location.hash); show(r ? r.sec : null); });
+
+  /* ------------------------------------------------------------------ saving */
+  function save(k) {
+    var c = C[k]; if (!c || c.saving || !dirty(k) || !canEdit()) return;
+    c.tried = true;
+    if (!valid(k)) {
+      paintCard(k);
+      var e = errorsOf(k), first = Object.keys(e)[0], inp = document.querySelector('[data-c="' + k + '"][data-f="' + first + '"]');
+      if (inp) inp.focus();
+      return;
+    }
+    c.saving = true; c.justSaved = false; paintCard(k);
+    setTimeout(function () {
+      c.saving = false;
+      if (FAIL) { paintCard(k); H.toast('Could not save — please try again', { type: 'error' }); return; }
+      /* secrets: a typed value becomes "saved" with its last characters as the grey hint; the box empties again */
+      Object.keys(c.secrets || {}).forEach(function (f) {
+        var v = (c.draft[f] || '').trim();
+        if (v) { c.secrets[f].set = true; c.secrets[f].hint = '…' + v.slice(-4); }
+        c.draft[f] = '';
+      });
+      c.saved = JSON.parse(JSON.stringify(c.draft)); c.tried = false; c.touched = {}; c.justSaved = true;
+      afterSave(k);
+      if (c.toastOnSave) H.toast('Settings saved');
+    }, 650);
+  }
+  function afterSave(k) {
+    /* cards whose saved values change other cards' words are redrawn */
+    var redraw = { fb1: ['fb1', 'fb2', 'wa', 'leads', 'forms'], fb2: ['fb1', 'fb2'], zoho: ['security', 'zoho'], leads: ['leads'], forms: ['forms'], tpl: ['tpl'], push: ['push'], sheet: ['sheet'], landing: ['landing'], wa: ['wa'], adacc: ['adacc'], telegram: ['telegram'], alerts: ['alerts'], security: ['security'] }[k] || [k];
+    var onScreen = redraw.some(function (x) { return document.getElementById('card-' + x); });
+    if (onScreen) {
+      var y = window.scrollY, focusSave = document.activeElement && document.activeElement.getAttribute('data-save') === k;
+      renderSection(current); window.scrollTo(0, y);
+      if (focusSave) { var b = document.querySelector('.st-main [data-save="' + k + '"]'); if (b) b.focus({ preventScroll: true }); }
+    }
+    renderPhoneList(); paintNav(); paintSavebar();
+    setTimeout(function () { C[k].justSaved = false; paintCard(k); }, 4000);
+  }
+
+  /* ------------------------------------------------------------------ input handling */
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.id === 'sms-q') { smsQ = t.value; var s = document.querySelector('[data-slot="smsrows"]'); if (s) { s.innerHTML = smsRows(); H.hydrate(s); } return; }
+    if (!t.matches || !t.matches('[data-c][data-f]')) return;
+    var k = t.getAttribute('data-c'), f = t.getAttribute('data-f'), c = C[k];
+    c.draft[f] = t.type === 'checkbox' ? t.checked : t.value;
+    c.touched[f] = true; c.justSaved = false;
+    if (k === 'fb1' && f === 'pageId') paintCard('fb2');
+    if (k === 'fb2' && f === 'pageId') paintCard('fb1');
+    paintCard(k);
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target, k;
+    if (t.matches('[data-c][data-f]') && (t.type === 'radio' || t.type === 'checkbox' || t.tagName === 'SELECT')) {
+      k = t.getAttribute('data-c'); var f = t.getAttribute('data-f');
+      C[k].draft[f] = t.type === 'checkbox' ? t.checked : t.value; C[k].touched[f] = true; C[k].justSaved = false;
+      if ((k === 'sheet' || k === 'landing') && f === 'mode') { var pb = document.querySelector('[data-pausebox="' + k + 'Paused"] .st-pause__sub'); if (pb && LIVE[k + 'Paused']) pb.textContent = C[k].draft.mode === 'poll' ? 'Rows stay in the sheet and arrive when you switch this back on' : 'New rows are held in Live Feed — they come in when you switch this back on'; }
+      paintCard(k); return;
+    }
+    if (t.hasAttribute('data-tick')) {
+      var id = t.getAttribute('data-tick'), ticks = C.fb1.draft.ticks.slice();
+      if (t.checked && ticks.indexOf(id) < 0) ticks.push(id); if (!t.checked) ticks = ticks.filter(function (x) { return x !== id; });
+      C.fb1.draft.ticks = X.forms.map(function (f) { return f.id; }).filter(function (x) { return ticks.indexOf(x) >= 0; });
+      C.fb1.justSaved = false;
+      var cnt = document.querySelector('[data-formcount]');
+      var slot = document.querySelector('[data-slot="forms"]');
+      if (slot && (!C.fb1.draft.ticks.length || !C.fb1.saved.ticks.length || C.fb1.draft.ticks.length === 1)) { var sc = slot.querySelector('.st-box').scrollTop; slot.innerHTML = formsBox(); slot.querySelector('.st-box').scrollTop = sc; var nt = slot.querySelector('[data-tick="' + id + '"]'); if (nt) nt.focus(); }
+      else if (cnt) { var hid = X.forms.filter(function (f) { return f.status === 'ARCHIVED' && C.fb1.draft.ticks.indexOf(f.id) < 0; }).length; cnt.textContent = 'Reading ' + C.fb1.draft.ticks.length + ' of ' + X.forms.length + ' forms' + (hid ? ' · ' + hid + ' archived hidden' : ''); }
+      H.qsa('.st-box__head').forEach(function (hd, i) { var slotN = i + 1; var list = X.forms.filter(function (f) { return f.slot === slotN && (f.status !== 'ARCHIVED' || C.fb1.draft.ticks.indexOf(f.id) >= 0); }); var on = list.filter(function (f) { return C.fb1.draft.ticks.indexOf(f.id) >= 0; }).length; hd.lastChild.textContent = on + ' of ' + list.length; });
+      paintCard('fb1'); return;
+    }
+    if (t.hasAttribute('data-fr')) {
+      var fid = t.getAttribute('data-fr'), fr = C.leads.draft.franchise.filter(function (x) { return x !== fid; });
+      if (t.checked) fr.push(fid);
+      C.leads.draft.franchise = X.forms.map(function (f) { return f.id; }).filter(function (x) { return fr.indexOf(x) >= 0; });
+      C.leads.justSaved = false; paintCard('leads'); return;
+    }
+    if (t.hasAttribute('data-person')) {
+      var formId = t.getAttribute('data-form-id'), R = JSON.parse(JSON.stringify(C.forms.draft.routing)), r = R[formId] || { users: [], owner: null }, pid = +t.getAttribute('data-person');
+      r.users = r.users.filter(function (x) { return x !== pid; }); if (t.checked) r.users.push(pid);
+      r.users = users.map(function (u) { return u.id; }).filter(function (x) { return r.users.indexOf(x) >= 0; });
+      if (r.owner && r.users.indexOf(+r.owner) < 0) r.owner = null;
+      if (r.users.length) R[formId] = r; else delete R[formId];
+      C.forms.draft.routing = R; C.forms.justSaved = false; redrawCard('forms', '[data-person="' + pid + '"][data-form-id="' + formId + '"]'); return;
+    }
+    if (t.hasAttribute('data-owner-of')) {
+      var fo = t.getAttribute('data-owner-of'), R2 = JSON.parse(JSON.stringify(C.forms.draft.routing));
+      if (R2[fo]) R2[fo].owner = t.value ? +t.value : null;
+      C.forms.draft.routing = R2; C.forms.justSaved = false; redrawCard('forms', '[data-owner-of="' + fo + '"]'); return;
+    }
+    if (t.hasAttribute('data-live')) { liveSwitch(t); return; }
+    if (t.getAttribute('data-act') === 'acct-toggle') { acctToggle(t); return; }
+  });
+  function redrawCard(k, focusSel) {
+    var el = document.getElementById('card-' + k); if (!el) return;
+    var html = { forms: cardForms, tpl: cardTpl, adacc: cardAdAcc }[k]();
+    var tmp = document.createElement('div'); tmp.innerHTML = html;
+    var fresh = tmp.querySelector('#card-' + k);
+    el.parentNode.replaceChild(fresh, el);
+    var extra = tmp.querySelector('.st-emailrow'); var oldExtra = document.querySelector('.st-main .st-emailrow');
+    if (extra && oldExtra) oldExtra.parentNode.replaceChild(extra, oldExtra);
+    H.hydrate(fresh); fillValues(fresh); if (!canEdit()) lockAll(fresh);
+    paintCard(k);
+    if (focusSel) { var f = fresh.querySelector(focusSel); if (f) f.focus(); }
+  }
+  /* Enter in a one-line field saves its card (§00j) */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    var t = e.target; if (!t.matches || !t.matches('input[data-c][data-f]') || t.type === 'checkbox' || t.type === 'radio') return;
+    e.preventDefault(); save(t.getAttribute('data-c'));
+  });
+
+  /* pause switches and Reply to Hi: save at once, revert if the save fails (live PauseFeed) */
+  function liveSwitch(t) {
+    var key = t.getAttribute('data-live'), on = t.checked;
+    var next = key === 'helloReply' ? on : !on;
+    var prev = LIVE[key];
+    LIVE[key] = next; paintLive(key); t.disabled = true;
+    setTimeout(function () {
+      t.disabled = false;
+      if (FAIL) { LIVE[key] = prev; t.checked = key === 'helloReply' ? prev : !prev; paintLive(key); H.toast('Could not save — please try again', { type: 'error' }); return; }
+      renderPhoneList(); paintNav();
+    }, 450);
+  }
+  function paintLive(key) {
+    var box = document.querySelector('[data-pausebox="' + key + '"]');
+    if (box) {
+      var paused = LIVE[key];
+      box.classList.toggle('is-paused', paused);
+      box.querySelector('.st-pause__title').textContent = paused ? 'Paused' : 'Taking leads';
+      var sub = box.querySelector('.st-pause__sub');
+      if (key === 'fb1Paused') { var both = !!C.fb2.saved.pageId; sub.textContent = paused ? 'New leads' + (both ? ' from both pages' : '') + ' are held in Live Feed — they come in when you switch this back on' : (both ? 'Switch off to stop new leads from both pages' : 'Switch off to stop new leads arriving'); }
+      else if (key === 'waPaused') sub.textContent = paused ? 'Forms that arrive wait in the Live Feed — press Retry there to make each lead' : 'Switch off to stop new leads arriving';
+      else { var k = key.replace('Paused', ''); sub.textContent = paused ? (C[k].draft.mode === 'poll' ? 'Rows stay in the sheet and arrive when you switch this back on' : 'New rows are held in Live Feed — they come in when you switch this back on') : 'Switch off to stop new leads arriving'; }
+    }
+    var p2 = document.querySelector('[data-show="fb2-paused"]'); if (p2) p2.hidden = !LIVE.fb1Paused;
+    var rm = document.querySelector('[data-replymsg]');
+    if (rm) rm.textContent = LIVE.helloReply ? (LIVE.waPaused ? 'WhatsApp Leads is paused, so no reply goes out.' : ST.whatsapp_reply.message) : 'Off — a Hi gets no reply.';
+    if (key === 'helloReply') { var wa = document.getElementById('card-wa'); if (wa) { var badge = wa.querySelector('.st-group .st-conn'); if (badge) { badge.setAttribute('data-s', LIVE.helloReply ? 'ok' : 'off'); badge.textContent = LIVE.helloReply ? 'Connected' : 'Off'; } } }
+  }
+
+  /* ------------------------------------------------------------------ clicks */
+  document.addEventListener('click', function (e) {
+    var t = e.target, b;
+    if (!t.closest) return;
+    if ((b = t.closest('[data-sec-btn]'))) { e.preventDefault(); var s = b.getAttribute('data-sec-btn'); if (s !== current || H.isPhone()) go(s); return; }
+    if ((b = t.closest('[data-go]'))) { e.preventDefault(); var ck = b.getAttribute('data-go'); go(CARD_SEC[ck], ck, b.getAttribute('data-focus') || null); return; }
+    if ((b = t.closest('[data-save]'))) { save(b.getAttribute('data-save')); return; }
+    if ((b = t.closest('[data-copy]'))) { copy(b.getAttribute('data-copy')); return; }
+    if (!(b = t.closest('[data-act]')) || b.disabled) return;
+    var act = b.getAttribute('data-act'), id = b.getAttribute('data-id');
+    if (act === 'acct-toggle') return;
+    var fn = ACTS[act]; if (fn) { e.preventDefault(); fn(b, id); }
+  });
+
+  function copyText(text, ok, failMsg) {
+    var done = function () { H.toast(ok); };
+    var fail = function () { H.toast(failMsg || 'Copy failed — select and copy it manually', { type: 'error' }); };
+    try {
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { legacy() ? done() : fail(); });
+      else (legacy() ? done : fail)();
+    } catch (x) { fail(); }
+    function legacy() { try { var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:-100px;opacity:0'; document.body.appendChild(ta); ta.select(); var r = document.execCommand('copy'); ta.remove(); return r; } catch (x) { return false; } }
+  }
+  function copy(what) {
+    if (what === 'fb-verify') copyText(C.fb1.draft.verifyToken, 'Verify token copied');
+    if (what === 'wa-cb') copyText(callbackUrl(), 'Callback URL copied');
+    if (what === 'wa-verify') copyText(C.wa.draft.verifyToken.trim() || C.fb1.saved.verifyToken, 'Verify token copied', 'Copy failed — copy it from Verify token on the Facebook Leads Karnal card');
+  }
+  function busy(btn, ms, fn) { btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true'); btn.disabled = true; setTimeout(function () { btn.classList.remove('is-loading'); btn.setAttribute('aria-busy', 'false'); btn.disabled = false; fn(); }, ms); }
+  function acct(id) { return accounts.filter(function (a) { return a.account_id === id; })[0]; }
+  function redrawAccts() {
+    var slot = document.querySelector('[data-slot="accts"]'); if (slot) { slot.innerHTML = acctList(); H.hydrate(slot); }
+    var bd = document.querySelector('[data-acctbadge]'); if (bd) { var b = acctBadge(); bd.textContent = b[0]; bd.setAttribute('data-s', b[1]); }
+    renderPhoneList(); paintNav();
+  }
+  function acctToggle(t) {
+    var a = acct(t.getAttribute('data-id')); if (!a) return;
+    if (!t.checked) {
+      t.checked = true;
+      H.confirm({ title: 'Turn off this ad account?', text: 'Turn off ' + a.label + '? The CRM stops reading it. Its past spend stays in Ad Spend and Reports, shown as (off).', ok: 'Turn off', danger: true })
+        .then(function (yes) { if (!yes) return; a.enabled = false; a.offSince = D.TODAY; redrawAccts(); H.toast(a.label + ' is off'); });
+    } else { a.enabled = true; redrawAccts(); H.toast(a.label + ' is on'); }
+  }
+
+  var ACTS = {
+    'find-groups': function (b) {
+      busy(b, 700, function () {
+        var slot = document.querySelector('[data-slot="groups"]'); if (!slot) return;
+        slot.hidden = false;
+        slot.innerHTML = '<p class="st-hint" style="margin-bottom:8px">Groups the bot can see — tap one to fill the ID:</p><div class="hstack hstack--wrap" style="gap:8px">' +
+          X.telegram.found.map(function (g) { return '<button class="btn btn--sm" type="button" data-act="pick-group" data-id="' + esc(g.id) + '"><span>' + esc(g.title) + '</span><span class="st-lc">' + esc(g.id) + '</span></button>'; }).join('') + '</div>';
+      });
+    },
+    'pick-group': function (b, id) {
+      var inp = document.getElementById('f-telegram-chatId'); inp.value = id; C.telegram.draft.chatId = id; C.telegram.touched.chatId = true; C.telegram.justSaved = false; paintCard('telegram'); inp.focus();
+    },
+    'tg-test': function (b) { busy(b, 900, function () { if (FAIL) H.toast('Test failed', { type: 'error' }); else H.toast('Test message sent to ' + X.telegram.groupName); }); },
+    'turn-on': function (b, x) {
+      var slot = +b.getAttribute('data-slot');
+      busy(b, 1000, function () {
+        if (FAIL) { DELIVERY['fail' + slot] = true; H.toast('Could not switch instant delivery on.', { type: 'error' }); }
+        else { DELIVERY['fb' + slot] = 'subscribed'; H.toast('Done. Facebook is set to send this Page\'s new leads to the CRM as they come in, through ' + X.pages[slot - 1].appName + '.'); }
+        var host = document.querySelector('[data-slot="delivery' + slot + '"]'); if (host) { host.innerHTML = instantDelivery(slot); H.hydrate(host); }
+      });
+    },
+    'check-delivery': function (b) { busy(b, 900, function () { H.toast('Asked Facebook again'); }); },
+    how: function () {
+      H.sheet({ id: 'st-how', title: 'One shared Ads token for every account', size: 'lg',
+        body: '<ol class="st-steps"><li>Press Check on the current account. If its token line says System User, never expires, ads_read yes, the token is right: skip to 6.</li>' +
+          '<li>business.facebook.com → Business settings → Apps: the CRM app must be HSIM\'s, with the Marketing API product.</li>' +
+          '<li>Users → System users: use one (or Add, role Employee) and Assign assets → Apps → the CRM app.</li>' +
+          '<li>Assign assets → Ad accounts → every account the CRM reads → View performance. An account in another Business Manager is first shared to HSIM\'s Business ID by that business (Assign partners).</li>' +
+          '<li>Generate new token → the CRM app → expiry Never → tick ads_read → copy it. Paste it in Shared Ads token, press Test before saving, and Save only when every line can read its account and spend.</li>' +
+          '<li>For each new account: + Add ad account → its ID → Shared Ads token → Check and add.</li></ol>' +
+          '<p class="st-hint" style="margin-top:12px">The full steps, and the own-token path, are in docs/SETUP.md under Facebook ad accounts.</p>',
+        footer: '<button class="sheet-btn sheet-btn--primary" type="button" data-sheet-close>Close</button>' });
+    },
+    'token-test': function (b) {
+      busy(b, 1100, function () {
+        var on = accounts.filter(function (a) { return a.enabled; });
+        tokenTest = on.map(function (a) { return a.label + ': can read the account and its spend'; });
+        var slot = document.querySelector('[data-slot="tokentest"]');
+        if (slot) slot.innerHTML = alertBox('good', C.adacc.draft.adToken.trim() ? 'The typed token' : 'The saved token', '<ul>' + tokenTest.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>', 'check-circle');
+      });
+    },
+    'acct-again': function (b, id) { var a = acct(id); a.past = { queued: true }; redrawAccts(); H.toast('Past months will be tried again on the next step'); },
+    'acct-check': function (b, id) {
+      var a = acct(id);
+      busy(b, 900, function () {
+        a.checked_at = NOW; redrawAccts();
+        H.sheet({ id: 'st-check', title: 'Check: ' + a.label, size: 'sm',
+          body: alertBox('good', 'Meta can read this account and its spend', '<span class="st-row__line">' + esc([a.label, a.currency, a.timezone, a.meta_status, 'Business: ' + a.business].join(' · ')) + '</span>', 'check-circle') +
+            '<p class="st-hint" style="margin-top:10px">' + esc('Shared Ads token · System User · never expires · ads_read yes · spend readable') + '</p>',
+          footer: '<button class="sheet-btn sheet-btn--primary" type="button" data-sheet-close>Close</button>' });
+      });
+    },
+    'acct-add': function () { acctEditor(null); },
+    'fold-off': function (b) { offOpen = !offOpen; b.setAttribute('aria-expanded', offOpen); b.parentNode.classList.toggle('is-open', offOpen); document.getElementById('st-off').hidden = !offOpen; },
+    'fold-how': function (b) { howOpen = !howOpen; b.setAttribute('aria-expanded', howOpen); b.parentNode.classList.toggle('is-open', howOpen); document.getElementById('st-how-body').hidden = !howOpen; },
+    'acct-edit': function (b, id) { acctEditor(acct(id)); },
+    'sms-hist': function (b, id) { smsHistOpen = smsHistOpen === id ? null : id; redrawSms('[data-act="sms-hist"][data-id="' + id + '"]'); },
+    'sms-mark': function (b, id) { markSheet(smsAds.filter(function (a) { return a.ad_id === id; })[0], b.getAttribute('data-on') === '1'); },
+    'sms-remove': function (b, id) {
+      var ad = smsAds.filter(function (a) { return a.ad_id === id; })[0], h = ad.history.filter(function (x) { return x.id === b.getAttribute('data-h'); })[0];
+      H.confirm({ title: 'Remove this mark?', text: '“' + (h.on ? 'SMS on' : 'SMS off') + ' from ' + fmt.day(h.from) + '” of ' + ad.ad_name + '. Its leads from that start until the ad’s next mark go back to what the other marks say, or to Unknown. The mark stays in the history as removed.', ok: 'Remove', danger: true })
+        .then(function (yes) { if (!yes) return; h.removed = true; redrawSms(); H.toast('Mark removed. ' + ad.ad_name + ' now reads: ' + markWords(markNow(ad)) + '.'); });
+    },
+    'open-sheet': function () { H.toast('Opening the tracker sheet in a new tab', { type: 'info' }); },
+    'zoho-test': function (b) { busy(b, 1000, function () { if (FAIL) H.toast('Zoho refused the token. Check the data centre and the refresh token.', { type: 'error' }); else H.toast('Connected — a fresh token read the mailbox ' + X.zoho.from + '. Nothing was sent.'); }); },
+    'form-open': function (b, id) { openForm = openForm === id ? null : id; redrawCard('forms', '[data-act="form-open"][data-id="' + id + '"]'); },
+    'form-remove': function (b, id) { var R = JSON.parse(JSON.stringify(C.forms.draft.routing)); delete R[id]; C.forms.draft.routing = R; C.forms.justSaved = false; openForm = null; redrawCard('forms', '[data-act="form-open"][data-id="' + id + '"]'); },
+    'tpl-add': function () { tplEditor(-1); },
+    'tpl-edit': function (b) { tplEditor(+b.getAttribute('data-i')); },
+    'tpl-del': function (b) {
+      var i = +b.getAttribute('data-i'), t = C.tpl.draft.list[i];
+      H.confirm({ title: 'Delete template', text: '"' + t.name + '" will be removed. This cannot be undone.', ok: 'Delete', danger: true }).then(function (yes) {
+        if (!yes) return; var l = C.tpl.draft.list.slice(); l.splice(i, 1); C.tpl.draft.list = l; C.tpl.justSaved = false; redrawCard('tpl'); save('tpl');
+      });
+    }
+  };
+  function redrawSms(focusSel) { var s = document.querySelector('[data-slot="smsrows"]'); if (!s) return; s.innerHTML = smsRows(); H.hydrate(s); if (focusSel) { var f = s.querySelector(focusSel); if (f) f.focus(); } renderPhoneList(); paintNav(); }
+
+  /* ------------------------------------------------------------------ SMS mark sheet (live MarkModal) */
+  function markSheet(ad, on) {
+    var m = markNow(ad);
+    var body = '<div class="st-fields"><p class="st-text">' + esc('Now: ' + markWords(m)) + '</p>' +
+      '<fieldset class="field" style="border:0;padding:0;margin:0"><legend class="field__label" style="padding:0;margin-bottom:6px">Since when</legend><div class="st-radios">' +
+      '<label class="check" for="mk-now"><input type="radio" name="mk-when" id="mk-now" value="now" checked><span>From now</span></label>' +
+      '<label class="check" for="mk-day"><input type="radio" name="mk-when" id="mk-day" value="day"><span>From a day</span></label></div></fieldset>' +
+      '<div class="field" id="mk-daywrap" hidden><label class="field__label" for="mk-start">Start day</label><input class="input" type="date" id="mk-start" max="' + D.TODAY + '">' +
+      '<p class="field__hint">From 12:00 AM that day. Today or an earlier day.</p><p class="field__err" id="mk-start-e" hidden>Pick the day it started</p></div>' +
+      '<div class="field"><div class="st-labelrow"><label class="field__label" for="mk-note">Note (optional)</label><span class="st-counter" id="mk-count">0/190</span></div>' +
+      '<textarea class="textarea" id="mk-note" rows="3" maxlength="400" placeholder="e.g. turned on in Ads Manager by the agency"></textarea><p class="field__err" id="mk-note-e" hidden>Keep the note under 190 letters</p></div></div>';
+    var sh = H.sheet({ id: 'st-mark', title: 'Mark SMS ' + (on ? 'on' : 'off'), sub: ad.ad_name, body: body,
+      footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" id="mk-save">Save</button>' });
+    var el = sh.el;
+    el.addEventListener('change', function (e) { if (e.target.name === 'mk-when') el.querySelector('#mk-daywrap').hidden = e.target.value !== 'day'; });
+    el.querySelector('#mk-note').addEventListener('input', function (e) { var n = e.target.value.length; el.querySelector('#mk-count').textContent = n + '/190'; el.querySelector('#mk-note-e').hidden = n < 190; });
+    el.querySelector('#mk-save').addEventListener('click', function () {
+      var fromDay = el.querySelector('#mk-day').checked, start = el.querySelector('#mk-start').value, note = el.querySelector('#mk-note').value.trim(), bad = false;
+      el.querySelector('#mk-start-e').hidden = true;
+      if (fromDay && (!start || start > D.TODAY)) { el.querySelector('#mk-start-e').hidden = false; el.querySelector('#mk-start').focus(); bad = true; }
+      if (note.length >= 190) { el.querySelector('#mk-note-e').hidden = false; if (!bad) el.querySelector('#mk-note').focus(); bad = true; }
+      if (bad) return;
+      var btn = this; sh.setBusy(btn, true);
+      setTimeout(function () {
+        var from = fromDay ? start : D.TODAY;
+        ad.history.push({ id: ad.ad_id + '-n' + ad.history.length, on: on, from: from, note: note, by: H.person().name, at: NOW, removed: false });
+        var n = D.leads.filter(function (l) { return l.ad && String(l.ad.id) === String(ad.ad_id) && l.created_at.slice(0, 10) >= from; }).length;
+        sh.close('saved'); redrawSms();
+        H.toast(n ? plural(n, 'lead', 'leads') + ' of ' + ad.ad_name + ' now read ' + (on ? 'Verified' : 'Not verified') + '.' : 'Marked. New leads of ' + ad.ad_name + ' will read ' + (on ? 'Verified' : 'Not verified') + '.', { type: n ? 'success' : 'info' });
+      }, 600);
+    });
+  }
+
+  /* ------------------------------------------------------------------ Add / Edit ad account (live AdAccountEditor) */
+  function acctEditor(a) {
+    var isNew = !a;
+    var page = a ? (a.page || '') : '';
+    var cf = a ? (a.count_from || '') : D.TODAY.slice(0, 7);
+    var body = '<div class="st-fields">' +
+      (isNew || !a.enabled ? '<div class="field"><label class="field__label" for="ae-id">Ad account ID</label><input class="input st-mono" id="ae-id" inputmode="numeric" placeholder="act_1234567890" value="' + (a ? esc(a.account_id) : '') + '">' +
+        '<p class="field__hint">' + (isNew ? 'Ads Manager: the number after act= in the address bar, or the one under the account name.' : 'Only while it is off and before any of its spend is in the CRM.') + '</p><p class="field__err" id="ae-id-e" hidden>Type the ad account ID</p></div>'
+        : '<div class="field"><span class="field__label">Ad account ID</span><p class="st-text st-mono">' + esc(a.account_id) + '</p><p class="field__hint">Only while it is off and before any of its spend is in the CRM.</p></div>') +
+      '<div class="field"><div class="st-labelrow"><label class="field__label" for="ae-label">Label</label><span class="st-counter" id="ae-lc">' + (a ? a.label.length : 0) + '/60</span></div><input class="input" id="ae-label" maxlength="60" placeholder="Karnal-2 ads" value="' + (a ? esc(a.label) : '') + '"></div>' +
+      '<div class="field"><label class="field__label" for="ae-page">Page</label><select class="select" id="ae-page"><option value="">No Page</option><option value="Karnal"' + (page === 'Karnal' ? ' selected' : '') + '>Karnal</option><option value="Chandigarh"' + (page === 'Chandigarh' ? ' selected' : '') + '>Chandigarh</option></select></div>' +
+      '<fieldset class="field" style="border:0;padding:0;margin:0"><legend class="field__label" style="padding:0;margin-bottom:6px">Which token reads it?</legend><div class="st-radios">' +
+      '<label class="check" for="ae-tk-s"><input type="radio" name="ae-tk" id="ae-tk-s" value="shared" checked><span>Shared Ads token (recommended)</span></label>' +
+      '<label class="check" for="ae-tk-o"><input type="radio" name="ae-tk" id="ae-tk-o" value="own"><span>Its own token</span></label></div></fieldset>' +
+      '<div class="field" id="ae-ownwrap" hidden><label class="field__label" for="ae-own">Its own token</label><input class="input" type="password" id="ae-own" autocomplete="new-password" placeholder="Paste a token with ads_read">' +
+      '<div><button class="btn btn--sm" type="button" id="ae-test" style="margin-top:8px"><span>Test before saving</span></button></div><p class="field__hint" id="ae-test-r" hidden></p></div>' +
+      (a && a.legacy ? '<div class="field"><span class="field__label">Count from</span><p class="st-text">Counts every month (the account the CRM imported before).</p></div>'
+        : '<div class="field"><label class="field__label" for="ae-cf">Count from</label><input class="input" type="month" id="ae-cf" max="' + D.TODAY.slice(0, 7) + '" value="' + esc(cf) + '"><p class="field__hint" id="ae-cf-h"></p></div>') +
+      '<div id="ae-result"></div></div>';
+    var sh = H.sheet({ id: 'st-acct', title: isNew ? 'Add ad account' : 'Edit ' + a.label, body: body,
+      footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" id="ae-save">' + (isNew ? 'Check and add' : 'Save') + '</button>' });
+    var el = sh.el;
+    var cfHint = function () { var i = el.querySelector('#ae-cf'), h = el.querySelector('#ae-cf-h'); if (i && h) h.textContent = i.value ? 'Counts from ' + monthWords(i.value) + '.' : 'Count from not set'; };
+    cfHint();
+    el.addEventListener('input', function (e) { if (e.target.id === 'ae-cf') cfHint(); if (e.target.id === 'ae-label') el.querySelector('#ae-lc').textContent = e.target.value.length + '/60'; });
+    el.addEventListener('change', function (e) { if (e.target.name === 'ae-tk') el.querySelector('#ae-ownwrap').hidden = e.target.value !== 'own'; });
+    el.querySelector('#ae-test').addEventListener('click', function () {
+      var r = el.querySelector('#ae-test-r'), v = el.querySelector('#ae-own').value.trim();
+      r.hidden = false; r.textContent = v ? 'This token: can read the account and its spend' : 'Paste the token first';
+    });
+    el.querySelector('#ae-save').addEventListener('click', function () {
+      var idEl = el.querySelector('#ae-id'), idv = idEl ? idEl.value.trim().replace(/^act_/, '') : null;
+      if (idEl && !/^\d{5,}$/.test(idv)) { el.querySelector('#ae-id-e').hidden = false; idEl.setAttribute('aria-invalid', 'true'); idEl.focus(); return; }
+      var btn = this; sh.setBusy(btn, true);
+      setTimeout(function () {
+        sh.setBusy(btn, false);
+        var label = el.querySelector('#ae-label').value.trim(), pg = el.querySelector('#ae-page').value, cfEl = el.querySelector('#ae-cf');
+        if (isNew) {
+          var nid = 'act_' + idv;
+          if (acct(nid)) { el.querySelector('#ae-result').innerHTML = alertBox('warn', 'Already listed', esc(nid + ' is already in the list.'), 'alert'); return; }
+          var na = { account_id: nid, label: label || nid, page: pg, enabled: true, added: D.TODAY, legacy: false, count_from: cfEl && cfEl.value ? cfEl.value : D.TODAY.slice(0, 7), token_source: 'shared',
+            meta_status: 'Active', currency: 'INR', timezone: 'Asia/Kolkata', business: 'HSIM Institute', checked_at: NOW, day_ok_at: NOW, monthly_ok_at: NOW, past: { queued: true }, tier: 'standard_access' };
+          accounts.push(na); redrawAccts();
+          el.querySelector('.sheet-body').innerHTML = alertBox('good', (label || nid) + ' added', 'Meta can read this account and its spend. Its past months are fetched over the next steps.', 'check-circle');
+          var foot = el.querySelector('.sheet-foot'); foot.innerHTML = '<button class="sheet-btn sheet-btn--primary" type="button" data-sheet-close>Done</button>';
+          foot.querySelector('button').focus();
+        } else {
+          if (idEl && idv) a.account_id = 'act_' + idv;
+          a.label = label || a.label; a.page = pg; if (cfEl && cfEl.value) a.count_from = cfEl.value;
+          sh.close('saved'); redrawAccts(); H.toast('Saved');
+        }
+      }, 800);
+    });
+  }
+
+  /* ------------------------------------------------------------------ WhatsApp template editor */
+  function tplEditor(i) {
+    var t = i >= 0 ? C.tpl.draft.list[i] : { name: '', text: '' };
+    var body = '<div class="st-fields"><div class="field"><div class="st-labelrow"><label class="field__label" for="te-name">Name</label><span class="st-counter" id="te-nc">' + t.name.length + '/40</span></div>' +
+      '<input class="input" id="te-name" maxlength="40" value="' + esc(t.name) + '" placeholder="e.g. Demo reminder"><p class="field__err" id="te-name-e" hidden></p></div>' +
+      '<div class="field"><div class="st-labelrow"><label class="field__label" for="te-text">Message</label><span class="st-counter" id="te-tc">' + t.text.length + '/500</span></div>' +
+      '<textarea class="textarea" id="te-text" rows="6" maxlength="500" placeholder="Hi {name}! I wanted to talk to you about {course}…">' + esc(t.text) + '</textarea>' +
+      '<p class="field__hint">Use {name}, {course}, {counsellor} and {date} — they are filled in for each lead.</p><p class="field__err" id="te-text-e" hidden>Type the message</p></div></div>';
+    var sh = H.sheet({ id: 'st-tpl', title: i >= 0 ? 'Edit template' : 'New template', body: body,
+      footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" id="te-save">Save</button>' });
+    var el = sh.el;
+    el.addEventListener('input', function (e) { if (e.target.id === 'te-name') el.querySelector('#te-nc').textContent = e.target.value.length + '/40'; if (e.target.id === 'te-text') el.querySelector('#te-tc').textContent = e.target.value.length + '/500'; });
+    el.querySelector('#te-save').addEventListener('click', function () {
+      var name = el.querySelector('#te-name').value.trim(), text = el.querySelector('#te-text').value.trim();
+      var dup = C.tpl.draft.list.some(function (x, j) { return j !== i && x.name.toLowerCase() === name.toLowerCase(); });
+      var ne = el.querySelector('#te-name-e');
+      ne.hidden = !(dup || !name); ne.textContent = dup ? 'Another template already has this name' : 'Type a name';
+      el.querySelector('#te-text-e').hidden = !!text;
+      if (dup || !name) { el.querySelector('#te-name').focus(); return; }
+      if (!text) { el.querySelector('#te-text').focus(); return; }
+      var l = C.tpl.draft.list.slice(); if (i >= 0) l[i] = { name: name, text: text }; else l.push({ name: name, text: text });
+      C.tpl.draft.list = l; C.tpl.justSaved = false; sh.close('saved'); redrawCard('tpl'); save('tpl');
+    });
+  }
+
+  /* ------------------------------------------------------------------ leaving with unsaved edits asks first (useUnsavedWarning) */
+  window.addEventListener('beforeunload', function (e) { if (anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ------------------------------------------------------------------ start */
+  function start() {
+    var page = document.getElementById('st-page');
+    if (!allowed()) { page.hidden = true; return; }
+    page.hidden = false;
+    if (READONLY_PREVIEW) { var rn = document.querySelector('.b-rolenote'); if (rn) rn.remove(); }
+    document.getElementById('st-ro').innerHTML = canEdit() ? '' : '<div class="st-ro">' + alertBox('', 'You can see these but not change them', 'Saving, connection tests and the status badges need an owner or admin account.', 'info') + '</div>';
+    renderNav(); renderPhoneList();
+    var r = resolveHash(location.hash);
+    show(r ? r.sec : null, { card: r && r.card });
+  }
+  document.addEventListener('hsim:role', start);
+  start();
+
+  /* Loading = 5 skeleton cards; Error = "Could not load settings" + Retry (Settings.tsx:4080-4094, 4146-4150) */
+  function adjustState() {
+    var st = H.state && H.state.current ? H.state.current() : '';
+    var slot = document.querySelector('#st-body > .state-slot');
+    if (st === 'loading' && slot) {
+      var cardS = '<div class="state-skel-card"><div class="state-skel state-skel--w40"></div><div class="state-skel state-skel--w80"></div><div class="state-skel"></div></div>';
+      slot.innerHTML = new Array(6).join(cardS);
+    }
+    if (st === 'error' && slot) { var btn = slot.querySelector('[data-state-retry]'); if (btn) { var svg = btn.querySelector('svg'); btn.textContent = 'Retry'; if (svg) btn.insertBefore(svg, btn.firstChild); } }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', adjustState); else adjustState();
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>
