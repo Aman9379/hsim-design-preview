@@ -39,15 +39,22 @@
   .fu-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
   @media (max-width: 1179.98px) { .fu-board { gap: 12px; } }
   @media (min-width: 768px) and (max-width: 1023.98px) { .fu-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .fu-col { --tone: var(--ink-2); --tone-tint: var(--tile-hover); min-width: 0; padding: 12px; border-radius: var(--r-card);
+  .fu-col { --tone: var(--ink-2); --tone-tint: var(--tile-hover); container: fucol / inline-size; min-width: 0; padding: 12px; border-radius: var(--r-card);
     background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 1px rgba(17, 24, 39, .05); scroll-margin-top: calc(var(--shell-top, 96px) + 12px); }
-  @media (max-width: 1179.98px) { .fu-col { padding: 10px; } }
+  /* snug band (live SNUG): narrower side padding so the card's button row stays on one line */
+  @media (max-width: 1179.98px) { .fu-col { padding: 10px 6px 6px; } }
   .fu-col--ni { --tone: var(--warn); --tone-tint: var(--warn-tint); }
   .fu-col--today { --tone: var(--brand-text); --tone-tint: var(--brand-tint); }
   .fu-col--overdue { --tone: var(--bad); --tone-tint: var(--bad-tint); }
-  .fu-colhead { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 2px 6px 10px; }
-  .fu-coltitle { flex: 1; min-width: 0; font: 700 12.5px/1.25 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--tone); }
+  /* every head is ONE line at every width, so the first cards of all four columns share one top line */
+  .fu-colhead { display: flex; align-items: center; gap: 10px; height: 38px; padding: 2px 6px 10px; }
+  .fu-coltitle { flex: 1; min-width: 0; font: 700 12.5px/1.25 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--tone);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fu-coltitle:focus { outline: none; }
+  /* the two long titles fall back to their short name when the column is too narrow for them (full title stays in the tooltip) */
+  .fu-tshort { display: none; }
+  @container fucol (max-width: 261.98px) { .fu-col--ni .fu-tlong { display: none; } .fu-col--ni .fu-tshort { display: inline; } }
+  @container fucol (max-width: 191.98px) { .fu-col--upcoming .fu-tlong { display: none; } .fu-col--upcoming .fu-tshort { display: inline; } }
   .fu-cnt { flex: none; display: inline-grid; place-items: center; min-width: 30px; height: 26px; padding: 0 9px; border-radius: var(--r-pill);
     background: var(--tone-tint); color: var(--tone); font: 700 14px/1 var(--font-title); font-variant-numeric: tabular-nums; }
   .fu-cards { display: flex; flex-direction: column; gap: 10px; }
@@ -55,7 +62,7 @@
   .fu-col .row-loadmore { padding: 12px 6px 2px; }
 
   /* ---------- one card (follow-up or Not initiated) */
-  .fu-card { container-type: inline-size; position: relative; min-width: 0; padding: 14px 14px 12px; border-radius: 18px; background: var(--card);
+  .fu-card { container: fucard / inline-size; position: relative; min-width: 0; padding: 14px 14px 12px; border-radius: 18px; background: var(--card);
     box-shadow: var(--shadow-card); transition: box-shadow var(--dur) ease; }
   @media (hover: hover) { .fu-card:hover { box-shadow: 0 2px 4px rgba(17, 24, 39, .05), 0 10px 24px rgba(17, 24, 39, .09); } }
   .fu-card__in { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -80,10 +87,13 @@
   .fu-who-line { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font: 500 13px/1.3 var(--font-text); color: var(--muted); }
   .fu-who-line .ic { width: 14px; height: 14px; flex: none; }
   .fu-src { display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink-2); font: 600 12px/1 var(--font-text); white-space: nowrap; }
+  @media (max-width: 1179.98px) { .fu-card { padding: 12px 10px 10px; } }
   .fu-sep { height: 1px; margin: 6px 0 4px; background: var(--line); }
-  .fu-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-  .fu-one { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .fu-two + .fu-two, .fu-two + .fu-one { margin-top: 2px; }
+  /* at rest a card shows ONE action row (Call · Done · Log…) and ONE date row (+1d · +3d · +7d · ⋯);
+     WhatsApp, Reschedule (pick a date) and Cancel live in the circular ⋯ menu */
+  .fu-acts { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .fu-acts > .fu-btn { flex: 1 1 0; }
+  .fu-acts + .fu-resched { margin-top: 2px; }
   .fu-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 36px; padding: 0 10px;
     border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); color: var(--ink); font: 600 13.5px/1 var(--font-text);
     text-decoration: none; white-space: nowrap; cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease; }
@@ -92,7 +102,7 @@
   .fu-btn:active { transform: scale(.98); }
   .fu-btn:focus-visible { outline: none; box-shadow: var(--ring); }
   .fu-btn--call .ic { color: var(--brand-text); }
-  .fu-btn--wa .ic, .fu-btn--done .ic { color: var(--good); }
+  .fu-btn--done .ic { color: var(--good); }
   .fu-btn--log { background: var(--brand-tint); border-color: var(--brand-tint); color: var(--brand-text); }
   .fu-btn--log:hover { background: var(--brand-tint-2); border-color: var(--brand-tint-2); color: var(--brand-text-hover); }
   .fu-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -102,16 +112,20 @@
   .fu-ibtn .ic { width: 18px; height: 18px; }
   .fu-ibtn:hover { background: var(--tile-hover); color: var(--ink); }
   .fu-ibtn:focus-visible { outline: none; box-shadow: var(--ring); }
-  .fu-ibtn--x:hover { background: var(--bad-tint); color: #6B1010; } /* deep red keeps the icon at least as readable as at rest */
+  .fu-ibtn--more { box-shadow: inset 0 0 0 1px var(--line-2); }
+  .fu-ibtn--more:hover { box-shadow: inset 0 0 0 1px #B9C0CB; }
+  .fu-ibtn--more:focus-visible { box-shadow: var(--ring); }
   .fu-chip { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--r-pill);
     background: var(--tile); color: var(--ink-2); font: 600 13px/1 var(--font-text); white-space: nowrap; cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease; }
   .fu-chip:hover { background: var(--tile-hover); border-color: var(--line-2); color: var(--ink); }
   .fu-chip:focus-visible { outline: none; box-shadow: var(--ring); }
   .fu-chip:disabled { cursor: progress; opacity: .6; }
   .fu-long { display: none; }
-  @container (min-width: 330px) { .fu-chip .fu-long { display: inline; } .fu-chip .fu-short { display: none; } }
-  @container (max-width: 236px) { .fu-btn { padding: 0 6px; gap: 4px; font-size: 13px; } }
-  @container (max-width: 200px) { .fu-two { grid-template-columns: minmax(0, 1fr); } .fu-resched { flex-wrap: wrap; row-gap: 8px; } .fu-chip { flex: 1 1 40px; } }
+  @container fucard (min-width: 330px) { .fu-chip .fu-long { display: inline; } .fu-chip .fu-short { display: none; } }
+  @container fucard (max-width: 259.98px) { .fu-acts .fu-btn { padding: 0 6px; gap: 4px; } }
+  @container fucard (max-width: 227.98px) { .fu-acts--3 .fu-btn .ic { display: none; } }
+  @container fucard (max-width: 199.98px) { .fu-acts .fu-btn .ic { display: none; } }
+  @container fucard (max-width: 159.98px) { .fu-acts--3 { flex-wrap: wrap; } .fu-acts--3 .fu-btn--log { flex-basis: 100%; } .fu-resched { flex-wrap: wrap; row-gap: 8px; } .fu-chip { flex: 1 1 40px; } }
 
   /* ---------- states inside a column / tab */
   .fu-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 26px 16px 24px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow-card); }
@@ -129,6 +143,7 @@
     .fu-board, .fu-filter { display: none; }
     .fu-phone { display: block; }
     .fu-owed { min-height: 30px; font-size: 14px; }
+    .b-head__sub { display: none; } /* phone leads with the list; the owed chip gives the gist */
   }
   .fu-ptabs { margin-bottom: 12px; }
   .fu-ptab .chip__count { min-width: 24px; }
@@ -201,7 +216,12 @@
   .fu-nextgrid .chip { width: 100%; min-height: 44px; }
   .sheet-foot .sheet-btn:disabled { cursor: not-allowed; background: #EEF0F3; border-color: #EEF0F3; color: var(--muted); }
   .fu-sheetfoot { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; width: 100%; }
+  .fu-pickbox { gap: 10px; }
   @media (max-width: 767.98px) {
+    /* phone: every tap target in the sheets is at least 44 px, sentences are 14 px */
+    .fu-pick .chip { min-height: 44px; }
+    .fu-ctx a { display: inline-flex; align-items: center; min-height: 44px; }
+    .fu-line { font-size: 14px; }
     .fu-sheetfoot { flex-wrap: nowrap; }
     .fu-sheetfoot .sheet-btn { flex: 1 1 0; min-width: 0; padding: 0 10px; }
     .fu-sheetfoot .fu-cancelbtn { flex: 0 0 auto; }
@@ -294,7 +314,7 @@
   function adoptFilter() {
     var v = viewer();
     if (!v.isAdmin) { assigned = ''; mirrorUrl(); return; }
-    var fromUrl = readId(params.get('assigned'));
+    var fromUrl = readId(new URLSearchParams(location.search).get('assigned'));   /* the current URL, not the one the page loaded with */
     var fromStore = readId(H.store.get(STICKY, ''));
     assigned = fromUrl && knownUser(fromUrl) ? fromUrl : (fromStore && knownUser(fromStore) ? fromStore : '');
     mirrorUrl();
@@ -335,6 +355,8 @@
   /* ------------------------------------------------------------------ words */
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function dayWords(at) { return F.day(at.slice(0, 10)) + ', ' + F.time(at); }
+  /* "Today, 12:41 PM" inside a sentence reads "today, 12:41 PM" */
+  function midWhen(at) { return F.when(at).replace(/^(Today|Yesterday|Tomorrow)\b/, function (w) { return w.toLowerCase(); }); }
   function dateTimeLong(at) { return F.dayShort(at.slice(0, 10)) + ' ' + at.slice(0, 4) + ', ' + F.time(at); }
   function dueText(col, x) {
     if (col === 'overdue') return plural(Math.max(1, x.overdueDays || U.daysBetween(x.due_at.slice(0, 10), TODAY)), 'day late', 'days late');
@@ -361,46 +383,43 @@
   function fuCard(x, col, v) {
     var l = x.lead, nm = l.name_display || l.name, ph = phoneOf(l), id = l.id;
     var who = showAssignee(v, l) ? '<span class="fu-who-line" title="Assigned to ' + esc(l.owner) + '">' + ic('user') + '<span class="fu-lbl">' + esc(l.owner) + '</span></span>' : '';
-    var reach = ph ? '<div class="fu-two">' +
-        '<a class="fu-btn fu-btn--call" href="' + esc(F.tel(ph)) + '" title="Call ' + esc(nm) + '" aria-label="Call ' + esc(nm) + '">' + ic('phone') + '<span class="fu-lbl">Call</span></a>' +
-        '<button class="fu-btn fu-btn--wa" type="button" data-a="wa" data-lead="' + id + '" title="Message ' + esc(nm) + ' on WhatsApp" aria-label="WhatsApp ' + esc(nm) + '">' + ic('whatsapp') + '<span class="fu-lbl">WhatsApp</span></button>' +
-      '</div>' : '';
+    var call = ph ? '<a class="fu-btn fu-btn--call" href="' + esc(F.tel(ph)) + '" title="Call ' + esc(nm) + '" aria-label="Call ' + esc(nm) + '">' + ic('phone') + '<span class="fu-lbl">Call</span></a>' : '';
     return '<article class="fu-card" data-lead="' + id + '" aria-label="' + esc(nm) + '"><div class="fu-card__in">' +
       '<div class="fu-top"><span class="fu-due' + dueCls(col) + '">' + esc(dueText(col, x)) + '</span><span class="fu-score fu-score--' + l.score_band + '">' + scoreWord(l.score_band) + '</span></div>' +
       '<div class="fu-namerow"><a class="fu-name" href="lead.html?id=' + id + '" title="' + esc(l.name) + '">' + esc(nm) + '</a><span class="fu-stage">' + esc(l.stage) + '</span></div>' +
       '<div class="fu-num' + (ph ? '' : ' is-none') + '">' + (ph ? esc(F.phone(ph)) : 'No phone') + '</div>' +
       (x.reason ? '<div class="fu-reason" title="' + esc(x.reason) + '">' + esc(x.reason) + '</div>' : '') +
       (who ? '<div class="fu-meta">' + who + '</div>' : '') +
-      '<div class="fu-sep" role="presentation"></div>' + reach +
-      '<div class="fu-two">' +
-        '<button class="fu-btn fu-btn--done" type="button" data-a="done" data-lead="' + id + '" title="Mark as done">' + ic('check') + '<span class="fu-lbl">Done</span></button>' +
-        '<button class="fu-btn fu-btn--log" type="button" data-a="log" data-lead="' + id + '" title="Record what happened — a call, or just a note">' + ic('note') + '<span class="fu-lbl">Log…</span></button>' +
+      '<div class="fu-sep" role="presentation"></div>' +
+      '<div class="fu-acts' + (ph ? ' fu-acts--3' : '') + '">' + call +
+        '<button class="fu-btn fu-btn--done" type="button" data-a="done" data-lead="' + id + '" title="Mark as done" aria-label="Mark ' + esc(nm) + ' done">' + ic('check') + '<span class="fu-lbl">Done</span></button>' +
+        '<button class="fu-btn fu-btn--log" type="button" data-a="log" data-lead="' + id + '" title="Record what happened — a call, or just a note" aria-label="Record what happened with ' + esc(nm) + ' — a call, or just a note">' + ic('note') + '<span class="fu-lbl">Log…</span></button>' +
       '</div>' +
       '<div class="fu-resched">' +
-        '<button class="fu-ibtn" type="button" data-a="resched" data-lead="' + id + '" data-tip="Reschedule — pick a date and time" aria-label="Reschedule ' + esc(nm) + ' — pick a date and time">' + ic('refresh') + '</button>' +
         CHIPS.map(function (c) {
           var at = chipAt(x.due_at, c.days);
-          return '<button class="fu-chip" type="button" data-a="chip" data-at="' + at + '" data-lead="' + id + '" data-tip="Reschedule to ' + esc(dayWords(at)) + '" aria-label="Reschedule ' + esc(nm) + ' to ' + esc(dayWords(at)) + '">' +
+          return '<button class="fu-chip" type="button" data-a="chip" data-at="' + at + '" data-lead="' + id + '" data-tip="Reschedule to ' + esc(dateTimeLong(at)) + '" aria-label="Reschedule ' + esc(nm) + ' to ' + esc(dateTimeLong(at)) + '">' +
             (c.short ? '<span class="fu-long">' + c.label + '</span><span class="fu-short">' + c.short + '</span>' : c.label) + '</button>';
         }).join('') +
-        '<button class="fu-ibtn fu-ibtn--x" type="button" data-a="cancel" data-lead="' + id + '" data-tip="Cancel follow-up" aria-label="Cancel the follow-up for ' + esc(nm) + '">' + ic('x-circle') + '</button>' +
+        '<button class="fu-ibtn fu-ibtn--more" type="button" data-a="more" data-compact="1" data-lead="' + id + '" data-tip="More — ' + (ph ? 'WhatsApp, ' : '') + 'reschedule, cancel" aria-haspopup="dialog" aria-label="More actions for ' + esc(nm) + '">' + ic('dots') + '</button>' +
       '</div>' +
     '</div></article>';
   }
   function niCard(x, v) {
     var l = x.lead, nm = l.name_display || l.name, ph = phoneOf(l), id = l.id;
     var who = showAssignee(v, l) ? '<span class="fu-who-line" title="Assigned to ' + esc(l.owner) + '">' + ic('user') + '<span class="fu-lbl">' + esc(l.owner) + '</span></span>' : '';
-    var reach = ph ? '<div class="fu-two">' +
-        '<a class="fu-btn fu-btn--call" href="' + esc(F.tel(ph)) + '" title="Call ' + esc(nm) + '" aria-label="Call ' + esc(nm) + '">' + ic('phone') + '<span class="fu-lbl">Call</span></a>' +
-        '<button class="fu-btn fu-btn--wa" type="button" data-a="wa" data-lead="' + id + '" data-ni="1" title="Message ' + esc(nm) + ' on WhatsApp" aria-label="WhatsApp ' + esc(nm) + '">' + ic('whatsapp') + '<span class="fu-lbl">WhatsApp</span></button>' +
-      '</div>' : '';
+    /* Not initiated: Call · Log… · ⋯ (WhatsApp, Open lead) — no date row, there is no follow-up behind it */
+    var call = ph ? '<a class="fu-btn fu-btn--call" href="' + esc(F.tel(ph)) + '" title="Call ' + esc(nm) + '" aria-label="Call ' + esc(nm) + '">' + ic('phone') + '<span class="fu-lbl">Call</span></a>' : '';
+    var more = ph ? '<button class="fu-ibtn fu-ibtn--more" type="button" data-a="more" data-compact="1" data-ni="1" data-lead="' + id + '" data-tip="More — WhatsApp, open lead" aria-haspopup="dialog" aria-label="More actions for ' + esc(nm) + '">' + ic('dots') + '</button>' : '';
     return '<article class="fu-card fu-card--ni" data-lead="' + id + '" aria-label="' + esc(nm) + '"><div class="fu-card__in">' +
       '<div class="fu-top"><span class="fu-due">Came in ' + esc(F.time(x.created_at)) + '</span><span class="fu-score fu-score--' + l.score_band + '">' + scoreWord(l.score_band) + '</span></div>' +
       '<div class="fu-namerow"><a class="fu-name" href="lead.html?id=' + id + '" title="' + esc(l.name) + '">' + esc(nm) + '</a></div>' +
       '<div class="fu-num' + (ph ? '' : ' is-none') + '">' + (ph ? esc(F.phone(ph)) : 'No phone') + '</div>' +
       '<div class="fu-meta"><span class="fu-src">' + esc(l.sourceLabel || l.source || l.platform) + '</span>' + who + '</div>' +
-      '<div class="fu-sep" role="presentation"></div>' + reach +
-      '<div class="fu-one"><button class="fu-btn fu-btn--log" type="button" data-a="log" data-ni="1" data-lead="' + id + '" title="Record what happened — a call, or just a note">' + ic('note') + '<span class="fu-lbl">Log…</span></button></div>' +
+      '<div class="fu-sep" role="presentation"></div>' +
+      '<div class="fu-acts">' + call +
+        '<button class="fu-btn fu-btn--log" type="button" data-a="log" data-ni="1" data-lead="' + id + '" title="Record what happened — a call, or just a note" aria-label="Record what happened with ' + esc(nm) + ' — a call, or just a note">' + ic('note') + '<span class="fu-lbl">Log…</span></button>' + more +
+      '</div>' +
     '</div></article>';
   }
 
@@ -475,11 +494,12 @@
     board.innerHTML = COLS.map(function (c) {
       var ch = chipText(c, L[c.key].length);
       return '<section class="fu-col fu-col--' + c.tone + '" id="col-' + c.hash + '" aria-labelledby="h-' + c.hash + '">' +
-        '<div class="fu-colhead"><h2 class="fu-coltitle" id="h-' + c.hash + '" tabindex="-1">' + esc(c.title) + '</h2>' +
-        '<span class="fu-cnt" title="' + esc(ch.title) + '" aria-label="' + esc(ch.title === 'Count not loaded' || ch.title === 'Loading' ? ch.title : ch.title) + '">' + esc(ch.t) + '</span></div>' +
+        '<div class="fu-colhead"><h2 class="fu-coltitle" id="h-' + c.hash + '" tabindex="-1" title="' + esc(c.title) + '" aria-label="' + esc(c.title) + '">' +
+          (c.short !== c.title ? '<span class="fu-tlong">' + esc(c.title) + '</span><span class="fu-tshort">' + esc(c.short) + '</span>' : esc(c.title)) + '</h2>' +
+        '<span class="fu-cnt" title="' + esc(ch.title) + '" aria-label="' + esc(ch.title) + '">' + esc(ch.t) + '</span></div>' +
         colBody(c, v) + '</section>';
     }).join('');
-    qsa('[data-list]', board).forEach(function (el) { if (el.children.length > 10) H.loadMore(el, { size: 10 }); });
+    /* laptop columns draw every row up to the server cap, like live (no column paging) */
   }
 
   /* ---------- phone */
@@ -488,10 +508,10 @@
     var owner = showAssignee(v, l) ? l.owner : '';
     var sub = ph ? F.phone(ph) : 'No phone';
     var meta = ni ? '<span class="fu-due">Came in ' + esc(F.time(x.created_at)) + '</span> · ' + esc(l.sourceLabel || l.source || '')
-      : '<span class="fu-due' + dueCls(col) + '">' + esc(col === 'upcoming' ? dayWords(x.due_at) : dueText(col, x)) + '</span>' + (x.reason ? ' · ' + esc(x.reason) : '');
+      : '<span class="fu-due' + dueCls(col) + '">' + esc(dueText(col, x)) + '</span>' + (x.reason ? ' · ' + esc(x.reason) : '');
     var acts = ni ? '' : '<div class="row-acts">' +
       '<button class="row-act" type="button" data-act="done" data-label="Done" aria-label="Mark ' + esc(nm) + ' done">' + ic('check') + '</button>' +
-      '<button class="row-act" type="button" data-act="snooze" data-label="Snooze" aria-label="Snooze ' + esc(nm) + '">' + ic('clock') + '</button></div>';
+      '<button class="row-act" type="button" data-act="snooze" data-label="Reschedule" aria-label="Reschedule ' + esc(nm) + '">' + ic('clock') + '</button></div>';
     return '<li class="row fu-row" data-lead="' + id + '" data-kind="' + (ni ? 'ni' : 'fu') + '" data-col="' + col + '">' +
       '<button class="row-main" type="button" data-a="log"' + (ni ? ' data-ni="1"' : '') + ' data-lead="' + id + '" aria-label="Log a call or note for ' + esc(nm) + '">' +
         '<span class="row-avatar" aria-hidden="true">' + esc(l.initials || F.initials(nm)) + '</span>' +
@@ -519,7 +539,7 @@
       else if (!items.length) body = stateBlock('empty', c);
       else {
         var shown = items.slice(0, CAP);
-        body = (c.key === 'notInitiated' ? '' : '<p class="fu-hint">' + ic('info') + 'Swipe right for Done, left to move the date.</p>') +
+        body = (c.key === 'notInitiated' ? '' : '<p class="fu-hint">' + ic('info') + 'Swipe right for Done, left to reschedule.</p>') +
           '<div class="card card--flush fu-plist"><ul class="row-list fu-list" data-plist="' + c.key + '">' + shown.map(function (x) { return pRow(x, c.key, v); }).join('') + '</ul></div>' +
           (items.length > CAP ? '<p class="fu-pcap">' + esc(capLine(items.length - CAP)) + '</p>' : '');
       }
@@ -615,7 +635,7 @@
     if (refused(l)) return;
     if (offline()) { H.toast(KEPT, { type: 'info' }); return; }
     held[l.id] = true; render();
-    H.toast('Done');
+    /* no toast here: on phone it would sit over the sheet's last choice. Every way out of "What's next?" confirms itself. */
     openNextStep(l);
   }
   /* What's next? (NextStepModal): the press is already done; the board is told how it ended */
@@ -629,12 +649,12 @@
       title: 'What\'s next?',
       body: '<p class="fu-line" style="color:var(--ink-2);font-size:15px">Done with <b>' + esc(nm) + '</b>. When should this lead be contacted again?</p>' +
         '<div class="fu-nextgrid">' + presets.map(function (p) { var at = U.addDays(TODAY, p[1]) + ' 10:00'; return '<button class="chip" type="button" data-next="' + at + '" title="' + esc(dayWords(at)) + '">' + p[0] + '</button>'; }).join('') + '</div>' +
-        '<button class="sheet-btn sheet-btn--block" type="button" data-pick aria-expanded="false">' + pic('clock') + 'Pick a date</button>' +
-        '<div class="field" data-pickbox hidden><label class="field__label" for="fu-ns-at">Date &amp; time</label><input class="input" id="fu-ns-at" type="datetime-local" min="' + minLocal + '" value="' + toLocal(t + ' 10:00') + '">' +
+        '<button class="sheet-btn sheet-btn--block" type="button" data-pick aria-expanded="false">' + H.icon('calendar', 'sheet-ic') + 'Pick a date</button>' +
+        '<div class="field fu-pickbox" data-pickbox hidden><label class="field__label" for="fu-ns-at">Date &amp; time</label><input class="input" id="fu-ns-at" type="datetime-local" min="' + minLocal + '" value="' + toLocal(t + ' 10:00') + '">' +
         '<p class="fu-line fu-line--err" data-nserr hidden></p><button class="sheet-btn sheet-btn--primary" type="button" data-setfu>Set follow-up</button></div>' +
         '<button class="sheet-btn sheet-btn--ghost sheet-btn--block" type="button" data-nofu>No further follow-up needed</button>',
       footer: '<button class="sheet-btn" type="button" data-sheet-close>Decide later</button>',
-      onClose: function () { commit(function () { if (!err(D.mutate.markDone(l.id, { by: viewer().id }))) render(); }); }
+      onClose: function () { commit(function () { if (!err(D.mutate.markDone(l.id, { by: viewer().id }))) { render(); H.toast('Done'); } }); }
     });
     var pickDate = function (at) {
       settled = true; api.close('picked');
@@ -645,7 +665,7 @@
           if (!err(r)) H.toast(status ? logToast('call', false, null, status === 'Connected') : 'Next follow-up set');
         }, onCancel: function () {
           /* closing "Did you call?" without an answer still ends the Done that was pressed */
-          delete held[l.id]; if (!err(D.mutate.markDone(l.id, { by: viewer().id }))) render();
+          delete held[l.id]; if (!err(D.mutate.markDone(l.id, { by: viewer().id }))) { render(); H.toast('Done'); }
         } });
       }, 40);
     };
@@ -667,9 +687,12 @@
 
   function openResched(id) {
     var f = fuOf(id); if (!f) return; var l = f.x.lead;
+    /* opens on the current time while it is still ahead; a time already gone opens on the next day at the same clock time,
+       so Save never starts out refused (live pre-fills the old time and then refuses it) */
+    var start = f.x.due_at > NOW ? f.x.due_at : chipAt(f.x.due_at, 1);
     var api = H.sheet({
       title: 'Reschedule — ' + l.name, size: 'sm',
-      body: '<div class="field"><label class="field__label" for="fu-rs-at">New date &amp; time</label><input class="input" id="fu-rs-at" type="datetime-local" value="' + toLocal(f.x.due_at) + '" min="' + toLocal(U.addMin(NOW, 1)) + '"><p class="fu-line fu-line--err" data-rserr hidden></p></div>' +
+      body: '<div class="field"><label class="field__label" for="fu-rs-at">New date &amp; time</label><input class="input" id="fu-rs-at" type="datetime-local" value="' + toLocal(start) + '" min="' + toLocal(U.addMin(NOW, 1)) + '"><p class="fu-line fu-line--err" data-rserr hidden></p></div>' +
         '<div class="field"><label class="field__label" for="fu-rs-why">Reason (optional)</label><input class="input" id="fu-rs-why" type="text" placeholder="Why is this being rescheduled?" value="' + esc(f.x.reason || '') + '"></div>',
       footer: '<div class="fu-sheetfoot"><button class="sheet-btn sheet-btn--ghost fu-cancelbtn" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-save>Save</button></div>'
     });
@@ -719,17 +742,18 @@
   function snoozeSheet(id) {
     var f = fuOf(id); if (!f) return; var l = f.x.lead;
     H.actionSheet({
-      title: 'Move ' + l.name, sub: 'Due ' + dueText(f.col, f.x),
-      actions: CHIPS.map(function (c) { var at = chipAt(f.x.due_at, c.days); return { label: c.label, sub: dayWords(at), icon: 'clock', tone: 'warn', fn: function () { dateWithCall(l, at); } }; })
-        .concat([{ label: 'Reschedule…', sub: 'Pick a date and time', icon: 'clock', fn: function () { openResched(id); } }])
+      title: 'Reschedule ' + l.name, sub: f.col === 'overdue' ? 'Due ' + dateTimeLong(f.x.due_at) + ' · ' + dueText('overdue', f.x) : 'Due ' + (f.col === 'today' ? 'today, ' : '') + dueText(f.col, f.x),
+      actions: CHIPS.map(function (c) { var at = chipAt(f.x.due_at, c.days); return { label: c.label, sub: dateTimeLong(at), icon: 'clock', tone: 'warn', fn: function () { dateWithCall(l, at); } }; })
+        .concat([{ label: 'Pick date & time…', sub: 'Any day and time', icon: 'clock', fn: function () { openResched(id); } }])
     });
   }
-  function moreSheet(id, ni) {
+  /* compact = the laptop card's ⋯, which leaves out what the card already shows (Log…, Done) */
+  function moreSheet(id, ni, compact) {
     var l = leadOf(id); if (!l) return;
-    var acts = [{ label: 'Log…', sub: 'A call, or just a note', icon: 'plusSq', fn: function () { openLog(id, ni); } }];
-    if (!ni) acts.push({ label: 'Done', icon: 'check', tone: 'good', fn: function () { doDone(id); } });
+    var acts = compact ? [] : [{ label: 'Log…', sub: 'A call, or just a note', icon: 'plusSq', fn: function () { openLog(id, ni); } }];
+    if (!ni && !compact) acts.push({ label: 'Done', icon: 'check', tone: 'good', fn: function () { doDone(id); } });
     if (hasPhone(l)) acts.push({ label: 'WhatsApp', icon: 'share', fn: function () { openWa(id); } });
-    if (!ni) acts.push({ label: 'Reschedule…', icon: 'clock', tone: 'warn', fn: function () { openResched(id); } });
+    if (!ni) acts.push({ label: 'Reschedule…', sub: 'Pick a date and time', icon: 'clock', tone: 'warn', fn: function () { openResched(id); } });
     acts.push({ label: 'Open lead', icon: 'arrowR', href: 'lead.html?id=' + id });
     if (!ni) acts.push({ label: 'Cancel follow-up', icon: 'x', tone: 'bad', fn: function () { doCancel(id); } });
     H.actionSheet({ title: l.name, sub: hasPhone(l) ? F.phone(phoneOf(l)) : 'No phone', actions: acts });
@@ -772,7 +796,7 @@
     var st = { status: '', outcome: '', stage: '', lost: '', next: '', note: '' };
     var lastStatus = l.last_call_status ? 'Last: ' + l.last_call_status : (l.callCount ? '—' : 'Not Initiated');
     var lastOutcome = l.last_outcome ? 'Last: ' + l.last_outcome : (l.callCount ? '—' : 'Not Initiated');
-    var ctx = f ? 'Due ' + (f.col === 'overdue' ? dayWords(f.x.due_at) + ' · ' + dueText('overdue', f.x) : f.col === 'today' ? 'today, ' + F.time(f.x.due_at) : dayWords(f.x.due_at)) + ' · ' + (l.last_call_status ? 'Last: ' + l.last_call_status + (l.last_call_at ? ', ' + F.when(l.last_call_at) : '') : 'No call yet')
+    var ctx = f ? 'Due ' + (f.col === 'overdue' ? dateTimeLong(f.x.due_at) + ' · ' + dueText('overdue', f.x) : f.col === 'today' ? 'today, ' + F.time(f.x.due_at) : dateTimeLong(f.x.due_at)) + ' · ' + (l.last_call_status ? 'Last: ' + l.last_call_status + (l.last_call_at ? ', ' + midWhen(l.last_call_at) : '') : 'No call yet')
       : 'Came in ' + F.time(l.created_at) + ' · ' + (l.sourceLabel || l.source || '') + ' · No call yet';
     var retry = D.retry ? D.retry(l) : null;
     var chip = function (group, val) { return '<button class="chip" type="button" aria-pressed="false" data-g="' + group + '" data-v="' + esc(val) + '">' + esc(val) + '</button>'; };
@@ -895,7 +919,8 @@
         else { r = D.mutate.note(l.id, 'Call: ' + o.status + (o.outcome ? ' · ' + o.outcome : '') + (o.note ? ' — ' + o.note : '')); if (o.status === 'Connected' && leadOf(l.id).pendingFollowup) D.mutate.markDone(l.id, { by: by }); }
       } else r = D.mutate.logCall(l.id, { status: o.status, outcome: o.outcome || '', note: o.note || '', next: o.next || undefined, stage: o.stage || undefined, lostReason: o.lost || undefined, by: by });
       if (err(r)) return;
-      H.toast(logToast('call', false, o.stage, o.status === 'Connected' || endsChase(o.stage)));
+      /* Not initiated has no follow-up behind it: the LeadQuickLog words, never "follow-up closed" */
+      H.toast(ni ? 'Call logged' : logToast('call', false, o.stage, o.status === 'Connected' || endsChase(o.stage)));
     }
     function saveNote(o) {
       if (offline()) { H.toast(KEPT, { type: 'info' }); return; }
@@ -906,7 +931,7 @@
         if (o.next && !o.noteDropsDate) { var cur = leadOf(l.id); r = cur.pendingFollowup ? D.mutate.snooze(l.id, o.next) : D.mutate.markDone(l.id, { next: o.next, by: by }); }
       }
       if (err(r)) return;
-      H.toast(logToast('note', !!o.note, o.stage, endsChase(o.stage)));
+      H.toast(ni ? (o.note ? 'Note saved' : 'Next call set') : logToast('note', !!o.note, o.stage, endsChase(o.stage)));
     }
   }
 
@@ -920,7 +945,7 @@
     else if (a === 'resched') openResched(id);
     else if (a === 'chip') { var l = leadOf(id); if (l) dateWithCall(l, b.getAttribute('data-at')); }
     else if (a === 'cancel') doCancel(id);
-    else if (a === 'more') { e.stopPropagation(); moreSheet(id, ni); }
+    else if (a === 'more') { e.stopPropagation(); moreSheet(id, ni, b.getAttribute('data-compact') === '1'); }
     else if (a === 'who') whoSheet();
     else if (a === 'retry') {
       var key = b.getAttribute('data-col');
