@@ -1529,6 +1529,8 @@
   }
   function whyNow(l) {
     if (l.notInitiated) return { tone: 'blue', icon: 'zap', text: 'New lead · not called yet · ' + fmt.mins(minsBetween(l.created_at, NOW)) };
+    /* a running demo is chased by the demo itself, not by follow-ups (live chaseRule) */
+    if (!l.follow_up_at && l.stage === 'Demo Initiated') return { tone: 'warn', icon: 'calendar', text: 'Demo running · day ' + (l.demo_day || 1) + ' · no follow-up needed' };
     if (!l.follow_up_at) return { tone: '', icon: 'info', text: l.isOpen ? 'No next call set' : l.stage };
     var d = daysBetween(TODAY, l.follow_up_at);
     if (d < 0) return { tone: 'bad', icon: 'alert', text: 'Overdue ' + (-d) + (d === -1 ? ' day' : ' days') + ' · was ' + fmt.when(l.follow_up_at) };
