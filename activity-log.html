@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>Activity log · HSIM</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js"></script>
+<style>
+  /* Activity log (live: web/src/pages/Audit.tsx, route /audit; server streamRepo.js). Page-only styles.
+     Laptop/tablet: date pill + 4 filter pills, one solid card of rich rows (grid from 900 px). Phone: date chip grid,
+     a Filters sheet with a sticky Apply, card rows with sticky day headers, Load more, pull to refresh. */
+
+  /* ---------- head tools */
+  .al-tools { position: relative; }
+  .al-count { min-height: 32px; padding: 0 12px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .al-datebtn .al-caret { display: inline-flex; color: var(--muted); transition: transform var(--dur) ease; }
+  .al-datebtn[aria-expanded='true'] { background: var(--tile); border-color: var(--line-2); color: var(--ink); }
+  .al-datebtn[aria-expanded='true'] .al-caret { transform: rotate(180deg); }
+  .al-datebtn__words { color: var(--muted); font-weight: 500; }
+  .al-leadchip { min-height: 40px; font-size: 14px; }
+
+  /* date popover (laptop/tablet): glass, floating chrome */
+  .al-pop {
+    position: fixed; right: 24px; top: 120px; z-index: 35; width: 340px; max-width: calc(100vw - 24px); padding: 12px;
+    border-radius: 20px; border: 1px solid var(--glass-border); outline: 1px solid var(--glass-hairline);
+    background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+    box-shadow: var(--glass-shadow), var(--shadow-pop); --muted: var(--glass-muted);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .al-pop { background: var(--glass-bg-solid); } }
+  @media (prefers-reduced-transparency: reduce) { .al-pop { background: #FBFBFC; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  .al-pop__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .al-pop__opt { justify-content: flex-start; min-height: 40px; font-size: 14px; }
+  .al-pop__custom { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .al-pop__custom .field__label { color: var(--ink-2); }
+  .al-pop__err { grid-column: 1 / -1; }
+  .al-pop__apply { grid-column: 1 / -1; }
+
+  /* ---------- filter row (laptop/tablet): pill-selects with a clear x */
+  .al-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 12px; }
+  .al-pill {
+    position: relative; display: inline-flex; align-items: center; min-height: 40px; border-radius: var(--r-pill);
+    border: 1px solid var(--line); background: var(--card); color: var(--ink-2); cursor: pointer; max-width: 100%;
+    transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease;
+  }
+  .al-pill__face { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px 0 16px; min-height: 38px; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+  .al-pill__k { color: var(--muted); font-weight: 500; }
+  .al-pill__v { color: var(--ink); }
+  .al-pill__face .ic { width: 16px; height: 16px; color: var(--muted); }
+  .al-pill__sel { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; font-size: 16px; appearance: none; -webkit-appearance: none; }
+  @media (hover: hover) { .al-pill:hover { background: var(--tile); border-color: var(--line-2); } .al-pill:hover .al-pill__v { color: var(--ink); } }
+  .al-pill:has(.al-pill__sel:focus-visible) { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+  .al-pill.is-set { background: var(--brand-tint); border-color: var(--brand-tint); }
+  .al-pill.is-set .al-pill__k { color: var(--brand-text); }
+  .al-pill.is-set .al-pill__v { color: var(--brand-text-hover); }
+  .al-pill.is-set .al-pill__face { padding-right: 40px; }
+  .al-pill.is-set .al-pill__face .ic { display: none; }
+  .al-pill.is-set .al-pill__sel { right: 36px; width: calc(100% - 36px); }
+  @media (hover: hover) { .al-pill.is-set:hover { background: var(--brand-tint-2); border-color: var(--brand-tint-2); } }
+  .al-pill__x { position: absolute; right: 5px; top: 50%; margin-top: -14px; z-index: 1; }
+  .al-pill__x .ic { width: 16px; height: 16px; }
+  .al-clear { margin-left: 2px; }
+
+  /* ---------- notes under the filters (one quiet line each, only when true) */
+  .al-notes { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
+  .al-note { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  .al-note .ic { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--muted); }
+
+  /* ---------- the list card */
+  .al-card { padding: 6px 0 4px; }
+  .al-cols { display: none; }
+  .al-group + .al-group { border-top: 1px solid var(--line); }
+  .al-day {
+    position: sticky; top: var(--shell-top, 0px); z-index: 2; display: flex; align-items: center; gap: 8px;
+    margin: 0; padding: 12px var(--pad-card) 8px; background: var(--card);
+    font: 600 13px/1.3 var(--font-text); color: var(--ink-2); letter-spacing: .01em;
+  }
+  .al-group:first-child .al-day { border-radius: var(--r-card) var(--r-card) 0 0; }
+  .al-day__n { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .al-rows { display: flex; flex-direction: column; }
+  .al-row {
+    position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; row-gap: 4px;
+    grid-template-areas: 'ic what' 'ic detail' 'ic meta'; align-items: start;
+    padding: 12px var(--pad-card); border-top: 1px solid var(--line); transition: background var(--dur) ease;
+  }
+  .al-row:first-child { border-top: 0; }
+  @media (hover: hover) { .al-row:hover { background: #F8F9FB; } }
+  .al-ic { grid-area: ic; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--tile); color: var(--ink-2); }
+  .al-ic .ic { width: 17px; height: 17px; }
+  .al-ic--calls { background: #E8F1FF; color: #0F5FD6; }
+  .al-ic--stage { background: #F1ECFD; color: #5B32B8; }
+  .al-ic--contact { background: #E2F4F7; color: #0A6474; }
+  .al-ic--lead { background: var(--tile); color: var(--ink-2); }
+  .al-ic--system { background: #FFF3DD; color: #845000; }
+  .al-when, .al-who { display: none; }
+  .al-what { grid-area: what; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; min-height: 26px; }
+  .al-verb { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 8px; font-size: 12.5px; font-weight: 600; line-height: 1.3; background: var(--tile); color: var(--ink-2); }
+  .al-verb--blue { background: #E8F1FF; color: #0F5FD6; }
+  .al-verb--purple { background: #F1ECFD; color: #5B32B8; }
+  .al-verb--cyan { background: #E2F4F7; color: #0A6474; }
+  .al-verb--gold { background: #FFF3DD; color: #845000; }
+  .al-verb--red { background: var(--bad-tint); color: var(--bad); }
+  .al-verb--orange { background: #FFF1E8; color: #A8410A; }
+  .al-verb--green { background: var(--good-tint); color: var(--good); }
+  .al-lead { font-size: 14px; white-space: normal; text-align: left; overflow-wrap: anywhere; }
+  .al-gone { font-size: 14px; color: var(--muted); }
+  .al-subj { font-size: 14px; font-weight: 600; color: var(--ink); }
+  .al-detail { grid-area: detail; font-size: 13px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
+  .al-detail.is-none { color: var(--muted); }
+  @media (max-width: 899.98px) { .al-detail.is-none { display: none; } }   /* the card leaves the detail out when it is "—" (A:736-781) */
+  .al-meta { grid-area: meta; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .al-meta b { font-weight: 600; color: var(--ink-2); }
+  .al-for { font-size: 12px; color: var(--muted); }
+
+  /* wide: four columns (When · Who · What · Detail), as live at 900 px and up */
+  @media (min-width: 900px) {
+    .al-cols, .al-row { grid-template-columns: 104px minmax(120px, 200px) minmax(200px, 440px) minmax(200px, 1fr); column-gap: 20px; }
+    .al-cols { display: grid; padding: 10px var(--pad-card) 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
+    .al-row { grid-template-areas: 'when who what detail'; align-items: center; padding-top: 10px; padding-bottom: 10px; min-height: 56px; }
+    .al-ic, .al-meta { display: none; }
+    .al-when { grid-area: when; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+    .al-time { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--r-pill); background: var(--tile); font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .al-who { grid-area: who; display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 14px; color: var(--ink); }
+    .al-who__name { min-width: 0; overflow-wrap: anywhere; }
+    .al-who.is-grey { color: var(--muted); }
+    .al-detail { max-width: 520px; font-size: 13px; }
+    .al-day { padding-top: 14px; }
+  }
+  .al-avatar { width: 30px; height: 30px; font-size: 11.5px; }
+  .al-avatar .ic { width: 15px; height: 15px; }
+
+  /* refreshing (live: list at 60 % with aria-busy) */
+  .al-card[aria-busy='true'] .al-list { opacity: .6; transition: opacity 120ms ease; }
+
+  /* pager (laptop/tablet) and Load more (phone) */
+  .al-pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 14px var(--pad-card) 12px; border-top: 1px solid var(--line); }
+  .al-pager__count { font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .al-pager__nav { display: flex; align-items: center; gap: 8px; }
+  .al-pager__nav .pill { min-width: 36px; padding: 0 10px; font-variant-numeric: tabular-nums; }
+  .al-pager__nav .al-next .ic { transform: rotate(180deg); }
+  .al-more { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px var(--pad-card) 12px; border-top: 1px solid var(--line); }
+  .al-more__count { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .al-foot { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
+
+  /* ---------- phone */
+  .al-phonebar { display: none; }
+  @media (max-width: 767.98px) {
+    .al-tools { width: auto; }
+    .al-datewrap, .al-filters { display: none; }
+    .al-phonebar { display: flex; flex-direction: column; gap: 12px; margin: 0 0 14px; }
+    .al-dates .chip { min-height: 44px; }
+    .al-frow-btn {
+      display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 16px; border-radius: 16px;
+      border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 15px/1.2 var(--font-text); text-align: left; cursor: pointer;
+      transition: background var(--dur) ease, border-color var(--dur) ease;
+    }
+    .al-frow-btn:active { background: var(--tile); }
+    .al-frow-btn > .ic { color: var(--ink-2); }
+    .al-frow-btn__t { flex: 1; min-width: 0; }
+    .al-frow-btn .count { margin-left: 2px; }
+    .al-frow-btn__end { transform: rotate(180deg); color: var(--muted); }
+    .al-applied { display: flex; flex-wrap: wrap; gap: 8px; }
+    .al-applied .chip { min-height: 36px; font-size: 14px; white-space: normal; text-align: left; }
+    .al-applied:empty { display: none; }
+    .al-lead { position: relative; }
+    .al-lead::before { content: ''; position: absolute; inset: -12px -6px; }
+    .al-note { font-size: 14px; }
+    .al-foot { font-size: 14px; }
+    .al-detail { font-size: 14px; }
+    .al-meta { font-size: 13px; }
+    .al-verb { font-size: 13px; }
+    .al-day { font-size: 14px; padding-top: 12px; }
+    .al-group:first-child .al-day { border-radius: 0; }
+    .al-card { overflow: clip; }
+  }
+  @media (max-width: 767.98px) and (hover: hover) { .al-frow-btn:hover { background: var(--tile); border-color: var(--line-2); } }
+
+  /* phone filter sheet rows: label left, value right, the native picker on tap */
+  .al-srows { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+  .al-srow { position: relative; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; cursor: pointer; transition: background var(--dur) ease; }
+  .al-srow + .al-srow { border-top: 1px solid var(--line); }
+  .al-srow:first-child { border-radius: 15px 15px 0 0; }
+  .al-srow:last-child { border-radius: 0 0 15px 15px; }
+  @media (hover: hover) { .al-srow:hover { background: var(--tile); } }
+  .al-srow:has(select:focus-visible) { outline: 2px solid var(--brand-text); outline-offset: -2px; }
+  .al-srow__k { flex: none; font: 600 15px/1.2 var(--font-text); color: var(--ink); }
+  .al-srow__v { flex: 1; min-width: 0; text-align: right; font-size: 15px; color: var(--ink-2); overflow-wrap: anywhere; }
+  .al-srow.is-set .al-srow__v { color: var(--brand-text); font-weight: 600; }
+  .al-srow > .ic { flex: none; color: var(--muted); transform: rotate(180deg); }
+  .al-srow select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; border: 0; }
+  .al-sclear { margin-top: 12px; }
+  .al-sdates { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+  @media (prefers-reduced-motion: reduce) { .al-row, .al-pill, .al-datebtn .al-caret { transition: none; } }
+</style>
+</head>
+<body>
+<main id="main">
+  <div id="al-page">
+    <header class="b-head">
+      <div class="b-head__text">
+        <h1 class="b-head__title">Activity log</h1>
+        <p class="b-head__sub" id="al-sub">Everything that happened, newest first — calls, stage moves, notes, and the lead edits that appear on no other screen.</p>
+      </div>
+      <div class="b-head__tools al-tools">
+        <div class="al-datewrap" id="al-datewrap">
+          <button class="pill al-datebtn" id="al-datebtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="al-pop"></button>
+          <div class="al-pop" id="al-pop" role="dialog" aria-label="Dates" hidden></div>
+        </div>
+        <span class="chip chip--applied al-leadchip" id="al-leadchip" hidden></span>
+        <span class="badge badge--dark al-count" id="al-count" aria-live="polite"></span>
+      </div>
+    </header>
+
+    <!-- phone: date chip grid, Filters row, applied chips -->
+    <div class="al-phonebar" id="al-phonebar">
+      <div class="chips chips--grid al-dates" id="al-dates" role="group" aria-label="Dates"></div>
+      <button class="al-frow-btn" id="al-fbtn" type="button" aria-haspopup="dialog"></button>
+      <div class="al-applied" id="al-applied" aria-label="Applied filters"></div>
+    </div>
+
+    <!-- laptop/tablet: one row of filter pills -->
+    <div class="al-filters" id="al-filters" role="group" aria-label="Filters"></div>
+
+    <div class="al-notes" id="al-notes" aria-live="polite"></div>
+
+    <div id="al-results" data-state-host data-skeleton="list"
+         data-empty-title="Nothing recorded for these filters yet" data-empty-text="Try other dates, or clear a filter."
+         data-error-title="Couldn't load the activity log" data-error-text="Something went wrong on our side or the internet dropped. Nothing was changed.">
+      <section class="card al-card" id="al-card" aria-label="Activity" data-ptr>
+        <div class="al-cols" aria-hidden="true"><span>When</span><span>Who</span><span>What</span><span>Detail</span></div>
+        <div class="al-list" id="al-list"></div>
+        <div class="al-pager" id="al-pager" hidden></div>
+        <div class="al-more" id="al-more" hidden></div>
+      </section>
+      <div id="al-empty" hidden></div>
+    </div>
+
+    <p class="al-foot" id="al-foot">Filters stay set after you sign out.</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  var H = window.HSIM, D = window.HSIM_DATA, esc = H.esc, fmt = D.fmt;
+  HSIM.mountShell({ active: 'more', title: 'Activity log', page: 'audit', back: { label: 'More', href: 'home.html?open=more' } });
+
+  var params = new URLSearchParams(location.search);
+  var TODAY = D.TODAY, PAGE = 50, CAP = 1000;
+  var KINDS = D.activity.kinds;                       /* calls · stage · contact · lead · system (live labels) */
+  var KIND_IDS = KINDS.map(function (k) { return k.id; });
+  var STORE = 'hsim.audit.filters';
+  var NO_STATUS = '__none';
+  var PRESETS = [
+    { key: 'today', label: 'Today' }, { key: 'yesterday', label: 'Yesterday' }, { key: '7d', label: '7 days', long: 'Last 7 days' },
+    { key: '30d', label: '30 days', long: 'Last 30 days' }, { key: 'month', label: 'This month' }, { key: 'lastmonth', label: 'Last month' },
+    { key: 'all', label: 'All time' }
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  var ic = function (n) { return H.icon(n); };
+  var CARET = '<svg class="ic ic--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';
+
+  /* ------------------------------------------------------------------ who is looking */
+  var me, money;
+  function who() {
+    me = HSIM.person();
+    money = params.get('money') === '0' ? false : D.canSeeMoney(me.id);
+  }
+  who();
+
+  /* ------------------------------------------------------------------ filter state: URL first, then remembered, then defaults (A:358-471) */
+  var F = { kind: '', user: '', stage: '', status: '', range: 'today', from: TODAY, to: TODAY };
+  var badKind = '', oldReportsLink = false, LEAD = null;
+  var page = 1, shownPhone = PAGE;
+
+  function fromObj(o) {
+    if (!o) return;
+    if (o.kind != null) F.kind = String(o.kind);
+    if (o.user_id != null) F.user = String(o.user_id);
+    if (o.stage != null) F.stage = String(o.stage);
+    if (o.call_status != null) F.status = String(o.call_status);
+    if (o.from) F.from = String(o.from).slice(0, 10);
+    if (o.to) F.to = String(o.to).slice(0, 10);
+    if (o.range) F.range = String(o.range);
+  }
+  var urlKeys = ['kind', 'user_id', 'stage', 'call_status', 'from', 'to', 'range'];
+  var inUrl = urlKeys.some(function (k) { return params.has(k); });
+  if (inUrl) { var o = {}; urlKeys.forEach(function (k) { if (params.has(k)) o[k] = params.get(k); }); fromObj(o); }
+  else { try { fromObj(JSON.parse(H.store.get(STORE, 'null'))); } catch (e) { /* ignore a broken memory */ } }
+  if (F.kind && KIND_IDS.indexOf(F.kind) < 0) { badKind = F.kind; F.kind = ''; }
+  if (!inUrl && (params.has('entity') || params.has('action'))) oldReportsLink = true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(F.from) || !/^\d{4}-\d{2}-\d{2}$/.test(F.to)) { F.from = TODAY; F.to = TODAY; F.range = 'today'; }
+  if (F.from > F.to) { var sw = F.from; F.from = F.to; F.to = sw; }
+  /* a preset is re-read against the fixed clock, so "Today" stays today */
+  if (F.range !== 'custom') { var pr = D.reports.range(F.range); F.from = pr.from; F.to = pr.to; F.range = pr.key === 'custom' ? 'today' : pr.key; }
+
+  /* lead mode: ?lead=<id> (live) or #lead=riya-sharma (old prototype demo) */
+  function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  (function () {
+    var id = params.get('lead'), hm = location.hash.match(/lead=([^&]+)/);
+    if (id) LEAD = D.lead(id);
+    else if (hm) { var want = decodeURIComponent(hm[1]); LEAD = D.lead(want) || D.leads.filter(function (l) { return slug(l.name) === slug(want); })[0] || null; }
+  })();
+
+  function save() {
+    H.store.set(STORE, JSON.stringify({ kind: F.kind, user_id: F.user, stage: F.stage, call_status: F.status, from: F.from, to: F.to, range: F.range }));
+    var u = new window.URL (location.href), sp = u.searchParams;
+    urlKeys.concat(['entity', 'action']).forEach(function (k) { sp.delete(k); });
+    if (F.kind) sp.set('kind', F.kind);
+    if (F.user) sp.set('user_id', F.user);
+    if (F.stage) sp.set('stage', F.stage);
+    if (F.status) sp.set('call_status', F.status);
+    if (!LEAD) { sp.set('from', F.from); sp.set('to', F.to); if (F.range !== 'today') sp.set('range', F.range); }
+    try { history.replaceState(history.state, '', u.toString()); } catch (e) { /* ignore */ }
+  }
+
+  /* ------------------------------------------------------------------ live words (Audit.tsx verbOf / detailOf / whoCell / leadCell) */
+  var KIND_COLOR = { calls: 'blue', stage: 'purple', contact: 'cyan', lead: 'default', system: 'gold' };
+  var ACTION_COLOR = { 'delete': 'red', deactivate: 'red', reset_password: 'orange', permissions: 'orange', create: 'green', restore: 'green' };
+  var KIND_ICON = { calls: 'phone', stage: 'layers', contact: 'message', lead: 'user', system: 'settings' };
+  var MODULE_LABEL = {}; (D.modules || []).forEach(function (m) { MODULE_LABEL[m.id] = m.label; });
+  MODULE_LABEL.team = MODULE_LABEL.team || 'Team live';
+  MODULE_LABEL.team_grant = 'Can give Team live to others';
+  var STAGE_CLOSE_PREFIX = 'Follow-up closed — lead moved to ';
+
+  function val(v) {
+    if (v === null || v === undefined || v === '') return '—';
+    if (typeof v === 'boolean') return v ? 'yes' : 'no';
+    var s = typeof v === 'object' ? JSON.stringify(v) : String(v);
+    return s.length > 40 ? s.slice(0, 40) + '…' : s;
+  }
+  function full(v) { return v === null || v === undefined || v === '' ? '—' : typeof v === 'boolean' ? (v ? 'yes' : 'no') : typeof v === 'object' ? JSON.stringify(v) : String(v); }
+  function tail(s, n) { var p = String(s || '').split(' · '); return p.slice(n).join(' · '); }
+
+  /* data.js stores audit rows with its own action keys; this turns each into the entity/action pair live writes */
+  function auditShape(r) {
+    var x = { entity: null, action: null, verb: '', subject: null, edits: null, summary: r.summary, bulk: r.bulk };
+    switch (r.action) {
+      case 'spend.add': x.entity = 'ad_spend'; x.action = 'create'; break;
+      case 'adaccount.off': x.entity = 'fb_ad_account'; x.action = 'turn_off'; break;
+      case 'adaccount.on': x.entity = 'fb_ad_account'; x.action = 'turn_on'; break;
+      case 'adaccount.add': x.entity = 'fb_ad_account'; x.action = 'create'; break;
+      case 'user.update':
+        x.entity = 'user'; x.subject = r.entity;
+        var off = (r.edits || []).some(function (e) { return e.field === 'is_active' && e.to === false; });
+        if (off) x.action = 'deactivate'; else { x.action = 'update'; x.edits = r.edits; x.summary = null; }
+        break;
+      case 'user.team_access':
+        x.entity = 'user'; x.action = 'permissions'; x.subject = r.entity;
+        x.edits = (r.edits || []).map(function (e) { return { field: MODULE_LABEL[e.field] || e.field, from: e.from ? 'on' : 'off', to: e.to ? 'on' : 'off' }; });
+        break;
+      case 'settings.sms_ad':
+        x.entity = 'ad_sms_period'; x.action = 'mark';
+        var m = String(r.summary || '').match(/marked (SMS on|not verified) from (.+)$/);
+        x.summary = m ? r.entity + ' · SMS ' + (m[1] === 'SMS on' ? 'on' : 'off') + ' from ' + m[2] : r.summary;
+        break;
+      case 'settings.form_owner': x.entity = 'settings'; x.action = 'update'; x.entity_id = 'facebook'; break;
+      case 'settings.whatsapp_template': x.entity = 'settings'; x.action = 'update'; x.entity_id = 'whatsapp'; break;
+      case 'lead.bulk_assign': x.entity = 'lead'; x.action = 'bulk_update'; break;
+      case 'import.done': x.entity = 'import'; x.action = 'csv'; break;
+      default: x.entity = r.entity; x.action = r.action;
+    }
+    if (x.entity === 'lead') {
+      x.verb = x.action === 'update' ? 'Edited ' + (x.edits ? x.edits.length : 0) + ' field' + (x.edits && x.edits.length === 1 ? '' : 's')
+        : x.action === 'bulk_update' ? 'Bulk: ' + (x.bulk ? x.bulk.count : 0) + ' leads'
+        : x.action === 'merge' ? 'Merged duplicate' : x.action === 'delete' ? 'Deleted lead' : x.action === 'restore' ? 'Restored lead' : String(x.action).replace(/_/g, ' ');
+    } else if (x.entity === 'settings') x.verb = 'Settings — ' + x.entity_id;
+    else if (x.entity === 'ad_spend') x.verb = 'Ad spend ' + x.action.replace(/_/g, ' ');
+    else if (x.entity === 'ad_sms_period') x.verb = x.action === 'remove' ? 'Removed an ad SMS mark' : 'Marked an ad SMS on or off';
+    else if (x.entity === 'user') x.verb = x.action === 'permissions' ? 'Changed permissions' : x.action === 'reset_password' ? 'Reset a password' : 'User ' + x.action.replace(/_/g, ' ');
+    else if (x.entity === 'import') x.verb = 'CSV import';
+    else x.verb = String(x.action).replace(/_/g, ' ') + ' ' + x.entity;
+    /* the ad-spend tick (live #1, f14a7bb): an admin without it sees the row, never the rupees */
+    if (x.entity === 'ad_spend' && !money) {
+      if (x.edits) x.edits = x.edits.map(function (e) { return { field: e.field, from: 'hidden', to: 'changed (hidden)' }; });
+      if (x.summary) x.summary = String(x.summary).replace(/₹[\d,]+(\.\d+)?/g, 'amount hidden');
+    }
+    return x;
+  }
+
+  function shape(r) {
+    var o = { r: r, kind: r.kind, color: KIND_COLOR[r.kind] || 'default', subject: null, verb: '', detail: '—', tip: '' };
+    if (r.src === 'activity') {
+      switch (r.type) {
+        case 'call': o.verb = r.call_status ? 'Called — ' + r.call_status : 'Called'; o.detail = r.note || tail(r.summary, 2) || '—'; break;
+        case 'status_change': o.verb = r.to_stage ? 'Moved to ' + r.to_stage : 'Stage moved';
+          o.detail = r.from_stage ? r.from_stage + ' → ' + (r.to_stage || '—') + (tail(r.summary, 1) ? ' · ' + tail(r.summary, 1) : '') : (r.note || '—'); break;
+        case 'note': o.verb = 'Note'; o.detail = r.note || '—'; break;
+        case 'whatsapp': o.verb = 'WhatsApp sent'; o.detail = r.note || tail(r.summary, 1) || '—'; break;
+        case 'email': o.verb = 'Email sent'; o.detail = r.note || tail(r.summary, 1) || '—'; break;
+        case 're_enquiry': o.verb = 'Enquired again'; o.detail = r.note || (tail(r.summary, 1) ? 'Came again via ' + tail(r.summary, 1) : '—'); break;
+        case 'created': o.verb = 'Lead created'; o.detail = tail(r.summary, 1) || '—'; break;
+        case 'imported': o.verb = 'Imported'; o.detail = r.summary || '—'; break;
+        case 'assigned': o.verb = 'Assigned'; o.detail = r.summary || '—'; break;
+        case 'followup_set': o.verb = 'Follow-up set'; o.detail = r.note || r.summary || '—'; break;
+        case 'followup_done': o.verb = String(r.note || '').indexOf(STAGE_CLOSE_PREFIX) === 0 ? 'Follow-up closed' : 'Follow-up done'; o.detail = r.note || '—'; break;
+        case 'system': o.verb = 'System note'; o.detail = r.note || '—'; break;
+        default: o.verb = String(r.type || 'Activity');
+      }
+    } else {
+      var x = auditShape(r);
+      o.verb = x.verb; o.subject = x.subject;
+      o.color = ACTION_COLOR[x.action] || o.color;
+      if (x.bulk) {
+        var bits = [x.bulk.count + ' lead' + (x.bulk.count === 1 ? '' : 's')];
+        if (x.bulk.target) bits.push('→ ' + x.bulk.target);
+        if (x.bulk.skipped > 0) bits.push('(' + x.bulk.skipped + ' skipped)');
+        if (x.bulk.failed > 0) bits.push('(' + x.bulk.failed + ' failed)');
+        o.detail = bits.join(' ');
+      } else if (x.edits && x.edits.length) {
+        var cut = false;
+        var shown = x.edits.slice(0, 3).map(function (e) { var a = val(e.from), b = val(e.to); if (a !== full(e.from) || b !== full(e.to)) cut = true; return e.field + ': ' + a + ' → ' + b; });
+        o.detail = shown.join(' · ') + (x.edits.length > 3 ? ' · +' + (x.edits.length - 3) + ' more' : '');
+        if (cut || x.edits.length > 3) o.tip = x.edits.map(function (e) { return e.field + ': ' + full(e.from) + ' → ' + full(e.to); }).join(' · ');
+      } else if (x.summary) o.detail = x.summary;
+    }
+    return o;
+  }
+
+  /* ------------------------------------------------------------------ the rows for the current filters */
+  function baseRows() {
+    return D.activity.stream({ viewer: me.id, lead: LEAD ? LEAD.id : null, from: LEAD ? null : F.from, to: LEAD ? null : F.to });
+  }
+  function apply(rows, f) {
+    return rows.filter(function (r) {
+      if (f.kind && r.kind !== f.kind) return false;
+      if (f.user === 'system' ? r.user_id != null : (f.user && String(r.user_id) !== f.user)) return false;
+      if (f.stage && !(r.type === 'status_change' && r.to_stage === f.stage)) return false;
+      if (f.status && !(r.type === 'call' && (f.status === NO_STATUS ? !r.call_status : r.call_status === f.status))) return false;
+      return true;
+    });
+  }
+  function setCount(f) { return ['kind', 'user', 'stage', 'status'].filter(function (k) { return !!f[k]; }).length; }
+
+  /* ------------------------------------------------------------------ options (facets: users by row count, System first, 068 stage order) */
+  function options() {
+    var fc = D.activity.facets({ viewer: me.id, lead: LEAD ? LEAD.id : null, from: LEAD ? null : F.from, to: LEAD ? null : F.to });
+    var users = fc.users.map(function (u) { return { value: String(u.id), label: u.name + ' · ' + D.user(u.id).email, short: u.name }; });
+    if (fc.has_system_actor) users.unshift({ value: 'system', label: 'System (no person)', short: 'System' });
+    if (F.user && !users.some(function (u) { return u.value === F.user; })) {
+      var gone = F.user === 'system' ? { value: 'system', label: 'System (no person)', short: 'System' } : (function () { var u = D.user(F.user); return u ? { value: F.user, label: u.name + ' · ' + u.email, short: u.name } : { value: F.user, label: 'Deleted user #' + F.user, short: 'Deleted user #' + F.user }; })();
+      users.push(gone);
+    }
+    var sts = fc.call_statuses.slice(); if (F.status && F.status !== NO_STATUS && sts.indexOf(F.status) < 0) sts.push(F.status);
+    sts.sort();
+    return {
+      kind: { label: 'Kind', none: 'Everything', opts: KINDS.map(function (k) { return { value: k.id, label: k.label }; }) },
+      user: { label: 'Who', none: 'Anyone', opts: users },
+      stage: { label: 'Moved into stage', none: 'Any stage', opts: fc.stages.map(function (s) { return { value: s, label: s }; }) },
+      status: { label: 'Call status', none: 'Any call status', opts: sts.map(function (s) { return { value: s, label: s }; }).concat([{ value: NO_STATUS, label: 'No status logged' }]) }
+    };
+  }
+  function optLabel(def, v, short) { if (!v) return def.none; for (var i = 0; i < def.opts.length; i++) if (def.opts[i].value === v) return short && def.opts[i].short ? def.opts[i].short : def.opts[i].label; return def.none; }
+  function selectHTML(def, v, cls, id) {
+    return '<select class="' + cls + '" id="' + id + '" aria-label="' + esc(def.label) + '"><option value="">' + esc(def.none) + '</option>' +
+      def.opts.map(function (o) { return '<option value="' + esc(o.value) + '"' + (o.value === v ? ' selected' : '') + '>' + esc(o.label) + '</option>'; }).join('') + '</select>';
+  }
+
+  /* the ?state=loading|empty|error switches (parts.js draws the blocks; the count follows them) */
+  function demoState() { var v = new URLSearchParams(location.search).get('state'); return ['loading', 'empty', 'error'].indexOf(v) >= 0 ? v : ''; }
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-state-retry]')) setTimeout(function () { render({ save: false }); }, 760); });
+
+  /* ------------------------------------------------------------------ head: subtitle, date pill / lead chip, count */
+  function rangeWords() {
+    if (F.range !== 'custom') { var p = PRESETS.filter(function (x) { return x.key === F.range; })[0]; return p ? (p.long || p.label) : 'Today'; }
+    return fmt.range({ from: F.from, to: F.to });
+  }
+  function renderHead(total) {
+    $('al-sub').textContent = LEAD
+      ? 'One lead, end to end: its calls, stage moves and notes, plus the field edits and bulk changes that its own timeline cannot show.'
+      : 'Everything that happened, newest first — calls, stage moves, notes, and the lead edits that appear on no other screen.';
+    var st = demoState();
+    $('al-count').hidden = st === 'loading' || st === 'error';
+    if (st === 'empty') total = 0;
+    $('al-count').textContent = fmt.num(total) + ' event' + (total === 1 ? '' : 's');
+    $('al-datewrap').hidden = !!LEAD;
+    var words = F.range === 'custom' ? '' : '<span class="al-datebtn__words">' + esc(fmt.range({ from: F.from, to: F.to })) + '</span>';
+    $('al-datebtn').innerHTML = ic('calendar') + '<span>' + esc(rangeWords()) + '</span>' + words + '<span class="al-caret">' + CARET + '</span>';
+    $('al-datebtn').setAttribute('aria-label', 'Dates: ' + rangeWords() + ', ' + fmt.range({ from: F.from, to: F.to }));
+    var lc = $('al-leadchip');
+    lc.hidden = !LEAD;
+    if (LEAD) lc.innerHTML = '<span>Lead: ' + esc(LEAD.name) + '</span><button class="chip__x" type="button" id="al-leadx" aria-label="Leave one-lead history">' + ic('close') + '</button>';
+  }
+
+  /* ------------------------------------------------------------------ laptop/tablet filter pills */
+  function renderFilters(op) {
+    var html = ['kind', 'user', 'stage', 'status'].map(function (k) {
+      var def = op[k], v = F[k];
+      return '<div class="al-pill' + (v ? ' is-set' : '') + '"><span class="al-pill__face" aria-hidden="true"><span class="al-pill__k">' + esc(def.label) + '</span>' +
+        '<span class="al-pill__v">' + esc(optLabel(def, v, true)) + '</span>' + CARET + '</span>' +
+        selectHTML(def, v, 'al-pill__sel', 'al-f-' + k) +
+        (v ? '<button class="chip__x al-pill__x" type="button" data-clear="' + k + '" aria-label="Clear ' + esc(def.label) + '">' + ic('close') + '</button>' : '') + '</div>';
+    }).join('');
+    if (setCount(F) > 1) html += '<button class="btn btn--ghost btn--sm al-clear" type="button" data-clear="all">Clear all</button>';
+    var box = $('al-filters'), had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id || document.activeElement.getAttribute('data-clear') : null;
+    box.innerHTML = html;
+    if (had) { var back = $(had) || box.querySelector('[data-clear="' + had + '"]') || box.querySelector('.al-pill__sel'); if (back) back.focus({ preventScroll: true }); }
+  }
+
+  /* ------------------------------------------------------------------ phone: date chips, Filters row, applied chips */
+  function renderPhoneBar(op) {
+    $('al-dates').hidden = !!LEAD;
+    $('al-dates').innerHTML = PRESETS.map(function (p) {
+      return '<button class="chip" type="button" data-range="' + p.key + '" aria-pressed="' + (F.range === p.key) + '">' + esc(p.label) + '</button>';
+    }).join('') + '<button class="chip" type="button" data-range="custom" aria-pressed="' + (F.range === 'custom') + '" aria-haspopup="dialog">' + (F.range === 'custom' ? esc(fmt.range({ from: F.from, to: F.to })) : 'Custom') + '</button>';
+    var n = setCount(F);
+    $('al-fbtn').innerHTML = ic('filter') + '<span class="al-frow-btn__t">Filters' + (n ? ' <span class="count count--blue">' + n + '</span>' : '') + '</span>' +
+      '<span class="al-frow-btn__end">' + ic('back') + '</span>';
+    $('al-fbtn').setAttribute('aria-label', 'Filters' + (n ? ', ' + n + ' on' : ''));
+    $('al-applied').innerHTML = ['kind', 'user', 'stage', 'status'].filter(function (k) { return F[k]; }).map(function (k) {
+      var def = op[k];
+      return '<span class="chip chip--applied"><span>' + esc(def.label) + ': ' + esc(optLabel(def, F[k], true)) + '</span><button class="chip__x" type="button" data-clear="' + k + '" aria-label="Remove ' + esc(def.label) + ' filter">' + ic('close') + '</button></span>';
+    }).join('');
+  }
+
+  /* ------------------------------------------------------------------ notes (only when true; A:671-708) */
+  function renderNotes(capped) {
+    var n = [];
+    var line = function (t) { n.push('<p class="al-note">' + ic('info') + '<span>' + esc(t) + '</span></p>'); };
+    if (badKind) line('This page does not have a “' + badKind + '” kind, so it is showing every kind instead. Pick one from Kind to narrow it.');
+    if (oldReportsLink) line('That link asked for one kind of stored record. This page shows events, which are not the same thing — showing everything in these dates instead. Use Kind to narrow it.');
+    if (F.stage) line('Moves INTO this stage — calls and edits are hidden, because only a stage move knows about stages. Reports counts leads that ever got this far; here it is the moves themselves.');
+    if (F.status) line('The calls themselves, not every lead who had one — the honest inverse of the Reports caption, which counts the leads.');
+    if (capped) line('This range is larger than one page of history can hold — showing the newest events only. Narrow the dates to see all of them.');
+    $('al-notes').innerHTML = n.join('');
+    $('al-notes').hidden = !n.length;
+  }
+
+  /* ------------------------------------------------------------------ one row */
+  function initials(name) { return fmt.initials ? fmt.initials(name) : String(name).split(' ').map(function (p) { return p[0]; }).join('').slice(0, 2); }
+  function leadHref(id) { return 'lead' + '.html?id=' + id; }
+  function rowHTML(r) {
+    var o = shape(r);
+    var backdated = r.happened_at && r.happened_at.slice(0, 10) !== r.at.slice(0, 10);
+    var forTxt = backdated ? ' (for ' + fmt.dayShort(r.happened_at) + ' ' + r.happened_at.slice(0, 4) + ')' : '';
+    var t = fmt.time(r.at);
+    var whoName = r.user_id == null ? 'System' : r.user_name == null ? 'Deleted user #' + r.user_id : r.user_name;
+    var grey = r.user_id == null || r.user_name == null;
+    var lead = '';
+    if (r.lead_id != null) {
+      if (r.lead_name == null) lead = '<span class="al-gone">(deleted lead ' + esc(fmt.code(r.lead_id)) + ')</span>';
+      else if (r.lead_deleted) lead = '<span class="al-gone">' + esc(r.lead_name) + ' (in Trash)</span>';
+      else lead = '<a class="link al-lead" href="' + leadHref(r.lead_id) + '">' + esc(r.lead_name) + '</a>';
+    }
+    var none = o.detail === '—';
+    return '<div class="al-row" role="listitem">' +
+      '<span class="al-ic al-ic--' + o.kind + '" aria-hidden="true">' + ic(KIND_ICON[o.kind] || 'activity') + '</span>' +
+      '<span class="al-when"><span class="al-time">' + esc(t) + '</span>' + (forTxt ? '<span class="al-for">' + esc(forTxt.trim()) + '</span>' : '') + '</span>' +
+      '<span class="al-who' + (grey ? ' is-grey' : '') + '"><span class="avatar al-avatar' + (grey ? ' avatar--grey' : '') + '" aria-hidden="true">' + (r.user_id == null ? ic('zap') : esc(initials(whoName))) + '</span><span class="al-who__name">' + esc(whoName) + '</span></span>' +
+      '<span class="al-what"><span class="al-verb al-verb--' + o.color + '">' + esc(o.verb) + '</span>' + lead + (o.subject ? '<span class="al-subj">' + esc(o.subject) + '</span>' : '') + '</span>' +
+      '<span class="al-detail' + (none ? ' is-none' : '') + '"' + (o.tip ? ' data-tip="' + esc(o.tip) + '" tabindex="0"' : '') + '>' + esc(o.detail) + '</span>' +
+      '<span class="al-meta"><b>' + esc(whoName) + '</b> · ' + esc(t) + esc(forTxt) + '</span>' +
+      '</div>';
+  }
+  function dayLabel(d) {
+    var y = D.util.addDays(TODAY, -1);
+    var base = fmt.day(d);
+    return d === TODAY ? 'Today · ' + base : d === y ? 'Yesterday · ' + base : base + (d.slice(0, 4) !== TODAY.slice(0, 4) ? ' ' + d.slice(0, 4) : '');
+  }
+  function listHTML(rows) {
+    var groups = [], cur = null;
+    rows.forEach(function (r) { var d = r.at.slice(0, 10); if (!cur || cur.d !== d) { cur = { d: d, rows: [] }; groups.push(cur); } cur.rows.push(r); });
+    return groups.map(function (g) {
+      var total = dayTotals[g.d] || g.rows.length;
+      return '<section class="al-group" aria-label="' + esc(dayLabel(g.d)) + '"><h2 class="al-day">' + esc(dayLabel(g.d)) + '<span class="al-day__n">· ' + total + ' event' + (total === 1 ? '' : 's') + '</span></h2>' +
+        '<div class="al-rows" role="list">' + g.rows.map(rowHTML).join('') + '</div></section>';
+    }).join('');
+  }
+
+  /* ------------------------------------------------------------------ pager (laptop) and Load more (phone) */
+  function pagerHTML(total, pages) {
+    var a = (page - 1) * PAGE + 1, b = Math.min(total, page * PAGE);
+    var nums = [];
+    for (var i = 1; i <= pages; i++) {
+      if (pages > 7 && i > 2 && i < pages - 1 && Math.abs(i - page) > 1) { if (nums[nums.length - 1] !== '…') nums.push('…'); continue; }
+      nums.push(i);
+    }
+    return '<span class="al-pager__count">' + a + '–' + b + ' of ' + fmt.num(total) + '</span>' +
+      (pages > 1 ? '<nav class="al-pager__nav" aria-label="Pages">' +
+        '<button class="pill pill--sm al-prev" type="button" data-page="' + (page - 1) + '" aria-label="Previous page"' + (page <= 1 ? ' disabled' : '') + '>' + ic('back') + '</button>' +
+        nums.map(function (n) { return n === '…' ? '<span class="al-pager__count" aria-hidden="true">…</span>' : '<button class="pill pill--sm" type="button" data-page="' + n + '"' + (n === page ? ' aria-current="true"' : '') + ' aria-label="Page ' + n + '">' + n + '</button>'; }).join('') +
+        '<button class="pill pill--sm al-next" type="button" data-page="' + (page + 1) + '" aria-label="Next page"' + (page >= pages ? ' disabled' : '') + '>' + ic('back') + '</button></nav>' : '');
+  }
+
+  /* ------------------------------------------------------------------ render everything */
+  var dayTotals = {};
+  function render(opts) {
+    opts = opts || {};
+    if (!HSIM.canOpen('audit')) { $('al-page').hidden = true; return; }
+    $('al-page').hidden = false;
+    var raw = baseRows();
+    var capped = raw.length > CAP;
+    var rows = apply(raw, F);
+    if (capped) rows = rows.slice(0, CAP);
+    dayTotals = {}; rows.forEach(function (r) { var d = r.at.slice(0, 10); dayTotals[d] = (dayTotals[d] || 0) + 1; });
+    var op = options();
+    renderHead(rows.length);
+    renderFilters(op);
+    renderPhoneBar(op);
+    renderNotes(capped);
+
+    var pages = Math.max(1, Math.ceil(rows.length / PAGE));
+    if (page > pages) page = pages;                              /* clamped to the last page (A:544-547) */
+    var phone = H.isPhone();
+    var slice = phone ? rows.slice(0, shownPhone) : rows.slice((page - 1) * PAGE, page * PAGE);
+    var card = $('al-card'), empty = $('al-empty');
+    card.hidden = !rows.length;
+    empty.hidden = !!rows.length;
+    if (!rows.length) {
+      empty.innerHTML = '<div class="state-block state-block--empty" role="status"><div class="state-ic">' + ic('inbox') + '</div><h2 class="state-title">Nothing recorded for these filters yet</h2>' +
+        '<p class="state-text">' + (setCount(F) ? 'Clear a filter or pick other dates to see more.' : LEAD ? 'Nothing has been recorded for this lead yet.' : 'Pick other dates to see more.') + '</p>' +
+        (setCount(F) ? '<button class="sheet-btn sheet-btn--primary" type="button" data-clear="all">Clear filters</button>' : '') + '</div>';
+    }
+    $('al-list').innerHTML = listHTML(slice);
+    var pg = $('al-pager'), more = $('al-more');
+    pg.hidden = phone || !rows.length;
+    more.hidden = !phone || rows.length <= PAGE;
+    if (!pg.hidden) pg.innerHTML = pagerHTML(rows.length, pages);
+    if (!more.hidden) more.innerHTML = '<span class="al-more__count">Showing ' + Math.min(shownPhone, rows.length) + ' of ' + fmt.num(rows.length) + '</span>' +
+      (shownPhone < rows.length ? '<button class="sheet-btn" type="button" id="al-loadmore">Load more</button>' : '');
+    if (opts.busy) { card.setAttribute('aria-busy', 'true'); setTimeout(function () { card.removeAttribute('aria-busy'); }, 260); }
+    if (opts.save !== false) save();
+  }
+  function changed(o) { oldReportsLink = false; page = 1; shownPhone = PAGE; render({ busy: true }); if (o && o.top) scrollToList(); }
+  function scrollToList() {
+    var el = $('al-results'), top = el.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--shell-top')) || 0) - 12;
+    if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  function setRange(key, from, to) {
+    if (key === 'custom') { F.range = 'custom'; F.from = from; F.to = to; }
+    else { var r = D.reports.range(key); F.range = r.key; F.from = r.from; F.to = r.to; }
+    changed();
+  }
+  function clearKey(k) {
+    if (k === 'all') { F.kind = F.user = F.stage = F.status = ''; }        /* never the dates (A:648-662) */
+    else F[k] = '';
+    if (k === 'kind' || k === 'all') badKind = '';
+    changed();
+  }
+
+  /* ------------------------------------------------------------------ events */
+  document.addEventListener('change', function (e) {
+    var s = e.target.closest('.al-pill__sel'); if (!s) return;
+    var k = s.id.replace('al-f-', ''); F[k] = s.value; if (k === 'kind') badKind = ''; changed();
+  });
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest('[data-clear]');
+    if (c && c.closest('#al-page')) { e.preventDefault(); clearKey(c.getAttribute('data-clear')); var f = $('al-filters').querySelector('.al-pill__sel'); if (f && !H.isPhone() && c.closest('#al-filters')) f.focus({ preventScroll: true }); return; }
+    var p = e.target.closest('[data-page]');
+    if (p && !p.disabled) { page = +p.getAttribute('data-page'); render(); scrollToList(); var cur = $('al-pager').querySelector('[aria-current="true"]'); if (cur) cur.focus({ preventScroll: true }); return; }
+    var rg = e.target.closest('#al-dates [data-range]');
+    if (rg) { var k = rg.getAttribute('data-range'); if (k === 'custom') openCustomSheet(); else setRange(k); return; }
+    if (e.target.closest('#al-loadmore')) {
+      var firstNew = shownPhone; shownPhone += PAGE; render({ save: false });
+      var rowsEls = document.querySelectorAll('#al-list .al-row'); var el = rowsEls[firstNew]; var a = el && el.querySelector('a');
+      if (a) a.focus({ preventScroll: false });
+      return;
+    }
+    if (e.target.closest('#al-fbtn')) { openFilterSheet(); return; }
+    if (e.target.closest('#al-leadx')) { leaveLead(); return; }
+    if (e.target.closest('#al-datebtn')) { togglePop(); return; }
+    var opt = e.target.closest('#al-pop [data-preset]');
+    if (opt) { setRange(opt.getAttribute('data-preset')); closePop(true); return; }
+    if (e.target.closest('#al-pop-apply')) { applyCustom($('al-pop-from'), $('al-pop-to'), $('al-pop-err'), function () { closePop(true); }); return; }
+    if (popOpen && !e.target.closest('#al-datewrap')) closePop(false);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && popOpen) { e.stopPropagation(); closePop(true); } }, true);
+
+  function leaveLead() {
+    LEAD = null;
+    var u = new window.URL (location.href); u.searchParams.delete('lead'); u.hash = '';
+    try { history.replaceState(history.state, '', u.toString()); } catch (e) { /* ignore */ }
+    changed();
+    var b = $('al-datebtn'); if (b && !H.isPhone()) b.focus({ preventScroll: true });
+  }
+
+  /* ---------- date popover (laptop/tablet) */
+  var popOpen = false;
+  function popHTML() {
+    return '<div class="al-pop__grid">' + PRESETS.map(function (p) {
+      return '<button class="pill al-pop__opt" type="button" data-preset="' + p.key + '" aria-pressed="' + (F.range === p.key) + '">' + esc(p.long || p.label) + '</button>';
+    }).join('') + '</div>' +
+      '<div class="al-pop__custom"><label class="field"><span class="field__label">From</span><input class="input" type="date" id="al-pop-from" value="' + F.from + '" min="' + D.FIRST_DAY + '" max="' + TODAY + '"></label>' +
+      '<label class="field"><span class="field__label">To</span><input class="input" type="date" id="al-pop-to" value="' + F.to + '" min="' + D.FIRST_DAY + '" max="' + TODAY + '"></label>' +
+      '<p class="field__err al-pop__err" id="al-pop-err" hidden></p>' +
+      '<button class="btn btn--primary btn--sm al-pop__apply" type="button" id="al-pop-apply">Show these dates</button></div>';
+  }
+  /* fixed, so it floats above the list as its own layer; it follows the pill while the page scrolls */
+  function placePop() {
+    if (!popOpen) return;
+    var r = $('al-datebtn').getBoundingClientRect(), pop = $('al-pop');
+    pop.style.top = Math.round(r.bottom + 8) + 'px';
+    pop.style.right = Math.max(12, Math.round(document.documentElement.clientWidth - r.right)) + 'px';
+  }
+  window.addEventListener('scroll', placePop, { passive: true });
+  window.addEventListener('resize', placePop);
+  function togglePop() { if (popOpen) closePop(true); else openPop(); }
+  function openPop() {
+    var pop = $('al-pop'); pop.innerHTML = popHTML(); pop.hidden = false; popOpen = true; placePop();
+    $('al-datebtn').setAttribute('aria-expanded', 'true');
+    var f = pop.querySelector('[aria-pressed="true"]') || pop.querySelector('button'); if (f) f.focus({ preventScroll: true });
+  }
+  function closePop(refocus) {
+    $('al-pop').hidden = true; popOpen = false; $('al-datebtn').setAttribute('aria-expanded', 'false');
+    if (refocus) $('al-datebtn').focus({ preventScroll: true });
+  }
+  function applyCustom(fromEl, toEl, errEl, done) {
+    var a = fromEl.value, b = toEl.value, msg = '';
+    if (!a || !b) msg = 'Pick both dates.';
+    else if (a > b) msg = 'From must be on or before To.';
+    else if (a < D.FIRST_DAY || b > TODAY) msg = 'Pick dates between ' + fmt.dayShort(D.FIRST_DAY) + ' ' + D.FIRST_DAY.slice(0, 4) + ' and today.';
+    errEl.hidden = !msg; errEl.textContent = msg;
+    [fromEl, toEl].forEach(function (x) { if (msg) x.setAttribute('aria-invalid', 'true'); else x.removeAttribute('aria-invalid'); });
+    if (msg) { (a && a <= b ? toEl : fromEl).focus(); return; }
+    var key = null; PRESETS.forEach(function (p) { var r = D.reports.range(p.key); if (!key && r.from === a && r.to === b) key = p.key; });
+    if (key) setRange(key); else setRange('custom', a, b);
+    done();
+  }
+
+  /* ---------- phone: Custom dates sheet */
+  function openCustomSheet() {
+    var api = H.sheet({
+      id: 'al-sheet-dates', title: 'Custom dates', sub: 'Events recorded between these days',
+      body: '<div class="al-sdates"><label class="field"><span class="field__label">From</span><input class="input" type="date" id="al-s-from" value="' + F.from + '" min="' + D.FIRST_DAY + '" max="' + TODAY + '"></label>' +
+        '<label class="field"><span class="field__label">To</span><input class="input" type="date" id="al-s-to" value="' + F.to + '" min="' + D.FIRST_DAY + '" max="' + TODAY + '"></label>' +
+        '<p class="field__err" id="al-s-err" hidden></p></div>',
+      footer: '<button class="sheet-btn" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" id="al-s-apply">Show these dates</button>'
+    });
+    api.el.querySelector('#al-s-apply').addEventListener('click', function () {
+      applyCustom(api.el.querySelector('#al-s-from'), api.el.querySelector('#al-s-to'), api.el.querySelector('#al-s-err'), function () { api.close('apply'); });
+    });
+  }
+
+  /* ---------- phone: Filters sheet (4 selector rows, Clear all, sticky Apply) */
+  function openFilterSheet() {
+    var draft = { kind: F.kind, user: F.user, stage: F.stage, status: F.status };
+    var op = options();
+    var body = function () {
+      return '<div class="al-srows">' + ['kind', 'user', 'stage', 'status'].map(function (k) {
+        var def = op[k];
+        return '<label class="al-srow' + (draft[k] ? ' is-set' : '') + '"><span class="al-srow__k">' + esc(def.label) + '</span><span class="al-srow__v">' + esc(optLabel(def, draft[k], true)) + '</span>' + ic('back') +
+          selectHTML(def, draft[k], '', 'al-s-' + k) + '</label>';
+      }).join('') + '</div>' +
+        '<button class="sheet-btn sheet-btn--ghost al-sclear" type="button" id="al-s-clear"' + (setCount(draft) ? '' : ' hidden') + '>Clear all</button>';
+    };
+    var applyLabel = function () { var n = apply(baseRows(), draft).length; return 'Show ' + fmt.num(n) + ' event' + (n === 1 ? '' : 's'); };
+    var api = H.sheet({
+      id: 'al-sheet-filters', title: 'Filters', sub: LEAD ? 'Lead: ' + LEAD.name : rangeWords() + ' · ' + fmt.range({ from: F.from, to: F.to }),
+      body: '<div id="al-s-body">' + body() + '</div>',
+      footer: '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" id="al-s-ok">' + esc(applyLabel()) + '</button>'
+    });
+    var paint = function () { api.el.querySelector('#al-s-body').innerHTML = body(); api.el.querySelector('#al-s-ok').textContent = applyLabel(); };
+    api.el.addEventListener('change', function (e) {
+      var s = e.target.closest('select'); if (!s) return;
+      var k = s.id.replace('al-s-', ''); draft[k] = s.value; paint();
+      var again = api.el.querySelector('#al-s-' + k); if (again) again.focus({ preventScroll: true });
+    });
+    api.el.addEventListener('click', function (e) {
+      if (e.target.closest('#al-s-clear')) { draft.kind = draft.user = draft.stage = draft.status = ''; paint(); var f = api.el.querySelector('#al-s-kind'); if (f) f.focus({ preventScroll: true }); return; }
+      if (e.target.closest('#al-s-ok')) { F.kind = draft.kind; F.user = draft.user; F.stage = draft.stage; F.status = draft.status; if (F.kind) badKind = ''; api.close('apply'); changed({ top: true }); }
+    });
+  }
+
+  /* ------------------------------------------------------------------ freshness, role, width */
+  if (typeof D.onChange === 'function') D.onChange(function () { render({ busy: true, save: false }); });
+  document.addEventListener('hsim:role', function () { who(); render({ save: false }); });
+  document.addEventListener('hsim:bp', function () { if (popOpen) closePop(false); render({ save: false }); });
+  H.pullToRefresh($('al-card'), function (done) { setTimeout(function () { render({ busy: true, save: false }); done(); }, 600); });
+
+  render();
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>
