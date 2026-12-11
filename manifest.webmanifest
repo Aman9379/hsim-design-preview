@@ -1,0 +1,37 @@
+{
+  "id": "./",
+  "name": "HSIM CRM",
+  "short_name": "HSIM",
+  "description": "Lead management for HSIM: follow-ups, the call queue and the lead book.",
+  "start_url": "./home.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F4F6",
+  "theme_color": "#F3F4F6",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Start calling",
+      "short_name": "Call",
+      "description": "Open the calling queue at the next lead",
+      "url": "./calling.html",
+      "icons": [{ "src": "icons/shortcut-call-96.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Today's follow-ups",
+      "short_name": "Follow-ups",
+      "description": "Due, overdue and done follow-ups for today",
+      "url": "./followups.html",
+      "icons": [{ "src": "icons/shortcut-followups-96.png", "sizes": "96x96", "type": "image/png" }]
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>No internet · HSIM CRM</title>
+<!--
+  OFFLINE PAGE (brief §00m, PWA.md §5, specs/offline.md). Direction B, 11 Dec 2026.
+  sw.js answers ANY page that cannot load (no network) with this file, so the address bar still shows the
+  page that was asked for, and "Try again" simply reloads it. It also reloads by itself on the `online` event.
+  HARD RULE: no lead data, no data.js, no /api/, no shell, no links to other pages (they would fail too).
+  It links only fonts.css, tokens.css, core.css and the icons (the worker keeps exactly these as the offline kit),
+  and works with CSS only (JS off): every line below is static; the script only adds the reload behaviour.
+  Live has no offline page (web/public/sw.js:158-183); the saved-calls wording follows live's pending logs
+  ("saved in this browser", web/src/lib/pendingLogs.ts).
+-->
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/core.css">
+<style>
+  /* Canvas: B's soft top-corner glows (tokens --glow-*), no glass needed on a page with no floating chrome. */
+  .off-page {
+    min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
+    padding: calc(var(--safe-t, 0px) + 24px) max(16px, env(safe-area-inset-right, 0px)) calc(var(--safe-b, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px));
+    background:
+      radial-gradient(560px 420px at 100% 0%, var(--glow-blue), rgba(23, 119, 255, 0) 70%),
+      radial-gradient(520px 380px at 0% 0%, var(--glow-orange), rgba(255, 138, 61, 0) 70%),
+      radial-gradient(600px 300px at 46% -120px, var(--glow-green), rgba(22, 199, 94, 0) 70%),
+      var(--canvas);
+    background-attachment: fixed;
+  }
+  /* Laptop: the block sits in the optical middle; phone: upper-middle (below). */
+  .off-main { flex: 1 0 auto; width: 100%; display: flex; align-items: center; justify-content: center; padding: 24px 0; }
+  .off-card {
+    width: 100%; max-width: 560px; padding: 40px 40px 32px; text-align: center;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-card);
+  }
+  .off-glyph {
+    width: 72px; height: 72px; margin: 0 auto 24px; border-radius: 22px; display: grid; place-items: center;
+    background: var(--warn-tint); color: var(--warn);
+  }
+  .off-glyph__ring { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--card); }
+  .off-glyph svg { width: 26px; height: 26px; }
+  .off-title {
+    font-family: var(--font-title); font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; color: var(--ink);
+  }
+  .off-lead { margin-top: 10px; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
+  .off-retry { margin-top: 28px; min-height: 48px; min-width: 200px; }
+  .off-retry svg { width: 20px; height: 20px; flex: none; }
+  .off-retry:disabled { opacity: .7; cursor: progress; }
+  .off-notes-wrap { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .off-notes { width: fit-content; max-width: 100%; margin-inline: auto; display: grid; gap: 10px; text-align: left; }
+  .off-note { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 20px; color: var(--muted); }
+  .off-note svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+  .off-dot { width: 8px; height: 8px; flex: none; margin-top: 6px; border-radius: 50%; background: var(--warn); animation: off-pulse 1.6s ease-in-out infinite; }
+  .off-note.is-ok { color: var(--good); }
+  .off-note.is-ok .off-dot { background: var(--good); animation: none; }
+  @keyframes off-pulse { 50% { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) { .off-dot { animation: none; } }
+  .off-foot { flex: none; display: inline-flex; align-items: center; gap: 8px; padding-top: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .off-foot img { width: 22px; height: 22px; border-radius: 6px; }
+
+  @media (max-width: 767.98px) {
+    .off-main { align-items: flex-start; padding: 8vh 0 24px; }
+    .off-card { padding: 32px 18px 24px; }
+    .off-glyph { width: 64px; height: 64px; border-radius: 20px; margin-bottom: 20px; }
+    .off-glyph__ring { width: 44px; height: 44px; }
+    .off-title { font-size: 26px; }
+    .off-retry { display: flex; width: 100%; min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="off-page">
+  <main class="off-main">
+    <section class="off-card" aria-labelledby="off-t">
+      <div class="off-glyph" aria-hidden="true"><span class="off-glyph__ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M8.6 8.7A11 11 0 0 0 2.5 11.5M5.5 14.6a7 7 0 0 1 4.6-2.4M16.2 11.3a11 11 0 0 1 5.3 2.2M13.4 5.2a15 15 0 0 1 8.1 3.3M9 18a3.6 3.6 0 0 1 6 0"/><circle cx="12" cy="20.5" r=".6" fill="currentColor"/></svg></span></div>
+      <h1 class="off-title" id="off-t">No internet</h1>
+      <p class="off-lead">Calls and notes are not saved until you are back online.</p>
+      <button class="btn btn--primary off-retry" type="button" id="off-retry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.6 4.5M20 20v-3.5h-3.5"/></svg>Try again</button>
+      <div class="off-notes-wrap"><div class="off-notes">
+        <p class="off-note" id="off-status" role="status" aria-live="polite"><span class="off-dot" aria-hidden="true"></span><span id="off-status-text">Opens by itself when you are back online</span></p>
+        <p class="off-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.25" r=".6" fill="currentColor"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/></svg><span>Check Wi-Fi or mobile data is on.</span></p>
+        <p class="off-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4L19 7"/></svg><span>Calls already logged are saved in this browser and send by themselves.</span></p>
+      </div></div>
+    </section>
+  </main>
+  <footer class="off-foot"><img src="icons/favicon.svg" alt="" width="22" height="22">HSIM CRM</footer>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('off-retry');
+  var status = document.getElementById('off-status');
+  var text = document.getElementById('off-status-text');
+  var going = false;
+  function go() { if (going) return; going = true; btn.disabled = true; location.reload(); }
+  btn.addEventListener('click', go);
+  window.addEventListener('online', function () {
+    status.classList.add('is-ok');
+    text.textContent = 'Back online. Opening…';
+    setTimeout(go, 600);
+  });
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>

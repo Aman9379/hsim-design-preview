@@ -1,0 +1,7 @@
+/* HSIM CRM new design (direction B), app-11dec. Pages link this ONE stylesheet: imports only, in this order.
+   Page-only styles go in the page's own <style> and use the token names. See ../SYSTEM.md. */
+@import url('fonts/fonts.css');
+@import url('tokens.css');
+@import url('core.css');
+@import url('parts.css');
+@import url('shell.css');

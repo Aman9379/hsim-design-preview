@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" role="img" aria-label="HSIM CRM">
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="10.058" y1="-7.043" x2="89.942" y2="107.043">
+      <stop offset="0" stop-color="#3D8CFF"/><stop offset=".55" stop-color="#1777FF"/><stop offset="1" stop-color="#0B55BF"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="32.5" ry="32.5" fill="url(#g)"/>
+  <path d="M33.792 31h7.427v15.178h17.563v-15.178h7.427v38h-7.427v-15.991h-17.563v15.991h-7.427z" fill="#fff"/>
+</svg>
