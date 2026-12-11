@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<title>Today · HSIM CRM</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="core.css">
+<link rel="stylesheet" href="parts.css">
+<link rel="stylesheet" href="b-shell.css">
+<style>
+/* ================= Direction B · Today (Home). Laptop first, phone below. Same file for both. ================= */
+.h-hello { display: flex; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; margin: 14px 0 26px; }
+.h-hello__text { flex: 1 1 420px; min-width: 0; }
+.h-date { display: inline-flex; align-items: center; gap: 8px; font: 500 14px/1 var(--font-text); color: var(--muted); }
+.h-date i { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 4px var(--good-tint); }
+.h-title { margin-top: 12px; font: 300 52px/1.04 var(--font-title); letter-spacing: -.03em; color: var(--ink); }
+.h-title b { font-weight: 500; }
+.h-title:focus { outline: none; }
+.h-sub { margin-top: 12px; font-size: 16px; color: var(--ink-2); }
+.h-sub strong { color: var(--ink); font-weight: 600; }
+.h-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.h-updated { font-size: 13px; color: var(--muted); }
+
+/* layout: work on the left, a calm column on the right */
+.h-grid { display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 20px; align-items: start; }
+.h-main, .h-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.h-card { background: var(--card); border-radius: 28px; box-shadow: 0 1px 2px rgba(17,24,39,.04), 0 8px 24px rgba(17,24,39,.04); padding: 24px; min-width: 0; }
+.h-cardhead { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.h-cardhead h2 { font: 500 19px/1.2 var(--font-title); letter-spacing: -.01em; }
+.h-cardhead .spacer { flex: 1; }
+.h-count { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: var(--tile); color: var(--ink-2); display: inline-grid; place-items: center; font: 700 12.5px/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.h-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; border-radius: 999px; color: var(--brand-text); font-weight: 600; font-size: 14px; transition: background var(--dur) ease, color var(--dur) ease; }
+.h-link:hover { background: var(--brand-tint); color: var(--brand-text-hover); }
+
+/* owner band: headline figures joined by one coloured line */
+.h-band { padding: 26px 28px 24px; margin-bottom: 20px; }
+.h-band__figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.h-fig { position: relative; padding: 0 20px; min-width: 0; }
+.h-fig + .h-fig { border-left: 1px solid var(--line); }
+.h-fig:first-child { padding-left: 0; }
+.h-fig__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.h-fig__l { font-size: 14px; color: var(--ink-2); font-weight: 500; }
+.h-fig__n { margin-top: 10px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.h-fig__n b { font: 600 38px/1 var(--font-title); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.h-fig__n b small { font-size: 20px; color: var(--muted); font-weight: 500; }
+.h-fig__d { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.h-fig__d.up { color: var(--good); } .h-fig__d.down { color: var(--bad); }
+.h-line { position: relative; margin-top: 22px; height: 10px; border-radius: 999px; display: flex; gap: 0;
+  background: repeating-linear-gradient(135deg, #E1E4EA 0 4px, #F1F3F6 4px 8px); }
+.h-line span { position: relative; height: 100%; }
+.h-line span:first-child { border-radius: 999px 0 0 999px; }
+.h-line span::after { content: ''; position: absolute; right: -9px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: #fff; border: 4px solid currentColor; box-sizing: border-box; z-index: 1; }
+.h-line .c1 { background: var(--chart-1); color: var(--chart-1); }
+.h-line .c2 { background: var(--chart-2); color: var(--chart-2); }
+.h-line .c3 { background: var(--chart-3); color: var(--chart-3); }
+
+/* needs attention (owner/admin) */
+.h-attn { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.h-at { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 14px; border-radius: 20px; background: var(--tile); color: var(--ink); text-align: left; border: 1px solid transparent; cursor: pointer; min-width: 0; transition: background var(--dur) ease, border-color var(--dur) ease, transform 80ms ease; }
+.h-at:hover { background: var(--card); border-color: var(--ink); }
+.h-at:active { transform: scale(.99); }
+.h-at__top { display: flex; align-items: center; justify-content: space-between; }
+.h-at__n { font: 600 30px/1 var(--font-title); font-variant-numeric: tabular-nums; }
+.h-at__l { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.h-at__s { font-size: 12.5px; color: var(--muted); line-height: 1.35; }
+.h-at__go { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink-2); }
+.h-at:hover .h-at__go { background: var(--black); color: #fff; }
+
+/* the NEXT LEAD card */
+.h-next { position: relative; padding: 28px 30px 28px; overflow: hidden; }
+.h-next::before { content: ''; position: absolute; right: -120px; top: -160px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(closest-side, rgba(23,119,255,.10), rgba(23,119,255,0)); pointer-events: none; }
+.h-next > * { position: relative; }
+.h-next__top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.h-over { display: inline-flex; align-items: center; gap: 8px; font: 600 12.5px/1 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.h-over i { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--brand-tint); }
+.h-over span { letter-spacing: 0; text-transform: none; font-weight: 500; color: var(--muted); }
+.h-why { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: 999px; font: 600 13px/1 var(--font-text); background: var(--tile); color: var(--ink-2); }
+.h-why .ic { width: 15px; height: 15px; }
+.h-why--bad { background: var(--bad-tint); color: var(--bad); }
+.h-why--blue { background: var(--brand-tint); color: var(--brand-text); }
+.h-why--warn { background: var(--warn-tint); color: var(--warn); }
+.h-next__top .spacer { flex: 1; }
+.h-who { display: flex; align-items: center; gap: 18px; margin-top: 22px; }
+.h-av { width: 68px; height: 68px; border-radius: 50%; flex: none; display: grid; place-items: center; background-color: #DCEAFF; background-image: linear-gradient(145deg, #E8F1FF, #CFE2FF); color: var(--brand-text); font: 600 24px/1 var(--font-title); }
+.h-who__id { min-width: 0; }
+.h-name { font: 500 40px/1.08 var(--font-title); letter-spacing: -.025em; color: var(--ink); overflow-wrap: anywhere; }
+.h-name:focus { outline: none; }
+.h-phone { margin-top: 6px; display: flex; align-items: center; gap: 8px; }
+.h-phone .tabnum { font: 500 19px/1.2 var(--font-text); font-variant-numeric: tabular-nums; letter-spacing: .02em; color: var(--ink-2); }
+.h-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.h-tag { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--tile); color: var(--ink-2); font-size: 13.5px; font-weight: 500; }
+.h-tag .ic { width: 15px; height: 15px; color: var(--muted); }
+.h-note { margin: 18px 0 0; padding: 16px 18px; border-radius: 20px; background: var(--tile); display: flex; gap: 12px; }
+.h-note > .ic { flex: none; color: var(--muted); margin-top: 2px; }
+.h-note blockquote { margin: 0; font-size: 15.5px; line-height: 1.5; color: var(--ink); }
+.h-note figcaption { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.h-oncall { display: none; align-items: center; gap: 10px; margin-top: 18px; padding: 10px 14px; border-radius: 16px; background: var(--good-tint); color: var(--good); font-weight: 600; font-size: 14px; }
+.h-oncall i { width: 9px; height: 9px; border-radius: 50%; background: var(--good); animation: h-blink 1.2s ease-in-out infinite; }
+@keyframes h-blink { 50% { opacity: .3; } }
+.h-next.is-calling .h-oncall { display: flex; }
+.h-acts { display: flex; align-items: center; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+.h-act {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line-2);
+  background: var(--card); color: var(--ink); font: 600 16px/1 var(--font-text); cursor: pointer; white-space: nowrap;
+  transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease, transform 80ms ease, box-shadow var(--dur) ease;
+}
+.h-act .ic { width: 20px; height: 20px; }
+.h-act:hover { background: var(--tile); border-color: #AEB5C0; }
+.h-act:active { transform: scale(.98); }
+.h-act .kbd { margin-left: 2px; background: var(--tile); }
+.h-act--call { min-width: 200px; padding: 0 26px; background: var(--brand-btn); border-color: var(--brand-btn); color: #fff; box-shadow: 0 10px 24px rgba(23,119,255,.28); }
+.h-act--call:hover { background: var(--brand-btn-hover); border-color: var(--brand-btn-hover); color: #fff; }
+.h-act--call .kbd, .h-act--primary .kbd { background: transparent; border-color: rgba(255,255,255,.6); color: #fff; }
+.h-act--wa .ic { color: var(--good); }
+.h-act--ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
+.h-act--ghost:hover { background: var(--tile); border-color: var(--line); color: var(--ink); }
+.h-act--primary { background: var(--brand-btn); border-color: var(--brand-btn); color: #fff; }
+.h-act--primary:hover { background: var(--brand-btn-hover); border-color: var(--brand-btn-hover); color: #fff; }
+.h-next.is-calling .h-act--call { background: var(--card); border-color: var(--line-2); color: var(--ink); box-shadow: none; min-width: 0; }
+.h-next.is-calling .h-act--call:hover { background: var(--tile); }
+.h-next.is-calling .h-act--call .kbd { background: var(--tile); border-color: var(--line-2); color: var(--muted); }
+.h-acts .spacer { flex: 1; }
+.h-done { text-align: center; padding: 44px 24px; }
+.h-done .icsq { margin: 0 auto 14px; width: 64px; height: 64px; border-radius: 50%; }
+.h-done h2 { font: 500 28px/1.15 var(--font-title); letter-spacing: -.02em; }
+.h-done p { margin: 8px auto 18px; color: var(--muted); max-width: 380px; }
+
+/* up next */
+.h-up { padding: 22px 0 8px; }
+.h-up .h-cardhead { padding: 0 24px; margin-bottom: 6px; }
+.h-up .row-main { padding-left: 24px; }
+.h-up .row-acts { padding-right: 20px; }
+.h-up .row-sub b { font-weight: 600; }
+.h-up .row-sub .is-bad { color: var(--bad); font-weight: 600; }
+.h-up .row-sub .is-blue { color: var(--brand-text); font-weight: 600; }
+.h-time { font: 600 15px/1 var(--font-title); color: var(--ink); font-variant-numeric: tabular-nums; }
+.h-time small { display: block; margin-top: 4px; font: 500 12px/1 var(--font-text); color: var(--muted); }
+.h-time.is-bad { color: var(--bad); }
+.h-upfoot { padding: 8px 24px 10px; font-size: 13px; color: var(--muted); }
+
+/* your day: ring + calls */
+.h-ringwrap { display: flex; align-items: center; gap: 20px; }
+.h-ring { position: relative; width: 128px; height: 128px; flex: none; }
+.h-ring svg { position: relative; width: 128px; height: 128px; transform: rotate(-90deg); }
+.h-ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 12px solid #E9EBEE; }
+.h-strip .h-ring::before { border-width: 6px; }
+.h-ring__c { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.h-ring__c b { display: block; font: 600 34px/1 var(--font-title); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.h-ring__c b small { font-size: 18px; color: var(--muted); font-weight: 500; }
+.h-ring__c span { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+.h-ring__t { min-width: 0; }
+.h-ring__t b { display: block; font: 500 18px/1.25 var(--font-title); }
+.h-ring__t span { display: block; margin-top: 4px; font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+.h-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+.h-mini { padding: 14px 16px; border-radius: 18px; background: var(--tile); }
+.h-mini span { display: block; font-size: 13px; color: var(--muted); font-weight: 500; }
+.h-mini b { display: block; margin-top: 6px; font: 600 28px/1 var(--font-title); font-variant-numeric: tabular-nums; }
+.h-mini b small { font: 600 13px/1 var(--font-text); color: var(--good); margin-left: 6px; }
+.h-dayline { margin-top: 20px; }
+.h-dayline__bar { position: relative; height: 8px; border-radius: 999px; background: repeating-linear-gradient(135deg, #E1E4EA 0 4px, #F1F3F6 4px 8px); }
+.h-dayline__bar span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--ink); }
+.h-dayline__l { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.h-dayline__l b { color: var(--ink); font-weight: 600; }
+.h-streak { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); }
+.h-streak .icsq { width: 34px; height: 34px; border-radius: 11px; }
+
+/* team live */
+.h-team { list-style: none; margin: 0 -8px; padding: 0; display: flex; flex-direction: column; }
+.h-mate { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 8px; border-radius: 16px; color: var(--ink); transition: background var(--dur) ease; }
+.h-mate:hover { background: var(--tile); }
+.h-mate__av { position: relative; width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--tile); color: var(--ink-2); font: 600 13px/1 var(--font-title); }
+.h-mate:hover .h-mate__av { background: var(--card); }
+.h-mate__av i { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: #9AA1AC; }
+.h-mate__av i.calling { background: #16A34A; } .h-mate__av i.idle { background: #F59E0B; } .h-mate__av i.logging { background: var(--brand); }
+.h-mate__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.h-mate__t b { font-weight: 600; font-size: 14.5px; }
+.h-mate__t span { font-size: 12.5px; color: var(--muted); }
+.h-mate__n { font: 600 16px/1 var(--font-title); font-variant-numeric: tabular-nums; text-align: right; }
+.h-mate__n small { display: block; margin-top: 3px; font: 500 11.5px/1 var(--font-text); color: var(--muted); }
+
+/* phone-only strip (progress) */
+.h-strip { display: none; }
+
+/* role switches */
+body:not(.is-admin) .h-admin { display: none !important; }
+.h-noteam .h-teamcard { display: none !important; }
+
+@media (max-width: 1320px) { .h-act .kbd { display: none; } .h-act--call { min-width: 160px; } .h-act { padding: 0 18px; } }
+@media (max-width: 1280px) { .h-title { font-size: 46px; } .h-name { font-size: 36px; } .h-attn { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1180px) {
+  .h-grid { grid-template-columns: minmax(0, 1fr); }
+  .h-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .h-noteam .h-side { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1023.98px) { .h-band__figs { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; } .h-fig:nth-child(3) { padding-left: 0; border-left: 0; } }
+
+/* ================= PHONE ================= */
+@media (max-width: 767.98px) {
+  .h-hello { margin: 6px 0 14px; }
+  .h-hello__text { flex-basis: 100%; }
+  .h-title { font-size: 30px; margin-top: 8px; letter-spacing: -.02em; }
+  .h-sub { display: none; }
+  .h-tools { display: none; }
+  .h-grid, .h-main { gap: 14px; }
+  .h-card { border-radius: 24px; padding: 18px; }
+  .h-band { padding: 16px 0 14px; margin-bottom: 14px; }
+  .h-band__figs { display: flex; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; padding: 0 2px; }
+  .h-band__figs::-webkit-scrollbar { display: none; }
+  .h-fig { flex: 0 0 46%; padding: 0 16px; scroll-snap-align: start; border-left: 1px solid var(--line); }
+  .h-fig:first-child { padding-left: 18px; border-left: 0; }
+  .h-fig:nth-child(3) { padding-left: 16px; border-left: 1px solid var(--line); }
+  .h-fig__n b { font-size: 30px; }
+  .h-line { margin: 16px 18px 0; }
+  .h-attn { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .h-at { padding: 12px; border-radius: 18px; }
+  .h-at__n { font-size: 26px; }
+
+  .h-strip { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px rgba(17,24,39,.04); color: var(--ink); transition: background var(--dur) ease; }
+  .h-strip:hover, .h-strip:active { background: #FBFBFC; box-shadow: 0 0 0 1px var(--line-2); }
+  .h-strip .h-ring, .h-strip .h-ring svg { width: 52px; height: 52px; }
+  .h-strip .h-ring__c b { font-size: 15px; }
+  .h-strip__t { flex: 1; min-width: 0; }
+  .h-strip__t b { display: block; font: 600 15px/1.25 var(--font-title); }
+  .h-strip__t span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .h-strip__go { width: 44px; height: 44px; }
+  .h-side .h-daycard { display: none; }
+  .h-side { display: flex; align-items: stretch; }
+  .h-band .h-cardhead { padding: 0 18px; }
+  .h-up .row-hint { padding: 0 18px 4px; margin: 0; }
+  /* phone: attention becomes four short rows instead of tall tiles */
+  .h-attn { display: flex; flex-direction: column; gap: 0; margin: 0 -8px; }
+  .h-at { flex-direction: row; align-items: center; gap: 12px; padding: 8px; min-height: 60px; border-radius: 16px; background: transparent; }
+  .h-at:hover { background: var(--tile); border-color: transparent; }
+  .h-at__top { order: 0; }
+  .h-at__top .h-at__go { display: none; }
+  .h-at__n { order: 2; margin-left: auto; font-size: 22px; }
+  .h-at > span:last-child { order: 1; min-width: 0; }
+  .h-at__s { display: none; }
+  .h-at br { display: none; }
+  .h-attn-wrap .h-updated { display: none; }
+  /* phone: Team live as a short sideways strip of people */
+  .h-team { flex-direction: row; overflow-x: auto; gap: 8px; margin: 0 -18px; padding: 0 18px 2px; scroll-padding-inline: 18px; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .h-team::-webkit-scrollbar { display: none; }
+  .h-team li { flex: 0 0 auto; scroll-snap-align: start; }
+  .h-mate { flex-direction: column; align-items: flex-start; gap: 8px; width: 132px; min-height: 0; padding: 12px; background: var(--tile); border-radius: 18px; }
+  .h-mate:hover { background: var(--tile-hover); }
+  .h-mate__av { background: var(--card); }
+  .h-mate__t { width: 100%; }
+  .h-mate__t b, .h-mate__t span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .h-mate__n { text-align: left; }
+  .h-mate__n small { display: inline; margin-left: 4px; }
+
+  .h-next { padding: 20px 18px 18px; border-radius: 26px; display: flex; flex-direction: column;
+    min-height: calc(100svh - var(--appbar-h) - var(--safe-t) - var(--bar-h) - var(--safe-b) - 180px); }
+  .is-admin .h-next { min-height: 0; }
+  .h-who { margin-top: 16px; gap: 14px; }
+  .h-av { width: 54px; height: 54px; font-size: 19px; }
+  .h-name { font-size: 30px; }
+  .h-phone .tabnum { font-size: 18px; }
+  .h-meta { margin-top: 14px; }
+  .h-note { margin-top: 12px; padding: 12px 14px; }
+  .h-note blockquote { font-size: 15px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .h-meta { flex-wrap: nowrap; overflow: hidden; }
+  .h-tag--src { display: none; }
+  .h-acts { margin-top: auto; padding-top: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .h-act { min-height: 54px; padding: 0 6px; flex-direction: column; gap: 4px; font-size: 13.5px; border-radius: 18px; }
+  .h-act .kbd { display: none; }
+  .h-act--call { grid-column: 1 / -1; flex-direction: row; min-height: 60px; font-size: 17px; border-radius: 999px; }
+  .h-act--ghost { border-color: var(--line); }
+  .h-acts .spacer { display: none; }
+  .h-up { padding: 16px 0 4px; }
+  .h-up .h-cardhead { padding: 0 18px; }
+  .h-up .row-main { padding-left: 16px; }
+  .h-upfoot { padding: 6px 18px 10px; }
+  .h-time small { display: inline; margin: 0 0 0 4px; }
+}
+</style>
+</head>
+<body>
+<div class="b-canvas">
+<main id="b-main" class="b-main" tabindex="-1">
+
+  <!-- ===================== TODAY (Home) ===================== -->
+  <div id="b-home" class="b-view">
+    <header class="h-hello">
+      <div class="h-hello__text">
+        <p class="h-date"><i aria-hidden="true"></i><span id="h-date">Today</span></p>
+        <h1 class="h-title" id="h-title">Good afternoon, <b>Rajesh</b></h1>
+        <p class="h-sub" id="h-sub"></p>
+      </div>
+      <div class="h-tools">
+        <span class="h-updated">Updated <span data-updated>4:10 PM</span></span>
+        <button class="b-circle" type="button" data-ptr-refresh aria-label="Refresh" data-tip="Refresh"><i data-i="refresh"></i></button>
+        <button class="btn" type="button" data-new-lead><i data-i="plus"></i>New lead</button>
+      </div>
+    </header>
+
+    <!-- owner/admin: team numbers lead the page -->
+    <section class="h-card h-band h-admin" aria-labelledby="h-band-h">
+      <div class="h-cardhead"><h2 id="h-band-h">Team today</h2><span class="spacer"></span><a class="h-link" href="#/reports">Open Reports <i data-i="external" data-i-class="ic--sm"></i></a></div>
+      <div class="h-band__figs" id="h-band"></div>
+      <div class="h-line" aria-hidden="true"><span class="c1" style="width:24%"></span><span class="c2" style="width:26%"></span><span class="c3" style="width:22%"></span></div>
+    </section>
+
+    <div class="h-grid">
+      <div class="h-main">
+        <section class="h-card h-admin h-attn-wrap" aria-labelledby="h-attn-h">
+          <div class="h-cardhead"><h2 id="h-attn-h">Needs attention</h2><span class="h-count" id="h-attn-n">4</span><span class="spacer"></span><span class="h-updated">One click to each fix</span></div>
+          <div class="h-attn" id="h-attn"></div>
+        </section>
+
+        <a class="h-strip" href="#/followups" id="h-strip" aria-label="Your day: follow-ups done"></a>
+
+        <section class="h-card h-next" id="h-next" aria-labelledby="h-name" aria-live="polite"></section>
+
+        <section class="h-card h-up card--flush" aria-labelledby="h-up-h">
+          <div class="h-cardhead"><h2 id="h-up-h">Up next</h2><span class="h-count" id="h-up-n">5</span><span class="spacer"></span><a class="h-link" href="#/followups">All follow-ups <i data-i="chevron-right" data-i-class="ic--sm"></i></a></div>
+          <p class="row-hint">Swipe right for Done, left for Call or Snooze.</p>
+          <ul class="row-list" id="h-up"></ul>
+          <p class="h-upfoot" id="h-upfoot"></p>
+        </section>
+      </div>
+
+      <aside class="h-side" aria-label="Your progress and the team">
+        <section class="h-card h-admin h-teamcard" aria-labelledby="h-team-h">
+          <div class="h-cardhead"><h2 id="h-team-h">Team live</h2><span class="badge badge--good badge--dot" id="h-team-n">3 calling</span><span class="spacer"></span>
+            <a class="b-circle b-circle--sm" href="#/p/team" aria-label="Open Team live" data-tip="Open Team live"><i data-i="external"></i></a></div>
+          <ul class="h-team" id="h-team"></ul>
+        </section>
+
+        <section class="h-card h-daycard" aria-labelledby="h-day-h">
+          <div class="h-cardhead"><h2 id="h-day-h">Your day</h2><span class="spacer"></span>
+            <a class="b-circle b-circle--sm" href="#/followups/done" aria-label="Open follow-ups done today" data-tip="Done today"><i data-i="external"></i></a></div>
+          <div class="h-ringwrap" id="h-ring"></div>
+          <div class="h-pair" id="h-pair"></div>
+          <div class="h-dayline" aria-label="Working day 10:00 AM to 7:00 PM, now 4:10 PM">
+            <div class="h-dayline__bar"><span style="width:69%"></span></div>
+            <div class="h-dayline__l"><span>10:00 AM</span><b>Now 4:10 PM · 2 h 50 min left</b><span>7:00 PM</span></div>
+          </div>
+          <p class="h-streak"><span class="icsq icsq--orange" aria-hidden="true"><i data-i="zap"></i></span><span><b>4-day streak.</b> Every follow-up done before 7:00 PM.</span></p>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===================== other destinations (drawn by b-shell.js) ===================== -->
+  <div id="b-page" class="b-view" hidden></div>
+</main>
+</div>
+
+<script src="core.js"></script>
+<script src="parts.js"></script>
+<script src="b-shell.js"></script>
+<script>
+/* ================= Today: the work queue around the next lead ================= */
+(function () {
+  'use strict';
+  var H = window.HSIM, B = H.B, doc = document;
+  var $ = function (s, r) { return (r || doc).querySelector(s); };
+  var esc = H.esc, ic = function (n, c) { return H.icon(n, c); };
+  var t12 = H.fmt.time;
+
+  var ORDER = [101, 102, 108, 103, 104, 105, 106];   // overdue first, then new leads, then by time
+  var S = { queue: ORDER.slice(), done: 9, total: 14, calls: 23, conn: 15, calling: null, timer: null, t0: 0 };
+  B.queueLeft = function (k) { return S.queue.filter(function (id) { var l = B.lead(id); return k === 'new' ? l.why === 'new' : l.why !== 'new'; }).length; };
+  var cur = function () { return S.queue.length ? B.lead(S.queue[0]) : null; };
+
+  /* ---------- greeting ---------- */
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  function hello() {
+    var d = new Date(), p = B.person(), h = B.now.getHours();
+    $('#h-date').textContent = DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' · ' + t12(B.now);
+    $('#h-title').innerHTML = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', <b>' + esc(p.first) + '</b>';
+    var fu = B.queueLeft('followups'), nw = B.queueLeft('new');
+    $('#h-sub').innerHTML = B.isAdmin()
+      ? 'The team is on <strong>212 calls</strong> today. <strong>12 follow-ups</strong> are overdue, Aman has 7 of them.'
+      : (S.queue.length ? '<strong>' + fu + ' follow-ups</strong> and <strong>' + nw + ' new leads</strong> left. ' + (B.whyNow(cur()).tone === 'bad' ? 'The next one is overdue.' : 'Next one is ready.') : 'Your queue is clear. Nice work.');
+  }
+
+  /* ---------- owner band + needs attention + team live ---------- */
+  function band() {
+    var F = [
+      { l: 'New leads', n: '19', d: '↑ 12% vs yesterday', cls: 'up', href: '#/leads', tip: 'Open today’s new leads' },
+      { l: 'Team calls', n: '212', d: '131 connected', cls: '', href: '#/reports/calls', tip: 'Open the calls report' },
+      { l: 'Follow-ups done', n: '96<small> / 148</small>', d: '65%', cls: '', href: '#/followups/done', tip: 'Open follow-ups done' },
+      { l: 'Admissions', n: '3', d: '↑ 1 vs yesterday', cls: 'up', href: '#/leads/admissions', tip: 'Open today’s admissions' }
+    ];
+    $('#h-band').innerHTML = F.map(function (f) {
+      return '<div class="h-fig"><div class="h-fig__top"><span class="h-fig__l">' + f.l + '</span><a class="b-circle b-circle--sm" href="' + f.href + '" aria-label="' + esc(f.tip) + '" data-tip="' + esc(f.tip) + '">' + ic('external') + '</a></div>' +
+        '<div class="h-fig__n"><b>' + f.n + '</b><span class="h-fig__d ' + f.cls + '">' + esc(f.d) + '</span></div></div>';
+    }).join('');
+    var A = [
+      { n: 12, l: 'Follow-ups overdue', s: 'Oldest 2 days · Aman Verma has 7', tone: 'bad', icon: 'alert', href: '#/followups/overdue' },
+      { n: 3, l: 'New leads not called', s: 'Came in today · oldest 38 min', tone: '', icon: 'zap', href: '#/leads' },
+      { n: 8, l: 'Hot, callable now', s: 'Picked up before, still open', tone: 'orange', icon: 'star', href: '#/leads' },
+      { n: 5, l: 'No next step >24h', s: 'Open leads with no follow-up date', tone: 'warn', icon: 'clock', href: '#/leads' }
+    ];
+    $('#h-attn').innerHTML = A.map(function (a) {
+      return '<a class="h-at" href="' + a.href + '"><span class="h-at__top"><span class="icsq icsq--sm' + (a.tone ? ' icsq--' + a.tone : '') + '" aria-hidden="true">' + ic(a.icon) + '</span><span class="h-at__go" aria-hidden="true">' + ic('arrow-right', 'ic--sm') + '</span></span>' +
+        '<span class="h-at__n">' + a.n + '</span><span><span class="h-at__l">' + a.l + '</span><br><span class="h-at__s">' + a.s + '</span></span></a>';
+    }).join('');
+    var ST = { calling: 'On a call', idle: 'Idle', logging: 'Logging a call', offline: 'Offline since' };
+    $('#h-team').innerHTML = B.counsellors.map(function (c) {
+      return '<li><a class="h-mate" href="#/p/team"><span class="h-mate__av">' + H.fmt.initials(c.name) + '<i class="' + c.status + '" aria-hidden="true"></i></span>' +
+        '<span class="h-mate__t"><b>' + esc(c.name) + '</b><span>' + ST[c.status] + (c.status === 'offline' ? ' ' : ' · ') + c.since + '</span></span>' +
+        '<span class="h-mate__n">' + c.calls + '<small>calls</small></span></a></li>';
+    }).join('');
+    $('#h-team-n').textContent = B.counsellors.filter(function (c) { return c.status === 'calling'; }).length + ' calling';
+  }
+
+  /* ---------- your day ---------- */
+  function ringSVG(done, total, size, stroke) {
+    var r = (size - stroke) / 2, c = 2 * Math.PI * r, f = total ? Math.min(1, done / total) : 0;
+    /* the grey track is the ring's CSS border (::before); the svg only draws the blue progress */
+    return '<svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true" style="--rw:' + stroke + 'px"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--chart-1)" stroke-width="' + stroke + '" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>';
+  }
+  function day() {
+    var pct = Math.round(S.conn / Math.max(1, S.calls) * 100);
+    $('#h-ring').innerHTML = '<div class="h-ring" role="img" aria-label="' + S.done + ' of ' + S.total + ' follow-ups done">' + ringSVG(S.done, S.total, 128, 12) +
+      '<div class="h-ring__c" aria-hidden="true"><div><b>' + S.done + '<small>/' + S.total + '</small></b><span>follow-ups</span></div></div></div>' +
+      '<div class="h-ring__t"><b>' + S.done + ' of ' + S.total + ' follow-ups done</b><span>' + (S.total - S.done) + ' left. At this pace you finish by 6:20 PM.</span></div>';
+    $('#h-pair').innerHTML = '<div class="h-mini"><span>Calls</span><b>' + S.calls + '</b></div><div class="h-mini"><span>Connected</span><b>' + S.conn + '<small>' + pct + '%</small></b></div>';
+    $('#h-strip').innerHTML = '<span class="h-ring" aria-hidden="true">' + ringSVG(S.done, S.total, 52, 6) + '<span class="h-ring__c"><b>' + S.done + '</b></span></span>' +
+      '<span class="h-strip__t"><b>' + S.done + ' of ' + S.total + ' follow-ups done</b><span>Calls ' + S.calls + ' · Connected ' + S.conn + '</span></span>' +
+      '<span class="b-circle h-strip__go" aria-hidden="true">' + ic('chevron-right') + '</span>';
+    $('#h-strip').setAttribute('aria-label', S.done + ' of ' + S.total + ' follow-ups done, calls ' + S.calls + ', connected ' + S.conn + '. Open follow-ups');
+  }
+
+  /* ---------- the next lead ---------- */
+  function next() {
+    var el = $('#h-next'), l = cur();
+    stopCall(true);
+    if (!l) {
+      el.innerHTML = '<div class="h-done"><div class="icsq icsq--good">' + ic('check-circle', 'ic--lg') + '</div><h2 id="h-name" tabindex="-1">Queue clear</h2><p>Every follow-up and new lead for today is done. New leads land here the moment they come in.</p>' +
+        '<a class="btn btn--soft" href="#/followups/upcoming">' + ic('calendar') + 'See tomorrow’s list</a></div>';
+      return;
+    }
+    var w = B.whyNow(l), pos = ORDER.length - S.queue.length + 1;
+    el.innerHTML =
+      '<div class="h-next__top"><span class="h-over"><i aria-hidden="true"></i>Next lead <span>· ' + S.queue.length + ' left in your queue</span></span>' +
+        '<span class="h-why' + (w.tone ? ' h-why--' + w.tone : '') + '">' + ic(w.icon) + esc(w.text) + '</span><span class="spacer"></span>' +
+        '<button class="b-circle b-circle--sm" type="button" data-lead-open aria-label="Open ' + esc(l.name) + '’s lead" data-tip="Open lead">' + ic('external') + '</button>' +
+        '<button class="b-circle b-circle--sm" type="button" data-lead-more aria-label="More actions for ' + esc(l.name) + '" data-tip="More actions">' + ic('dots') + '</button></div>' +
+      '<div class="h-who"><span class="h-av" aria-hidden="true">' + H.fmt.initials(l.name) + '</span><div class="h-who__id"><h2 class="h-name" id="h-name" tabindex="-1">' + esc(l.name) + '</h2>' +
+        '<div class="h-phone"><span class="tabnum">' + B.phone(l) + '</span><button class="b-circle b-circle--sm" type="button" data-copy aria-label="Copy ' + B.phone(l) + '" data-tip="Copy number">' + ic('copy') + '</button></div></div></div>' +
+      '<div class="h-meta"><button class="b-stagebtn" type="button" data-stage aria-label="Stage: ' + esc(l.stage) + '. Change stage">' + esc(l.stage) + ic('chevron-down', 'ic--sm') + '</button>' +
+        '<span class="h-tag">' + ic('cap') + esc(l.course) + '</span><span class="h-tag h-tag--src">' + ic('globe') + esc(l.source) + '</span>' + (l.online ? '<span class="h-tag">' + ic('monitor') + 'Online batch</span>' : '') + '</div>' +
+      '<figure class="h-note">' + ic('note') + '<div><blockquote>' + esc(l.note) + '</blockquote><figcaption>' + esc(l.noteBy) + ' · ' + esc(l.noteWhen) + '</figcaption></div></figure>' +
+      '<p class="h-oncall" role="status"><i aria-hidden="true"></i><span>On a call · <span data-clock>0:00</span> · log it when you hang up</span></p>' +
+      '<div class="h-acts">' +
+        '<a class="h-act h-act--call" href="' + B.tel(l) + '" data-act-call>' + ic('phone') + 'Call<kbd class="kbd" aria-hidden="true">C</kbd></a>' +
+        '<button class="h-act h-act--wa" type="button" data-act-wa>' + ic('whatsapp') + 'WhatsApp<kbd class="kbd" aria-hidden="true">W</kbd></button>' +
+        '<button class="h-act" type="button" data-act-log>' + ic('note') + 'Log call<kbd class="kbd" aria-hidden="true">L</kbd></button>' +
+        '<span class="spacer"></span>' +
+        '<button class="h-act h-act--ghost" type="button" data-act-skip>' + ic('arrow-right') + 'Skip<kbd class="kbd" aria-hidden="true">S</kbd></button>' +
+      '</div>';
+    H.hydrate(el);
+  }
+
+  /* ---------- up next ---------- */
+  function upNext() {
+    var ids = S.queue.slice(1, 6), list = $('#h-up');
+    list.innerHTML = ids.map(function (id) {
+      var l = B.lead(id), w = B.whyNow(l), late = w.tone === 'bad', isNew = l.why === 'new';
+      return '<li class="row" data-id="' + id + '"><a class="row-main" href="#/" data-focus="' + id + '">' +
+        '<span class="row-avatar" aria-hidden="true">' + H.fmt.initials(l.name) + '</span>' +
+        '<span class="row-text"><span class="row-title">' + esc(l.name) + '</span><span class="row-sub">' + (isNew ? '<span class="is-blue">New lead</span> · ' : late ? '<span class="is-bad">Overdue</span> · ' : '') + esc(l.stage) + ' · ' + esc(l.course) + '</span></span>' +
+        '<span class="row-meta"><span class="h-time' + (late ? ' is-bad' : '') + '">' + t12(l.due) + '<small>' + (isNew ? 'came in' : 'due') + '</small></span></span></a>' +
+        '<div class="row-acts">' +
+          '<a class="row-act" data-act="call" href="' + B.tel(l) + '" aria-label="Call ' + esc(l.name) + '" data-tip="Call">' + ic('phone', 'row-ic') + '</a>' +
+          '<button class="row-act" type="button" data-act="snooze" aria-label="Snooze ' + esc(l.name) + '" data-tip="Snooze">' + ic('clock', 'row-ic') + '</button>' +
+          '<button class="row-act" type="button" data-act="done" aria-label="Mark ' + esc(l.name) + ' done" data-tip="Mark done">' + ic('check', 'row-ic') + '</button>' +
+        '</div></li>';
+    }).join('');
+    $('#h-up-n').textContent = ids.length;
+    var more = S.queue.length - 1 - ids.length;
+    $('#h-upfoot').textContent = ids.length ? (more > 0 ? '+ ' + more + ' more after these · ' : '') + 'Click a row to make it the next lead.' : 'Nothing after this one.';
+    H.swipe(list, { onAction: rowAction });
+  }
+  function rowAction(act, row) {
+    var id = +row.getAttribute('data-id'), l = B.lead(id);
+    if (act === 'call') { startCall(l); return; }
+    var i = S.queue.indexOf(id); if (i < 0) return false;
+    if (act === 'done') {
+      S.queue.splice(i, 1); if (l.why !== 'new') S.done++;
+      H.removeRow(row, l.name + ': marked done', { undo: function () { S.queue.splice(i, 0, id); if (l.why !== 'new') S.done--; all(); } });
+      setTimeout(function () { upNext(); day(); hello(); }, 260);
+      return false;
+    }
+    if (act === 'snooze') {
+      var in1 = new Date(B.now.getTime() + 3600e3), eve = new Date(B.now); eve.setHours(18, 30, 0, 0); var tom = new Date(B.now); tom.setDate(tom.getDate() + 1); tom.setHours(10, 0, 0, 0);
+      H.actionSheet({ title: 'Snooze ' + l.name, sub: 'Comes back in your queue at the time you pick.', actions: [['In 1 hour', in1], ['This evening', eve], ['Tomorrow morning', tom]].map(function (o) {
+        return { label: o[0], sub: (o[1].getDate() !== B.now.getDate() ? 'Tomorrow, ' : '') + t12(o[1]), icon: 'clock', tone: 'warn', fn: function () {
+          var j = S.queue.indexOf(id); if (j < 0) return; S.queue.splice(j, 1); all();
+          H.toast(l.name + ' snoozed to ' + H.fmt.when(o[1]), { undo: function () { S.queue.splice(j, 0, id); all(); } });
+        } };
+      }) });
+      return false;
+    }
+  }
+
+  /* ---------- actions on the next lead ---------- */
+  function startCall(l, viaKey) {
+    if (!l) return;
+    if (cur() && cur().id !== l.id) { focusLead(l.id, true); }
+    var el = $('#h-next'); el.classList.add('is-calling');
+    var log = $('[data-act-log]', el); if (log) log.classList.add('h-act--primary');
+    S.calls++; day();
+    S.t0 = Date.now(); clearInterval(S.timer);
+    S.timer = setInterval(function () { var s = Math.round((Date.now() - S.t0) / 1000), c = $('[data-clock]', el); if (c) c.textContent = Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + s % 60; }, 1000);
+    S.calling = l.id;
+    if (viaKey) H.toast('Dialling ' + l.name + ' · ' + B.phone(l), { type: 'info', action: { label: 'Log call', fn: function () { logIt(l); } } });
+  }
+  function stopCall(quiet) { clearInterval(S.timer); S.calling = null; var el = $('#h-next'); if (el) el.classList.remove('is-calling'); }
+  function logIt(l) { l = l || cur(); if (l) B.logCall(l); }
+  function skip() {
+    var l = cur(); if (!l || S.queue.length < 2) { H.toast('Nothing to skip to', { type: 'info' }); return; }
+    S.queue.push(S.queue.shift()); all(true);
+    H.toast('Skipped ' + l.name + ' · moved to the end', { undo: function () { S.queue.unshift(S.queue.pop()); all(true); } });
+  }
+  function focusLead(id, quiet) {
+    var i = S.queue.indexOf(+id); if (i <= 0) return;
+    S.queue.splice(i, 1); S.queue.unshift(+id); all(true);
+    if (!quiet) { var c = $('#h-next'); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  }
+  function all(focusName) {
+    hello(); next(); upNext(); day();
+    if (focusName) { var n = $('#h-name'); if (n) try { n.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  }
+
+  doc.addEventListener('click', function (e) {
+    var t = e.target, el;
+    if (!t.closest('#b-home')) return;
+    if ((el = t.closest('[data-act-call]'))) { startCall(cur()); return; }        // follows the tel: link too
+    if (t.closest('[data-act-wa]')) { B.whatsapp(cur()); return; }
+    if (t.closest('[data-act-log]')) { logIt(); return; }
+    if (t.closest('[data-act-skip]')) { skip(); return; }
+    if (t.closest('[data-lead-open]')) { B.openLead(cur().id); return; }
+    if (t.closest('[data-copy]')) { B.copyPhone(cur()); return; }
+    if (t.closest('[data-stage]')) { B.stageSheet(cur()); return; }
+    if (t.closest('[data-lead-more]')) {
+      var l = cur();
+      H.actionSheet({ title: l.name, sub: B.phone(l) + ' · ' + l.stage, actions: [
+        { label: 'Open the full lead', icon: 'arrowR', fn: function () { B.openLead(l.id); } },
+        { label: 'Change stage', sub: 'Now ' + l.stage, icon: 'arrowR', fn: function () { B.stageSheet(l); } },
+        { label: 'Snooze', sub: 'In 1 hour, this evening or tomorrow', icon: 'clock', tone: 'warn', fn: function () { var row = doc.createElement('li'); row.setAttribute('data-id', l.id); rowAction('snooze', row); } },
+        { label: 'Copy phone number', sub: B.phone(l), icon: 'share', fn: function () { B.copyPhone(l); } }
+      ] });
+      return;
+    }
+    if ((el = t.closest('[data-focus]'))) { e.preventDefault(); focusLead(el.getAttribute('data-focus')); return; }
+  });
+
+  /* keyboard: C call · W WhatsApp · L log call · S skip (Today only, never while typing or with a sheet open) */
+  doc.addEventListener('keydown', function (e) {
+    if (B.route.page !== 'home' || e.metaKey || e.ctrlKey || e.altKey || B.overlayOpen()) return;
+    var tg = e.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
+    var k = (e.key || '').toLowerCase(), l = cur(); if (!l) return;
+    if (k === 'c') { e.preventDefault(); startCall(l, true); }
+    else if (k === 'w') { e.preventDefault(); B.whatsapp(l); }
+    else if (k === 'l') { e.preventDefault(); logIt(l); }
+    else if (k === 's') { e.preventDefault(); skip(); }
+  });
+
+  /* shell events */
+  doc.addEventListener('hsim:b-logged', function (e) {
+    var l = e.detail.lead, i = S.queue.indexOf(l.id);
+    if (e.detail.status === 'Connected') S.conn++;
+    if (!S.calling) S.calls++;
+    stopCall();
+    if (i >= 0) { S.queue.splice(i, 1); if (l.why !== 'new') S.done++; else l.why = 'due'; }
+    all(i === 0);
+  });
+  doc.addEventListener('hsim:b-logcurrent', function () { B.go('#/'); setTimeout(function () { logIt(); }, 60); });
+  doc.addEventListener('hsim:b-call', function (e) { if (cur() && e.detail.lead.id === cur().id) startCall(cur()); });
+  doc.addEventListener('hsim:b-lead', function () { next(); upNext(); });
+  doc.addEventListener('hsim:b-newlead', function (e) { S.queue.splice(1, 0, e.detail.lead.id); upNext(); hello(); });
+  doc.addEventListener('hsim:b-queue', function (e) {
+    var k = e.detail.queue, ids = S.queue.slice();
+    var key = function (id) { var l = B.lead(id); return k === 'new' ? (l.why === 'new' ? 0 : 1) : k === 'hot' ? (l.stage === 'Interested' || l.stage === 'Visit Booked' ? 0 : 1) : (l.why === 'new' ? 1 : 0); };
+    S.queue = ids.sort(function (a, b) { return key(a) - key(b) || ids.indexOf(a) - ids.indexOf(b); });
+    all();
+  });
+  function roleView() {
+    doc.body.classList.toggle('is-admin', B.isAdmin());
+    $('#b-home').classList.toggle('h-noteam', !B.can('team'));
+    hello();
+  }
+  doc.addEventListener('hsim:b-role', roleView);
+
+  roleView(); band(); all();
+  H.pullToRefresh($('#b-home'), function (done) { setTimeout(function () { all(); done(); H.toast('Up to date'); }, 700); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+/* HSIM CRM new design: TOKENS (CORE agent owns this file). 11 Dec 2026.
+   One web app, the same files for laptop and phone. Every colour pair used for text meets WCAG AA (4.5:1).
+   Fonts come from ../fonts-11dec/fonts.css only: --font-title (Figtree) and --font-text (IBM Plex Sans).
+   Breakpoints (use these numbers in media queries): phone < 768px, tablet 768px-1023px, laptop >= 1024px. */
+:root {
+  /* Brand: HSIM blue */
+  --brand: #1777FF;            /* charts, icons, big accents (not small text on white) */
+  --brand-btn: #126EF0;        /* fill behind white text: 4.7:1 */
+  --brand-btn-hover: #0E62D9;  /* 5.6:1 */
+  --brand-btn-active: #0B55BF;
+  --brand-text-hover: #0B4FB3; /* link hover, 6.2:1 on tint-2 */
+  --brand-text: #0F5FD6;       /* small links/text on white, canvas or tint: >= 5:1 */
+  --brand-tint: #E8F1FF;       /* soft blue fill (selected rows, info) */
+  --brand-tint-2: #DCEAFF;     /* stronger tint, hover on tint (brand-text on it 4.75:1) */
+
+  /* Ink and surfaces */
+  --ink: #111827;              /* main text, 17:1 on white */
+  --ink-2: #374151;            /* secondary headings/body, 10:1 */
+  --muted: #5F6672;            /* labels and hints, 5.8:1 on white, 5.2:1 on canvas */
+  --canvas: #F3F4F6;           /* page behind cards */
+  --frame: #E9EBEE;            /* outer frame / app chrome */
+  --card: #FFFFFF;
+  --tile: #F5F6F8;             /* tiles inside cards */
+  --tile-hover: #EDEFF2;
+  --line: #E6E8EC;             /* hairlines */
+  --line-2: #D5D9E0;           /* stronger borders (inputs, secondary buttons) */
+  --black: #111827;            /* selected pill fill */
+  --black-hover: #1F2937;
+
+  /* Status (text colour / soft fill). Text colours are AA on white and on their own tint. */
+  --good: #0B7A3B;  --good-tint: #E6F6EC;
+  --bad:  #C42B2B;  --bad-tint:  #FDECEC;
+  --warn: #935400;  --warn-tint: #FFF3DD;
+
+  /* Charts */
+  --chart-1: #1777FF;
+  --chart-2: #FF8A3D;
+  --chart-3: #16C75E;
+
+  /* Shape */
+  --r-card: 24px;
+  --r-tile: 16px;
+  --r-ctl: 12px;               /* inputs, small buttons */
+  --r-pill: 999px;
+
+  /* Focus ring: blue outer ring with a white gap, visible on white, canvas and blue */
+  --ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #0F5FD6;
+
+  /* Spacing scale */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-7: 32px; --sp-8: 48px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(17,24,39,.04), 0 1px 3px rgba(17,24,39,.06);
+  --shadow-pop: 0 10px 30px rgba(17,24,39,.14), 0 2px 6px rgba(17,24,39,.08);
+
+  /* Layout */
+  --side-w: 248px;             /* laptop sidebar */
+  --top-h: 64px;               /* laptop top bar */
+  --bar-h: 64px;               /* phone bottom tab bar (plus safe area) */
+  --appbar-h: 56px;            /* phone app bar */
+  --tap: 44px;                 /* minimum touch target */
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+
+  /* Motion */
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --dur: 160ms;
+
+  /* Layers */
+  --z-bar: 40; --z-sheet: 60; --z-toast: 80; --z-tip: 90;
+}
+@media (prefers-reduced-motion: reduce) { :root { --dur: 0ms; } }
