@@ -47,26 +47,41 @@
     return { ad_id: a.id, ad_name: a.name, page: a.pageCity, leads: ls.length, newest: newest, history: hist, pending: false };
   }).filter(function (r) { return r.leads > 0; }).sort(function (x, y) { return x.newest < y.newest ? 1 : -1; });
 
-  /* ---- ad accounts (the four in data.js), with the Settings-only lines */
+  /* ---- ad accounts (the four in data.js), with the Settings-only lines (live lib/adAccounts.ts catchupLine, runLine).
+     The past-months catch-up follows the server's catchupProgress (services/adAccounts.js): the walk runs from the month
+     the row was made down to 35 months back (CATCHUP_BACK); a month on or after Count from is a money step, an older one
+     a lead-link step. HSIM Tricity Leads (added 7 Dec, counting from Jan 2026) is part way: money 4 of 12, the same
+     "4 of 12" Ad Spend shows. The legacy account (the one imported before multi-account, 9 Dec) has only lead-link steps
+     (Oct 2026 down to Jan 2024 = 34), all done. The monthly import runs every day, so an account that is on was imported
+     today; the one turned off on 31 Oct was last imported that morning. */
+  var CATCHUP = { 'act_600000005532': { count_from: '2026-01', money_done: 4, money_total: 12, links_done: 0, links_total: 24, next_at: '2026-12-11 16:15' } };
   var adAccounts = accts.map(function (a, i) {
+    var legacy = i === 0, cu = CATCHUP[a.id] || null;
+    var past = legacy ? { legacy: true, links_done: 34, links_total: 34 }
+      : cu ? { money_done: cu.money_done, money_total: cu.money_total, links_done: cu.links_done, links_total: cu.links_total, next_at: cu.next_at }
+        : { done_at: a.added + ' 18:10' };
     return {
       account_id: a.id, label: a.name, page: a.pageCity, enabled: !!a.on, added: a.added, offSince: a.offSince || null,
-      legacy: i === 0,                                  /* the account the CRM imported before multi-account (089) */
-      count_from: i === 0 ? null : a.added.slice(0, 7),
+      legacy: legacy,                                   /* the account the CRM imported before multi-account (089) */
+      count_from: legacy ? null : cu ? cu.count_from : a.added.slice(0, 7),
       token_source: 'shared', token_kind: 'SYSTEM_USER', token_expires_at: null, ads_read: true, spend_ok: true,
       meta_status: a.on ? 'Active' : 'Closed', currency: a.currency, timezone: a.timezone, business: 'HSIM Institute',
-      checked_at: a.on ? '2026-12-11 09:00' : '2026-10-31 18:00',
+      checked_at: a.on ? '2026-12-11 09:00' : '2026-10-31 18:00', check_error: null,
       day_ok_at: a.on ? '2026-12-11 16:00' : '2026-10-31 23:30',
-      monthly_ok_at: '2026-12-01 06:20',
-      past: i === 2 ? { stopped: true, fails: 5, error: 'Meta did not answer in time' } : { done_at: i === 0 ? '2026-12-02 06:40' : a.added + ' 18:10' },
+      monthly_ok_at: a.on ? '2026-12-11 06:20' : '2026-10-31 06:20',
+      past: past,
       tier: 'standard_access'
     };
   });
 
   var lastWeb = (S.websiteSheet || {}).lastRowAt, lastLp = (S.landingSheet || {}).lastRowAt;
-  var failed = D.feed.events({ source: 'landing', status: 'failed' }).filter(function (e) { return (e.received_at || '').slice(0, 10) === D.TODAY; })[0];
-  var fbForms = function (slot) { return forms.filter(function (f) { return f.slot === slot && f.ticked; }).length; };
   var waLast = (S.whatsapp || {}).lastLeadAt;
+  /* Reply to Hi (live whatsappReply.js whatsappReplyStatus): "Last form sent … (delivered) · N this month". HSIM_DATA
+     keeps no reply log, so it is derived from the Flow leads: each one was answered with the form before it was sent
+     back, so the newest Flow lead's time stands for the last form sent and this month's Flow leads for the count. */
+  var waLeads = D.leads.filter(function (l) { return l.source === 'whatsapp'; });
+  var waMonth = waLeads.filter(function (l) { return (l.created_at || '').slice(0, 7) === D.TODAY.slice(0, 7); }).length;
+  var page2Forms = forms.filter(function (f) { return f.slot === 2; }).length;
 
   D.settingsPage = {
     ownerIds: owner.map(function (u) { return u.id; }),
@@ -95,17 +110,17 @@
     zoho: { scopes: 'ZohoMail.messages.CREATE,ZohoMail.accounts.READ', dc: 'in', clientIdSet: true, clientIdHint: '…8H2Q', clientSecretSet: true, refreshSet: true, from: (S.zoho || {}).from || '', senderName: 'HSIM Institute', accountId: '6000000012345' },
     alerts: { untouchedHours: (S.reminders || {}).untouchedHours || 24, digestTime: (S.reminders || {}).digestTime || '09:00', instant: !!(S.telegram && S.telegram.instantNewLead) },
     templates: (D.waTemplates || []).map(function (t) { return { name: t.name, text: t.text }; }),
+    /* live GET /settings/status messages (settings.routes.js, telegramService.checkConnection, zohoMailService.check),
+       with the server's timestamps said in 12-hour words */
     status: {
-      telegram: { state: 'ok', message: 'The bot can post to ' + ((S.telegram || {}).group || 'HSIM Leads') + '.' },
-      fb1: { state: 'ok', message: 'Reading ' + fbForms(1) + ' lead forms on ' + S.facebook.pages[0].name + '. Last lead ' + when(S.facebook.pages[0].lastLeadAt) + '.' },
-      fb2: { state: 'ok', message: 'Reading ' + fbForms(2) + ' lead forms on ' + S.facebook.pages[1].name + '. Last lead ' + when(S.facebook.pages[1].lastLeadAt) + '.' },
-      sheet: { state: 'ok', message: 'Last row came in ' + when(lastWeb) + '.' },
-      landing: failed
-        ? { state: 'error', message: 'A row failed ' + when(failed.received_at) + ': ' + failed.error + '. It is held in Live Feed.' }
-        : { state: 'ok', message: 'Last row came in ' + when(lastLp) + '.' },
-      whatsapp: { state: 'ok', message: 'Last Flow lead ' + when(waLast) + '.' },
-      whatsapp_reply: { state: 'ok', message: 'Replying to Hi with the form.' },
-      zoho: { state: 'ok', message: 'Signed in to Zoho Mail as ' + ((S.zoho || {}).from || '') + '.' }
-    }
+      telegram: { state: 'ok', message: '@hsim_leads_bot \u2192 ' + ((S.telegram || {}).group || 'HSIM Leads') },
+      fb1: { state: 'ok', message: 'Connected to page: ' + S.facebook.pages[0].name + ' \u00b7 token never expires' },
+      fb2: { state: 'ok', message: 'Connected to ' + S.facebook.pages[1].name + ' \u00b7 ' + (page2Forms === 1 ? '1 lead form' : page2Forms + ' lead forms') },
+      sheet: { state: 'ok', message: 'Last row received ' + when(lastWeb) },
+      landing: { state: 'ok', message: 'Last row received ' + when(lastLp) },
+      whatsapp: { state: 'ok', message: 'Last form received ' + when(waLast) },
+      zoho: { state: 'ok', message: 'Zoho IN connected as ' + ((S.zoho || {}).from || '') }
+    },
+    reply: { lastSentAt: waLast, delivered: true, month: waMonth }
   };
 })();
