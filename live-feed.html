@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>Live Feed · HSIM</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js"></script>
+<style>
+  /* Live Feed (live: web/src/pages/LiveFeed.tsx). Page-only styles; tokens and parts come from the shared system.
+     Laptop: connection cards side by side, the Today figures joined by one line, then the Incoming Stream card.
+     Phone: one connections card with rows that open sheets, a sideways Today strip, event cards with Load more. */
+  .lf-upd { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+  .lf-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 4px var(--good-tint); flex: none; }
+  html.is-offline .lf-pulse { background: var(--muted); box-shadow: 0 0 0 4px var(--tile); }
+  .lf-tools { gap: 10px; }
+  .lf-tools .lf-upd { margin-right: 6px; }
+
+  .lf-block { margin-bottom: 20px; }
+  .lf-sec { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 12px; }
+  .lf-sec__t { font: 500 19px/1.25 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
+  .lf-sec__s { font-size: 13.5px; color: var(--muted); }
+
+  .lf-prev { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; padding: 12px 16px; border-radius: 16px; background: var(--brand-tint); color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+  .lf-prev .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--brand-text); }
+
+  /* connections: laptop cards */
+  .lf-conns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+  @media (max-width: 1023.98px) { .lf-conns { grid-template-columns: minmax(0, 1fr); } }
+  .lf-conn { display: flex; flex-direction: column; gap: 12px; }
+  .lf-conn__top { display: flex; align-items: center; gap: 12px; }
+  .lf-conn__id { flex: 1; min-width: 0; }
+  .lf-conn__name { font: 500 18px/1.25 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
+  .lf-conn__desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .lf-conn__msg { font-size: 14px; line-height: 1.45; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .lf-conn__msg.is-bad { color: var(--bad); }
+  .lf-conn__foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  .lf-when { cursor: default; text-decoration: underline dotted var(--line-2); text-underline-offset: 3px; }
+  .lf-icsq { width: 40px; height: 40px; border-radius: 12px; }
+  .lf-icsq .ic { width: 18px; height: 18px; }
+  .lf-pill { min-width: 64px; justify-content: center; }
+  .lf-pill--grey { background: var(--tile); color: var(--ink-2); }
+
+  .lf-note { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); }
+  .lf-note .ic { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--muted); }
+  .lf-note a { color: var(--brand-text); font-weight: 600; border-radius: 6px; white-space: nowrap; }
+  .lf-note a:hover { color: var(--brand-text-hover); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* connections: phone card rows */
+  .lf-crows { list-style: none; margin: 0; padding: 0; }
+  .lf-crow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 0; border: 0; background: none; text-align: left; color: var(--ink); font: inherit; cursor: pointer; border-radius: 12px; }
+  .lf-crows > li + li { border-top: 1px solid var(--line); }
+  .lf-crow__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .lf-crow__n { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
+  .lf-crow__s { font-size: 14px; line-height: 1.35; color: var(--muted); }
+  .lf-crow > .ic { flex: none; width: 18px; height: 18px; color: var(--muted); }
+  @media (hover: hover) { .lf-crow:hover .lf-crow__n { color: var(--brand-text); } .lf-crow:hover > .ic { color: var(--ink); } }
+  .lf-conncard .card__foot .lf-note { margin-top: 0; }
+  .lf-sheetmsg { font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+  .lf-sheetmsg.is-bad { color: var(--bad); }
+  .lf-sheetdl { margin-top: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; font-size: 14px; }
+  .lf-sheetdl dt { color: var(--muted); }
+  .lf-sheetdl dd { margin: 0; color: var(--ink); font-weight: 500; }
+
+  /* Today: laptop figures joined by one line; phone sideways strip of tiles */
+  .lf-figs.strip { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; gap: 0; }
+  .lf-fig { min-width: 0; padding: 0 20px; display: flex; flex-direction: column; gap: 8px; }
+  .lf-fig:first-child { padding-left: 0; }
+  .lf-fig + .lf-fig { border-left: 1px solid var(--line); }
+  .lf-fig__l { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lf-fig__n { font: 600 36px/1 var(--font-title); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .lf-fig--hour .lf-fig__n { color: var(--brand-text); }
+  .lf-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--muted); }
+  .lf-c1 { background: var(--chart-1); color: var(--chart-1); } .lf-c2 { background: var(--chart-2); color: var(--chart-2); }
+  .lf-c3 { background: var(--chart-3); color: var(--chart-3); } .lf-c4 { background: #8B5CF6; color: #8B5CF6; } .lf-c5 { background: #64748B; color: #64748B; }
+  .lf-line { position: relative; margin-top: 22px; height: 10px; border-radius: 999px; display: flex; background: repeating-linear-gradient(135deg, #E1E4EA 0 4px, #F1F3F6 4px 8px); }
+  .lf-line span { position: relative; height: 100%; }
+  .lf-line span:first-child { border-radius: 999px 0 0 999px; }
+  .lf-line span:last-child { border-radius: 0 999px 999px 0; }
+  .lf-line span:only-child { border-radius: 999px; }
+  .lf-line span + span::before { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: #fff; }
+  .lf-today__empty { font-size: 14px; color: var(--muted); }
+
+  /* Incoming Stream */
+  .lf-stream .card__head { align-items: flex-start; }
+  .lf-stream .card__title .lf-filt { color: var(--brand-text); }
+  .lf-sub { display: inline-flex; align-items: center; gap: 4px; }
+  .lf-src { gap: 8px; }
+  .lf-src .ic { width: 16px; height: 16px; }
+  .lf-clear { width: 40px; min-width: 40px; }
+  .lf-list { list-style: none; margin: 0 calc(-1 * var(--pad-card)); padding: 0 var(--pad-card); max-height: 520px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .lf-ev { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; grid-template-areas: 'badge main act'; gap: 4px 16px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); }
+  .lf-ev:first-child { border-top: 0; padding-top: 4px; }
+  .lf-ev__badge { grid-area: badge; padding-top: 1px; }
+  .lf-ev__badge .badge { min-width: 96px; justify-content: center; }
+  .lf-ev__time { grid-area: time; }
+  .lf-ev__main { grid-area: main; min-width: 0; }
+  .lf-ev__act { grid-area: act; align-self: center; display: flex; justify-content: flex-end; }
+  .lf-ev__sum { font-weight: 600; font-size: 14.5px; line-height: 1.4; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lf-ev__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
+  .lf-ev__meta .badge { min-height: 22px; font-size: 12px; padding: 0 8px; }
+  .lf-err { color: var(--bad); font-weight: 500; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lf-tnum { font-variant-numeric: tabular-nums; }
+  .lf-go { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; color: var(--brand-text); font-weight: 600; font-size: 14px; white-space: nowrap;
+    transition: background var(--dur) ease, color var(--dur) ease; }
+  @media (hover: hover) { .lf-go:hover { background: var(--brand-tint); color: var(--brand-text-hover); } }
+  .lf-go .ic { width: 16px; height: 16px; }
+  .lf-tel { position: relative; color: var(--brand-text); font-variant-numeric: tabular-nums; text-decoration: underline; text-underline-offset: 3px; }
+  .lf-tel::before { content: ''; position: absolute; inset: -12px -4px; }
+  .lf-stream .lf-empty { padding: 28px 12px 12px; box-shadow: none; border-radius: 0; }
+
+  /* phone */
+  @media (max-width: 767.98px) {
+    .lf-block { margin-bottom: 12px; }
+    .lf-prev { margin-bottom: 12px; }
+    .lf-phonebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -6px 0 12px; }
+    .lf-phonebar .lf-upd { white-space: normal; font-size: 14px; }
+    .lf-phonebar .btn--icon .ic { width: 20px; height: 20px; color: var(--ink-2); }
+    .lf-figs.strip { display: flex; margin: 0 calc(-1 * var(--pad-card)); padding: 2px var(--pad-card) 4px; overflow-x: auto; gap: 10px; }
+    .lf-fig, .lf-fig:first-child { flex: none; width: auto; min-width: 132px; padding: 12px 14px; border-radius: var(--r-tile); background: var(--tile); gap: 10px; }
+    .lf-fig + .lf-fig { border-left: 0; }
+    .lf-fig__n { font-size: 28px; }
+    .lf-srcrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 14px; margin-bottom: 8px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .lf-srcrow__l { color: var(--muted); font-size: 14px; }
+    .lf-srcrow__v { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lf-srcrow > .ic { width: 18px; height: 18px; color: var(--muted); flex: none; }
+    .lf-srcrow:active { background: var(--tile); }
+    .lf-list { max-height: none; overflow: visible; margin: 0; padding: 0; }
+    .lf-ev { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'badge time' 'main main' 'act act'; gap: 8px 10px; padding: 16px 0; }
+    .lf-ev:first-child { padding-top: 8px; }
+    .lf-ev__badge .badge { min-width: 0; }
+    .lf-ev__time { align-self: center; justify-self: end; font-size: 13px; color: var(--muted); text-align: right; }
+    .lf-ev__sum { white-space: normal; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; }
+    .lf-ev__meta .badge { min-height: 26px; font-size: 13px; }
+    .lf-err { white-space: normal; overflow-wrap: anywhere; flex-basis: 100%; font-size: 14px; }
+    .lf-ev__act { justify-content: stretch; }
+    .lf-ev__act > * { width: 100%; }
+    .lf-go { justify-content: center; min-height: 44px; background: var(--brand-tint); font-size: 15px; white-space: normal; text-align: center; }
+    .lf-ev__act .btn { min-height: 44px; }
+  }
+  @media (hover: hover) and (max-width: 767.98px) { .lf-srcrow:hover { background: var(--tile); } }
+</style>
+</head>
+<body>
+<main id="main">
+  <header class="b-head">
+    <div class="b-head__text">
+      <h1 class="b-head__title">Live Feed</h1>
+      <p class="b-head__sub">Live arrivals from every channel, and the health of each connection.</p>
+    </div>
+    <div class="b-head__tools lf-tools hide-phone" id="lf-tools"></div>
+  </header>
+  <div class="lf-phonebar only-phone" id="lf-phonebar"></div>
+
+  <div id="lf-body" data-state-host data-skeleton="tiles" data-error-title="Couldn't load the live feed" data-error-text="The feed did not answer. No lead is lost: they keep arriving and show here once it loads.">
+    <div id="lf-prev-slot"></div>
+    <section class="lf-block" aria-labelledby="lf-conn-h" id="lf-conn-wrap"></section>
+    <section class="card lf-block lf-today" aria-labelledby="lf-today-h" id="lf-today"></section>
+    <section class="card lf-stream" aria-labelledby="lf-stream-h" id="lf-stream"></section>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var H = window.HSIM, D = window.HSIM_DATA, F = D.fmt, esc = H.esc;
+  HSIM.mountShell({ active: 'more', title: 'Live Feed', page: 'live', back: { label: 'More', href: 'home.html?open=more' } });
+
+  var P = new URLSearchParams(location.search);
+  var LEAD = 'lead.html', SETTINGS = 'settings.html';
+
+  /* ------------------------------------------------------------------ live words */
+  /* source filter options, same order as live (LiveFeed.tsx:61-70) */
+  var SOURCES = [
+    { v: 'facebook', l: 'Facebook' }, { v: 'sheet', l: 'Website form (Sheet)' }, { v: 'landing', l: 'Landing page' },
+    { v: 'whatsapp', l: 'WhatsApp form' }, { v: 'website', l: 'Website' }, { v: 'csv', l: 'CSV import' }, { v: 'api', l: 'API' }, { v: 'test', l: 'Test' }
+  ];
+  /* summary channel labels (ingestionService.js SOURCE_LABEL) */
+  var CHANNEL = { facebook: 'Facebook Lead Ads', sheet: 'Website form', website: 'Website form', landing: 'Landing page', test: 'Test lead', api: 'API', whatsapp: 'WhatsApp', csv: 'CSV import' };
+  /* meta-line source badge words (components/ui/Badge.tsx) */
+  var SRC_BADGE = { facebook: 'Facebook', sheet: 'Website', website: 'Website', landing: 'Landing', whatsapp: 'WhatsApp form', csv: 'CSV', api: 'API', test: 'Test', manual: 'Manual' };
+  var HEALTH = { ok: { w: 'OK', c: 'badge--good' }, stale: { w: 'Stale', c: 'badge--warn' }, error: { w: 'Error', c: 'badge--bad' }, never: { w: 'Never', c: 'lf-pill--grey' }, off: { w: 'Off', c: 'badge--warn' } };
+  var EV = { received: { w: 'Received', c: 'badge--blue' }, processed: { w: 'Processed', c: 'badge--good' }, duplicate: { w: 'Duplicate', c: 'badge--warn' }, failed: { w: 'Failed', c: 'badge--bad' } };
+  var CONN = { facebook: { n: 'Facebook', d: 'Both pages', i: 'megaphone' }, sheet: { n: 'Sheet', d: 'Website form', i: 'list' }, landing: { n: 'Landing', d: 'Landing pages', i: 'globe' } };
+  var PAGE_CITY = { 1: 'Karnal', 2: 'Chandigarh' };
+  var DOTS = { facebook: 'lf-c1', sheet: 'lf-c2', whatsapp: 'lf-c3', landing: 'lf-c4', test: 'lf-c5', website: 'lf-c2', csv: 'lf-c5', api: 'lf-c5' };
+  var STREAM_SUB_FULL = 'Every channel — Facebook, website form, WhatsApp form, API, test and CSV imports. Auto-refreshes every 10 seconds';
+  var TEST_NAMES = ['Aarav Bhardwaj', 'Ishita Malhotra', 'Kunal Dua', 'Sakshi Rawat'];
+
+  /* prototype switches (not on live): ?instant=karnal|chandigarh|both shows the instant-delivery note,
+     ?sheetmode=webhook hides Sync Sheet, ?sync=partial|refused|paused|error picks the sync answer, ?live=1 = counsellor given the tick */
+  var INSTANT = { karnal: 'Karnal page', chandigarh: 'Chandigarh page', both: 'Both pages' }[P.get('instant')] || null;
+  var SYNC_MODE = P.get('sync') || '';
+
+  var S = {
+    source: readSource(P.get('source')),
+    tests: [], testSeq: 0,
+    syncing: null,
+    shown: 20,
+    empty: P.get('state') === 'empty'
+  };
+  function readSource(v) { return SOURCES.some(function (s) { return s.v === v; }) ? v : ''; }
+  function srcLabel(v) { var s = SOURCES.filter(function (x) { return x.v === v; })[0]; return s ? s.l : 'All sources'; }
+  function role() { return H.role(); }
+  function isAdmin() { var r = role(); return r === 'owner' || r === 'admin'; }
+  function scoped() { return !isAdmin(); }
+  function online() { return navigator.onLine !== false && !document.documentElement.classList.contains('is-offline'); }
+  function phone() { return H.isPhone(); }
+  function link(url, cls, inner, extra) { return '<a class="' + cls + '" href="' + esc(url) + '"' + (extra || '') + '>' + inner + '</a>'; }
+  function leadHref(id) { return LEAD + '?id=' + id; }
+
+  /* ------------------------------------------------------------------ data (HSIM_DATA, shaped like GET /api/livefeed) */
+  function sources() {
+    return D.feed.sources().filter(function (s) { return CONN[s.source]; });   /* WhatsApp is not a health row on live (liveFeedService.js:161-162) */
+  }
+  function sheetMode() { if (P.get('sheetmode') === 'webhook') return 'webhook'; var s = sources().filter(function (x) { return x.source === 'sheet'; })[0]; return s ? s.mode : null; }
+  function shape(e) {
+    return { id: e.id, source: e.source, status: e.status, name: e.name, phone: e.phone, lead_id: e.lead_id, lead_name: e.lead_name,
+      merged_into: e.merged_into, fb_page_slot: e.source === 'facebook' ? e.fb_page_slot : null, received_at: e.received_at, error: e.error };
+  }
+  function allEvents() {
+    if (S.empty) return [];
+    return S.tests.concat(D.feed.events().map(shape));
+  }
+  function events() {
+    var list = allEvents();
+    if (S.source) list = list.filter(function (e) { return e.source === S.source; });
+    return list.slice(0, 50);   /* latest 50 (livefeed.routes.js:32) */
+  }
+  function counts() {
+    if (S.empty) return { today: [], last_hour: 0, total: 0 };
+    var c = D.feed.counts(), today = c.today.map(function (x) { return { source: x.source, label: x.label, count: x.count }; }), lh = c.last_hour;
+    if (S.tests.length) { today.push({ source: 'test', label: 'Test', count: S.tests.length }); lh += S.tests.length; }
+    return { today: today, last_hour: lh, total: today.reduce(function (a, x) { return a + x.count; }, 0) };
+  }
+  function summary(e) {
+    var label = CHANNEL[e.source] || e.source;
+    if (scoped()) return label;                                     /* counsellor: the channel only (liveFeedService.js:65) */
+    return [e.name || 'Unknown', e.phone ? F.phone(e.phone) : null, label].filter(Boolean).join(' — ');
+  }
+  function summaryHtml(e, dial) {
+    var s = summary(e);
+    if (!dial || scoped() || !e.phone) return esc(s);
+    return s.split(' — ').map(function (part) {
+      return part === F.phone(e.phone) ? link(F.tel(e.phone), 'lf-tel', esc(part), ' aria-label="Call ' + esc(part) + '"') : esc(part);
+    }).join(' — ');
+  }
+
+  /* ------------------------------------------------------------------ head tools (laptop) and phone bar */
+  function updatedText() { return online() ? 'Updated ' + F.time(D.NOW) + ' · every 10 s' : 'Offline · paused'; }
+  function renderTools() {
+    var t = document.getElementById('lf-tools'), admin = isAdmin(), sm = sheetMode();
+    var h = '<span class="lf-upd" id="lf-upd"><span class="lf-pulse" aria-hidden="true"></span><span data-lf-updated>' + esc(updatedText()) + '</span></span>';
+    if (admin) {
+      h += syncBtn('facebook', 'Sync Facebook');
+      if (sm !== 'webhook') h += syncBtn('sheet', 'Sync Sheet');
+      h += '<button class="btn btn--icon" type="button" id="lf-more" aria-label="More actions" aria-haspopup="dialog" data-tip="More actions" data-online-only' + (online() ? '' : ' disabled') + '>' + H.icon('dots') + '</button>';
+    }
+    t.innerHTML = h;
+    var pb = document.getElementById('lf-phonebar');
+    pb.innerHTML = '<span class="lf-upd"><span class="lf-pulse" aria-hidden="true"></span><span data-lf-updated>' + esc(online() ? 'Updated ' + F.time(D.NOW) + ' · refreshes every 10 s' : 'Offline · paused') + '</span></span>' +
+      '<button class="btn btn--icon btn--ghost" type="button" id="lf-refresh" aria-label="Refresh the feed" data-tip="Refresh">' + H.icon('refresh') + '</button>';
+    appbarAction();
+  }
+  function syncBtn(src, label) {
+    var busy = S.syncing === src, dis = !!S.syncing;
+    return '<button class="btn' + (busy ? ' is-loading' : '') + '" type="button" data-sync="' + src + '" data-online-only' + (dis || !online() ? ' disabled' : '') + (busy ? ' aria-busy="true"' : '') + '>' + H.icon('refresh') + '<span>' + esc(label) + '</span></button>';
+  }
+  /* the phone app bar has no action slot in the shell: the page adds its own ⋯ next to search (listed in open) */
+  function appbarAction() {
+    var bar = document.querySelector('.b-appbar'); if (!bar) return;
+    var old = bar.querySelector('[data-lf-actions]');
+    if (!isAdmin()) { if (old) old.remove(); return; }
+    if (old) return;
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'b-circle'; b.setAttribute('data-lf-actions', ''); b.setAttribute('aria-label', 'Live Feed actions'); b.setAttribute('aria-haspopup', 'dialog');
+    b.innerHTML = H.icon('dots');
+    var search = bar.querySelector('[data-open-palette]');
+    bar.insertBefore(b, search);
+  }
+  function openActions(fromPhone) {
+    var acts = [];
+    if (fromPhone) {
+      acts.push({ label: 'Sync Facebook', icon: 'refresh', fn: function () { runSync('facebook'); } });
+      if (sheetMode() !== 'webhook') acts.push({ label: 'Sync Sheet', icon: 'refresh', fn: function () { runSync('sheet'); } });
+    }
+    acts.push({ label: 'Send Test Lead', sub: 'Creates a real test lead and sends the new-lead alerts', icon: 'plusSq', fn: sendTest });
+    H.actionSheet({ title: fromPhone ? 'Live Feed actions' : 'More actions', actions: acts });
+  }
+
+  /* ------------------------------------------------------------------ connections */
+  function healthPill(st) { var m = HEALTH[st] || HEALTH.never; return '<span class="badge badge--dot lf-pill ' + m.c + '">' + m.w + '</span>'; }
+  function lastLine(s, tip) {
+    if (!s.last_success_at) return 'No successful sync yet';
+    return 'Last success ' + (tip ? '<span class="lf-when" tabindex="0" data-tip="' + esc(F.when(s.last_success_at)) + '">' + esc(F.ago(s.last_success_at)) + '</span>' : esc(F.ago(s.last_success_at)));
+  }
+  function noteHtml() {
+    if (!isAdmin() || !INSTANT) return '';
+    return '<p class="lf-note">' + H.icon('info') + '<span>' + esc(INSTANT) + ' is not sending these leads the moment they are submitted — they are being picked up by the 5-minute sync instead, which is why they arrive several at a time. Nothing is lost. ' +
+      link(SETTINGS, '', 'Turn on instant delivery in Settings →') + '</span></p>';
+  }
+  function renderConns() {
+    var wrap = document.getElementById('lf-conn-wrap'), list = sources();
+    var head = '<div class="lf-sec hide-phone"><h2 class="lf-sec__t" id="lf-conn-h">Source Connections</h2><p class="lf-sec__s">Health of Facebook / Sheet ingestion</p></div>';
+    if (!list.length) {
+      wrap.innerHTML = head + stateBlock('inbox', 'No sources configured', 'Connect Facebook or Sheet in Settings', '');
+      return;
+    }
+    var cards = list.map(function (s) {
+      var c = CONN[s.source];
+      return '<article class="card lf-conn">' +
+        '<div class="lf-conn__top"><span class="icsq lf-icsq' + (s.status === 'error' ? ' icsq--bad' : s.status === 'stale' || s.status === 'off' ? ' icsq--warn' : '') + '">' + H.icon(c.i) + '</span>' +
+        '<div class="lf-conn__id"><h3 class="lf-conn__name">' + esc(c.n) + '</h3><p class="lf-conn__desc">' + esc(c.d) + '</p></div>' + healthPill(s.status) + '</div>' +
+        (s.message ? '<p class="lf-conn__msg' + (s.status === 'error' ? ' is-bad' : '') + '" title="' + esc(s.message) + '">' + esc(s.message) + '</p>' : '') +
+        '<p class="lf-conn__foot">' + lastLine(s, true) + '</p></article>';
+    }).join('');
+    var rows = list.map(function (s) {
+      var c = CONN[s.source];
+      return '<li><button class="lf-crow" type="button" data-conn="' + s.source + '" aria-label="' + esc(c.n + ', ' + (HEALTH[s.status] || HEALTH.never).w + '. Show details') + '">' +
+        '<span class="icsq icsq--sm lf-icsq' + (s.status === 'error' ? ' icsq--bad' : s.status === 'stale' || s.status === 'off' ? ' icsq--warn' : '') + '">' + H.icon(c.i) + '</span>' +
+        '<span class="lf-crow__t"><span class="lf-crow__n">' + esc(c.n) + '</span><span class="lf-crow__s">' + lastLine(s, false) + '</span></span>' +
+        healthPill(s.status) + H.icon('chevron-right') + '</button></li>';
+    }).join('');
+    var note = noteHtml();
+    wrap.innerHTML = head + '<div class="lf-conns hide-phone">' + cards + '</div>' + (note ? '<div class="hide-phone">' + note + '</div>' : '') +
+      '<div class="card lf-conncard only-phone"><div class="card__head"><div class="card__titles"><h2 class="card__title">Source Connections</h2><p class="card__sub">Health of Facebook / Sheet ingestion</p></div></div>' +
+      '<ul class="lf-crows">' + rows + '</ul>' + (note ? '<div class="card__foot">' + note + '</div>' : '') + '</div>';
+  }
+  function openConn(src) {
+    var s = sources().filter(function (x) { return x.source === src; })[0]; if (!s) return;
+    var c = CONN[src], m = HEALTH[s.status] || HEALTH.never;
+    var body = (s.message ? '<p class="lf-sheetmsg' + (s.status === 'error' ? ' is-bad' : '') + '">' + esc(s.message) + '</p>' : '') +
+      '<dl class="lf-sheetdl"><dt>Status</dt><dd>' + healthPill(s.status) + '</dd>' +
+      '<dt>Last success</dt><dd>' + (s.last_success_at ? esc(F.when(s.last_success_at)) + ' · ' + esc(F.ago(s.last_success_at)) : 'No successful sync yet') + '</dd></dl>';
+    H.sheet({ title: c.n + ' · ' + c.d, body: body, size: 'sm',
+      footer: '<button class="btn btn--block" type="button" data-sheet-close>Close</button>' });
+  }
+
+  /* ------------------------------------------------------------------ Today */
+  function renderToday() {
+    var el = document.getElementById('lf-today'), c = counts();
+    var head = '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="lf-today-h">Today</h2>' +
+      (c.total ? '<p class="card__sub">' + c.total + ' ' + F.plural(c.total, 'new lead') + ' from connected channels. Leads typed in by hand are not counted here.</p>' : '') + '</div></div>';
+    if (!c.today.length) { el.innerHTML = head + '<p class="lf-today__empty">No leads have arrived from a connected channel today</p>'; return; }
+    var figs = c.today.map(function (x) {
+      return '<div class="lf-fig"><span class="lf-fig__l" title="' + esc(x.label) + '"><span class="lf-dot ' + (DOTS[x.source] || 'lf-c5') + '" aria-hidden="true"></span>' + esc(x.label) + '</span><b class="lf-fig__n">' + x.count + '</b></div>';
+    }).join('') + '<div class="lf-fig lf-fig--hour"><span class="lf-fig__l">Last hour</span><b class="lf-fig__n">' + c.last_hour + '</b></div>';
+    var line = c.today.map(function (x) { return '<span class="' + (DOTS[x.source] || 'lf-c5') + '" style="width:' + (x.count / c.total * 100).toFixed(2) + '%"></span>'; }).join('');
+    el.innerHTML = head + '<div class="strip lf-figs" style="--n:' + (c.today.length + 1) + '">' + figs + '</div>' +
+      '<div class="lf-line hide-phone" role="img" aria-label="' + esc(c.today.map(function (x) { return x.label + ' ' + x.count; }).join(', ')) + '">' + line + '</div>';
+  }
+
+  /* ------------------------------------------------------------------ Incoming Stream */
+  function stateBlock(icon, title, text, btn) {
+    return '<div class="state-block lf-empty" role="status"><div class="state-ic">' + H.icon(icon, 'state-ic-svg') + '</div><h3 class="state-title">' + esc(title) + '</h3><p class="state-text">' + esc(text) + '</p>' + (btn || '') + '</div>';
+  }
+  function actionHtml(e) {
+    if (e.merged_into) {
+      var mn = scoped() ? 'lead #' + e.merged_into.lead_id : (e.merged_into.lead_name || 'lead #' + e.merged_into.lead_id);
+      return link(leadHref(e.merged_into.lead_id), 'lf-go', 'Merged into ' + esc(mn) + ' →', ' data-tip="No new lead was created — this enquiry was matched to lead #' + e.merged_into.lead_id + ', already in the CRM"');
+    }
+    if (e.lead_id) return link(leadHref(e.lead_id), 'lf-go', esc(scoped() ? 'Lead' : (e.lead_name || 'Lead')) + ' →');
+    if (isAdmin() && e.status === 'failed') {
+      return '<button class="btn btn--sm" type="button" data-retry="' + e.id + '" data-online-only' + (online() ? '' : ' disabled') + ' data-tip="Feed this enquiry through ingestion again — safe to press twice, it is matched on its source id">' + H.icon('refresh') + '<span>Retry</span></button>';
+    }
+    return '';
+  }
+  function rowHtml(e, dial) {
+    var st = e.merged_into ? { w: 'Merged', c: 'badge--warn' } : (EV[e.status] || EV.received);
+    var full = F.when(e.received_at), ago = F.ago(e.received_at);
+    var page = e.source === 'facebook' && e.fb_page_slot ? '<span class="badge badge--outline">' + esc(PAGE_CITY[e.fb_page_slot]) + '</span>' : '';
+    var act = actionHtml(e), sum = summary(e);
+    return '<li class="lf-ev" data-ev="' + e.id + '">' +
+      '<div class="lf-ev__badge"><span class="badge ' + st.c + '">' + st.w + '</span></div>' +
+      (dial ? '<span class="lf-ev__time lf-tnum">' + esc(F.whenDay(e.received_at) === 'Today' ? ago + ' · ' + F.time(e.received_at) : full) + '</span>' : '') +
+      '<div class="lf-ev__main"><p class="lf-ev__sum"' + (dial ? '' : ' title="' + esc(sum) + '"') + '>' + summaryHtml(e, dial) + '</p>' +
+        '<p class="lf-ev__meta"><span class="badge">' + esc(SRC_BADGE[e.source] || e.source) + '</span>' + page +
+        (dial ? '' : '<span class="lf-when lf-tnum" data-tip="' + esc(full) + '">' + esc(ago) + '</span>') +
+        (e.status === 'failed' && e.error ? '<span class="lf-err"' + (dial ? '' : ' title="' + esc(e.error) + '"') + '>' + esc(e.error) + '</span>' : '') + '</p></div>' +
+      (act ? '<div class="lf-ev__act">' + act + '</div>' : '') + '</li>';
+  }
+  function renderStream() {
+    var el = document.getElementById('lf-stream'), list = events(), dial = phone(), admin = isAdmin();
+    var filtered = !!S.source, lab = srcLabel(S.source);
+    var head = '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="lf-stream-h">Incoming Stream' + (filtered ? '<span class="lf-filt"> · ' + esc(lab) + '</span>' : '') + '</h2>' +
+      '<p class="card__sub lf-sub">' + (filtered ? 'Only ' + esc(lab) + ' events' : 'Every channel') + ' · refreshes every 10 s ' + H.tip.button(STREAM_SUB_FULL, 'About this stream') + '</p></div>' +
+      '<div class="card__actions hide-phone">' +
+        '<button class="pill lf-src' + (filtered ? ' is-selected' : '') + '" type="button" id="lf-src" aria-haspopup="dialog" aria-label="Source: ' + esc(lab) + '. Change">' + H.icon('filter') + '<span>' + esc(lab) + '</span>' + H.icon('chevron-down') + '</button>' +
+        (filtered ? '<button class="btn btn--icon lf-clear" type="button" data-clear-source aria-label="Show all sources" data-tip="Show all sources">' + H.icon('close') + '</button>' : '') +
+      '</div></div>' +
+      '<button class="lf-srcrow only-phone" type="button" id="lf-srcrow" aria-haspopup="dialog"><span class="lf-srcrow__l">Source:</span><span class="lf-srcrow__v">' + esc(lab) + '</span>' + H.icon('chevron-right') + '</button>';
+    var body;
+    if (!list.length) {
+      if (filtered) body = stateBlock('inbox', 'Nothing from this source yet', 'Nothing has arrived through this channel — pick All sources to see everything', '<button class="sheet-btn sheet-btn--primary" type="button" data-clear-source>Show all sources</button>');
+      else body = stateBlock('live', 'No events yet', admin ? 'Send a test lead, run a sync or import a CSV — new events appear here live' : 'New events appear here live as leads arrive',
+        admin ? '<button class="sheet-btn sheet-btn--primary" type="button" data-test-lead data-online-only' + (online() ? '' : ' disabled') + '>Send Test Lead</button>' : '');
+    } else {
+      var show = dial ? list.slice(0, S.shown) : list;
+      body = '<ul class="lf-list" id="lf-list" aria-label="Latest events, newest first"' + (dial ? '' : ' tabindex="0"') + '>' + show.map(function (e) { return rowHtml(e, dial); }).join('') + '</ul>';
+      if (dial && list.length > 20) {
+        body += '<div class="row-loadmore"><span class="row-loadmore__count">Showing ' + show.length + ' of ' + list.length + '</span>' +
+          (show.length < list.length ? '<button class="sheet-btn" type="button" id="lf-loadmore">Load more</button>' : '') + '</div>';
+      }
+    }
+    el.innerHTML = head + body;
+  }
+
+  function renderPreviewNote() {
+    var slot = document.getElementById('lf-prev-slot');
+    var note = document.querySelector('.b-rolenote');
+    if (role() === 'counsellor' && P.get('live') === '1') {
+      if (note) note.hidden = true;
+      slot.innerHTML = '<p class="lf-prev">' + H.icon('eye') + '<span>Preview: a counsellor who was given the Live Feed tick in Users. Names and phone numbers are hidden; each event shows its channel only, and there are no Sync, Test lead or Retry buttons.</span></p>';
+    } else { slot.innerHTML = ''; if (note) note.hidden = false; }
+  }
+
+  function render() {
+    renderTools(); renderPreviewNote(); renderConns(); renderToday(); renderStream();
+    H.hydrate(document.getElementById('lf-body'));
+  }
+
+  /* ------------------------------------------------------------------ actions */
+  function setSource(v) {
+    S.source = readSource(v); S.shown = 20;
+    try { var u = new window.URL (location.href); if (S.source) u.searchParams.set('source', S.source); else u.searchParams.delete('source'); history.replaceState(history.state, '', u.toString()); } catch (x) { /* ignore */ }
+    renderStream(); H.hydrate(document.getElementById('lf-stream'));
+    var focusEl = document.getElementById(phone() ? 'lf-srcrow' : 'lf-src'); if (focusEl) focusEl.focus({ preventScroll: true });
+  }
+  function openSourcePicker() {
+    var opts = [{ v: '', l: 'All sources' }].concat(SOURCES);
+    var body = '<ul class="sheet-actions" role="list">' + opts.map(function (o) {
+      var on = o.v === S.source;
+      return '<li><button class="sheet-action" type="button" data-src="' + o.v + '" aria-pressed="' + on + '"><span class="sheet-action__ic">' + H.icon(on ? 'check' : (o.v ? 'live' : 'layers')) + '</span><span>' + esc(o.l) + '</span></button></li>';
+    }).join('') + '</ul>';
+    var api = H.sheet({ title: 'Show events from', body: body, size: 'sm' });
+    api.el.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-src]'); if (!b) return;
+      var v = b.getAttribute('data-src'); api.close('action'); setTimeout(function () { setSource(v); }, 10);
+    });
+  }
+  function sendTest() {
+    if (!online()) return;
+    var lastId = D.leads[D.leads.length - 1].id, id = lastId + 1;
+    var name = TEST_NAMES[S.testSeq % TEST_NAMES.length];
+    var r = D.mutate.addLead({ name: name, phone: '900001' + String(id).slice(-4), at: D.NOW });
+    if (!r.ok) { H.toast(r.error || 'Test lead failed', { type: 'error' }); return; }
+    S.testSeq++;
+    S.tests.unshift({ id: 9000 + S.testSeq, source: 'test', status: 'processed', name: r.lead.name, phone: r.lead.phone, lead_id: r.lead.id, lead_name: r.lead.name,
+      merged_into: null, fb_page_slot: null, received_at: D.NOW, error: null });
+    S.empty = false;
+    render();
+    H.toast('Test lead created (lead #' + r.lead.id + ')');
+  }
+  function todayOf(src) { return D.feed.events({ source: src, day: D.TODAY }).filter(function (e) { return e.status !== 'failed'; }).length; }
+  function runSync(src) {
+    if (S.syncing || !online()) return;
+    S.syncing = src; renderTools(); H.hydrate(document.getElementById('lf-tools'));
+    setTimeout(function () {
+      S.syncing = null; renderTools();
+      var name = src === 'facebook' ? 'Facebook' : 'Sheet', n = todayOf(src);
+      if (SYNC_MODE === 'partial') H.toast(name + ' sync failed after ' + F.num(n) + ' fetched, 0 inserted — ' + (src === 'facebook' ? 'Error validating access token: Session has expired (code 190)' : 'The sheet script answered 500'), { type: 'error' });
+      else if (SYNC_MODE === 'refused') H.toast(name + ' sync did not run — not configured', { type: 'error' });
+      else if (SYNC_MODE === 'paused') H.toast(name + ' sync did not run — ' + (src === 'facebook' ? 'Facebook Lead Ads' : 'Website form') + ' is paused in Settings; switch it back on there to sync', { type: 'info' });
+      else if (SYNC_MODE === 'error') H.toast(name + ' sync failed', { type: 'error' });
+      else H.toast(name + ' sync — ' + F.num(n) + ' fetched, 0 inserted, ' + F.num(n) + ' duplicates');
+    }, 1100);
+  }
+  function retry(id, btn) {
+    if (!online()) return;
+    var e = allEvents().filter(function (x) { return String(x.id) === String(id); })[0]; if (!e) return;
+    btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true');
+    setTimeout(function () {
+      btn.classList.remove('is-loading'); btn.removeAttribute('aria-busy');
+      /* the stored payload still has no usable phone, so ingestion refuses it again: live answers status 'failed' → "Replayed" as an error */
+      H.toast('Replayed', { type: 'error' });
+    }, 900);
+  }
+  function refresh(done) {
+    renderStream(); renderToday(); renderConns(); H.hydrate(document.getElementById('lf-body'));
+    if (done) setTimeout(done, 500);
+  }
+
+  /* ------------------------------------------------------------------ wiring */
+  document.addEventListener('click', function (ev) {
+    var t = ev.target; if (!t.closest) return; var b;
+    if ((b = t.closest('[data-sync]'))) { runSync(b.getAttribute('data-sync')); return; }
+    if ((b = t.closest('#lf-more'))) { openActions(false); return; }
+    if ((b = t.closest('[data-lf-actions]'))) { ev.preventDefault(); openActions(true); return; }
+    if ((b = t.closest('#lf-src, #lf-srcrow'))) { openSourcePicker(); return; }
+    if ((b = t.closest('[data-clear-source]'))) { setSource(''); return; }
+    if ((b = t.closest('[data-test-lead]'))) { sendTest(); return; }
+    if ((b = t.closest('[data-retry]'))) { retry(b.getAttribute('data-retry'), b); return; }
+    if ((b = t.closest('[data-conn]'))) { openConn(b.getAttribute('data-conn')); return; }
+    if ((b = t.closest('#lf-loadmore'))) {
+      var from = S.shown; S.shown = Math.min(S.shown + 20, 50); renderStream(); H.hydrate(document.getElementById('lf-stream'));
+      var rows = document.querySelectorAll('#lf-list > .lf-ev'); if (rows[from]) { var f = rows[from].querySelector('a,button'); if (f) f.focus(); }
+      return;
+    }
+    if ((b = t.closest('#lf-refresh'))) { b.setAttribute('aria-busy', 'true'); refresh(function () { b.removeAttribute('aria-busy'); }); }
+  });
+  document.addEventListener('hsim:role', render);
+  document.addEventListener('hsim:bp', function () { S.shown = 20; renderStream(); H.hydrate(document.getElementById('lf-stream')); });
+  window.addEventListener('online', function () { setTimeout(render, 30); });
+  window.addEventListener('offline', function () { setTimeout(render, 30); });
+  if (D.onChange) D.onChange(function () { refresh(); });
+
+  /* poll every 10 s; stopped while the tab is hidden or offline (LiveFeed.tsx:804-813) */
+  setInterval(function () { if (document.hidden || !online() || (H.state.current && H.state.current())) return; refresh(); }, 10000);
+
+  render();
+  if (H.pullToRefresh) H.pullToRefresh(document.getElementById('lf-body'), function (done) { refresh(done); });
+  /* ?state=empty is this page's own empty (connections stay; no events): undo the shared block that parts.js puts up on load */
+  document.addEventListener('DOMContentLoaded', function () {
+    if (S.empty && H.state.current && H.state.current() === 'empty') { H.state(''); render(); }
+    renderTools(); H.hydrate(document.getElementById('lf-tools'));
+  });
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>
