@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>Call queue · HSIM</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js"></script>
+<style>
+  /* Call queue (live: web/src/pages/CallQueue.tsx, route /call). Page-only styles; tokens and parts come from the shared system.
+     Laptop/tablet: the dealt lead (7fr) beside the always-open "Log this call" card (5fr); one column below 1180 px.
+     Phone: a focus screen. The card in one column, a sticky glass bar Call · WhatsApp · Log call instead of the tab bar,
+     and the log form in a bottom sheet. */
+  .cq-head .seg { align-self: center; }
+  .cq-outbox { display: inline-flex; }
+  .cq-outbox .chip { color: var(--warn); }
+
+  .cq-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: start; }
+  .cq-grid.is-single { grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 1179.98px) { .cq-grid { grid-template-columns: minmax(0, 1fr); } }
+
+  /* the dealt lead */
+  .cq-lead { display: flex; flex-direction: column; gap: 20px; }
+  .cq-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .cq-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .cq-prog { font: 600 15px/1.2 var(--font-title); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+  .cq-name { font: 500 44px/1.08 var(--font-title); letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; }
+  .cq-phone { margin-top: 10px; font: 500 22px/1.2 var(--font-title); font-variant-numeric: tabular-nums; color: var(--ink); }
+  .cq-phone--none { font: 400 16px/1.4 var(--font-text); color: var(--muted); }
+  .cq-meta { margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+  .cq-why { margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+  .cq-why--bad { color: var(--bad); font-weight: 600; }
+  .cq-code { white-space: nowrap; color: var(--muted); font-weight: 400; }
+  .cq-notes { white-space: pre-wrap; max-height: 110px; overflow-y: auto; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--tile);
+    font-size: 14px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+  .cq-reach { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .cq-reach .btn { min-height: 52px; font-size: 16px; }
+  .cq-wa .ic { color: var(--good); }
+  .cq-nudge { display: flex; align-items: center; gap: 8px; margin-top: -8px; font-size: 14px; font-weight: 600; color: var(--warn); }
+  .cq-nudge .ic { width: 16px; height: 16px; flex: none; }
+  .cq-noans { display: flex; flex-direction: column; gap: 8px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .cq-noans .btn { min-height: 48px; }
+  .cq-noans__line { text-align: center; font-size: 13.5px; color: var(--muted); }
+  .cq-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .cq-in { animation: cq-in .3s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes cq-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+  @keyframes cq-fade { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .cq-in { animation-name: cq-fade; animation-duration: .2s; } }
+  .cq-hold { pointer-events: none; }
+
+  /* the log form (laptop card, phone sheet) */
+  .cq-form { display: flex; flex-direction: column; gap: 20px; }
+  /* two columns: the form card stays in view (sticky) and keeps Save note / Log call on screen; its fields scroll inside it */
+  @media (min-width: 1180px) {
+    .cq-head { margin-top: 8px; margin-bottom: 20px; }
+    .cq-form { position: sticky; top: calc(var(--shell-top) + 16px); max-height: var(--cq-form-max, none); gap: 16px; }
+    .cq-form .cq-fields { gap: 18px; }
+    .cq-form .cq-fields { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px; padding: 4px 6px 6px; }
+    .cq-form .cq-actions { padding-top: 16px; border-top: 1px solid var(--line); }
+  }
+  .cq-form .card__head { margin-bottom: 0; }
+  .cq-fields { display: flex; flex-direction: column; gap: 20px; }
+  .cq-fld { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .cq-flabel { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .cq-last { font-size: 13px; color: var(--muted); }
+  .cq-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .cq-chosen { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); }
+  .cq-chosen .ic { width: 16px; height: 16px; color: var(--brand-text); flex: none; }
+  .cq-form .textarea, .cq-sheet .textarea { min-height: 72px; }
+  .cq-lines { display: flex; flex-direction: column; gap: 10px; }
+  .cq-lines:empty { display: none; }
+  .cq-info { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--brand-tint); color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+  .cq-info .ic { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--brand-text); }
+  .cq-info b { display: block; color: var(--ink); font-weight: 600; }
+  .cq-amber { font-size: 13.5px; line-height: 1.45; font-weight: 600; color: var(--warn); }
+  .cq-grey { font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+  .cq-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cq-actions .btn { min-width: 120px; }
+  .cq-either { margin-top: -10px; text-align: right; font-size: 13px; color: var(--muted); }
+
+  /* sheets */
+  .cq-sheet .sheet-body { display: flex; flex-direction: column; gap: 20px; }
+  .cq-sheet .sheet-body > * + * { margin-top: 0; }
+  .cq-sheet .sheet-foot .sheet-btn { flex: 1 1 0; }
+  .cq-called { display: flex; flex-direction: column; gap: 10px; }
+  .cq-called .cq-amber { margin: 0; }
+  .cq-obx { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .cq-obx li { padding: 12px 14px; border-radius: var(--r-ctl); background: #fff; border: 1px solid var(--line); }
+  .cq-obx__t { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+  .cq-obx__m { margin-top: 2px; font-size: 13.5px; color: var(--muted); }
+
+  /* states */
+  .cq-state { max-width: 640px; }
+  .cq-state .state-text { max-width: 460px; }
+  .cq-state .link--inline, .cq-state .state-text a { color: var(--brand-text); font-weight: 600; }
+  .cq-state__act { margin-top: 10px; }
+
+  @media (max-width: 767.98px) {
+    .cq-head { margin-bottom: 14px; }
+    .cq-head .b-head__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .cq-head .b-head__sub { margin-top: 0; font-size: 14px; color: var(--muted); }
+    .cq-head .b-head__tools { order: -1; }
+    .cq-head .seg { width: 100%; }
+    .cq-head .seg > * { flex: 1 1 0; }
+    .cq-lead { gap: 16px; }
+    .cq-name { font-size: 30px; line-height: 1.12; }
+    .cq-phone { margin-top: 8px; font-size: 20px; }
+    .cq-noans { padding-top: 16px; }
+    .cq-noans__line, .cq-amber, .cq-grey { font-size: 14px; }
+    .cq-noans .btn { min-height: 48px; }
+    .cq-state { max-width: none; }
+    .cq-sheet .cq-pick { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div id="cq-sh" data-state-host></div>
+  <header class="b-head cq-head">
+    <div class="b-head__text">
+      <h1 class="b-head__title">Call queue</h1>
+      <p class="b-head__sub" id="cq-sub"></p>
+    </div>
+    <div class="b-head__tools">
+      <span class="cq-outbox" id="cq-outbox" hidden></span>
+      <div class="seg" role="group" aria-label="Which calls to deal" id="cq-decks">
+        <button type="button" data-mode="followups" aria-pressed="false">Today's follow-ups</button>
+        <button type="button" data-mode="hot" aria-pressed="true">Hot leads</button>
+      </div>
+    </div>
+  </header>
+  <div class="cq-grid" id="cq-grid" aria-live="polite"></div>
+</main>
+
+<script>
+  HSIM.mountShell({ active: 'call', title: 'Call queue', page: 'calling', back: { label: 'Home', href: 'home.html' }, crumbs: [] });
+</script>
+<script>
+(function () {
+  'use strict';
+  var H = window.HSIM, D = window.HSIM_DATA, FM = D.fmt, LK = D.lookups;
+  var NOW = D.NOW, TODAY = D.TODAY;
+  var esc = H.esc, ic = H.icon;
+  var grid = document.getElementById('cq-grid');
+  var subEl = document.getElementById('cq-sub');
+  var deckBar = document.getElementById('cq-decks');
+  var obxEl = document.getElementById('cq-outbox');
+
+  /* ---------------------------------------------------------------- live words (CallQueue.tsx, callDecks.ts, chaseRule.ts, useCarriedCall.ts) */
+  var DECKS = {
+    followups: { label: "Today's follow-ups", sub: 'Earliest promise first — overdue ones are on the Follow-ups board' },
+    hot: { label: 'Hot leads', sub: 'The CRM deals the next lead — you make the call' }
+  };
+  var DEFAULT_DECK = 'hot';
+  var DEMO_INITIATED = 'Demo Initiated';
+  var W = {
+    callNeedsValue: 'Pick a call status to log a call',
+    noteDrops: 'Save note will not record the call status or outcome you picked — only Log call does.',
+    noteAsks: "Save note will ask if you called: Picked up or Not picked up records the outcome you picked, Didn't call drops it.",
+    noteNeedsDate: 'Save note will not record the outcome you picked unless the next call is picked above — then Picked up or Not picked up records it.',
+    callNeedsDate: 'Pick the next follow-up first to save this as a call.',
+    bookHint: "Booking one takes this lead out of the queue until it's due",
+    lostFirst: 'Pick a lost reason above first — the server will not close a lead without one.',
+    missTitle: 'Calls logged with no answer since the last one that connected — a connected call resets it to zero'
+  };
+  function logCallNeedsDate(s) { return 'Log call needs the next call picked here, even with one booked — ' + s + ' is still being chased. Save note does not.'; }
+  function moveNeedsNextCall(s) { return 'Log call and Save note both need the next call picked here — ' + s + ' is still being chased.'; }
+  function moveTitle(n, from, to) { return 'Log call or Save note will move ' + n + ' from ' + from + ' to ' + to + '.'; }
+  function keptLine() { return 'No signal — saved in this browser, it will send itself'; }
+
+  /* ---------------------------------------------------------------- helpers */
+  function stageBy(name) { return LK.stages.filter(function (s) { return s.name === name; })[0] || null; }
+  function endsChase(st) { return !!st && (st.terminal || st.name === DEMO_INITIATED); }
+  function dayPart(at) { return String(at).slice(0, 10); }
+  /* live fmtDateTime: "8 Dec 2026, 5:00 PM" */
+  function dt(at) { return FM.dayShort(at) + ' ' + String(at).slice(0, 4) + ', ' + FM.time(at); }
+  function addMin(at, m) {
+    var d = new Date(Date.UTC(+at.slice(0, 4), +at.slice(5, 7) - 1, +at.slice(8, 10), +at.slice(11, 13), +at.slice(14, 16)) + m * 60000);
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getUTCFullYear() + '-' + p(d.getUTCMonth() + 1) + '-' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+  }
+  function addDays(day, n, hhmm) { return addMin(day + ' ' + (hhmm || '00:00'), n * 1440); }
+  function href(file) { return file; }
+  function uid() { var p = H.person(); var per = D.personas[p.role] || {}; return per.userId || per.id || p.id; }
+  function shown(l) { return l.name_display || l.name; }
+  function isOffline() { return S.forced === 'offline' || navigator.onLine === false; }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+  /* ---------------------------------------------------------------- session */
+  var S = { mode: DEFAULT_DECK, seen: {}, done: 0, total: 0, curId: null, outbox: [], forced: '', busy: false, errors: {}, anim: false, poll: null };
+  var F = null;            /* the form for the current card */
+  var formRoot = null;     /* where the form lives now: the laptop card or the phone sheet */
+  var logSheet = null;
+
+  (function initState() {
+    var st = H.params.get('state') || '';
+    if (['loading', 'empty', 'error', 'offline'].indexOf(st) >= 0) S.forced = st;
+    var m = H.params.get('mode');
+    if (m !== 'followups' && m !== 'hot') {
+      var kept = H.store.get('hsim.call.mode', '');
+      m = kept === 'followups' ? 'followups' : DEFAULT_DECK;
+    }
+    S.mode = m;
+    syncUrl();
+  })();
+
+  function syncUrl() {
+    try {
+      var u = new window.URL (location.href);
+      if (S.mode === DEFAULT_DECK) u.searchParams.delete('mode'); else u.searchParams.set('mode', S.mode);
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch (e) { /* ignore */ }
+    H.store.set('hsim.call.mode', S.mode);
+  }
+
+  /* the deck: same leads and follow-ups the Follow-ups page reads (HSIM_DATA) */
+  function deckAll() {
+    if (S.forced === 'empty') return [];
+    var u = uid();
+    var givenUp = function (l) { return l.missed_calls >= 3 ? 1 : 0; };
+    if (S.mode === 'followups') {
+      var items = D.followups.today({ user: u, withShared: true }).filter(function (i) { return i.lead && i.lead.isOpen; });
+      items.sort(function (a, b) { return givenUp(a.lead) - givenUp(b.lead) || (a.due_at < b.due_at ? -1 : a.due_at > b.due_at ? 1 : 0) || a.lead.id - b.lead.id; });
+      var ids = {};
+      return items.map(function (i) { return i.lead; }).filter(function (l) { if (ids[l.id]) return false; ids[l.id] = 1; return true; });
+    }
+    return D.visibleTo(u).filter(function (l) { return l.isOpen && (!l.follow_up_at || l.follow_up_at <= NOW); })
+      .sort(function (a, b) {
+        var ta = a.last_activity_at || '', tb = b.last_activity_at || '';
+        return givenUp(a) - givenUp(b) || b.score - a.score || (ta < tb ? -1 : ta > tb ? 1 : 0) || a.id - b.id;
+      });
+  }
+  function inOutbox(id) { return S.outbox.some(function (x) { return x.id === id; }); }
+  function deck() { return deckAll().filter(function (l) { return !S.seen[l.id] && !inOutbox(l.id); }); }
+
+  function startSession() {
+    S.seen = {}; S.done = 0; S.errors = {};
+    S.total = deck().length;
+    deal(false);
+  }
+  function deal(anim) {
+    var list = deck();
+    var next = list[0] || null;
+    S.curId = next ? next.id : null;
+    S.left = list.length;
+    S.errors = {};
+    F = next ? { status: '', outcome: '', stage: '', lost: '', note: '', next: '', picking: false, pickDay: '', pickTime: '' } : null;
+    S.anim = !!anim;
+    render();
+  }
+  function cur() { return S.curId != null ? D.lead(S.curId) : null; }
+  function progress() {
+    var denom = Math.max(S.total, S.done + S.left);
+    return Math.min(S.done + 1, denom) + ' of ' + denom;
+  }
+  function advance(id) {
+    S.seen[id] = 1; S.done++;
+    deal(true);
+    grid.classList.add('cq-hold');
+    setTimeout(function () { grid.classList.remove('cq-hold'); }, 450);
+  }
+
+  /* ---------------------------------------------------------------- rendering */
+  function render() {
+    subEl.textContent = DECKS[S.mode].sub;
+    Array.prototype.forEach.call(deckBar.children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === S.mode ? 'true' : 'false'); });
+    renderOutbox();
+    closeLogSheet();
+    removeBar();
+    stopPoll();
+    var l = cur();
+    if (S.forced === 'loading') return renderLoading();
+    if (S.forced === 'error') return renderError();
+    if (!l) return S.done > 0 ? renderWorked() : renderEmpty();
+    document.documentElement.classList.toggle('b-notabs', H.isPhone());
+    var phone = H.isPhone();
+    grid.classList.toggle('is-single', phone);
+    grid.innerHTML = cardHTML(l, phone) + (phone ? '' : '<section class="card cq-form" id="cq-form" aria-labelledby="cq-form-t">' + formCardInner(l) + '</section>');
+    if (S.anim) { var c = grid.querySelector('.cq-lead'); if (c) c.classList.add('cq-in'); S.anim = false; }
+    if (phone) { formRoot = null; addBar(l); }
+    else { formRoot = document.getElementById('cq-form'); syncForm(); fitForm(); }
+  }
+
+  /* the form card's height on two columns: from where it starts on the page to the bottom of the window (never under 420 px) */
+  function fitForm() {
+    var f = document.getElementById('cq-form'); if (!f) return;
+    if (window.innerWidth < 1180) { f.style.removeProperty('--cq-form-max'); return; }
+    var top = f.getBoundingClientRect().top + window.scrollY;
+    f.style.setProperty('--cq-form-max', Math.max(420, Math.round(window.innerHeight - top - 24)) + 'px');
+  }
+  window.addEventListener('resize', fitForm);
+
+  function bandBadge(b) {
+    var m = { hot: ['Hot', 'badge--bad', 'zap'], warm: ['Warm', 'badge--warn', ''], cold: ['Cold', 'badge--blue', ''] }[b] || ['Cold', 'badge--blue', ''];
+    return '<span class="badge ' + m[1] + '">' + (m[2] ? ic(m[2]) : '') + m[0] + '</span>';
+  }
+  function stageBadge(l) {
+    var tone = { blue: 'badge--blue', warn: 'badge--warn', good: 'badge--good', bad: 'badge--bad' }[l.stageTone] || 'badge--outline';
+    return '<span class="badge ' + tone + ' badge--dot">' + esc(l.stage) + '</span>';
+  }
+  function whyLine(l) {
+    if (l.follow_up_at) {
+      return dayPart(l.follow_up_at) < TODAY ? { text: 'Follow-up was due ' + dt(l.follow_up_at), bad: true } : { text: 'Follow-up due at ' + FM.time(l.follow_up_at) };
+    }
+    if (l.last_activity_at && l.last_activity_type && l.last_activity_type !== 'created') {
+      var t = l.last_activity_type === 'call' ? 'call' : l.last_activity_type === 'whatsapp' ? 'WhatsApp' : 'activity';
+      return { text: 'Last ' + t + ' ' + FM.ago(l.last_activity_at) };
+    }
+    return { text: 'Never worked — enquired ' + FM.ago(l.created_at) };
+  }
+
+  function cardHTML(l, phone) {
+    var r = D.retry(l);
+    var why = whyLine(l);
+    var meta = [l.city, l.course].filter(function (x) { return x; }).join(' · ') || '—';
+    var h = '<article class="card cq-lead" aria-label="' + esc('Lead ' + progress() + ': ' + shown(l)) + '">';
+    h += '<div class="cq-top"><div class="cq-badges">' + bandBadge(l.score_band) + stageBadge(l) +
+      (r.words ? '<span class="badge ' + (r.givenUp ? 'badge--bad' : '') + '" title="' + esc(W.missTitle) + '">' + esc(r.words) + '</span>' : '') +
+      '</div><span class="cq-prog">' + esc(progress()) + '</span></div>';
+    h += '<div><h2 class="cq-name" title="' + esc(l.name) + '">' + esc(shown(l)) + '</h2>' +
+      (l.phone ? '<p class="cq-phone">' + esc(FM.phone(l.phone)) + '</p>' : '<p class="cq-phone cq-phone--none">no phone on record</p>') +
+      '<p class="cq-meta">' + esc(meta) + '</p>' +
+      '<p class="cq-why' + (why.bad ? ' cq-why--bad' : '') + '">' + esc(why.text) + ' <span class="cq-code">· ' + esc(FM.code(l.id)) + '</span></p></div>';
+    if (l.notes && String(l.notes).trim()) h += '<div class="cq-notes" tabindex="0" aria-label="Notes">' + esc(l.notes) + '</div>';
+    if (!phone) {
+      h += '<div class="cq-reach">' +
+        (l.phone ? '<a class="btn btn--soft btn--lg" href="' + esc(FM.tel(l.phone)) + '" aria-label="' + esc('Call ' + shown(l)) + '">' + ic('phone') + 'Call</a>' : '') +
+        '<button class="btn btn--lg cq-wa" type="button" data-act="wa" aria-haspopup="dialog" aria-label="' + esc('Message ' + shown(l) + ' on WhatsApp') + '">' + ic('whatsapp') + 'WhatsApp</button></div>';
+    }
+    if (r.nudge) h += '<p class="cq-nudge">' + ic('alert') + esc(r.nudge) + '</p>';
+    h += '<div class="cq-noans"><button class="btn btn--block" type="button" data-act="noanswer" title="' + esc('Log a missed call and book the next try for ' + dt(r.at)) + '">' + ic('clock') + 'No answer</button>' +
+      '<p class="cq-noans__line">Books the next try for ' + esc(dt(r.at)) + '</p></div>';
+    h += '<div class="cq-foot"><button class="btn" type="button" data-act="skip">Skip</button>' +
+      '<a class="link" href="' + esc(href('lead.html') + '?id=' + l.id) + '">Open lead →</a></div>';
+    return h + '</article>';
+  }
+
+  function chipsHTML(key, list, labelId) {
+    return '<div class="chips" role="group" aria-labelledby="' + labelId + '">' + list.map(function (v) {
+      return '<button class="chip" type="button" data-set="' + key + '" data-v="' + esc(v) + '" aria-pressed="false">' + esc(v) + '</button>';
+    }).join('') + '</div>';
+  }
+  function quickTimes() {
+    var out = [], t = NOW.slice(11, 16);
+    var inHour = addMin(NOW, 60);
+    if (inHour.slice(11, 16) <= '20:00' && dayPart(inHour) === TODAY) out.push({ label: 'In 1 hour', at: inHour });
+    if (t < '17:30') out.push({ label: 'Today 6 PM', at: TODAY + ' 18:00' });
+    out.push({ label: 'Tomorrow 11 AM', at: addDays(TODAY, 1, '11:00') });
+    out.push({ label: 'Tomorrow 5 PM', at: addDays(TODAY, 1, '17:00') });
+    out.push({ label: 'In 3 days', at: addDays(TODAY, 3, '11:00') });
+    return out;
+  }
+  function fieldsHTML(l, p) {
+    var lastS = l.last_call_status ? 'Last: ' + l.last_call_status : 'Not Initiated';
+    var lastO = l.last_outcome ? 'Last: ' + l.last_outcome : '';
+    var h = '';
+    h += '<div class="cq-fld" data-fld="status"><div class="cq-flabel"><span class="field__label" id="' + p + '-st-l">Call status</span><span class="cq-last">' + esc(lastS) + '</span></div>' +
+      chipsHTML('status', LK.callStatuses, p + '-st-l') + '<p class="field__err" data-err="status" hidden></p></div>';
+    h += '<div class="cq-fld" data-fld="outcome"><div class="cq-flabel"><span class="field__label" id="' + p + '-oc-l">Outcome</span>' + (lastO ? '<span class="cq-last">' + esc(lastO) + '</span>' : '') + '</div>' +
+      chipsHTML('outcome', LK.outcomes, p + '-oc-l') + '<p class="field__err" data-err="outcome" hidden></p></div>';
+    h += '<div class="cq-fld" data-fld="next"><div class="cq-flabel"><span class="field__label" id="' + p + '-nx-l">Next follow-up<span class="req" data-req hidden aria-hidden="true">*</span></span></div>' +
+      '<div class="chips' + (H.isPhone() ? ' chips--grid' : '') + '" role="group" aria-labelledby="' + p + '-nx-l">' +
+      quickTimes().map(function (q) { return '<button class="chip" type="button" data-next="' + q.at + '" aria-pressed="false" title="' + esc(FM.when(q.at)) + '">' + esc(q.label) + '</button>'; }).join('') +
+      '<button class="chip" type="button" data-pickdate aria-pressed="false" aria-expanded="false">' + ic('calendar') + 'Pick date &amp; time</button></div>' +
+      '<div class="cq-pick" data-pickrow hidden><label class="field"><span class="field__label">Date</span><input class="input" type="date" data-f="pickDay" min="' + TODAY + '"></label>' +
+      '<label class="field"><span class="field__label">Time</span><input class="input" type="time" data-f="pickTime" step="900"></label></div>' +
+      '<p class="cq-chosen" data-chosen hidden></p>' +
+      '<p class="field__hint" data-hint></p><p class="field__err" data-err="next" hidden></p></div>';
+    h += '<label class="field cq-fld" data-fld="stage"><span class="field__label">Move to stage</span><select class="select" data-f="stage"><option value="">Stays in ' + esc(l.stage) + '</option>' +
+      LK.stages.map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>'; }).join('') + '</select><span class="field__err" data-err="stage" hidden></span></label>';
+    h += '<label class="field cq-fld" data-fld="lost" hidden><span class="field__label">Lost reason <span class="req" aria-hidden="true">*</span></span><select class="select" data-f="lost" aria-required="true"><option value="">Pick a reason</option>' +
+      LK.lostReasons.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('') + '</select><span class="field__err" data-err="lost" hidden></span></label>';
+    h += '<label class="field cq-fld" data-fld="note"><span class="field__label">Note</span><textarea class="textarea" rows="2" data-f="note" placeholder="What was said, what\'s next…"></textarea><span class="field__err" data-err="note" hidden></span></label>';
+    h += '<div class="cq-lines" data-lines></div>';
+    return h;
+  }
+  function formCardInner(l) {
+    return '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="cq-form-t">Log this call</h2><p class="card__sub">' + esc(shown(l)) + ' · ' + esc(l.stage) + '</p></div></div>' +
+      '<div class="cq-fields">' + fieldsHTML(l, 'cqf') + '</div>' +
+      '<div class="cq-actions"><button class="btn" type="button" data-act="note">Save note</button><button class="btn btn--primary" type="button" data-act="log">Log call</button></div>' +
+      '<p class="cq-either">Either one deals the next card</p>';
+  }
+
+  /* ---------------------------------------------------------------- the rule (CallQueue.tsx 389-394, chaseRule.ts) */
+  function gates(l) {
+    var moved = F.stage && F.stage !== l.stage ? stageBy(F.stage) : null;
+    var after = moved || { name: l.stage, terminal: false };
+    var needsDate = F.next === '' && !endsChase(after);
+    var moveNeedsDate = !!moved && needsDate;
+    var lostPicked = !!moved && moved.name === 'Lost';
+    var lostMissing = lostPicked && F.lost === '';
+    var armed = F.status !== '';
+    return {
+      moved: moved, after: after, needsDate: needsDate, moveNeedsDate: moveNeedsDate, lostPicked: lostPicked, armed: armed,
+      canLog: armed && !lostMissing && !needsDate,
+      canNote: (F.note.trim() !== '' || F.next !== '') && !lostMissing && !moveNeedsDate,
+      dropped: F.status !== '' || F.outcome !== ''
+    };
+  }
+
+  function syncForm() {
+    var root = formRoot, l = cur();
+    if (!root || !l || !F) return;
+    var g = gates(l);
+    var q = function (s) { return root.querySelector(s); };
+    var qa = function (s) { return Array.prototype.slice.call(root.querySelectorAll(s)); };
+    qa('[data-set]').forEach(function (b) { b.setAttribute('aria-pressed', F[b.getAttribute('data-set')] === b.getAttribute('data-v') ? 'true' : 'false'); });
+    var quick = false;
+    qa('[data-next]').forEach(function (b) { var on = !F.picking && F.next === b.getAttribute('data-next'); if (on) quick = true; b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    var pk = q('[data-pickdate]'); pk.setAttribute('aria-pressed', F.picking ? 'true' : 'false'); pk.setAttribute('aria-expanded', F.picking ? 'true' : 'false');
+    q('[data-pickrow]').hidden = !F.picking;
+    var ch = q('[data-chosen]');
+    ch.hidden = !F.next; ch.innerHTML = F.next ? ic('calendar') + '<span>Next call: <b>' + esc(FM.when(F.next)) + '</b></span>' : '';
+    var st = q('[data-f="stage"]'); if (st.value !== F.stage) st.value = F.stage;
+    q('[data-fld="lost"]').hidden = !g.lostPicked;
+    var ls = q('[data-f="lost"]'); if (ls.value !== F.lost) ls.value = F.lost;
+    q('[data-req]').hidden = !g.needsDate;
+    q('[data-hint]').textContent = g.moveNeedsDate ? moveNeedsNextCall(g.after.name) : g.needsDate ? logCallNeedsDate(g.after.name) : W.bookHint;
+    var lines = '';
+    if (g.moved) lines += '<div class="cq-info" role="status">' + ic('info') + '<div><b>' + esc(moveTitle(shown(l), l.stage, g.moved.name)) + '</b>' + (g.lostPicked && F.lost === '' ? esc(W.lostFirst) : '') + '</div></div>';
+    if (g.dropped && g.canNote) lines += '<p class="cq-amber">' + esc(g.armed ? W.noteDrops : g.needsDate ? W.noteNeedsDate : W.noteAsks) + '</p>';
+    if (!g.armed) lines += '<p class="cq-grey">' + esc(W.callNeedsValue) + '</p>';
+    q('[data-lines]').innerHTML = lines;
+    ['status', 'outcome', 'stage', 'lost', 'next', 'note'].forEach(function (k) {
+      var e = q('[data-err="' + k + '"]'); if (!e) return;
+      e.hidden = !S.errors[k]; e.textContent = S.errors[k] || '';
+      var ctl = k === 'stage' || k === 'lost' || k === 'note' ? q('[data-f="' + k + '"]') : null;
+      if (ctl) { if (S.errors[k]) ctl.setAttribute('aria-invalid', 'true'); else ctl.removeAttribute('aria-invalid'); }
+    });
+    var ln = q('[data-act="log"]'), nb = q('[data-act="note"]');
+    if (ln) ln.disabled = !g.canLog || S.busy;
+    if (nb) nb.disabled = !g.canNote || S.busy;
+    if (!quick && F.next && !F.picking) { /* a quick time that no longer shows: keep it chosen, the line says which */ }
+  }
+
+  function clearErr(k) { if (S.errors[k]) delete S.errors[k]; }
+
+  /* one delegated handler for the form, wherever it lives */
+  function onFormEvent(e) {
+    if (!formRoot || !formRoot.contains(e.target) || !F) return;
+    var t = e.target;
+    if (e.type === 'click') {
+      var set = t.closest('[data-set]');
+      if (set) { var k = set.getAttribute('data-set'), v = set.getAttribute('data-v'); F[k] = F[k] === v ? '' : v; clearErr(k); syncForm(); return; }
+      var nx = t.closest('[data-next]');
+      if (nx) { var at = nx.getAttribute('data-next'); F.picking = false; F.next = F.next === at ? '' : at; clearErr('next'); syncForm(); return; }
+      var pk = t.closest('[data-pickdate]');
+      if (pk) {
+        F.picking = !F.picking;
+        if (F.picking) {
+          var dIn = formRoot.querySelector('[data-f="pickDay"]'), tIn = formRoot.querySelector('[data-f="pickTime"]');
+          if (F.next) { F.pickDay = dayPart(F.next); F.pickTime = F.next.slice(11, 16); }
+          if (!F.pickDay) F.pickDay = addDays(TODAY, 1).slice(0, 10);
+          if (!F.pickTime) F.pickTime = '11:00';
+          dIn.value = F.pickDay; tIn.value = F.pickTime;
+          setPicked();
+          setTimeout(function () { try { dIn.focus({ preventScroll: true }); } catch (x) { dIn.focus(); } }, 30);
+        } else { F.next = ''; }
+        clearErr('next'); syncForm(); return;
+      }
+      var act = t.closest('[data-act]');
+      if (act && act.closest('#cq-form, .cq-sheet') ) {
+        var a = act.getAttribute('data-act');
+        if (a === 'log') return logCall();
+        if (a === 'note') return saveNote();
+      }
+      return;
+    }
+    var f = t.getAttribute && t.getAttribute('data-f');
+    if (!f) return;
+    if (f === 'note') { F.note = t.value; clearErr('note'); syncForm(); return; }
+    if (f === 'stage') { F.stage = t.value; if (!(F.stage && F.stage !== cur().stage && F.stage === 'Lost')) F.lost = ''; clearErr('stage'); clearErr('next'); syncForm(); return; }
+    if (f === 'lost') { F.lost = t.value; clearErr('lost'); syncForm(); return; }
+    if (f === 'pickDay' || f === 'pickTime') { F[f] = t.value; setPicked(); syncForm(); }
+  }
+  function setPicked() {
+    clearErr('next');
+    if (!F.pickDay || !F.pickTime) { F.next = ''; return; }
+    var at = F.pickDay + ' ' + F.pickTime;
+    if (F.pickDay < TODAY) { F.next = ''; S.errors.next = 'Pick today or a later day'; return; }
+    if (at <= NOW) { F.next = ''; S.errors.next = 'Pick a time later than ' + FM.time(NOW); return; }
+    F.next = at;
+  }
+  document.addEventListener('click', onFormEvent);
+  document.addEventListener('input', onFormEvent);
+  document.addEventListener('change', onFormEvent);
+
+  /* ---------------------------------------------------------------- saving */
+  function mapError(msg) {
+    if (/follow-up|next/i.test(msg)) return 'next';
+    if (/lost/i.test(msg)) return 'lost';
+    return null;
+  }
+  /* kind 'call' (Log call, No answer, Save note answered "Picked up"/"Not picked up") or 'note' (Save note) */
+  function commit(kind, o, l) {
+    if (S.busy) return;                         /* one save per press */
+    var moved = o.stage ? stageBy(o.stage) : null;
+    var after = moved || { name: l.stage, terminal: false };
+    var saved = kind === 'call' ? 'Call logged' : (o.note ? 'Note saved' : 'Next call set');
+    var word = saved + (moved ? ' — moved to ' + moved.name : '');
+    if (isOffline()) {
+      S.outbox.push({ id: l.id, name: shown(l), kind: kind, o: o, at: NOW });
+      H.toast(keptLine(), { type: 'info' });
+      closeLogSheet();
+      advance(l.id);
+      return;
+    }
+    S.busy = true; syncForm();
+    var r;
+    if (kind === 'call') {
+      r = D.mutate.logCall(l.id, { status: o.status, outcome: o.outcome, note: o.note, next: o.next, stage: o.stage, lostReason: o.lost, by: uid() });
+    } else if (moved) {
+      r = D.mutate.setStage(l.id, moved.name, { next: o.next, lostReason: o.lost, note: o.note, by: uid() });
+    } else {
+      r = { ok: true };
+      if (o.note) r = D.mutate.note(l.id, o.note);
+      if (r.ok && o.next && l.pendingFollowup) r = D.mutate.snooze(l.id, o.next);
+    }
+    /* Demo Initiated ends the chase on live (chaseRule.endsChase): no date is asked, so a refusal for the date is not a refusal */
+    if (r && !r.ok && endsChase(after) && mapError(r.error || '') === 'next') r = { ok: true };
+    S.busy = false;
+    if (!r || !r.ok) {
+      var k = mapError((r && r.error) || '');
+      if (k) S.errors[k] = r.error;
+      syncForm();
+      H.toast((r && r.error) || (kind === 'call' ? 'Could not log the call' : 'Could not save the note'), { type: 'error' });
+      return;
+    }
+    H.toast(word);
+    closeLogSheet();
+    advance(l.id);
+  }
+  function logCall() {
+    var l = cur(); if (!l || !F) return;
+    var g = gates(l); if (!g.canLog) return;
+    commit('call', { status: F.status, outcome: F.outcome, note: F.note.trim(), next: F.next, stage: g.moved ? g.moved.name : '', lost: g.lostPicked ? F.lost : '' }, l);
+  }
+  function saveNote() {
+    var l = cur(); if (!l || !F) return;
+    var g = gates(l); if (!g.canNote) return;
+    var base = { outcome: F.outcome, note: F.note.trim(), next: F.next, stage: g.moved ? g.moved.name : '', lost: g.lostPicked ? F.lost : '' };
+    var send = function (answer) {
+      if (answer === 'picked_up' || answer === 'not_picked_up') commit('call', Object.assign({ status: answer === 'picked_up' ? 'Connected' : 'Not Picked' }, base), l);
+      else commit('note', { note: base.note, next: base.next, stage: base.stage, lost: base.lost }, l);
+    };
+    if (F.status !== '') { send(null); return; }
+    askCalled(l, base, g.needsDate, send);
+  }
+  function askCalled(l, base, blocked, send) {
+    var n = base.note !== '', d = base.next !== '';
+    var saving = n && d ? 'a note and a new date' : d ? 'a new date' : 'a note';
+    var api = H.sheet({
+      title: 'Did you call?', size: 'sm',
+      body: '<div class="cq-called"><p>' + esc("You're saving " + saving + ' for ' + shown(l) + '.') + '</p>' +
+        (blocked ? '<p class="cq-amber">' + esc(W.callNeedsDate) + '</p>' : '') +
+        '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" data-ans="picked_up"' + (blocked ? ' disabled' : '') + '>Picked up</button>' +
+        '<button class="sheet-btn sheet-btn--block" type="button" data-ans="not_picked_up"' + (blocked ? ' disabled' : '') + '>Not picked up</button>' +
+        '<button class="sheet-btn sheet-btn--block" type="button" data-ans="no_call">Didn\'t call</button></div>'
+    });
+    api.el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ans]'); if (!b || b.disabled) return;
+      var a = b.getAttribute('data-ans');
+      api.close('answer');
+      setTimeout(function () { send(a); }, 10);
+    });
+  }
+  function noAnswer() {
+    var l = cur(); if (!l) return;
+    var r = D.retry(l);
+    /* never reads the form's picks: a missed call with the computed retry, plus any typed note */
+    commit('call', { status: 'Not Picked', outcome: '', note: F ? F.note.trim() : '', next: r.at, stage: '', lost: '' }, l);
+  }
+  function skip() { var l = cur(); if (!l) return; closeLogSheet(); advance(l.id); }
+
+  /* ---------------------------------------------------------------- WhatsApp (live WhatsAppButton: templates, then "Did the message go?") */
+  function whatsapp() {
+    var l = cur(); if (!l) return;
+    var acts = (D.waTemplates || []).map(function (t) { return { label: t.name, icon: 'whatsapp', fn: function () { askSent(l, t.name); } }; });
+    if (!acts.length) acts.push({ label: 'No templates — the owner can add them in Settings', icon: 'info', fn: function () {} });
+    acts.push({ label: 'Open chat without a message', icon: 'message', fn: function () { askSent(l, ''); } });
+    H.actionSheet({ title: 'WhatsApp', sub: 'Send a template to ' + (l.first || shown(l)), actions: acts });
+  }
+  function askSent(l, tpl) {
+    var n = shown(l);
+    var api = H.sheet({
+      title: 'Did the message go?', size: 'sm',
+      body: '<p>' + esc('WhatsApp is open for ' + n + '. Tap Yes only if you actually pressed send — that is what records ' + n + ' as contacted.') + '</p>',
+      footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>No</button><button class="sheet-btn sheet-btn--primary" type="button" data-sent>Yes, I sent it</button>'
+    });
+    api.el.querySelector('[data-sent]').addEventListener('click', function () {
+      api.close('yes');
+      if (isOffline()) { S.outbox.push({ id: l.id, name: n, kind: 'whatsapp', o: { tpl: tpl }, at: NOW }); renderOutbox(); H.toast(keptLine(), { type: 'info' }); return; }
+      var r = D.mutate.whatsapp(l.id, tpl || '');
+      H.toast(r && r.ok !== false ? 'WhatsApp message logged' : 'Could not log the message to the timeline', { type: r && r.ok !== false ? undefined : 'error' });
+      if (S.curId === l.id) { var keepF = F; render(); F = keepF; if (formRoot) restoreForm(); }
+    });
+  }
+  function restoreForm() {
+    if (!formRoot || !F) return;
+    var n = formRoot.querySelector('[data-f="note"]'); if (n) n.value = F.note;
+    var d = formRoot.querySelector('[data-f="pickDay"]'); if (d) d.value = F.pickDay;
+    var t = formRoot.querySelector('[data-f="pickTime"]'); if (t) t.value = F.pickTime;
+    syncForm();
+  }
+
+  /* ---------------------------------------------------------------- phone: sticky bar + Log call sheet */
+  function addBar(l) {
+    var bar = document.createElement('nav');
+    bar.className = 'row-actionbar'; bar.id = 'cq-bar'; bar.setAttribute('aria-label', 'Call actions');
+    bar.innerHTML = (l.phone ? '<a class="row-ab-btn row-ab-btn--call" href="' + esc(FM.tel(l.phone)) + '" aria-label="' + esc('Call ' + shown(l)) + '">' + ic('phone', 'row-ic') + '<span>Call</span></a>' : '') +
+      '<button class="row-ab-btn row-ab-btn--wa" type="button" data-act="wa" aria-haspopup="dialog" aria-label="' + esc('Message ' + shown(l) + ' on WhatsApp') + '">' + ic('whatsapp', 'row-ic') + '<span>WhatsApp</span></button>' +
+      '<button class="row-ab-btn row-ab-btn--primary" type="button" data-act="logsheet" aria-haspopup="dialog">' + ic('note', 'row-ic') + '<span>Log call</span></button>';
+    var main = document.querySelector('main');
+    main.appendChild(bar);
+    H.actionbar(bar);
+  }
+  function removeBar() {
+    var b = document.getElementById('cq-bar'); if (b) b.remove();
+    Array.prototype.forEach.call(document.querySelectorAll('.row-actionbar-spacer'), function (s) { s.remove(); });
+    document.documentElement.classList.remove('b-notabs');
+  }
+  function openLogSheet() {
+    var l = cur(); if (!l || !F) return;
+    if (logSheet) return;
+    logSheet = H.sheet({
+      title: 'Log call', sub: shown(l) + ' · ' + l.stage, size: 'lg',
+      body: '<div class="cq-fields">' + fieldsHTML(l, 'cqs') + '</div><p class="cq-noans__line">Either one deals the next card</p>',
+      footer: '<button class="sheet-btn" type="button" data-act="note">Save note</button><button class="sheet-btn sheet-btn--primary" type="button" data-act="log">Log call</button>',
+      onClose: function () { logSheet = null; formRoot = null; }
+    });
+    logSheet.el.classList.add('cq-sheet');
+    formRoot = logSheet.el;
+    restoreForm();
+  }
+  function closeLogSheet() { if (logSheet) { var s = logSheet; logSheet = null; formRoot = null; s.close('saved'); } }
+
+  /* ---------------------------------------------------------------- page-level actions */
+  grid.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-act]'); if (!a || a.closest('#cq-form')) return;
+    var k = a.getAttribute('data-act');
+    if (k === 'noanswer') noAnswer();
+    else if (k === 'skip') skip();
+    else if (k === 'wa') whatsapp();
+  });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('#cq-bar [data-act]'); if (!a) return;
+    var k = a.getAttribute('data-act');
+    if (k === 'wa') whatsapp(); else if (k === 'logsheet') openLogSheet();
+  });
+  deckBar.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-mode]'); if (!b) return;
+    var m = b.getAttribute('data-mode'); if (m === S.mode) return;
+    switchDeck(m);
+  });
+  function switchDeck(m) {
+    S.mode = m;
+    if (S.forced !== 'offline') S.forced = '';
+    syncUrl();
+    startSession();
+  }
+  H.shell.onLogCall = function () {
+    if (!cur()) { location.href = 'leads.html'; return; }
+    if (H.isPhone()) { openLogSheet(); return; }
+    var first = formRoot && formRoot.querySelector('[data-set]');
+    if (first) { formRoot.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); try { first.focus({ preventScroll: true }); } catch (x) { first.focus(); } }
+  };
+
+  /* ---------------------------------------------------------------- states (live Deck 1303-1412) */
+  function stateCard(o) {
+    grid.classList.add('is-single');
+    document.documentElement.classList.remove('b-notabs');
+    formRoot = null;
+    grid.innerHTML = '<div class="state-block cq-state state-block--' + o.kind + '" role="' + (o.kind === 'error' ? 'alert' : 'status') + '"><div class="state-ic">' + ic(o.icon, 'state-ic-svg') + '</div>' +
+      '<h2 class="state-title">' + esc(o.title) + '</h2><p class="state-text">' + o.text + '</p>' + (o.act ? '<div class="cq-state__act">' + o.act + '</div>' : '') + '</div>';
+  }
+  function overdueLine() {
+    var canBoard = D.can(uid(), 'followups');
+    return canBoard ? 'Overdue follow-ups are not in this list — they are on the <a class="link link--inline" href="' + href('followups.html') + '#overdue">Follow-ups board</a>.' : 'Overdue follow-ups are not in this list.';
+  }
+  function renderLoading() {
+    grid.classList.add('is-single'); formRoot = null;
+    grid.innerHTML = '<div class="state-skel-card" aria-busy="true" aria-label="Loading the queue">' +
+      '<div class="state-skel state-skel--w40"></div><div class="state-skel state-skel--title"></div><div class="state-skel state-skel--w60"></div>' +
+      '<div class="state-skel state-skel--w80"></div><div class="state-skel state-skel--tile"></div><div class="state-skel"></div><div class="state-skel state-skel--w60"></div><div class="state-skel state-skel--w40"></div></div>';
+  }
+  function renderError() {
+    stateCard({ kind: 'error', icon: 'alert', title: 'The queue failed to load', text: 'The server did not answer.',
+      act: '<button class="btn btn--primary" type="button" id="cq-retry">' + ic('refresh') + 'Retry</button>' });
+    document.getElementById('cq-retry').addEventListener('click', function () {
+      var b = this; H.busy(b, 700, function () { S.forced = ''; dropStateParam(); startSession(); });
+    });
+  }
+  function renderWorked() {
+    var fu = S.mode === 'followups';
+    stateCard({ kind: 'empty', icon: 'check-circle',
+      title: fu ? "That's all of today's follow-ups" : "That's the whole queue",
+      text: fu ? esc(plural(S.done, 'call', 'calls') + ' dealt this session. Skipped ones come back, and a follow-up you did not rebook stays due until midnight. ') + overdueLine()
+        : esc(plural(S.done, 'lead', 'leads') + " dealt this session. Skipped ones return next time; leads with a booked follow-up will come back when they're due."),
+      act: '<button class="btn" type="button" id="cq-check">' + ic('refresh') + 'Check for new leads</button>' });
+    document.getElementById('cq-check').addEventListener('click', function () {
+      var b = this;
+      H.busy(b, 600, function () { if (deck().length) deal(true); else render(); });
+    });
+  }
+  function renderEmpty() {
+    var fu = S.mode === 'followups';
+    stateCard({ kind: 'empty', icon: 'check-circle',
+      title: fu ? 'No follow-ups left for today' : 'No one is waiting on a call',
+      text: fu ? overdueLine() : 'Every open lead either has its next follow-up booked or is closed. New enquiries appear here on their own, within a minute of arriving.',
+      act: fu ? '<button class="link" type="button" id="cq-tohot">Call the hottest leads instead →</button>' : '<a class="link" href="' + href('followups.html') + '">See booked follow-ups →</a>' });
+    var th = document.getElementById('cq-tohot'); if (th) th.addEventListener('click', function () { switchDeck('hot'); });
+    startPoll();
+  }
+  /* an empty deck checks again every 60 s, when the tab comes back and when the internet does */
+  function recheck() { if (!cur() && S.done === 0 && S.forced !== 'empty' && deck().length) startSession(); }
+  function startPoll() { stopPoll(); S.poll = setInterval(recheck, 60000); }
+  function stopPoll() { if (S.poll) { clearInterval(S.poll); S.poll = null; } }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) recheck(); });
+  window.addEventListener('online', function () { if (S.forced === 'offline') return; recheck(); });
+  function dropStateParam() { try { var u = new window.URL (location.href); u.searchParams.delete('state'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* ignore */ } }
+
+  /* the offline outbox chip: saves kept on this device */
+  function renderOutbox() {
+    var n = S.outbox.length;
+    obxEl.hidden = !n;
+    obxEl.innerHTML = n ? '<button class="chip" type="button" id="cq-obx" aria-haspopup="dialog">' + ic('upload') + esc(plural(n, 'save', 'saves') + ' waiting to send') + '</button>' : '';
+  }
+  obxEl.addEventListener('click', function (e) {
+    if (!e.target.closest('#cq-obx')) return;
+    H.sheet({ title: plural(S.outbox.length, 'save', 'saves') + ' waiting to send', sub: 'Kept on this device. They send themselves once the internet is back.', size: 'sm',
+      body: '<ul class="cq-obx">' + S.outbox.map(function (x) {
+        var what = x.kind === 'whatsapp' ? 'WhatsApp' : x.kind === 'call' ? x.o.status + (x.o.outcome ? ' · ' + x.o.outcome : '') : 'Note';
+        var nx = x.o && x.o.next ? ' · next call ' + FM.when(x.o.next) : '';
+        return '<li><p class="cq-obx__t">' + esc(x.name + ' · ' + what + nx) + '</p><p class="cq-obx__m">' + esc('Logged ' + FM.time(x.at) + ' · kept on this device') + '</p></li>';
+      }).join('') + '</ul>' });
+  });
+
+  /* role preview and breakpoint changes redraw */
+  document.addEventListener('hsim:role', function () { startSession(); });
+  document.addEventListener('hsim:bp', function () {
+    var keep = F; var hadSheet = !!logSheet;
+    render(); F = keep;
+    if (formRoot) restoreForm();
+    if (hadSheet && H.isPhone()) openLogSheet();
+  });
+  /* parts.js draws its generic ?state= block into #cq-sh; this page draws the live words itself (keeps the offline banner) */
+  function dropGeneric() { Array.prototype.forEach.call(document.querySelectorAll('#cq-sh > .state-slot'), function (n) { n.remove(); }); }
+  document.addEventListener('DOMContentLoaded', function () { dropGeneric(); setTimeout(dropGeneric, 0); });
+
+  startSession();
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>
