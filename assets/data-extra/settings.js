@@ -58,7 +58,7 @@
       checked_at: a.on ? '2026-12-11 09:00' : '2026-10-31 18:00',
       day_ok_at: a.on ? '2026-12-11 16:00' : '2026-10-31 23:30',
       monthly_ok_at: '2026-12-01 06:20',
-      past: i === 0 ? { done_at: '2026-12-02 06:40' } : i === 1 ? { stopped: true, fails: 5, error: 'Meta did not answer in time' } : { done_at: a.added + ' 18:10' },
+      past: i === 2 ? { stopped: true, fails: 5, error: 'Meta did not answer in time' } : { done_at: i === 0 ? '2026-12-02 06:40' : a.added + ' 18:10' },
       tier: 'standard_access'
     };
   });
