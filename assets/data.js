@@ -423,7 +423,8 @@
     ['11-22 11:10', 'c', 'C', 'IC', 'Booked the demo for 3 Dec.', '12-03 10:00', 'Demo Booked', { demo: '12-03 10:00' }],
     ['11-28 21:10', 'r', 'facebook'],
     ['12-03 10:30', 'c', 'NP', '', 'Did not come for the demo.', '12-05 10:00'],
-    ['12-05 10:20', 'c', 'SO', '', '', '12-09 10:00']]);
+    ['12-05 10:20', 'c', 'SO', '', '', '12-09 10:00'],
+    ['12-05 10:24', 'e', { email: 'lalit.yadav@example.in', city: 'Panipat', referral_name: 'Ravi Yadav (cousin)', notes: 'Works night shifts at the petrol pump; call only between 10 and 11 in the morning' }]]);
   L('Mandeep Singh', '11-05 15:00', 'R', 'dmf', 'kA', { city: 'Karnal', tier: 'A' }, [
     ['11-05 15:20', 'c', 'C', 'IC', 'Full course. Works part-time.', '11-09 15:00', 'Contacted'],
     ['11-09 15:10', 'c', 'C', 'IC', 'Fee is fine. Saving up for it.', '11-30 15:00', 'Qualified'],
@@ -817,6 +818,7 @@
         created_at: created, createdById: createdBy, createdBy: createdBy ? UBY[createdBy].name : null,
         importId: o.imp || null, notes: o.notes || null,
         referral_given: o.referral ? true : null, referral_name: o.referral ? o.referral.name : null,
+        referral_contact: o.referral ? (o.referral.contact || null) : null, referral_email: o.referral ? (o.referral.email || null) : null,
         form: o.qa ? { form_name: ch.source === 'whatsapp' ? 'WhatsApp Flow · course enquiry' : (ad ? ad.form : 'Form'), submitted_at: created, questions: o.qa.map(function (q) { return { question: q[0], answer: q[1] }; }) } : null,
         shares: (o.share || []).map(function (s) { return { user_id: s.user, name: UBY[s.user].name, at: full(s.at) }; }),
         touches: [], re_enquiry_count: 0, forced: !!r.force,
@@ -1279,9 +1281,9 @@
     ad: function (l) { return l.ad ? l.ad.name : 'Not from an ad'; },
     account: function (l) { return l.ad ? l.ad.account : 'Not from an ad'; },
     page: function (l) { return l.pageCity || 'Not from Facebook'; },
-    tier: function (l) { return l.tier ? TIERS.filter(function (t) { return t.value === l.tier; })[0].label : 'Not set'; },
+    tier: function (l) { var t = l.tier ? TIERS.filter(function (x) { return x.value === l.tier || x.label === l.tier; })[0] : null; return t ? t.label : l.tier || 'Not set'; },
     source: function (l) { return l.sourceLabel; },
-    course: function (l) { return l.course; },
+    course: function (l) { return l.course || 'Not set'; },
     owner: function (l) { return l.owner || 'Unassigned'; },
     city: function (l) { return l.city || 'Not set'; }
   };
@@ -1556,18 +1558,21 @@
   }
 
   /* ======================================================================== Team live */
+  /* her latest lead action (live presenceRepo ACTION_TYPES): only these timeline types, never an admin/audit row, a lead's
+     arrival or a re-enquiry; two at the same minute go by the later-written row (id DESC), as live */
+  var LIVE_ACTION_TYPES = { call: 1, note: 1, whatsapp: 1, email: 1, status_change: 1, followup_set: 1, followup_done: 1, assigned: 1, system: 1 };
   function lastActionOf(uidN, upTo) {
     var a = null; upTo = upTo || NOW;
-    W.acts.forEach(function (x) { if (x.byId === uidN && x.at <= upTo && x.type !== 'followup_set' && (!a || x.at >= a.at)) a = x; });
-    W.audit.forEach(function (x) { if (x.byId === uidN && x.at <= upTo && (!a || x.at >= a.at)) a = x; });
+    W.acts.forEach(function (x) { if (x.byId === uidN && x.at <= upTo && LIVE_ACTION_TYPES[x.type] && (!a || x.at > a.at || (x.at === a.at && x.id > a.id))) a = x; });
     return a;
   }
   var ACTION_WORDS = { call: 'Call', status_change: 'Stage change', note: 'Note', followup_set: 'Follow-up set', followup_done: 'Follow-up done', assigned: 'Assigned', whatsapp: 'WhatsApp', email: 'Email', re_enquiry: 'Re-enquiry', system: 'System', created: 'Lead created', imported: 'Imported' };
   function actionWords(a) {
     if (!a) return null;
     if (a.src === 'audit') return { at: a.at, when: fmt.when(a.at), type: 'system', label: a.summary, lead: null };
-    var lbl = a.type === 'call' ? 'Call · ' + a.call_status : a.type === 'status_change' ? 'Moved to ' + a.to_stage : (ACTION_WORDS[a.type] || a.type);
-    return { at: a.at, when: fmt.when(a.at), type: a.type, label: lbl, lead: a.lead, call_status: a.call_status || null };
+    var lbl = a.type === 'call' ? 'Call · ' + a.call_status : (ACTION_WORDS[a.type] || a.type);
+    return { at: a.at, when: fmt.when(a.at), type: a.type, label: lbl, lead: a.lead, call_status: a.call_status || null, to_stage: a.to_stage || null,
+      detail: a.type === 'status_change' ? 'Moved to ' + a.to_stage : null };
   }
   function statusWords(p, lastSeen) {
     if (!p) return { label: 'Not in today', color: 'gray', detail: lastSeen ? 'last active ' + fmt.when(lastSeen) : null };
@@ -1588,21 +1593,24 @@
           page_key: p && (p.status === 'active' || p.status === 'idle') ? p.page : null, page_label: p && (p.status === 'active' || p.status === 'idle') && p.page ? PAGE_LABEL[p.page] : null,
           lead: p && p.lead && (p.status === 'active' || p.status === 'idle') ? leadBy(p.lead) : null,
           last_seen_at: lastSeen, first_seen_today: p ? TODAY + ' ' + p.first : null,
+          /* the day the minutes are counted over (live dayFigures): first beat → NOW while the CRM still beats, else its last beat */
+          day_start_today: p ? TODAY + ' ' + p.first : null, day_end_today: p ? (p.end ? TODAY + ' ' + p.end : NOW) : null,
           active_s_today: p ? p.a * 60 : 0, idle_s_today: p ? p.i * 60 : 0, outside_s_today: p ? p.o * 60 : 0, span_s_today: p ? (p.a + p.i + p.o) * 60 : 0,
           callsToday: cs.length, connectedToday: cs.filter(function (c) { return c.connected; }).length,
           lastAction: actionWords(la)
         };
-      }).sort(function (a, b) { var o = { active: 0, idle: 1, background: 2, offline: 3 }; return (o[a.status] - o[b.status]) || (a.in_today === b.in_today ? 0 : a.in_today ? -1 : 1) || b.callsToday - a.callsToday || (a.name < b.name ? -1 : 1); })
+      /* live presenceRepo order: active, idle, in today but away (background tab or closed), not in today; then name, then id */
+      }).sort(function (a, b) { var rk = function (x) { return !x.in_today ? 3 : x.status === 'active' ? 0 : x.status === 'idle' ? 1 : 2; }; return (rk(a) - rk(b)) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || a.user_id - b.user_id; })
     };
   }
   function teamDays(r) {
     var R = range(r || '7d'), from = R.from < TRACKED_SINCE ? TRACKED_SINCE : R.from, rows = [];
     for (var d = from; d <= R.to; d = addDays(d, 1)) {
       USERS.filter(function (u) { return u.is_active; }).forEach(function (u) {
-        var a, i, o, first, last;
-        if (d === TODAY) { var p = PRESENCE[u.id]; if (!p) return; a = p.a; i = p.i; o = p.o; first = p.first; last = p.last; }
-        else { var w = (WORKDAYS[d] || {})[u.id]; if (!w) return; first = w[0]; last = w[1]; var span = minsBetween(d + ' ' + first, d + ' ' + last); a = Math.round(span * (0.66 + 0.12 * hash01(u.id + d))); i = Math.round(span * 0.09); o = span - a - i; }
-        rows.push({ date: d, user_id: u.id, name: u.name, first_seen_at: d + ' ' + first, last_seen_at: d + ' ' + last, active_s: a * 60, idle_s: i * 60, outside_s: o * 60, span_s: (a + i + o) * 60,
+        var a, i, o, first, last, end;
+        if (d === TODAY) { var p = PRESENCE[u.id]; if (!p) return; a = p.a; i = p.i; o = p.o; first = p.first; last = p.last; end = p.end ? TODAY + ' ' + p.end : NOW; }
+        else { var w = (WORKDAYS[d] || {})[u.id]; if (!w) return; first = w[0]; last = w[1]; end = d + ' ' + last; var span = minsBetween(d + ' ' + first, d + ' ' + last); a = Math.round(span * (0.66 + 0.12 * hash01(u.id + d))); i = Math.round(span * 0.09); o = span - a - i; }
+        rows.push({ date: d, user_id: u.id, name: u.name, first_seen_at: d + ' ' + first, last_seen_at: d + ' ' + last, day_start_at: d + ' ' + first, day_end_at: end, active_s: a * 60, idle_s: i * 60, outside_s: o * 60, span_s: (a + i + o) * 60,
           calls: W.calls.filter(function (c) { return c.byId === u.id && dayOf(c.at) === d; }).length });
       });
     }
@@ -1612,42 +1620,54 @@
   }
   function teamAccess() {
     return { can_set_grant: true, admins: USERS.filter(function (u) { return u.role === 'admin' && u.is_active; }).map(function (u) {
-      return { user_id: u.id, name: u.name, team: !!u.effective_permissions.team, team_grant: !!u.effective_permissions.team_grant, full_access: !u.customAccess };
+      /* live: full_access = every visible section on, Team live included; gives_full_access = Team live is the only one missing */
+      var e = u.effective_permissions, others = MODULES.filter(function (m) { return !m.hidden && m.id !== 'team'; }).every(function (m) { return e[m.id]; });
+      return { user_id: u.id, name: u.name, team: !!e.team, team_grant: !!e.team_grant, full_access: u.full_access, gives_full_access: !e.team && others };
     }) };
   }
 
   /* ======================================================================== feed, activity log, bell */
-  var FEED_WORDS = { facebook: 'Facebook', sheet: 'Website form', landing: 'Landing page', whatsapp: 'WhatsApp form' };
+  var FEED_WORDS = { facebook: 'Facebook', sheet: 'Website form', landing: 'Landing page', whatsapp: 'WhatsApp form', csv: 'CSV import' };
   function feedEvents(f) {
     f = f || {};
     return W.feed.filter(function (e) { return (!f.source || e.source === f.source) && (!f.status || e.status === f.status) && (!f.day || dayOf(e.at) === f.day); })
       .map(function (e) {
         var l = e.lead, summary;
         if (e.kind === 'failed') summary = 'Not added · ' + e.summaryName + ' · ' + e.error;
-        else if (e.kind === 'new') summary = 'New lead · ' + l.name + (l.ad ? ' · ' + l.ad.pageCity + ' page · ' + l.ad.name : l.source === 'whatsapp' ? ' · WhatsApp Flow form' : '') + ' · ' + l.courseShort;
+        else if (e.kind === 'new') summary = 'New lead · ' + l.name + (l.ad ? ' · ' + l.ad.pageCity + ' page · ' + l.ad.name : l.source === 'whatsapp' ? ' · WhatsApp Flow form' : e.file ? ' · ' + e.file : '') + (l.courseShort ? ' · ' + l.courseShort : '');
         else if (e.kind === 'touch') summary = 'Already in the CRM · ' + l.name + ' · came again via ' + e.platform + ' · merged';
         else summary = 'Already in the CRM · ' + l.name + ' · enquired again (re-enquiry counted)';
         return { id: e.id, source: e.source, sourceLabel: FEED_WORDS[e.source] || e.source, status: e.status, lead_id: l ? l.id : null, lead_name: l ? l.name : null, lead: l,
-          merged_into: e.kind === 'touch' ? { lead_id: l.id, lead_name: l.name } : null, error: e.error || null, received_at: e.at, processed_at: e.status === 'failed' ? null : e.at,
+          /* live liveFeedService: every duplicate that found its lead names the lead it was folded into */
+          merged_into: e.status === 'duplicate' && l ? { lead_id: l.id, lead_name: l.name } : null, file: e.file || null, error: e.error || null, received_at: e.at, processed_at: e.status === 'failed' ? null : e.at,
           summary: summary, fb_page_slot: l && l.ad ? l.ad.page : null, name: l ? l.name : null, phone: l ? l.phone : null,
           channel_label: l ? (l.ad ? l.ad.pageCity + ' page · ' + l.ad.form : l.sourceLabel) : (FEED_WORDS[e.source] || e.source) };
       }).reverse();
   }
   function feedSources() {
     var lastOf = function (src) { var x = null; W.feed.forEach(function (e) { if (e.source === src && e.status !== 'failed' && (!x || e.at > x)) x = e.at; }); return x; };
+    var lastError = function (src) { var x = null; W.feed.forEach(function (e) { if (e.source === src && e.status === 'failed' && (!x || e.at > x.at)) x = e; }); return x ? x.error : null; };
     var failedToday = function (src) { return W.feed.filter(function (e) { return e.source === src && e.status === 'failed' && dayOf(e.at) === TODAY; }).length; };
     return [
       { source: 'facebook', label: 'Facebook (both pages)', status: 'ok', mode: 'webhook', last_success_at: lastOf('facebook'), message: null },
       { source: 'sheet', label: 'Website form', status: 'ok', mode: 'poll', last_success_at: lastOf('sheet'), message: null },
-      { source: 'landing', label: 'Landing pages', status: failedToday('landing') ? 'error' : 'ok', mode: 'poll', last_success_at: lastOf('landing'), message: failedToday('landing') ? failedToday('landing') + ' row failed today: phone number missing' : null },
+      /* live sourceHealth: landing pages post to the webhook; message = the last failure's own words */
+      { source: 'landing', label: 'Landing pages', status: failedToday('landing') ? 'error' : 'ok', mode: 'webhook', last_success_at: lastOf('landing'), message: failedToday('landing') ? lastError('landing') : null, failed_today: failedToday('landing') },
       { source: 'whatsapp', label: 'WhatsApp form', status: 'ok', mode: 'webhook', last_success_at: lastOf('whatsapp'), message: null }
     ];
   }
+  /* live liveFeedService counts: today = every event per source (added, duplicate, failed); last_hour = every event.
+     newToday / newTotal keep the new-lead-only figures. */
   function feedCounts() {
-    var c = {}, lastHour = addMin(NOW, -60);
-    W.feed.forEach(function (e) { if (e.kind === 'new' && dayOf(e.at) === TODAY) c[e.source] = (c[e.source] || 0) + 1; });
-    return { today: Object.keys(c).map(function (k) { return { source: k, label: FEED_WORDS[k], count: c[k] }; }), todayTotal: sum(Object.keys(c).map(function (k) { return c[k]; })),
-      last_hour: W.feed.filter(function (e) { return e.kind === 'new' && e.at > lastHour && e.at <= NOW; }).length };
+    var c = {}, n = {}, lastHour = addMin(NOW, -60);
+    W.feed.forEach(function (e) {
+      if (dayOf(e.at) !== TODAY || e.at > NOW) return;
+      c[e.source] = (c[e.source] || 0) + 1;
+      if (e.kind === 'new') n[e.source] = (n[e.source] || 0) + 1;
+    });
+    var list = function (o) { return Object.keys(o).map(function (k) { return { source: k, label: FEED_WORDS[k] || k, count: o[k] }; }); };
+    return { today: list(c), todayTotal: sum(Object.keys(c).map(function (k) { return c[k]; })), newToday: list(n), newTotal: sum(Object.keys(n).map(function (k) { return n[k]; })),
+      last_hour: W.feed.filter(function (e) { return e.at > lastHour && e.at <= NOW; }).length };
   }
   var KINDS = [{ id: 'calls', label: 'Calls' }, { id: 'stage', label: 'Stage moves' }, { id: 'contact', label: 'Contact & notes' }, { id: 'lead', label: 'Lead changes' }, { id: 'system', label: 'System & admin' }];
   var ACT_KIND = { call: 'calls', status_change: 'stage', note: 'contact', whatsapp: 'contact', email: 'contact', re_enquiry: 'contact', created: 'lead', imported: 'lead', assigned: 'lead', followup_set: 'lead', followup_done: 'lead', system: 'lead' };
@@ -1659,12 +1679,13 @@
       case 'note': return 'Note';
       case 'whatsapp': return 'WhatsApp sent' + (a.template ? ' · ' + a.template : '');
       case 'email': return 'Email sent · ' + a.template;
-      case 're_enquiry': return 'Enquired again · ' + (FEED_WORDS[a.source] || a.source);
+      case 're_enquiry': return 'Enquired again · ' + (a.platform || FEED_WORDS[a.source] || a.source);
       case 'created': return 'Lead created · ' + l.sourceLabel + (l.ad ? ' · ' + l.ad.pageCity + ' page' : '');
       case 'imported': return 'Imported from a CSV file';
       case 'assigned': return a.fromId ? 'Reassigned ' + UBY[a.fromId].name + ' → ' + UBY[a.toId].name : 'Assigned to ' + UBY[a.toId].name;
-      case 'followup_set': return (a.rescheduled ? 'Follow-up moved to ' : 'Next follow-up ') + fmt.when(a.due_at);
-      case 'followup_done': return 'Follow-up marked done';
+      case 'followup_set': return (a.rescheduled ? 'Follow-up rescheduled to ' : 'Follow-up set for ') + dueWords(a.due_at);
+      case 'followup_done': return a.note || 'Follow-up completed';
+      case 'system': return a.note || 'System';
       default: return a.type;
     }
   }
@@ -1674,9 +1695,16 @@
     var rows = W.acts.map(function (a) {
       return { id: 'act-' + a.id, src: 'activity', kind: ACT_KIND[a.type] || 'lead', at: a.at, user_id: a.byId, user_name: a.by, lead_id: a.lead_id, lead_name: a.lead.name, lead: a.lead,
         type: a.type, call_status: a.call_status || null, from_stage: a.from_stage || null, to_stage: a.to_stage || null, note: a.note || null, summary: actSummary(a), edits: null, bulk: null, auto: !!a.auto,
-        happened_at: a.at, user_email: a.byId ? UBY[a.byId].email : null, lead_deleted: false, money: false };
+        happened_at: a.at, logged_at: a.logged_at || a.at, back_dated: !!a.logged_at && a.logged_at !== a.at, user_email: a.byId ? UBY[a.byId].email : null, lead_deleted: false, money: false };
     });
-    if (!scoped) rows = rows.concat(W.audit.map(function (a) { return { id: a.id, src: 'audit', kind: 'system', at: a.at, user_id: a.byId, user_name: UBY[a.byId].name, lead_id: null, lead_name: null, lead: null, type: null, action: a.action, entity: a.entity, summary: a.summary, edits: a.edits, bulk: a.bulk, note: null, happened_at: a.at, user_email: UBY[a.byId].email, money: a.action === 'spend.add' }; }));
+    /* audit rows: user_id null = the app itself ('System'); live_entity / live_action / entity_id are live's audit_log columns */
+    if (!scoped) rows = rows.concat(W.audit.map(function (a) {
+      var ld = a.lead_id ? W.byId[a.lead_id] : null;
+      return { id: a.id, src: 'audit', kind: a.kind || 'system', at: a.at, user_id: a.byId, user_name: a.byId ? UBY[a.byId].name : null, lead_id: ld ? ld.id : null, lead_name: ld ? ld.name : null, lead: ld,
+        type: null, action: a.action, entity: a.entity, live_entity: a.live_entity, live_action: a.live_action, entity_id: a.entity_id, subject: a.subject || null, details: a.details || null,
+        summary: a.summary, edits: a.edits, bulk: a.bulk, note: null, happened_at: a.happened_at || a.at, user_email: a.byId ? UBY[a.byId].email : null,
+        money: a.live_entity === 'ad_spend' || a.action === 'spend.add' };
+    }));
     rows = rows.filter(function (x) {
       if (scoped && (x.lead == null || (x.lead.ownerId !== u && x.lead.sharedWithIds.indexOf(u) < 0))) return false;
       if (f.kind && x.kind !== f.kind) return false;
@@ -1811,51 +1839,161 @@
       .map(function (a) { return Object.assign({}, a, { summary: actSummary(a), lead: undefined }); })
       .sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : b.id - a.id; });
   }
-  function duplicateOf(phone) { var d = digits(phone).slice(-10); if (d.length < 10) return null; for (var i = 0; i < W.leads.length; i++) { var l = W.leads[i]; if (l.phone === d || l.alt_phone === d) return l; } return null; }
+  /* live duplicateService: the same phone (main or alternate, a merged-away lead's number included) or the same email.
+     Never the name: two students called Rahul Sharma are two students. */
+  function duplicatesOf(o, exceptId) {
+    o = o || {}; var d = digits(o.phone).slice(-10), em = String(o.email || '').trim().toLowerCase(), out = [], seen = {};
+    function add(l, match) { if (!l || l.id === exceptId || seen[l.id]) return; seen[l.id] = 1; out.push({ lead: l, id: l.id, name: l.name, code: l.code, stage: l.stage, owner: l.owner, match: match }); }
+    if (d.length === 10) W.leads.forEach(function (l) { if (l.phone === d) add(l, 'phone'); else if (l.alt_phone === d) add(l, l.mergedAway.some(function (m) { return W.merged[m] && W.merged[m].phone === d; }) ? 'merged' : 'alt_phone'); });
+    if (em) W.leads.forEach(function (l) { if (l.email && l.email.toLowerCase() === em) add(l, 'email'); });
+    return out;
+  }
+  function duplicateOf(phone) { var x = duplicatesOf({ phone: phone }).filter(function (m) { return m.match !== 'email'; })[0]; return x ? x.lead : null; }
 
   /* ======================================================================== mutations (prototype interactions; last until reload) */
   function rowOf(id) { var l = lead(id); return l ? l._row : null; }
-  function done(l) { build(); return { ok: true, lead: lead(l.id) }; }
+  function done(l, extra) { build(); return Object.assign({ ok: true, lead: lead(l.id) }, extra || {}); }
+  var CHASE_ENDED = 'This lead is not being chased any more (Demo Initiated, Admission or Lost), so it takes no follow-up';
+  function needNext(stage) { return 'Pick the next call — a lead in ' + stage + ' is still being chased, so a logged call or a stage move has to say when to call next, even when a call is already booked. Move it to Admission, Lost or Demo Initiated if it should stop being chased.'; }
+  var PHONE_OK = /^[0-9+\-(). ]{7,20}$/;
   var mutate = {
-    /* log a call; next is required while the lead stays open (live next-call rule) */
+    /* log a call (live logActivity). While the lead is still chased after the call, a next date on THIS save is required
+       (a booked one does not count); on Demo Initiated, Admission and Lost no date is asked and one sent is dropped
+       (returned as dropped). o.nextAction (one of lookups.nextActions) is kept on the call; the note becomes the new
+       follow-up's reason unless o.reason is given ('' = none). */
     logCall: function (id, o) {
       o = o || {}; var l = lead(id); if (!l) return { ok: false, error: 'No such lead' };
-      var stage = o.stage && o.stage !== l.stage ? o.stage : '', closed = stage === 'Admission' || stage === 'Lost' || (!stage && !l.isOpen);
-      if (!closed && !o.next) return { ok: false, error: 'Pick the next follow-up date and time' };
+      var stage = o.stage && o.stage !== l.stage ? o.stage : '', after = stage || l.stage, ends = endsChase(after);
+      if (!ends && !o.next) return { ok: false, error: needNext(after) };
       if (stage === 'Lost' && !o.lostReason) return { ok: false, error: 'Pick why the lead was lost' };
       var code = Object.keys(ST).filter(function (k) { return ST[k] === o.status; })[0] || o.status || 'C';
+      var na = o.nextAction || o.next_action || null;
       var opt = { by: uid(o.by) || l.ownerId || 4, lost: o.lostReason, demo: o.demo, visit: o.visit };
-      rowOf(id).ev.push([o.at || NOW, 'c', code, o.outcome || '', o.note || '', closed ? '' : o.next, stage, opt]);
-      return done(l);
+      if (na) opt.nextAction = na;
+      if (o.reason !== undefined) opt.reason = o.reason;
+      rowOf(id).ev.push([o.at || NOW, 'c', code, o.outcome || '', o.note || '', ends ? '' : o.next, stage, opt]);
+      return done(l, ends && o.next ? { dropped: full(o.next) } : null);
     },
+    /* move a stage (the Pipeline board / bulk move: live update() and bulkUpdate). A booked follow-up stands in for the
+       date there (bulkUpdate refuses only the leads with nothing booked); pass strict: true for live logActivity's rule,
+       where a stage move must carry its own date. Demo Initiated, Admission and Lost take none and drop one sent. */
     setStage: function (id, stage, o) {
       o = o || {}; var l = lead(id); if (!l || stage === l.stage) return { ok: false, error: 'Nothing to change' };
-      var closed = stage === 'Admission' || stage === 'Lost';
-      if (!closed && !o.next && !l.pendingFollowup) return { ok: false, error: 'Pick the next follow-up date and time' };
+      if (STAGE_IDX[stage] == null) return { ok: false, error: 'No such stage' };
+      var ends = endsChase(stage);
+      if (!ends && !o.next && (o.strict || !l.pendingFollowup)) return { ok: false, error: needNext(stage) };
       if (stage === 'Lost' && !o.lostReason) return { ok: false, error: 'Pick why the lead was lost' };
-      rowOf(id).ev.push([o.at || NOW, 's', stage, o.note || '', closed ? '' : (o.next || ''), { by: uid(o.by) || l.ownerId || 4, lost: o.lostReason, demo: o.demo, visit: o.visit }]);
+      rowOf(id).ev.push([o.at || NOW, 's', stage, o.note || '', ends ? '' : (o.next || ''), { by: uid(o.by) || l.ownerId || 4, lost: o.lostReason, demo: o.demo, visit: o.visit }]);
+      return done(l, ends && o.next ? { dropped: full(o.next) } : null);
+    },
+    /* the Done button (live markDone): writes "Follow-up completed (was due …)"; next books the following one */
+    markDone: function (id, o) {
+      o = o || {}; var l = lead(id); if (!l || !l.pendingFollowup) return { ok: false, error: 'No open follow-up' };
+      rowOf(id).ev.push([o.at || NOW, 'd', endsChase(l.stage) ? '' : (o.next || ''), { by: uid(o.by) }]);
       return done(l);
     },
-    markDone: function (id, o) { o = o || {}; var l = lead(id); if (!l || !l.pendingFollowup) return { ok: false, error: 'No open follow-up' }; rowOf(id).ev.push([o.at || NOW, 'd', o.next || '', { by: uid(o.by) }]); return done(l); },
-    snooze: function (id, at) { var l = lead(id); if (!l || !l.pendingFollowup) return { ok: false, error: 'No open follow-up' }; rowOf(id).ev.push([NOW, 'z', at]); return done(l); },
+    /* reschedule (live reschedule): the old date counts done, the new one is a new follow-up. reason: undefined keeps
+       the old reason, '' clears it, text replaces it. A third argument may also be { reason, by }. */
+    snooze: function (id, at, reason) {
+      var l = lead(id); if (!l || !l.pendingFollowup) return { ok: false, error: 'No open follow-up' };
+      if (!at) return { ok: false, error: 'Pick the new date and time' };
+      var o = reason && typeof reason === 'object' ? reason : { reason: reason }, opt = { by: uid(o.by) || undefined };
+      if (o.reason !== undefined) opt.reason = o.reason;
+      rowOf(id).ev.push([NOW, 'z', at, opt]);
+      return done(l);
+    },
     cancelFollowup: function (id, reason) { var l = lead(id); if (!l || !l.pendingFollowup) return { ok: false, error: 'No open follow-up' }; rowOf(id).ev.push([NOW, 'x', reason || '']); return done(l); },
+    /* + Add follow-up (and a re-enquiry's date): refused once the chase has ended */
+    addFollowup: function (id, o) {
+      o = o || {}; var l = lead(id); if (!l) return { ok: false, error: 'No such lead' };
+      if (!o.at) return { ok: false, error: 'Pick the date and time' };
+      if (endsChase(l.stage)) return { ok: false, error: CHASE_ENDED };
+      rowOf(id).ev.push([NOW, 'f', o.at, { by: uid(o.by) || undefined, reason: o.reason || null }]);
+      return done(l);
+    },
+    /* book a demo (live demoService.schedule): a lead not yet at Demo Booked moves there; one past it keeps its stage.
+       No follow-up is touched: the demo has its own date. */
+    bookDemo: function (id, o) {
+      o = o || {}; var l = lead(id); if (!l) return { ok: false, error: 'No such lead' };
+      if (!o.at) return { ok: false, error: 'Pick the demo date and time' };
+      if (!l.isOpen) return { ok: false, error: 'This lead is closed (' + l.stage + ')' };
+      var by = uid(o.by) || l.ownerId || 4;
+      if (l.stageIdx < STAGE_IDX['Demo Booked']) rowOf(id).ev.push([NOW, 's', 'Demo Booked', o.note || '', '', { by: by, demo: o.at }]);
+      else rowOf(id).ev.push([NOW, 'b', o.at, { by: by }]);
+      return done(l);
+    },
+    /* Details edit (live PATCH /leads/{id}): name, email, alt_phone, city, tier, online_batch, notes, referral_name,
+       campaign, enquiry_date, course. Writes a lead/update audit row listing the fields changed. */
+    editLead: function (id, fields, o) {
+      o = o || {}; var l = lead(id); if (!l) return { ok: false, error: 'No such lead' };
+      var f = {}; Object.keys(fields || {}).forEach(function (k) { if (EDITABLE[k]) f[k] = fields[k]; });
+      if (!Object.keys(f).length) return { ok: false, error: 'Nothing to change' };
+      if (f.name !== undefined && !String(f.name).trim()) return { ok: false, error: 'Name is required' };
+      rowOf(id).ev.push([NOW, 'e', f, { by: uid(o.by) || undefined }]);
+      return done(l);
+    },
+    /* who else may work the lead (live PUT /leads/{id}/shares): the whole list, replacing the old one */
+    share: function (id, userIds, o) {
+      o = o || {}; var l = lead(id); if (!l) return { ok: false, error: 'No such lead' };
+      var ids = (userIds || []).map(function (u) { return uid(u); }).filter(function (u) { return UBY[u] && UBY[u].is_active && u !== l.ownerId; });
+      rowOf(id).ev.push([NOW, 'h', ids, { by: uid(o.by) || undefined }]);
+      return done(l);
+    },
     note: function (id, text) { var l = lead(id); if (!l) return { ok: false }; rowOf(id).ev.push([NOW, 'n', text]); return done(l); },
     whatsapp: function (id, template, next) { var l = lead(id); if (!l) return { ok: false }; rowOf(id).ev.push([NOW, 'w', template || '', next || '']); return done(l); },
     reassign: function (id, toUser, byUser) { var l = lead(id); if (!l) return { ok: false }; rowOf(id).ev.push([NOW, 'a', String(uid(toUser)), { by: uid(byUser) || 1 }]); return done(l); },
-    /* + New lead: returns { ok:false, duplicate } when the phone is already in the CRM */
+    /* + New lead (live POST /leads): name required; phone optional (7–20 of digits + - ( ) . space); a phone or email
+       already in the CRM returns { ok:false, duplicate, duplicates } unless force: true. Keeps campaign, enquiry_date,
+       follow_up_at (books the first follow-up), the referral fields, and id when a page hands one over. */
     addLead: function (o) {
-      o = o || {}; var d = digits(o.phone).slice(-10);
-      if (!o.name || d.length !== 10) return { ok: false, error: 'Name and a 10-digit phone are needed' };
-      var dup = duplicateOf(d); if (dup) return { ok: false, duplicate: dup, error: 'Already in the CRM: ' + dup.name };
-      var ck = COURSES.filter(function (c) { return c.key === o.course || c.name === o.course; })[0] || COURSES[0];
-      var chKey = { Website: 'web', WhatsApp: 'wa', 'Google Search': 'gs', Referral: 'ref', 'Walk-in': 'walk' }[o.platform] || 'walk';
-      var owner = uid(o.owner) || null;
-      RAW.push({ name: o.name.trim(), created: o.at || NOW, owner: owner, course: ck.key, ch: chKey, phone: d, o: { city: o.city || 'Karnal', tier: o.tier || null, email: o.email || null, by: uid(o.by) || owner || 1, notes: o.notes || null }, ev: [] });
+      o = o || {};
+      var name = String(o.name || '').trim(); if (!name) return { ok: false, error: 'Name is required' };
+      var raw = String(o.phone == null ? '' : o.phone).trim();
+      if (raw && !PHONE_OK.test(raw)) return { ok: false, error: 'Phone: 7 to 20 characters, digits and + - ( ) . only' };
+      var dg = digits(raw), d = dg.length >= 10 ? dg.slice(-10) : dg;
+      var dups = duplicatesOf({ phone: d, email: o.email });
+      if (dups.length && !o.force) return { ok: false, duplicate: dups[0].lead, duplicates: dups, error: 'Already in the CRM: ' + dups[0].name };
+      if (o.id != null && lead(o.id)) return { ok: false, error: 'That id is taken' };
+      var ck = COURSES.filter(function (c) { return c.key === o.course || c.name === o.course; })[0] || null;
+      var chKey = { Website: 'web', WhatsApp: 'wa', 'Google Search': 'gs', Referral: 'ref', 'Walk-in': 'walk' }[o.platform] || null;
+      var owner = uid(o.owner) || null, by = uid(o.by) || owner || 1, at = full(o.at) || NOW;
+      var opts = { city: o.city || 'Karnal', tier: o.tier || null, email: o.email || null, by: by, notes: o.notes || null };
+      if (o.campaign) opts.campaign = o.campaign;
+      if (o.enquiry_date) opts.enq = String(o.enquiry_date).slice(0, 10);
+      if (o.referral_name) opts.referral = { name: o.referral_name, contact: o.referral_contact || null, email: o.referral_email || null };
+      var ev = [];
+      if (o.follow_up_at && full(o.follow_up_at) > at) ev.push([at, 'f', full(o.follow_up_at), { by: by }]);
+      RAW.push({ name: name, created: at, owner: owner, course: ck ? ck.key : null, ch: chKey, platform: chKey ? null : (o.platform || 'Walk-in'), phone: d, o: opts, ev: ev,
+        fixedId: o.id != null ? +o.id : null, force: !!(o.force && dups.length) });
       build();
-      var nl = W.leads[W.leads.length - 1];
-      return { ok: true, lead: nl };
+      var nl = o.id != null && lead(o.id) ? lead(o.id) : W.leads.filter(function (l) { return l._row === RAW[RAW.length - 1]; })[0];
+      return { ok: true, lead: nl, forced: !!(o.force && dups.length) };
     }
   };
+
+  /* lead-new.html hands each save to the next page through sessionStorage 'hsim.added' ({ kind: 'created' | 'reenquiry',
+     data }); replaying it here makes the new lead (or the re-enquiry note and date) real on every page of this tab */
+  function replaySession() {
+    var list = [];
+    try { list = JSON.parse((root.sessionStorage && root.sessionStorage.getItem('hsim.added')) || '[]') || []; } catch (e) { list = []; }
+    list.forEach(function (x) {
+      try {
+        var d = x && x.data; if (!d) return;
+        if (x.kind === 'created') {
+          if (d.id != null && lead(d.id)) return;
+          mutate.addLead({ id: d.id, name: d.name, phone: d.phone, email: d.email, course: d.course, platform: d.platform, campaign: d.campaign, tier: d.tier, city: d.city,
+            owner: d.owner, by: d.by, notes: d.notes, enquiry_date: d.enquiry_date, follow_up_at: d.follow_up_at, referral_name: d.referral_name,
+            referral_contact: d.referral_contact, referral_email: d.referral_email, force: true, at: d.at });
+        } else if (x.kind === 'reenquiry' && lead(d.id)) {
+          var row = rowOf(d.id), at = full(d.at) || NOW;
+          if (d.note) row.ev.push([at, 'n', d.note, { by: uid(d.by) || undefined }]);
+          if (d.follow_up_at && !endsChase(lead(d.id).stage)) row.ev.push([at, 'f', full(d.follow_up_at), { by: uid(d.by) || undefined }]);
+          build();
+        }
+      } catch (e) { /* a broken hand-off must never stop the page */ }
+    });
+    return list.length;
+  }
 
   /* ======================================================================== self-check (used by _test-data.html) */
   function check() {
@@ -1863,7 +2001,7 @@
     var phones = {};
     W.leads.forEach(function (l, i) {
       if (i && W.leads[i - 1].created_at > l.created_at) P.push('ids out of created order at ' + l.code);
-      if (phones[l.phone]) P.push('duplicate phone ' + l.phone); phones[l.phone] = 1;
+      if (l.phone && !l.forced) { if (phones[l.phone]) P.push('duplicate phone ' + l.phone); phones[l.phone] = 1; }
       var pend = W.fus.filter(function (f) { return f.lead_id === l.id && f.status === 'pending'; });
       if (pend.length > 1) P.push(l.name + ': ' + pend.length + ' open follow-ups');
       if (!l.isOpen && pend.length) P.push(l.name + ': closed lead with an open follow-up');
@@ -1916,7 +2054,8 @@
   /* everything the lead page needs in one object */
   function leadDetail(id) {
     var l = lead(id); if (!l) return null;
-    var dups = l.touches.length ? [] : [];
+    var dups = duplicatesOf({ phone: l.phone, email: l.email }, l.id).concat(l.alt_phone ? duplicatesOf({ phone: l.alt_phone }, l.id) : [])
+      .filter(function (m, i, a) { return a.findIndex(function (x) { return x.id === m.id; }) === i; });
     return {
       lead: l, activities: timelineOf(l.id), followups: W.fus.filter(function (f) { return f.lead_id === l.id; }).slice().reverse(), calls: W.calls.filter(function (c) { return c.lead_id === l.id; }).slice().reverse(),
       shares: l.shares, form_answers: l.form_answers, touches: l.touches, duplicates: dups,
@@ -1970,7 +2109,7 @@
     leads: [],
     lead: lead, leadBy: leadBy, leadList: leadList, visibleTo: visibleTo,
     search: function (q, o) { return leadList(Object.assign({}, o || {}, { q: q })); },
-    board: boardOf, timeline: timelineOf, duplicate: duplicateOf, whyNow: whyNow,
+    board: boardOf, timeline: timelineOf, duplicate: duplicateOf, duplicates: duplicatesOf, whyNow: whyNow,
     callsOf: function (id) { return W.calls.filter(function (c) { return c.lead_id === +id; }).slice().reverse(); },
     followupsOf: function (id) { return W.fus.filter(function (f) { return f.lead_id === +id; }).slice().reverse(); },
     calls: function (o) { o = o || {}; var R = o.range ? range(o.range) : null; return W.calls.filter(function (c) { return (!R || inR(c.at, R)) && callOk(c, o.filters); }); },
@@ -2069,5 +2208,8 @@
   D.reset = function () { RAW.length = 0; JSON.parse(RAW_SNAPSHOT).forEach(function (r) { RAW.push(r); }); build(); return D; };
 
   build();
+  /* this tab's hand-offs from + New lead (lead-new.html), replayed on load; D.reset() leaves them out */
+  D.sessionReplayed = replaySession();
+  D.sessionAdds = true;
   root.HSIM_DATA = D;
 })(typeof window !== 'undefined' ? window : globalThis);
