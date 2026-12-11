@@ -485,7 +485,7 @@
   }
   function openBell() {
     var api = H.panel({ id: 'b-bell', title: 'Notifications', body: '<div class="b-bell" data-bell-body>' + bellBody() + '</div>',
-      footer: '<a class="sheet-btn sheet-btn--ghost" href="' + href('profile.html#notifications') + '">' + ic('settings') + 'Notification settings</a>' });
+      footer: '<a class="sheet-btn sheet-btn--ghost" href="' + href('profile.html#pf-notif') + '">' + ic('settings') + 'Notification settings</a>' });
     $$('[data-open-bell]').forEach(function (b) { b.setAttribute('aria-expanded', 'true'); });
     var done = function (e) { if (e.detail && e.detail.id !== 'b-bell') return; $$('[data-open-bell]').forEach(function (b) { b.removeAttribute('aria-expanded'); }); doc.removeEventListener('hsim:sheet-close', done); };
     doc.addEventListener('hsim:sheet-close', done);
@@ -512,7 +512,9 @@
     k.push(['timer', 'A follow-up is due in 10 minutes']);
     k.push(['clock', 'Overdue follow-ups, once a day at ' + digestWords()]);
     k.push(['monitor-play', 'A demo or visit starts soon']);
-    if (r !== 'counsellor') { k.push(['cap', 'An admission is done']); k.push(['import', 'An import has finished']); }
+    /* the same kinds Profile › Notifications offers this person */
+    if (r !== 'counsellor') k.push(['cap', 'An admission is done']);
+    if (r === 'admin' && canOpen('import')) k.push(['import', 'An import you started has finished']);
     return k;
   }
   function sendTest() {

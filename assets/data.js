@@ -236,16 +236,18 @@
     ALL_IDS.forEach(function (id) { eff[id] = role === 'owner' ? true : (overrides && id in overrides ? !!overrides[id] : base[id]); });
     var custom = role !== 'owner' && !!overrides && Object.keys(overrides).some(function (k) { return overrides[k] !== base[k]; });
     /* live permissions.hasFullAccess: an admin holding every VISIBLE section, Team live included (FULL_ACCESS_IDS) */
-    var full = role === 'admin' && MODULES.filter(function (m) { return !m.hidden; }).every(function (m) { return eff[m.id]; });
+    var HID = {}; MODULES.forEach(function (m) { if (m.hidden) HID[m.id] = 1; });
+    var visibleOverrides = overrides ? Object.keys(overrides).filter(function (k) { return !HID[k] && overrides[k] !== base[k]; }).length : 0;
+    var allOn = role === 'admin' && MODULES.filter(function (m) { return !m.hidden; }).every(function (m) { return eff[m.id]; });
     return {
       id: r[0], name: r[1], first: r[1].split(' ')[0], initials: fmt.initials(r[1]), role: role,
       roleLabel: role === 'counsellor' && eff.allteam ? 'Master counsellor' : ROLE_LABEL[role],
       email: r[3], phone: r[4], is_active: !o.inactive, assignment_paused: !!o.paused, telegram: !!o.telegram,
       created_at: full(o.created), last_login_at: full(o.lastLogin), deleted_at: null,
-      permissions: overrides, effective_permissions: eff, customAccess: custom, full_access: full,
+      permissions: overrides, effective_permissions: eff, customAccess: custom, full_access: allOn,
       /* the Users row badge (live lib/fullAccess accessBadgeOf): 'full' green, 'custom' amber, else none */
-      accessBadge: role === 'owner' ? null : full ? 'full' : custom ? 'custom' : null,
-      access: role === 'owner' ? 'Owner' : role === 'admin' ? (full ? 'Full access' : custom ? 'Custom access' : 'Admin default') : (eff.allteam ? "All team's leads" : 'Own leads')
+      accessBadge: role === 'owner' ? null : allOn ? 'full' : visibleOverrides ? 'custom' : null,
+      access: role === 'owner' ? 'Owner' : role === 'admin' ? (allOn ? 'Full access' : custom ? 'Custom access' : 'Default access') : (eff.allteam ? "All team's leads" : 'Own leads')
     };
   });
   var UBY = {}; USERS.forEach(function (u) { UBY[u.id] = u; });
@@ -765,29 +767,48 @@
   }
   function nextActionFor(stage) {
     if (stage === 'Visit Booked') return 'Confirm visit';
-    if (stage === 'Demo Booked' || stage === 'Demo Initiated') return 'Call again';
     if (stage === 'Qualified') return 'Book visit';
     return 'Call again';
   }
+  /* live followupService.stageEndsChase: terminal (Admission, Lost) or a running demo (Demo Initiated). No next date is
+     asked for there, and one sent with the save is dropped (leadService chaseEndedRule). */
+  function endsChase(stage) { var s = STAGES[STAGE_IDX[stage]]; return !!s && (s.terminal || s.name === 'Demo Initiated'); }
+  /* the timeline notes live writes beside every follow-up it books, moves or closes (server/src/services/followupNotes.js).
+     Live stores the raw 'YYYY-MM-DD HH:MM:SS'; the prototype writes the same sentence with the date in 12-hour words. */
+  var NOTE = {
+    CALL_CLOSE: 'Call logged — follow-up completed', DEMO_CLOSE: 'Demo started — follow-up completed',
+    STAGE_CLOSE: 'Follow-up closed — lead moved to ', CALLED_LOST: 'Follow-up done — called, lead moved to ',
+    DONE: 'Follow-up completed (was due ', SET: 'Follow-up set for ', RESCHEDULE: 'Follow-up rescheduled to ', MERGE: 'Merged duplicate HSIM-'
+  };
+  var CALLED_LOST_MIN = 2;          /* live CALLED_LOST_SECONDS = 120: a Lost within 2 min of her own call counts the follow-up done */
+  function dueWords(at) { return fmt.day(at) + ', ' + fmt.time(at); }
+  /* live L1: the call's note is the follow-up's reason, cut honestly at 200 characters */
+  function reasonOf(note) { if (note == null || note === '') return null; note = String(note); return note.length > 200 ? note.slice(0, 197) + '...' : note; }
+  var TOUCH_PLATFORM = { facebook: 'Facebook', sheet: 'Website', landing: 'Landing Pages', whatsapp: 'WhatsApp Meta', csv: 'Other', manual: 'Other', api: 'Other', test: 'Other' };
+  var EDITABLE = { name: 1, email: 1, alt_phone: 1, city: 1, tier: 1, online_batch: 1, notes: 1, referral_name: 1, campaign: 1, enquiry_date: 1, course: 1 };
 
   function build() {
     var rows = RAW.map(function (r, i) { return { r: r, i: i }; });
     rows.sort(function (a, b) { return a.r.created < b.r.created ? -1 : a.r.created > b.r.created ? 1 : a.i - b.i; });
-    var leads = [], calls = [], fus = [], acts = [], feed = [];
+    var leads = [], calls = [], fus = [], acts = [], feed = [], merged = {}, leadAudit = [];
     var ids = { call: 0, fu: 0, act: 0 };
-    var BY_ID = {};
+    var BY_ID = {}, nextId = 2201;
 
-    rows.forEach(function (row, k) {
-      var r = row.r, o = r.o, id = 2201 + k, ch = CHANNELS[r.ch] || CHANNELS.walk, ad = ch.ad ? ADS[ch.ad] : null;
+    rows.forEach(function (row) {
+      var r = row.r, o = r.o;
+      /* ids by created time; a lead handed over from another page (session replay) keeps the id it was given there */
+      var id = r.fixedId && +r.fixedId >= nextId ? +r.fixedId : nextId; nextId = id + 1;
+      var ch = CHANNELS[r.ch] || (r.platform ? { source: 'manual', platform: r.platform, campaign: 'Personal' } : CHANNELS.walk), ad = ch.ad ? ADS[ch.ad] : null;
+      var crs = COURSE[r.course] || null;
       var created = r.created, initialOwner = OWNER_CODE[r.owner] != null ? OWNER_CODE[r.owner] : (typeof r.owner === 'number' ? r.owner : null);
       var createdBy = o.by || (ch.source === 'manual' ? initialOwner : null);
       var l = {
         id: id, code: fmt.code(id), name: r.name, name_display: r.name, first: r.name.split(' ')[0], initials: fmt.initials(r.name),
-        phone: r.phone || ('900001' + String(id).slice(-4)), alt_phone: o.alt ? ('900001' + String(id + 400).slice(-4)) : null,
+        phone: r.phone != null ? String(r.phone) : ('900001' + String(id).slice(-4)), alt_phone: o.alt ? ('900001' + String(id + 400).slice(-4)) : (o.altPhone || null),
         email: o.email === true ? slug(r.name) + '@example.in' : (o.email || null),
         city: o.city || 'Karnal', tier: o.tier || null,
-        courseKey: r.course, course: COURSE[r.course].name, courseShort: COURSE[r.course].short, fee: COURSE[r.course].fee,
-        platform: ch.platform, source: ch.source, sourceLabel: SOURCES[ch.source], campaign: ch.campaign,
+        courseKey: crs ? crs.key : null, course: crs ? crs.name : '', courseShort: crs ? crs.short : '', fee: crs ? crs.fee : null,
+        platform: ch.platform, source: ch.source, sourceLabel: SOURCES[ch.source], campaign: o.campaign || ch.campaign,
         ad: ad ? { key: ad.key, id: ad.id, name: ad.name, campaign: ad.campaign, adset: ad.adset, form: ad.form, accountId: ad.acct, account: ad.accountName, page: ad.page, pageCity: ad.pageCity } : null,
         ad_name: ad ? ad.name : null, adset_name: ad ? ad.adset : null, ad_campaign_name: ad ? ad.campaign : null, form_name: ad ? ad.form : null,
         fb_page_slot: ad ? ad.page : null, pageCity: ad ? ad.pageCity : null,
@@ -798,25 +819,30 @@
         referral_given: o.referral ? true : null, referral_name: o.referral ? o.referral.name : null,
         form: o.qa ? { form_name: ch.source === 'whatsapp' ? 'WhatsApp Flow · course enquiry' : (ad ? ad.form : 'Form'), submitted_at: created, questions: o.qa.map(function (q) { return { question: q[0], answer: q[1] }; }) } : null,
         shares: (o.share || []).map(function (s) { return { user_id: s.user, name: UBY[s.user].name, at: full(s.at) }; }),
-        touches: [], re_enquiry_count: 0,
+        touches: [], re_enquiry_count: 0, forced: !!r.force,
         _row: r
       };
       l.sms_verified_basis = l.sms_verified ? 'ad_setting' : null;
       l.sms_verified_at = l.sms_verified ? created : null;
-      l.sharedWith = l.shares.map(function (s) { return s.name; });
-      l.sharedWithIds = l.shares.map(function (s) { return s.user_id; });
 
-      var S = { stage: 'New', owner: initialOwner, fu: null, missed: 0, firstReach: {}, hist: [{ at: created, stage: 'New', by: createdBy }], calls: [], lastCallAt: null };
+      var S = { stage: 'New', owner: initialOwner, fu: null, missed: 0, firstReach: {}, hist: [{ at: created, stage: 'New', by: createdBy }], calls: [], lastCallAt: null, lastCallBy: {} };
       function act(a) { a.id = ++ids.act; a.lead_id = id; a.lead = l; acts.push(a); return a; }
-      function closeFu(at, status, byId) {
-        if (!S.fu) return;
+      /* end the open follow-up; a note writes live's followup_done timeline row beside it */
+      function closeFu(at, status, byId, note) {
+        if (!S.fu) return false;
         S.fu.status = status; S.fu.done_at = at; S.fu.closedById = byId || null; S.fu = null;
+        if (note) act({ type: 'followup_done', at: at, byId: byId || null, note: note });
+        return true;
       }
-      function newFu(at, due, byId, stage) {
-        var f = { id: ++ids.fu, lead_id: id, lead: l, assigned_to: S.owner, due_at: full(due), status: 'pending', done_at: null,
-          created_at: at, created_by: byId, reason: nextActionFor(stage || S.stage) };
+      /* live createLocked: picking a date ends the open follow-up as done (no row of its own) and books a new one */
+      function newFu(at, due, byId, reason, opt) {
+        opt = opt || {};
+        if (S.fu) closeFu(at, 'done', byId);
+        var f = { id: ++ids.fu, lead_id: id, lead: l, assigned_to: S.owner != null ? S.owner : (byId || null), due_at: full(due), status: 'pending', done_at: null,
+          created_at: at, created_by: byId, reason: reason == null ? null : reason };
         fus.push(f); S.fu = f;
-        act({ type: 'followup_set', at: at, byId: byId, due_at: f.due_at, auto: true });
+        act({ type: 'followup_set', at: at, byId: byId, due_at: f.due_at, auto: true, rescheduled: !!opt.rescheduled,
+          note: (opt.rescheduled ? NOTE.RESCHEDULE : NOTE.SET) + dueWords(f.due_at) + (f.reason ? ' — ' + f.reason : '') });
         return f;
       }
       function email(key, at) {
@@ -824,7 +850,7 @@
         act({ type: 'email', at: addMin(at, 1), byId: null, template: ET[key].label, subject: ET[key].subject });
       }
       function moveStage(at, to, byId, note, opt) {
-        var from = S.stage; if (to === from) return;
+        var from = S.stage; if (to === from) return false;
         opt = opt || {};
         act({ type: 'status_change', at: at, byId: byId, from_stage: from, to_stage: to, note: note || null, lost_reason: to === 'Lost' ? (opt.lost || null) : null });
         S.stage = to; S.hist.push({ at: at, stage: to, by: byId });
@@ -839,17 +865,44 @@
           if (to === 'Demo Initiated') l.demo_started_at = at;
           if (to === 'Admission') email('admission', at);
         }
+        return true;
+      }
+      /* a stage move, and live closeForStage: Demo Initiated and Admission close the follow-up as done; Lost closes it as
+         a stage closure (not counted), unless the same person has just called (then done, the owner's 30 Oct ruling) */
+      function enterStage(at, to, byId, note, opt, withCall) {
+        if (!moveStage(at, to, byId, note, opt) || !endsChase(to) || !S.fu) return;
+        if (to === 'Demo Initiated') closeFu(at, 'done', byId, NOTE.DEMO_CLOSE);
+        else if (STAGES[STAGE_IDX[to]].won) closeFu(at, 'done', byId, NOTE.STAGE_CLOSE + to);
+        else {
+          var called = withCall || (S.lastCallBy[byId] && minsBetween(S.lastCallBy[byId], at) <= CALLED_LOST_MIN);
+          closeFu(at, called ? 'done' : 'cancelled', byId, (called ? NOTE.CALLED_LOST : NOTE.STAGE_CLOSE) + to);
+        }
       }
 
       /* arrival */
       act({ type: ch.source === 'csv' ? 'imported' : 'created', at: created, byId: createdBy, source: ch.source, platform: ch.platform, importId: l.importId });
       if (S.owner) act({ type: 'assigned', at: created, byId: createdBy, toId: S.owner, fromId: null, auto: !createdBy || createdBy !== S.owner });
       if (['facebook', 'sheet', 'landing', 'whatsapp'].indexOf(ch.source) >= 0) email('welcome', created);
-      feed.push({ source: ch.source === 'sheet' ? 'sheet' : ch.source, status: ch.source === 'csv' || ch.source === 'manual' ? null : 'processed', lead: l, at: created, kind: 'new' });
+      var imp = l.importId ? IMPORTS.filter(function (x) { return x.id === l.importId; })[0] : null;
+      feed.push({ source: ch.source, status: ch.source === 'manual' ? null : 'processed', lead: l, at: created, kind: 'new', file: imp ? imp.filename : null });
+      /* a later enquiry folded in by ingestion (phone match): a touch, one more on the xN count, and a re_enquiry row */
       (o.touch || []).forEach(function (t) {
-        var ta = full(t.at), tad = t.ad ? ADS[t.ad] : null, tp = tad ? tad.platform : (t.source === 'sheet' ? 'Website' : t.source === 'landing' ? 'Landing Pages' : 'Other');
+        var ta = full(t.at), tad = t.ad ? ADS[t.ad] : null, tp = tad ? tad.platform : (TOUCH_PLATFORM[t.source] || 'Other');
         l.touches.push({ touched_at: ta, source: t.source, platform: tp, ad_name: tad ? tad.name : null, form_name: tad ? tad.form : null, campaign_name: tad ? tad.campaign : null, merged_lead_id: null });
+        act({ type: 're_enquiry', at: ta, byId: null, source: t.source, platform: tp });
         feed.push({ source: t.source, status: 'duplicate', lead: l, at: ta, kind: 'touch', platform: tp, ad: tad });
+      });
+      /* a duplicate lead merged into this one with the Merge button (live leadService merge): its first enquiry becomes a
+         touch that names it, its number is kept as this lead's alternate, and it is gone from every list */
+      (o.merged || []).forEach(function (m) {
+        var mPhone = '900001' + String(m.id).slice(-4), mAt = full(m.at);
+        l.touches.push({ touched_at: full(m.created), source: m.source, platform: TOUCH_PLATFORM[m.source] || 'Other', ad_name: null, form_name: null, campaign_name: null, merged_lead_id: m.id });
+        if (!l.alt_phone) l.alt_phone = mPhone;
+        act({ type: 'system', at: mAt, byId: m.by, note: NOTE.MERGE + ('000000' + m.id).slice(-6) + ' (' + m.name + ', ' + SOURCES[m.source] + ') into this lead' });
+        merged[m.id] = { id: m.id, code: fmt.code(m.id), name: m.name, phone: mPhone, created_at: full(m.created), source: m.source,
+          merged_into: { lead_id: id, lead_name: l.name, code: l.code }, merged_at: mAt, merged_by: UBY[m.by].name, merged_by_id: m.by };
+        leadAudit.push({ at: mAt, byId: m.by, action: 'merge', entity: 'lead', live_entity: 'lead', live_action: 'merge', entity_id: id, subject: l.name, kind: 'lead',
+          summary: 'Merged duplicate: ' + m.name + ' (' + fmt.code(m.id) + ') → ' + l.name + ' (' + l.code + ')', edits: null, lead_id: id });
       });
 
       /* history */
@@ -858,53 +911,80 @@
       evs.forEach(function (x) {
         var e = x.e, at = x.at, t = e[1], opt, byId;
         if (t === 'c') {
+          /* live logActivity order: the stage move (and the follow-up it closes), the call row, the close a Connected call
+             makes, then the next follow-up */
           opt = e[7] || {}; byId = opt.by || S.owner;
-          var status = ST[e[2]] || e[2], toStage = e[6] || '', next = e[5] ? full(e[5]) : null;
+          var status = ST[e[2]] || e[2], toStage = e[6] && e[6] !== S.stage ? e[6] : '', next = e[5] ? full(e[5]) : null;
+          if (toStage) enterStage(at, toStage, byId, null, opt, true);
+          var dropped = null;
+          if (next && endsChase(S.stage)) { dropped = next; next = null; }
           var c = { id: ++ids.call, lead_id: id, lead: l, at: at, byId: byId, status: status, connected: status === 'Connected',
-            outcome: e[3] ? (OC[e[3]] || e[3]) : null, note: e[4] || null, next: next, toStage: toStage || null, first: S.calls.length === 0 };
-          calls.push(c); S.calls.push(c); S.lastCallAt = at;
-          act({ type: 'call', at: at, byId: byId, call_status: status, outcome: c.outcome, note: c.note, next_action: next ? nextActionFor(toStage || S.stage) : null, callId: c.id });
+            outcome: e[3] ? (OC[e[3]] || e[3]) : null, note: e[4] || null, next: next, nextDropped: dropped, toStage: toStage || null, first: S.calls.length === 0,
+            nextAction: opt.nextAction || (next ? nextActionFor(S.stage) : null), logged_at: opt.logged ? full(opt.logged) : at };
+          calls.push(c); S.calls.push(c); S.lastCallAt = at; S.lastCallBy[byId] = at;
+          act({ type: 'call', at: at, byId: byId, call_status: status, outcome: c.outcome, note: c.note, next_action: c.nextAction, callId: c.id, logged_at: c.logged_at });
           if (c.connected) S.missed = 0; else S.missed++;
-          if (S.fu) {
-            if (toStage === 'Lost') closeFu(at, c.connected ? 'done' : 'cancelled', byId);
-            else if (c.connected || next || toStage === 'Admission' || toStage === 'Demo Initiated') closeFu(at, 'done', byId);
-          }
-          if (toStage) moveStage(at, toStage, byId, null, opt);
-          if (next && !STAGES[STAGE_IDX[S.stage]].terminal) newFu(at, next, byId);
+          if (c.connected && S.fu) closeFu(at, 'done', byId, NOTE.CALL_CLOSE);
+          if (next) newFu(at, next, byId, Object.prototype.hasOwnProperty.call(opt, 'reason') ? reasonOf(opt.reason) : reasonOf(c.note));
         } else if (t === 's') {
           opt = e[5] || {}; byId = opt.by || S.owner;
-          var to = e[2], snext = e[4] ? full(e[4]) : null;
-          if (S.fu) {
-            if (to === 'Lost') closeFu(at, 'cancelled', byId);
-            else if (to === 'Admission' || to === 'Demo Initiated' || snext) closeFu(at, 'done', byId);
-          }
-          moveStage(at, to, byId, e[3] || null, opt);
-          if (snext && !STAGES[STAGE_IDX[S.stage]].terminal) newFu(at, snext, byId);
+          var snext = e[4] ? full(e[4]) : null;
+          enterStage(at, e[2], byId, e[3] || null, opt, false);
+          if (snext && !endsChase(S.stage)) newFu(at, snext, byId, reasonOf(e[3]));
         } else if (t === 'w') {
-          byId = S.owner;
+          byId = (e[4] || {}).by || S.owner;
           act({ type: 'whatsapp', at: at, byId: byId, template: e[2] || null });
           l.message_sent = true;
-          if (e[3]) { closeFu(at, 'done', byId); newFu(at, e[3], byId); }
+          if (e[3] && !endsChase(S.stage)) newFu(at, e[3], byId, null);
         } else if (t === 'n') {
-          act({ type: 'note', at: at, byId: S.owner, note: e[2] });
+          act({ type: 'note', at: at, byId: (e[3] || {}).by || S.owner, note: e[2] });
         } else if (t === 'x') {
-          if (S.fu) { S.fu.status = 'cancelled'; S.fu.done_at = at; S.fu.cancel_reason = e[2] || null; S.fu = null; }
-          act({ type: 'note', at: at, byId: S.owner, note: 'Follow-up cancelled. ' + (e[2] || '') });
-        } else if (t === 'd') {             /* "Done" pressed (prototype mutation) */
           byId = (e[3] || {}).by || S.owner;
-          closeFu(at, 'done', byId);
-          act({ type: 'followup_done', at: at, byId: byId });
-          if (e[2]) newFu(at, e[2], byId);
-        } else if (t === 'z') {             /* rescheduled: the same follow-up gets a new time */
-          if (S.fu) { S.fu.due_at = full(e[2]); act({ type: 'followup_set', at: at, byId: S.owner, due_at: S.fu.due_at, rescheduled: true }); }
+          if (S.fu) { S.fu.status = 'cancelled'; S.fu.done_at = at; S.fu.cancel_reason = e[2] || null; S.fu.closedById = byId; S.fu = null; }
+          act({ type: 'note', at: at, byId: byId, note: 'Follow-up cancelled. ' + (e[2] || '') });
+        } else if (t === 'd') {             /* the Done button (live markDone) */
+          byId = (e[3] || {}).by || S.owner;
+          if (S.fu) closeFu(at, 'done', byId, NOTE.DONE + dueWords(S.fu.due_at) + ')');
+          if (e[2] && !endsChase(S.stage)) newFu(at, e[2], byId, null);
+        } else if (t === 'z') {             /* rescheduled (live reschedule): the old date counts done, the new date is a new follow-up */
+          opt = e[3] || {}; byId = opt.by || S.owner;
+          if (S.fu && !endsChase(S.stage)) {
+            var keep = S.fu.reason, why = Object.prototype.hasOwnProperty.call(opt, 'reason') ? reasonOf(opt.reason) : keep;
+            newFu(at, e[2], byId, why, { rescheduled: true });
+          }
+        } else if (t === 'f') {             /* + Add follow-up / a re-enquiry's date (refused on a lead whose chase has ended) */
+          opt = e[3] || {}; byId = opt.by || S.owner;
+          if (!endsChase(S.stage)) newFu(at, e[2], byId, reasonOf(opt.reason));
         } else if (t === 'a') {
           opt = e[3] || {}; var toId = OWNER_CODE[e[2]] != null ? OWNER_CODE[e[2]] : +e[2];
           act({ type: 'assigned', at: at, byId: opt.by || null, toId: toId, fromId: S.owner, bulk: !!opt.by && opt.by !== toId });
           S.owner = toId; if (S.fu) S.fu.assigned_to = toId;
-        } else if (t === 'r') {
-          l.re_enquiry_count++;
-          act({ type: 're_enquiry', at: at, byId: null, source: e[2] });
-          feed.push({ source: e[2], status: 'duplicate', lead: l, at: at, kind: 'reenquiry' });
+        } else if (t === 'r') {             /* the same student enquired again through a feed */
+          var rp = TOUCH_PLATFORM[e[2]] || 'Other';
+          l.touches.push({ touched_at: at, source: e[2], platform: rp, ad_name: null, form_name: null, campaign_name: null, merged_lead_id: null });
+          act({ type: 're_enquiry', at: at, byId: null, source: e[2], platform: rp });
+          feed.push({ source: e[2], status: 'duplicate', lead: l, at: at, kind: 'reenquiry', platform: rp });
+        } else if (t === 'e') {             /* a Details edit (live PATCH /leads/{id}: an audit row with the fields changed) */
+          opt = e[3] || {}; byId = opt.by || S.owner;
+          var edits = [];
+          Object.keys(e[2] || {}).forEach(function (k) {
+            if (!EDITABLE[k]) return;
+            var to = e[2][k];
+            if (k === 'course') { var nc = COURSES.filter(function (cc) { return cc.key === to || cc.name === to; })[0]; if (!nc || nc.key === l.courseKey) return; edits.push({ field: 'course', from: l.course, to: nc.name }); l.courseKey = nc.key; l.course = nc.name; l.courseShort = nc.short; l.fee = nc.fee; return; }
+            if (to === l[k]) return;
+            edits.push({ field: k, from: l[k] == null ? null : l[k], to: to }); l[k] = to;
+            if (k === 'name') { l.name_display = to; l.first = String(to).split(' ')[0]; l.initials = fmt.initials(to); }
+          });
+          if (edits.length) leadAudit.push({ at: at, byId: byId, action: 'update', entity: 'lead', live_entity: 'lead', live_action: 'update', entity_id: id, subject: l.name, kind: 'lead',
+            summary: 'Lead edited: ' + l.name + ' · ' + edits.length + (edits.length === 1 ? ' field' : ' fields'), edits: edits, lead_id: id });
+        } else if (t === 'h') {             /* who the lead is shared with (live PUT /leads/{id}/shares) */
+          byId = (e[3] || {}).by || S.owner;
+          var was = {}; l.shares.forEach(function (s) { was[s.user_id] = s.at; });
+          l.shares = (e[2] || []).map(function (u) { u = +u; return { user_id: u, name: UBY[u].name, at: was[u] || at }; });
+        } else if (t === 'b') {             /* a demo booked without moving the stage (the lead is already past Demo Booked's turn) */
+          byId = (e[3] || {}).by || S.owner;
+          l.demo_at = full(e[2]);
+          act({ type: 'system', at: at, byId: byId, note: 'Demo booked for ' + dueWords(l.demo_at) });
         }
       });
 
@@ -913,35 +993,43 @@
       l.stage = S.stage; l.stage_id = stObj.id; l.stageIdx = STAGE_IDX[S.stage]; l.stageTone = stObj.tone;
       l.is_terminal = stObj.terminal; l.is_won = stObj.won; l.isOpen = !stObj.terminal;
       l.ownerId = S.owner; l.owner = S.owner ? UBY[S.owner].name : ''; l.assigned_to = S.owner; l.assigned_name = S.owner ? UBY[S.owner].name : null;
+      l.sharedWith = l.shares.map(function (s) { return s.name; });
+      l.sharedWithIds = l.shares.map(function (s) { return s.user_id; });
       l.stageHistory = S.hist; l.firstReach = S.firstReach;
       l.stageSince = S.hist[S.hist.length - 1].at; l.days_in_stage = daysBetween(l.stageSince, TODAY);
-      l.pendingFollowup = S.fu; l.follow_up_at = S.fu ? S.fu.due_at : null; l.next_action = S.fu ? S.fu.reason : null;
+      l.pendingFollowup = S.fu; l.follow_up_at = S.fu ? S.fu.due_at : null; l.follow_up_reason = S.fu ? S.fu.reason : null;
       l.missed_calls = S.missed; l.calls = S.calls; l.callCount = S.calls.length;
       var lastC = S.calls[S.calls.length - 1] || null;
       l.lastCall = lastC; l.last_call_status = lastC ? lastC.status : null; l.last_outcome = lastC ? lastC.outcome : null;
       l.last_call_at = lastC ? lastC.at : null;
+      /* live leads.next_action (039): what the last call said to do next */
+      l.next_action = lastC ? lastC.nextAction : null; l.last_next_action = l.next_action;
       var mine = acts.filter(function (a) { return a.lead_id === id; });
       var contact = mine.filter(function (a) { return a.type === 'call' || a.type === 'whatsapp'; });
       l.last_contacted_at = contact.length ? contact[contact.length - 1].at : null;
-      var noted = mine.filter(function (a) { return a.note && a.type !== 'followup_set'; });
+      var noted = mine.filter(function (a) { return a.note && a.type !== 'followup_set' && a.type !== 'followup_done' && a.type !== 'system'; });
       var ln = noted[noted.length - 1] || null;
       l.lastNote = ln ? { text: ln.note, at: ln.at, by: ln.byId ? UBY[ln.byId].name : 'System' } : (l.notes ? { text: l.notes, at: created, by: l.createdBy || l.sourceLabel } : null);
-      var lastAny = mine.filter(function (a) { return a.byId && a.type !== 'followup_set'; }).pop() || null;
+      var lastAny = mine.filter(function (a) { return a.byId && a.type !== 'followup_set' && a.type !== 'followup_done'; }).pop() || null;
       l.last_activity_at = lastAny ? lastAny.at : null; l.last_activity_type = lastAny ? lastAny.type : null;
-      l.last_next_action = lastC && lastC.next ? nextActionFor(lastC.toStage || S.stage) : null;
       l.form_answers = l.form ? [{ submission_ref: 'sub-' + id, form_name: l.form.form_name, submitted_at: l.form.submitted_at, questions: l.form.questions.map(function (q) { return { label: q.question, answer: q.answer }; }) }] : [];
       l.follow_up_count = fus.filter(function (f) { return f.lead_id === id; }).length;
       l.called = S.calls.length ? true : null;
       l.qualified = S.firstReach.Qualified ? true : (S.stage === 'Lost' && STAGE_IDX[l.lostFrom] < 3 ? false : null);
       l.message_sent = l.message_sent || null; l.replied = null;
       l.connectedEver = S.calls.some(function (c) { return c.connected; });
+      l.touches.sort(function (a, b) { return a.touched_at < b.touched_at ? -1 : a.touched_at > b.touched_at ? 1 : 0; });
+      /* live: every later enquiry folded in by ingestion is one more on the xN count; a merge's touch is not */
+      l.re_enquiry_count = l.touches.filter(function (t) { return !t.merged_lead_id; }).length;
       l.merged = l.touches.length ? { label: 'Merged +' + l.touches.map(function (t) { return t.platform; }).join(' +'), enquiries: l.touches } : null;
+      l.mergedAway = l.touches.filter(function (t) { return t.merged_lead_id; }).map(function (t) { return t.merged_lead_id; });
       /* a simple fake score: how far the lead has got (furthest stage), + warm recent talk, − calls not answered since */
       var far = 0; LADDER.forEach(function (s, q) { if (S.firstReach[s.name]) far = q + 1; });
       var base = l.stage === 'Admission' ? 100 : l.stage === 'Lost' ? 0 : [15, 30, 38, 50, 62, 68, 74, 80][far];
       var recent = lastC && lastC.connected && lastC.outcome === 'Interested - Callback' && daysBetween(lastC.at, TODAY) <= 7 ? 10 : 0;
       l.score = l.isOpen ? Math.max(0, Math.min(99, base + recent - 8 * Math.min(3, S.missed))) : base;
-      l.score_band = l.score >= 60 ? 'hot' : l.score >= 35 ? 'warm' : 'cold';
+      /* live scoreService.band: hot ≥ 70, warm 40–69, cold < 40 */
+      l.score_band = l.score >= 70 ? 'hot' : l.score >= 40 ? 'warm' : 'cold';
       l.days_waiting = l.stage === 'Visit Booked' && l.booked_at ? daysBetween(l.booked_at, TODAY) : null;
       l.booked_by_name = l.bookedById ? UBY[l.bookedById].name : null;
       l.demo_day = l.stage === 'Demo Initiated' && l.demo_started_at ? daysBetween(l.demo_started_at, TODAY) + 1 : null;
@@ -949,23 +1037,25 @@
     });
 
     /* person-work flags (Not initiated, live notInitiatedWhere) */
-    var WORK = { call: 1, note: 1, whatsapp: 1, email: 1, status_change: 1, followup_set: 1, followup_done: 1 };
+    var WORK = { call: 1, note: 1, whatsapp: 1, email: 1, status_change: 1, followup_set: 1, followup_done: 1, system: 1 };
     leads.forEach(function (l) {
       var worked = acts.some(function (a) { return a.lead_id === l.id && a.byId && WORK[a.type]; });
       l.notInitiated = dayOf(l.created_at) === TODAY && !!l.ownerId && l.isOpen && !worked && !l.called && !l.message_sent && !l.online_batch;
       l.sharedTo = l.sharedWithIds;
     });
 
-    /* the feed: ids in arrival order + the two rows that failed (no lead) */
+    /* the feed: ids in arrival order + the two rows that failed (no lead). Leads typed in by hand never pass the feed. */
     feed.push({ source: 'landing', status: 'failed', lead: null, at: '2026-12-11 11:02', kind: 'failed', error: 'Phone number missing', summaryName: 'Landing page row 214' });
     feed.push({ source: 'sheet', status: 'failed', lead: null, at: '2026-12-10 20:15', kind: 'failed', error: 'Phone number has 9 digits', summaryName: 'Website form row 1882' });
     feed = feed.filter(function (f) { return f.status; });
     feed.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });
     feed.forEach(function (f, i) { f.id = 5001 + i; });
 
-    /* audit rows (bulk reassign counted from the lead rows) */
+    /* audit rows (bulk reassign counted from the lead rows), with live's audit_log columns beside this module's keys */
     var audit = AUDIT_RAW.map(function (a, i) {
-      var at = full(a[0]), row = { id: 'audit-' + (i + 1), src: 'audit', kind: 'system', at: at, byId: a[1], action: a[2], entity: a[3], summary: a[4], edits: a[5] || null, bulk: null };
+      var at = full(a[0]), lv = LIVE_AUDIT[a[2]] || [a[3], a[2]];
+      var row = { id: 'audit-' + (i + 1), src: 'audit', kind: a[2] === 'lead.bulk_assign' ? 'lead' : 'system', at: at, byId: a[1], action: a[2], entity: a[3], summary: a[4], edits: a[5] || null, bulk: null,
+        live_entity: lv[0], live_action: lv[1], entity_id: lv[2] || null, subject: LIVE_AUDIT[a[2]] ? a[3] : null };
       if (a[2] === 'lead.bulk_assign') {
         var moved = acts.filter(function (x) { return x.type === 'assigned' && x.at === at && x.byId === a[1] && x.bulk; });
         var to = moved.length ? UBY[moved[0].toId].name : '', from = moved.length && moved[0].fromId ? UBY[moved[0].fromId].name : '';
@@ -974,18 +1064,26 @@
       }
       return row;
     });
-    IMPORTS.forEach(function (im) {
-      var ins = leads.filter(function (l) { return l.importId === im.id; }).length;
-      audit.push({ id: 'audit-import-' + im.id, src: 'audit', kind: 'system', at: im.at, byId: im.by, action: 'import.done', entity: im.filename,
-        summary: 'Import: ' + im.filename + ' · ' + ins + ' added, ' + im.duplicates + ' duplicate' + (im.duplicates === 1 ? '' : 's') + (im.failed ? ', ' + im.failed + ' failed' : ''), edits: null, bulk: null });
+    leadAudit.forEach(function (a, i) { audit.push(Object.assign({ id: 'audit-lead-' + (i + 1), src: 'audit', bulk: null }, a)); });
+    /* the 6:00 AM Meta spend import: one System row per switched-on ad account per morning (live cronJobs importAudit;
+       summary words from streamRepo: "cron · N updated" / "cron · nothing changed"). Only the last 14 mornings are drawn. */
+    ACCOUNTS.forEach(function (acct) {
+      if (!acct.on) return;
+      var start = addDays(TODAY, -13), d0 = addDays(acct.added, 1) > start ? addDays(acct.added, 1) : start;
+      for (var d = d0; d <= TODAY; d = addDays(d, 1)) {
+        var y = addDays(d, -1), n = Object.keys(ADS).filter(function (k) { return ADS[k].acct === acct.id && adSpendOn(k, y) > 0; }).length;
+        audit.push({ id: 'audit-spend-' + acct.id.slice(-4) + '-' + d, src: 'audit', kind: 'system', at: d + ' 06:00', byId: null, action: 'import', entity: 'ad_spend',
+          summary: 'cron · ' + (n ? n + ' updated' : 'nothing changed'), edits: null, bulk: null,
+          live_entity: 'ad_spend', live_action: 'import', entity_id: null, subject: acct.name, details: { trigger: 'cron', account_id: acct.id, inserted: 0, updated: n, unchanged: 0 } });
+      }
     });
-    audit.sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+    audit.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });
 
     acts.forEach(function (a) { a.by = a.byId ? UBY[a.byId].name : null; });
     calls.forEach(function (c) { c.by = UBY[c.byId].name; });
     fus.forEach(function (f) { f.assignedName = f.assigned_to ? UBY[f.assigned_to].name : null; f.createdByName = f.created_by ? UBY[f.created_by].name : null; });
 
-    W = { leads: leads, byId: BY_ID, calls: calls, fus: fus, acts: acts, feed: feed, audit: audit };
+    W = { leads: leads, byId: BY_ID, calls: calls, fus: fus, acts: acts, feed: feed, audit: audit, merged: merged };
     publish();
   }
 
@@ -1003,13 +1101,13 @@
   function isOpenNow(l) { return l.isOpen; }
 
   /* ---------- ranges ---------- */
-  function mkRange(from, to, label, key) { return { key: key || 'custom', from: from, to: to, label: label || fmt.range({ from: from, to: to }), days: daysBetween(from, to) + 1 }; }
+  function mkRange(from, to, label, key, cutoff) { var R = { key: key || 'custom', from: from, to: to, label: label || fmt.range({ from: from, to: to }), days: daysBetween(from, to) + 1 }; if (cutoff) R.cutoff = cutoff; return R; }
   var RANGE_KEYS = [
     { key: 'today', label: 'Today' }, { key: 'yesterday', label: 'Yesterday' }, { key: '7d', label: 'Last 7 days' },
     { key: '30d', label: 'Last 30 days' }, { key: 'month', label: 'This month' }, { key: 'lastmonth', label: 'Last month' }, { key: 'all', label: 'All time' }
   ];
   function range(r) {
-    if (r && typeof r === 'object') return r.from ? mkRange(dayOf(r.from), dayOf(r.to || r.from), r.label, r.key) : range('today');
+    if (r && typeof r === 'object') return r.from ? mkRange(dayOf(r.from), dayOf(r.to || r.from), r.label, r.key, r.cutoff) : range('today');
     switch (r || 'today') {
       case 'yesterday': var y = addDays(TODAY, -1); return mkRange(y, y, 'Yesterday', 'yesterday');
       case '7d': return mkRange(addDays(TODAY, -6), TODAY, 'Last 7 days', '7d');
@@ -1021,7 +1119,31 @@
     }
   }
   function prevRange(r) { var R = range(r), to = addDays(R.from, -1), from = addDays(to, -(R.days - 1)); return mkRange(from, to, R.key === 'today' ? 'Yesterday' : 'The ' + R.days + ' days before', 'prev'); }
-  function inR(at, R) { if (!at) return false; var d = dayOf(at); return d >= R.from && d <= R.to && at <= NOW; }
+  /* the Compare window (live compareWindow.previousWindow): 1st → today compares 1st → the same date last month; a whole
+     month the whole month before; anything else the same number of days just before. When the dates end today the
+     window's last day stops at the clock (cutoff), so a part day is never set against a whole one. */
+  var MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+  function cmpWindowWords(from, to) {
+    var yr = +TODAY.slice(0, 4), dw = function (d, y) { return +d.slice(8, 10) + ' ' + MON3[+d.slice(5, 7) - 1] + (+d.slice(0, 4) === y ? '' : ' ' + d.slice(0, 4)); };
+    if (from === to) return from === addDays(TODAY, -1) ? 'yesterday' : dw(from, yr);
+    if (from.slice(0, 7) === to.slice(0, 7)) return +from.slice(8, 10) + '–' + dw(to, yr);
+    if (from.slice(0, 4) === to.slice(0, 4)) return +from.slice(8, 10) + ' ' + MON3[+from.slice(5, 7) - 1] + ' – ' + dw(to, yr);
+    return dw(from, 0) + ' – ' + dw(to, 0);
+  }
+  function prevWindow(r) {
+    var R = range(r), fy = +R.from.slice(0, 4), fm = +R.from.slice(5, 7), fd = +R.from.slice(8, 10), ty = +R.to.slice(0, 4), tm = +R.to.slice(5, 7), td = +R.to.slice(8, 10);
+    var same = fy === ty && fm === tm, toToday = R.to === TODAY, rule, from, to;
+    var py = fm === 1 ? fy - 1 : fy, pm = fm === 1 ? 12 : fm - 1, pmS = py + '-' + ('0' + pm).slice(-2) + '-';
+    if (R.from !== R.to && fd === 1 && same && toToday) { rule = 'month_to_date'; from = pmS + '01'; to = pmS + ('0' + Math.min(td, daysInMonth(py, pm))).slice(-2); }
+    else if (fd === 1 && same && td === daysInMonth(ty, tm)) { rule = 'month'; from = pmS + '01'; to = pmS + ('0' + daysInMonth(py, pm)).slice(-2); }
+    else { rule = 'days'; to = addDays(R.from, -1); from = addDays(to, -(R.days - 1)); }
+    var cutoff = toToday ? to + ' ' + NOW.slice(11, 16) : null;
+    var words = 'vs ' + cmpWindowWords(from, to) + (cutoff ? ' till ' + fmt.time(cutoff).replace(' ', '\u00a0') : '');
+    var P = mkRange(from, to, words.slice(3), 'prev', cutoff); P.rule = rule; P.words = words;
+    return P;
+  }
+  function inR(at, R) { if (!at) return false; var d = dayOf(at); return d >= R.from && d <= R.to && at <= (R.cutoff || NOW); }
   function inDays(at, R) { if (!at) return false; var d = dayOf(at); return d >= R.from && d <= R.to; }
 
   /* ---------- filters (Reports pills: Staff, Platform, Page, Ad account, Stage, Outcome, Call status; + course, source) ---------- */
@@ -1046,10 +1168,26 @@
     if (f.course && l.course !== f.course && l.courseKey !== f.course) return false;
     if (f.source && l.source !== f.source) return false;
     if (f.stage && l.stage !== f.stage) return false;
+    if (f.reachedStage && !reachedStage(l, f.reachedStage)) return false;
+    /* a later enquiry through another channel counts too (live leads filter "via a later channel") */
+    if (f.anyChannel && l.platform !== f.anyChannel && !l.touches.some(function (t) { return t.platform === f.anyChannel; })) return false;
     if (f.outcome && !cohort(l, f.outcome)) return false;
     if (f.callStatus && !skipStaff && (l.last_call_status || 'none') !== f.callStatus) return false;
     if (f.sms && (l.sms_verified || 'unknown') !== f.sms) return false;
     return true;
+  }
+  /* the Reports Stage pill (live reportService stageFilterExpr): the arrival stage filters nothing; Lost (a terminal stage
+     that is not won) is where the lead is now; every other stage is "got this far": now at it or past it, or ever moved
+     to or past it, Lost never counting as past. Admission counts as past every stage. */
+  function stageBasis(name) { var s = STAGES[STAGE_IDX[name]]; if (!s) return null; return s.order === 1 ? 'arrival' : s.terminal && !s.won ? 'current' : 'reached'; }
+  function reachedStage(l, name) {
+    var b = stageBasis(name); if (!b || b === 'arrival') return true;
+    if (b === 'current') return l.stage === name;
+    var q = STAGE_IDX[name], past = function (st) { return st !== 'Lost' && STAGE_IDX[st] >= q; };
+    return past(l.stage) || l.stageHistory.some(function (h) { return past(h.stage); });
+  }
+  function stageOptions() {
+    return STAGES.map(function (s) { var b = stageBasis(s.name); return { stage: s.name, id: s.id, basis: b, label: b === 'arrival' ? 'Any stage' : b === 'current' ? 'Now in ' + s.name : 'Reached ' + s.name }; });
   }
   function callOk(c, f) {
     if (!f) return true;
@@ -1180,7 +1318,9 @@
       var miss = {}; cs.forEach(function (c) { if (!c.connected) miss[c.status] = (miss[c.status] || 0) + 1; });
       t.userId = u ? u.id : null; t.name = u ? u.name : 'Unassigned'; t.is_active = u ? u.is_active : true;
       t.topMisses = Object.keys(miss).map(function (s) { return [s, miss[s]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 2);
-      t.firstCall = cs.length ? cs[0].at : null; t.lastCall = cs.length ? cs[cs.length - 1].at : null;
+      /* the earliest and the latest call in the dates, whatever order the list came in */
+      var ats = cs.map(function (c) { return c.at; }).sort();
+      t.firstCall = ats.length ? ats[0] : null; t.lastCall = ats.length ? ats[ats.length - 1] : null;
       rows.push(t);
     });
     rows.sort(function (a, b) { return (a.userId === null) - (b.userId === null) || b.calls - a.calls || b.leads - a.leads || (a.name < b.name ? -1 : 1); });
@@ -1308,13 +1448,21 @@
   }
 
   /* ======================================================================== follow-ups, Home */
+  /* who a follow-up list is for. { user } is the viewer's own board (live leadScopeSql): everyone's for owner, admin and
+     a Master counsellor; her own AND the leads shared with her for a counsellor (withShared: false leaves the shares out).
+     { staff } is a staff filter: that person's own follow-ups, the shares only with withShared: true. */
+  function scopeOf(o) {
+    o = o || {}; var u = uid(o.user), uu = u ? UBY[u] : null;
+    if (uu && !seesAll(uu)) return { own: u, shares: o.withShared !== false };
+    return { own: o.staff != null && o.staff !== '' ? uid(o.staff) : null, shares: !!o.withShared };
+  }
   function scopeFus(o) {
-    o = o || {}; var u = uid(o.user), uu = u ? UBY[u] : null, own = uu && !seesAll(uu) ? u : (o.staff != null && o.staff !== '' ? uid(o.staff) : null);
+    var sc = scopeOf(o), own = sc.own;
     return W.fus.filter(function (x) {
       if (!x.lead.isOpen && x.status === 'pending') return false;
       if (own == null) return true;
       if (x.assigned_to === own) return true;
-      return !!o.withShared && x.lead.sharedWithIds.indexOf(own) >= 0;
+      return sc.shares && x.lead.sharedWithIds.indexOf(own) >= 0;
     }).map(function (x) { return { fu: x, shared: own != null && x.assigned_to !== own }; });
   }
   function fuItem(w) {
@@ -1326,8 +1474,8 @@
   function fuList(bucket, o) {
     o = o || {};
     if (bucket === 'notInitiated') {
-      var u = uid(o.user), uu = u ? UBY[u] : null, own = uu && !seesAll(uu) ? u : (o.staff != null && o.staff !== '' ? uid(o.staff) : null);
-      return W.leads.filter(function (l) { return l.notInitiated && (own == null || l.ownerId === own); })
+      var sc = scopeOf(o), own = sc.own;
+      return W.leads.filter(function (l) { return l.notInitiated && (own == null || l.ownerId === own || (sc.shares && l.sharedWithIds.indexOf(own) >= 0)); })
         .map(function (l) { return { lead: l, created_at: l.created_at, waitingMin: minsBetween(l.created_at, NOW) }; })
         .sort(by('created_at'));
     }
@@ -1353,18 +1501,23 @@
     c.todayDone = c.todayAll - c.today; c.owed = c.overdue + c.today;
     return c;
   }
-  /* Home is personal for every counsellor (a Master counsellor still sees her own day there); owner/admin see the team */
-  function personal(u) { return u && UBY[u] && UBY[u].role === 'counsellor' ? { staff: u } : null; }
+  /* the Reports filter for "this person's own work" (calls she made, follow-ups assigned to her) */
+  function personal(u) { return u && UBY[u] ? { staff: u } : null; }
+  /* the leads a person's Home lists may show: null = everyone's (owner, admin, Master counsellor) */
+  function homeScope(u) { var uu = UBY[u]; return uu && !seesAll(uu) ? { staff: u } : null; }
+  /* My day (live dashboardService.myDay): personal for every role, owner and admin included. Her calls and the
+     follow-ups that fell due to her today (Reports' own count); the board figures (overdue, due now, Not initiated,
+     coming up) are her follow-up board, shares included. untouched = her open leads nobody has called or messaged. */
   function myDay(u) {
-    u = uid(u); var f = personal(u), o = f ? { staff: u } : {};
-    var t = tilesOf(range('today'), f), c = fuCounts(o);
-    var untouched = W.leads.filter(function (l) { return l.isOpen && (!f || l.ownerId === u) && minsBetween(l.last_contacted_at || l.created_at, NOW) > 24 * 60; }).length;
-    return { dueToday: c.todayAll, clearedToday: c.todayDone, pendingToday: c.today, overdue: c.overdue, notInitiated: c.notInitiated, owed: c.owed,
-      calls: t.calls, connected: t.connected, connectPct: t.connectPct, doneToday: t.fuDone, untouched: untouched, upcoming: c.upcoming };
+    u = uid(u);
+    var t = tilesOf(range('today'), personal(u)), c = fuCounts({ user: u });
+    var untouched = W.leads.filter(function (l) { return l.isOpen && l.ownerId === u && !l.last_contacted_at; }).length;
+    return { dueToday: t.fuDue, clearedToday: t.cleared, pendingToday: c.today, overdue: c.overdue, notInitiated: c.notInitiated, owed: c.owed,
+      calls: t.calls, connected: t.connected, connectPct: t.connectPct, doneToday: t.fuDone, untouched: untouched, upcoming: c.upcoming, personal: true };
   }
   /* the work queue: overdue (oldest first), then today's new leads nobody started, then today's still due (by time) */
   function queueOf(u) {
-    u = uid(u); var o = personal(u) ? { staff: u } : {}, out = [];
+    u = uid(u); var o = { user: u }, out = [];
     fuList('overdue', o).forEach(function (x) { out.push({ kind: 'overdue', lead: x.lead, at: x.due_at, followup: x }); });
     fuList('notInitiated', o).forEach(function (x) { out.push({ kind: 'new', lead: x.lead, at: x.created_at }); });
     fuList('today', o).forEach(function (x) { out.push({ kind: 'due', lead: x.lead, at: x.due_at, followup: x }); });
@@ -1379,11 +1532,12 @@
     return { tone: '', icon: 'calendar', text: 'Next call ' + fmt.when(l.follow_up_at) };
   }
   function homeAttention(u) {
-    u = uid(u); var f = personal(u), a = attentionOf(f);
-    var over = fuList('overdue', f ? { staff: u } : {}), ni = fuList('notInitiated', f ? { staff: u } : {});
+    u = uid(u); var f = homeScope(u), a = attentionOf(f), vis = {};
+    visibleTo(u).forEach(function (l) { vis[l.id] = 1; });
+    var over = fuList('overdue', { user: u }), ni = fuList('notInitiated', { user: u });
     var top = a.rows.filter(function (r) { return r.overdue; })[0] || null;
-    var hot = W.leads.filter(function (l) { return l.isOpen && l.score_band === 'hot' && (!f || l.ownerId === u) && (!l.follow_up_at || l.follow_up_at <= NOW); });
-    var stale = W.leads.filter(function (l) { return l.isOpen && !l.pendingFollowup && (!f || l.ownerId === u) && minsBetween(l.last_contacted_at || l.created_at, NOW) > 24 * 60; });
+    var hot = W.leads.filter(function (l) { return l.isOpen && l.score_band === 'hot' && vis[l.id] && (!l.follow_up_at || l.follow_up_at <= NOW); });
+    var stale = W.leads.filter(function (l) { return l.isOpen && !l.pendingFollowup && vis[l.id] && endsChase(l.stage) === false && minsBetween(l.last_contacted_at || l.created_at, NOW) > 24 * 60; });
     return {
       overdue: { n: over.length, oldestDays: over.length ? Math.max.apply(null, over.map(function (x) { return x.overdueDays; })) : 0, top: top ? { name: top.name, n: top.overdue } : null, items: over },
       notCalled: { n: ni.length, oldestMin: ni.length ? ni[0].waitingMin : 0, items: ni },
@@ -1719,8 +1873,10 @@
       if (l.created_at > NOW) P.push(l.name + ': created in the future');
     });
     W.calls.forEach(function (c) {
-      var after = c.lead.stageHistory.filter(function (h) { return h.at <= c.at; }).pop(), open = !STAGES[STAGE_IDX[after.stage]].terminal;
-      if (open && dayOf(c.at) >= RULE_NEXT_CALL && !c.next) P.push(c.lead.name + ' ' + c.at + ': call on an open lead with no next follow-up');
+      /* the next-call rule asks for a date only while the chase runs (live chaseRule: not on Demo Initiated, Admission, Lost) */
+      var after = c.lead.stageHistory.filter(function (h) { return h.at <= c.at; }).pop(), chased = !endsChase(after.stage);
+      if (chased && dayOf(c.at) >= RULE_NEXT_CALL && !c.next) P.push(c.lead.name + ' ' + c.at + ': call on an open lead with no next follow-up');
+      if (!chased && c.next) P.push(c.lead.name + ' ' + c.at + ': a next follow-up on a lead whose chase has ended');
       if (c.next && c.next <= c.at) P.push(c.lead.name + ' ' + c.at + ': next follow-up not after the call');
       if (c.at > NOW) P.push(c.lead.name + ': call in the future');
       var h = +c.at.slice(11, 13); if (h < 9 || h > 19) P.push(c.lead.name + ' ' + c.at + ': call outside 9 AM–8 PM');
@@ -1733,7 +1889,9 @@
       if (!win) P.push(UBY[a.byId].name + ' acted at ' + a.at + ' but was not in that day');
       else if (t < win[0] || t > win[1]) P.push(UBY[a.byId].name + ' acted at ' + a.at + ' outside ' + win[0] + '–' + win[1]);
     });
-    Object.keys(PRESENCE).forEach(function (k) { var p = PRESENCE[k]; if (p && p.a + p.i + p.o !== minsBetween(TODAY + ' ' + p.first, NOW)) P.push(UBY[k].name + ': presence minutes do not add up'); });
+    Object.keys(PRESENCE).forEach(function (k) { var p = PRESENCE[k]; if (p && p.a + p.i + p.o !== minsBetween(TODAY + ' ' + p.first, p.end ? TODAY + ' ' + p.end : NOW)) P.push(UBY[k].name + ': presence minutes do not add up'); });
+    W.fus.forEach(function (f) { if (f.status === 'pending' && endsChase(f.lead.stage)) P.push(f.lead.name + ': a pending follow-up on a lead whose chase has ended'); });
+    W.leads.forEach(function (l) { if (l.re_enquiry_count !== l.touches.filter(function (t) { return !t.merged_lead_id; }).length) P.push(l.name + ': xN count is not the touches'); });
     IMPORTS.forEach(function (im) { var ins = W.leads.filter(function (l) { return l.importId === im.id; }).length; if (ins + im.duplicates + im.failed !== im.total) P.push(im.filename + ': rows do not add up'); });
     return P;
   }
@@ -1840,10 +1998,22 @@
       sources: function (byKey, r, f) { return groupedOf(byKey || 'platform', r, f); },
       courses: function (r, f) { return groupedOf('course', r, f); },
       bookedNotDone: bookedOf, attention: attentionOf,
+      prevWindow: prevWindow, stageOptions: stageOptions,
+      compareWindow: function (r, f) { var a = tilesOf(range(r), f), P = prevWindow(r), b = tilesOf(P, f); return { cur: a, prev: b, window: P, words: P.words, delta: function (k) { return fmt.delta(a[k], b[k]); } }; },
+      /* Money (live reportService adPerformance): the Ad Spend ledger, read for every calendar month the dates touch, so
+         the figure is the Ad Spend page's month total (Facebook + recorded by hand + paid outside Meta). Cost per lead
+         divides it by the ad leads in the dates. fbDaily keeps the old Facebook-by-day figure for the dates alone. */
       money: function (r, f) {
-        var R = range(r), sp = sum(spendRows(R.from, R.to > TODAY ? TODAY : R.to, f), function (x) { return x.amount; }), al = adLeadsIn(R, f);
+        var R = range(r), months = [];
+        for (var m = R.from.slice(0, 7); m <= R.to.slice(0, 7) && m <= TODAY.slice(0, 7); m = addDays(m + '-01', 32).slice(0, 7)) months.push(m);
+        var ms = months.map(function (x) { return spendMonth(x, f); }), sp = sum(ms, function (x) { return x.total; });
+        var fbDaily = sum(spendRows(R.from, R.to > TODAY ? TODAY : R.to, f), function (x) { return x.amount; }), al = adLeadsIn(R, f);
         var adm = W.leads.filter(function (l) { return l.ad && l.stage === 'Admission' && inR(l.wonAt, R) && leadOk(l, f); }).length;
-        return { range: R, spend: sp, adLeads: al.length, cpl: al.length ? Math.round(sp / al.length) : null, adAdmissions: adm, cpa: adm ? Math.round(sp / adm) : null, note: 'Facebook spend by day; spend recorded by hand is in the month view only' };
+        var ml = function (x) { return MON3[+x.slice(5, 7) - 1] + ' ' + x.slice(0, 4); };
+        var label = !months.length ? '' : months.length === 1 ? ml(months[0]) : (months[0].slice(0, 4) === months[months.length - 1].slice(0, 4) ? MON3[+months[0].slice(5, 7) - 1] : ml(months[0])) + ' – ' + ml(months[months.length - 1]);
+        return { range: R, spend: sp, months: months, monthsLabel: label, byMonth: ms.map(function (x) { return { month: x.month, label: ml(x.month), total: x.total, fbTotal: x.fbTotal, handTotal: x.handTotal }; }),
+          fbDaily: fbDaily, adLeads: al.length, cpl: al.length ? Math.round(sp / al.length) : null, adAdmissions: adm, cpa: adm ? Math.round(sp / adm) : null,
+          note: 'Ad Spend ledger for ' + label + ' (whole months, as the Ad Spend page)' };
       }
     },
     team: { live: teamLive, days: teamDays, access: teamAccess, lastAction: function (u) { return actionWords(lastActionOf(uid(u))); } },
@@ -1867,7 +2037,7 @@
     feed: { events: feedEvents, sources: feedSources, counts: feedCounts },
     leadDetail: leadDetail, retry: retryOf, handover: handoverOf, deletedUsers: DELETED_USERS,
     lastActive: function (u) { var x = user(uid(u)); return x ? lastActiveOf(x) : null; },
-    mailReady: true,
+    mailReady: null,           /* set by publish(): Settings → Email sending (Zoho) connected */
     activity: { stream: streamOf, kinds: KINDS, facets: facetsOf },
     notifications: notificationsFor,
     settings: null, emailTemplates: null, waTemplates: null, imports: null,
@@ -1882,10 +2052,14 @@
     D.emailTemplates = emailTemplatesOf();
     D.waTemplates = waTemplatesOf();
     D.imports = importsOf();
-    ['owner', 'admin', 'counsellor'].forEach(function (r) {
-      var u = UBY[PERSONA_ID[r]], md = myDay(u.id), p = D.personas[r] || (D.personas[r] = {});
-      p.role = r; p.userId = u.id; p.id = u.id; p.name = u.name; p.first = u.first; p.initials = u.initials; p.email = u.email; p.label = ROLE_LABEL[r]; p.roleLabel = u.roleLabel;
-      p.owed = md.owed; p.due = md.owed; p.seesAll = seesAll(u); p.money = canSeeMoney(u);
+    D.mailReady = !!(D.settings.zoho && D.settings.zoho.connected);
+    D.mergedLead = function (id) { return W.merged[+id] || null; };
+    /* giver: the admin given Team live with the right to pass it on (role 'admin'; shell may offer ?as=giver) */
+    ['owner', 'admin', 'counsellor', 'giver'].forEach(function (r) {
+      var u = UBY[PERSONA_ID[r]], owed = fuCounts({ user: u.id }).owed, p = D.personas[r] || (D.personas[r] = {});
+      p.role = r === 'giver' ? 'admin' : r; p.persona = r; p.userId = u.id; p.id = u.id; p.name = u.name; p.first = u.first; p.initials = u.initials; p.email = u.email;
+      p.label = r === 'giver' ? 'Admin with Team live' : ROLE_LABEL[r]; p.roleLabel = u.roleLabel;
+      p.owed = owed; p.due = owed; p.seesAll = seesAll(u); p.money = canSeeMoney(u);
     });
     listeners.forEach(function (fn) { try { fn(D); } catch (e) { /* a page listener must not break the data */ } });
   }

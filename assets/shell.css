@@ -123,8 +123,6 @@ html.b-scrolled .b-top__in {
 .b-dot { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px var(--card); }
 .b-dot[hidden] { display: none !important; }
 /* the bell's unread count (laptop) */
-.b-circle > .b-badge { top: -5px; right: -5px; }
-.b-badge--bad { background: var(--bad); }
 .b-startcall { min-height: 44px; padding: 0 20px 0 16px; }
 .b-startcall .ic { width: 18px; height: 18px; }
 .b-startcall[aria-current='page'] { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--black); }
@@ -154,6 +152,9 @@ html.b-scrolled .b-top__in {
   background: var(--brand-btn); color: #fff; font: 700 11px/1 var(--font-text); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px #fff; pointer-events: none;
 }
 .b-badge[hidden] { display: none !important; }
+/* the bell's unread count (laptop): red, like live's bell */
+.b-circle > .b-badge { top: -5px; right: -5px; }
+.b-badge.b-badge--bad { background: var(--bad); }
 .b-av {
   width: 46px; height: 46px; border-radius: 50%; border: 2px solid #fff; padding: 0; cursor: pointer; display: grid; place-items: center; flex: none;
   background-color: #FFDDBF; background-image: linear-gradient(145deg, #FFE3CC, #FFD0A8); color: #6B2E05; font: 700 14px/1 var(--font-title); box-shadow: 0 0 0 1px var(--line);
