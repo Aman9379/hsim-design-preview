@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>Users · HSIM</title>
+<script>
+  /* ?state=admin previews the page as the admin (Neha Kapoor). The shell reads ?as= when it loads, so this runs first. */
+  (function () {
+    try {
+      var q = new URLSearchParams(location.search);
+      if (q.get('state') === 'admin' && !q.get('as')) { q.set('as', 'admin'); q.delete('state'); history.replaceState(history.state, '', location.pathname + '?' + q.toString() + location.hash); }
+    } catch (e) { /* ignore */ }
+  })();
+</script>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js"></script>
+<style>
+  /* Users (live: web/src/pages/Users.tsx, lib/fullAccess.ts, lib/lastActive.ts, lib/handoverWords.ts). Page-only styles.
+     Laptop (>= 1024): one list card of rich rows + Trash card; add/edit in a right side panel; hand-over and password as dialogs.
+     Phone/tablet (< 1024): user cards (one column on phone, two on tablet); add/edit is a full bottom sheet; "+" floats above the tab bar. */
+  #hsim-tip { white-space: pre-line; }
+
+  .us-titlerow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+  .us-count { min-height: 28px; font-size: 13px; }
+
+  /* role and state badges (live colours: Owner violet, Admin blue, Counsellor teal, Master Counsellor amber) */
+  .us-b-owner { background: #EFE9FF; color: #5A31C4; }
+  .us-b-counsellor { background: #DDF3F0; color: #0B6B63; }
+  .us-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .us-badgebtn { position: relative; border: 0; font-family: var(--font-text); cursor: pointer; transition: filter var(--dur) ease, box-shadow var(--dur) ease; }
+  .us-badgebtn::before { content: ''; position: absolute; inset: -10px 0; }
+  @media (hover: hover) { .us-badgebtn:hover { box-shadow: inset 0 0 0 1px currentColor; } }
+
+  /* ---------------- laptop list: rich rows */
+  .us-list { padding: 8px 0; }
+  .us-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  .us-table th { text-align: left; font: 600 13px/1.2 var(--font-text); color: var(--muted); padding: 14px 12px 10px; }
+  .us-table td { padding: 12px; vertical-align: middle; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
+  .us-table th:first-child, .us-table td:first-child { padding-left: var(--pad-card); }
+  .us-table th:last-child, .us-table td:last-child { padding-right: var(--pad-card); }
+  .us-table tbody tr { transition: background var(--dur) ease; }
+  @media (hover: hover) { .us-table tbody tr:hover td { background: var(--tile); } }
+  .us-c-name { width: auto; }
+  .us-c-email { width: 22%; }
+  .us-c-phone { width: 150px; }
+  .us-c-tg { width: 96px; }
+  .us-c-active { width: 80px; text-align: center !important; }
+  .us-c-last { width: 128px; }
+  .us-c-acts { width: 156px; }
+  .us-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .us-who__text { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .us-who__name { font: 600 15px/1.25 var(--font-text); color: var(--ink); }
+  .us-ell { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .us-dash { color: var(--muted); cursor: help; }
+  .us-mid { display: flex; justify-content: center; }
+  .us-acts { display: flex; justify-content: flex-end; gap: 8px; }
+  .us-acts .btn--icon { color: var(--ink-2); }
+  .us-last { cursor: help; color: var(--ink-2); }
+  .us-last.is-now { color: var(--good); font-weight: 600; }
+  .us-avatar--owner { background: #EFE9FF; color: #5A31C4; }
+  .us-avatar--off { background: var(--tile); color: var(--muted); }
+
+  .us-sw { min-height: 36px; }
+  .us-sw input:disabled { cursor: not-allowed; opacity: .45; }
+  @media (hover: hover) { .us-sw input:not(:disabled):hover { box-shadow: 0 0 0 4px rgba(23, 119, 255, .18); } }
+  .us-sw.is-locked { cursor: not-allowed; }
+
+  /* ---------------- cards (phone + tablet) */
+  .us-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  @media (min-width: 768px) { .us-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); } }
+  .us-ucard { display: flex; flex-direction: column; gap: 10px; }
+  .us-ucard__top { display: flex; align-items: flex-start; gap: 12px; }
+  .us-ucard__email { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+  .us-ucard__line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; color: var(--ink-2); }
+  .us-ucard__muted { color: var(--muted); }
+  .us-ucard__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .us-ucard__last { font-size: 14px; color: var(--muted); text-align: right; }
+  .us-ucard__last.is-now { color: var(--good); font-weight: 600; }
+  .us-ucard__btns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+  .us-ucard__btns .btn { min-height: 44px; padding: 0 10px; }
+  .us-why { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+  .us-whys { display: flex; flex-direction: column; gap: 2px; }
+
+  .us-fab { position: fixed; right: 16px; bottom: calc(var(--shell-bottom, 0px) + 16px); z-index: 30; width: 56px; height: 56px; border-radius: 50%;
+    display: grid; place-items: center; border: 0; background: var(--brand-btn); color: #fff; box-shadow: 0 10px 24px rgba(23, 119, 255, .38); cursor: pointer;
+    transition: background var(--dur) ease, transform 80ms ease; }
+  .us-fab .ic { width: 26px; height: 26px; stroke-width: 2.2; }
+  @media (hover: hover) { .us-fab:hover { background: var(--brand-btn-hover); } }
+  .us-fab:active { transform: scale(.95); }
+  .us-fabspace { height: 72px; }
+  html.sheet-lock .us-fab { display: none; }
+
+  /* ---------------- Trash */
+  .us-trash { margin-top: var(--gap); }
+  .us-trash .card__head { margin-bottom: 0; align-items: center; }
+  .us-trash__body { margin-top: 14px; }
+  .us-trash__note { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+  .us-ttable { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  .us-ttable th { text-align: left; font: 600 13px/1.2 var(--font-text); color: var(--muted); padding: 8px 12px 10px 0; }
+  .us-ttable td { padding: 12px 12px 12px 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); vertical-align: middle; }
+  .us-ttable th:last-child, .us-ttable td:last-child { padding-right: 0; text-align: right; }
+  .us-tcards { display: flex; flex-direction: column; }
+  .us-tcard { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; }
+  .us-tcard + .us-tcard { border-top: 1px solid var(--line); }
+  .us-tcard .btn { align-self: flex-start; min-height: 44px; }
+
+  /* ---------------- the add/edit panel and sheet */
+  .us-form { display: flex; flex-direction: column; gap: 16px; }
+  .us-sheethead { display: flex; align-items: center; gap: 12px; }
+  .us-sheethead__lines { min-width: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .us-sheethead__lines b { color: var(--ink-2); font-weight: 600; }
+  .us-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .us-fields .us-span { grid-column: 1 / -1; }
+  .us-pane { container-type: inline-size; }
+  @container (min-width: 500px) { .us-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .us-checks { display: flex; flex-direction: column; gap: 6px; }
+  .us-check { align-items: flex-start; min-height: 36px; padding: 6px 0; line-height: 1.4; }
+  .us-check input { margin-top: 1px; }
+  .us-check.is-locked { color: var(--muted); cursor: not-allowed; }
+  @media (hover: hover) { .us-check.is-locked:hover { color: var(--muted); } .us-check.is-locked:hover input { outline: 0; } }
+  .us-check input:disabled { cursor: not-allowed; }
+  .us-lock { margin: 2px 0 0 28px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+
+  .us-acchead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .us-acchead__t { font: 600 16px/1.3 var(--font-text); color: var(--ink); }
+  .us-acchead__hint { margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .us-full { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+  .us-full .us-check { font-weight: 600; color: var(--ink); }
+  .us-full .us-check.is-locked { color: var(--muted); }
+  .us-full__hint { margin: 0 0 0 28px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .us-matrix { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  @container (min-width: 500px) { .us-matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .us-mrow { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 6px 4px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); min-width: 0; }
+  .us-mrow.is-over { border-color: #F2C48A; }
+  .us-mrow .us-check { flex: 1; min-width: 0; padding: 4px 0; min-height: 44px; align-items: center; }
+  .us-mrow__text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .us-mrow__label { font-weight: 600; color: var(--ink); }
+  .us-mrow .is-locked .us-mrow__label { color: var(--muted); }
+  .us-mrow__cap { font-size: 12.5px; color: var(--muted); }
+  .us-mrow__cap b { color: var(--warn); font-weight: 600; }
+  .us-mrow__why { font-size: 12.5px; color: var(--muted); }
+  .us-mrow .btn--icon { flex: none; }
+  .us-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--warn-tint); color: #7A4A00; font-size: 14px; line-height: 1.45; }
+  .us-note .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--warn); }
+  .us-commonlock { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+  .us-commonlock .ic { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--muted); }
+  .us-foot { display: flex; align-items: center; gap: 10px; width: 100%; }
+  .us-foot__err { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--bad); }
+  .us-segwrap { position: sticky; top: -4px; z-index: 2; padding: 4px 0 8px; }
+
+  /* ---------------- hand-over */
+  .us-ho > * + * { margin-top: 14px; }
+  .us-hold > p + p { margin-top: 6px; }
+  .us-hold { padding: 12px 14px; border-radius: 14px; background: var(--warn-tint); color: #7A4A00; font-size: 14px; line-height: 1.5; }
+  .us-hold__t { font-weight: 700; color: #6A3F00; margin-bottom: 4px; }
+  .us-hold b { color: #5A3500; }
+  .us-checking { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+  .us-spin { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--line-2); border-right-color: var(--brand); animation: us-spin .7s linear infinite; flex: none; }
+  @keyframes us-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .us-spin { animation: none; } }
+  .us-dfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
+  .sheet-btn[aria-disabled='true'] { opacity: .5; cursor: not-allowed; }
+
+  @media (max-width: 767.98px) {
+    .us-count { min-height: 28px; font-size: 14px; }
+    .us-dfoot .sheet-btn--ghost { flex: 0 0 auto; }
+    .us-dfoot > .sheet-btn:not(.sheet-btn--ghost) { flex: 1; }
+    .us-foot .btn--ghost { flex: 0 0 auto; }
+    .us-foot .btn--primary { flex: 1; }
+    .us-foot { flex-wrap: wrap; }
+    .us-foot__err { flex-basis: 100%; }
+    .us-trash .card__head .btn { min-height: 44px; }
+    .us-why { font-size: 14px; }
+    .us-lock, .us-full__hint, .us-acchead__hint, .us-sheethead__lines { font-size: 14px; }
+    .us-mrow__cap, .us-mrow__why { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<main id="main">
+  <div id="us-page">
+    <header class="b-head">
+      <div class="b-head__text">
+        <div class="us-titlerow">
+          <h1 class="b-head__title">Users</h1>
+          <span class="badge us-count" id="us-count" hidden></span>
+        </div>
+        <p class="b-head__sub">Who can sign in, and what each person is allowed to reach.</p>
+      </div>
+      <div class="b-head__tools hide-phone">
+        <button class="btn btn--primary" type="button" data-new>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>New User</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="us-body" data-state-host data-skeleton="list"
+         data-empty-title="No users found" data-empty-text="Create a new user for your team" data-empty-action="+ New User"
+         data-error-title="Could not load users" data-error-text="The server did not answer (502 Bad Gateway).">
+      <section class="card us-list only-laptop" aria-label="Users">
+        <table class="us-table">
+          <thead>
+            <tr>
+              <th class="us-c-name" scope="col">Name</th>
+              <th class="us-c-email" scope="col">Email</th>
+              <th class="us-c-phone" scope="col">Phone</th>
+              <th class="us-c-tg" scope="col">Telegram</th>
+              <th class="us-c-active" scope="col">Active</th>
+              <th class="us-c-last" scope="col">Last active</th>
+              <th class="us-c-acts" scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="us-rows"></tbody>
+        </table>
+      </section>
+      <div class="us-cards only-small" id="us-cards" role="list" aria-label="Users"></div>
+
+      <section class="card us-trash" id="us-trash" aria-labelledby="us-trash-t">
+        <div class="card__head">
+          <div class="card__titles">
+            <h2 class="card__title" id="us-trash-t">Trash</h2>
+            <p class="card__sub">Removed staff. Their history stays on the leads they worked — you can put them back.</p>
+          </div>
+          <button class="btn btn--sm" type="button" id="us-trash-btn" aria-expanded="false" aria-controls="us-trash-body">Show</button>
+        </div>
+        <div class="us-trash__body" id="us-trash-body"></div>
+      </section>
+    </div>
+    <div class="us-fabspace only-phone" aria-hidden="true"></div>
+    <button class="us-fab only-phone" type="button" data-new aria-label="New user" data-tip="New user">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+</main>
+
+<script>
+(function () {
+  var H = window.HSIM, D = window.HSIM_DATA;
+  HSIM.mountShell({ active: 'more', title: 'Users', page: 'users', back: { label: 'Home', href: 'home.html' } });
+
+  var esc = H.esc, params = new URLSearchParams(location.search);
+  var FAIL = params.get('fail') || '';           /* ?fail=handover | save | trash: show the live error paths */
+  var GIVER = params.get('giver') === '1';        /* preview an admin who can give Team live (team_grant, 069) */
+
+  /* ================================================================== live rules (lib/auth.tsx, lib/fullAccess.ts) */
+  var MODULES = D.modules;                        /* catalogue in live order; allteam + team_grant hidden */
+  var MODULE_IDS = MODULES.map(function (m) { return m.id; });
+  var HIDDEN = {}; MODULES.forEach(function (m) { if (m.hidden) HIDDEN[m.id] = true; });
+  var MATRIX = MODULES.filter(function (m) { return !m.hidden; });
+  var LABEL = {}; MODULES.forEach(function (m) { LABEL[m.id] = m.label; });
+  var RD = D.roleDefaults;
+
+  var T = {
+    OWNER_LOCK: 'Only an owner can edit an owner',
+    OWNER_ACCESS: 'An owner always has full access',
+    NO_SELF_ACCESS: 'You cannot grant a section you do not have access to yourself',
+    SELF_REMOVE: 'You cannot remove your own account',
+    SELF_DEACTIVATE: 'You cannot deactivate yourself',
+    REMOVE: 'Remove from the team — their leads move to somebody else first',
+    SELF_PW: 'Change your own password from your Profile — it asks for your current one',
+    SELF_SERVER: 'You cannot change your own role, section access or active status — ask an owner to do it',
+    GRANT_HINT: 'Lets this admin give Team live to other admins and take it away (Team live › Access). Works only while their own Team live is on.',
+    GRANT_LOCK: 'Only the owner can change this',
+    GIVER_TARGET: 'You can change Team live only for an active admin (save a role change first)',
+    GIVER_INACTIVE: 'You can change Team live only for an active admin. This person is switched off.',
+    TEAM_OFF_FIRST: 'To change the role, switch Team live off and save first',
+    GRANT_ROLE: 'Only the owner can change the role of a person who can give Team live to others',
+    TEAM_OWNER_ONLY: 'Only the owner can give Team live',
+    FULL_OWNER_ONLY: 'Only the owner can give full access, because it includes Team live',
+    FULL_GIVER: 'Only the owner can use this tick. You can switch Team live on its own in the list below.',
+    FULL_ENDS: 'Saving this ends Full access for this person: their sections will no longer be yours alone to change, and other admins with the Users section can change them then.',
+    FULL_STARTS: 'Saving this gives this person Full access: after that only the owner can take Team live back or change their sections.',
+    FULL_TEAM_TAKE: 'Only the owner can take Team live from a Full access admin',
+    TEAM_TARGET: 'Only the owner can change Team live for this person',
+    FULL_TARGET: 'Only the owner can change the role or access of a person with Full access',
+    FULL_GRANT: 'Only the owner can give full access',
+    FULL_HINT: 'Role Admin with every section on, Team live included. A counsellor ticked becomes Admin. Changing other people\'s passwords stays with the owner.'
+  };
+
+  function has(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  function permValue(map, id) { return map && typeof map[id] === 'boolean' ? map[id] : undefined; }
+  function roleDefault(role, id) { return role === 'owner' ? true : !!(RD[role] && RD[role][id]); }
+  function eff(role, perms, id) { if (role === 'owner') return true; var v = permValue(perms, id); return v === undefined ? roleDefault(role, id) : v; }
+  function copy(o) { var x = {}; if (o) for (var k in o) if (has(o, k)) x[k] = o[k]; return x; }
+  function fullIds() { return MODULE_IDS.filter(function (id) { return !HIDDEN[id]; }); }
+  function hasFull(role, perms) { return role === 'admin' && fullIds().every(function (id) { return eff(role, perms, id); }); }
+  function showsModule(id, role) { return !(id === 'team' && role === 'counsellor'); }
+  function choiceOf(role, perms) { return role === 'counsellor' && permValue(perms, 'allteam') === true ? 'master_counsellor' : role; }
+  function roleOfChoice(c) { return c === 'master_counsellor' ? 'counsellor' : c; }
+  var CHOICE_LABEL = { owner: 'Owner', admin: 'Admin', counsellor: 'Counsellor', master_counsellor: 'Master Counsellor' };
+  function permsForChoice(perms, c) {
+    var o = copy(perms);
+    if (c === 'master_counsellor') o.allteam = true; else delete o.allteam;
+    if (c === 'counsellor' || c === 'master_counsellor') { delete o.team; delete o.team_grant; }
+    return o;
+  }
+  function toggled(role, perms, id, next) { var o = copy(perms); if (next === roleDefault(role, id)) delete o[id]; else o[id] = next; return o; }
+  function withFull(perms) { var o = {}; for (var k in perms) if (has(perms, k) && perms[k] === true) o[k] = true; o.team = true; return o; }
+  function withoutFull(perms) { var o = copy(perms); delete o.team; return o; }
+  function afterResetAll(perms, isOwner) {
+    var o = {};
+    MODULES.forEach(function (m) {
+      if (!m.hidden && (isOwner || m.id !== 'team')) return;
+      var v = permValue(perms, m.id); if (v !== undefined) o[m.id] = v;
+    });
+    return o;
+  }
+  function visibleOverrides(role, perms) {
+    if (!perms) return 0;
+    return MATRIX.filter(function (m) { return showsModule(m.id, role) && has(perms, m.id) && perms[m.id] !== roleDefault(role, m.id); }).length;
+  }
+  function accessBadge(u) {
+    if (u.role === 'owner') return null;
+    if (hasFull(u.role, u.permissions)) return 'full';
+    return visibleOverrides(u.role, u.permissions) > 0 ? 'custom' : null;
+  }
+
+  /* ================================================================== people (a working copy of HSIM_DATA.users; changes last until reload) */
+  function chatIdFor(id) { return String(5180000000 + id * 7331); }      /* fake Telegram chat IDs, only for the edit field */
+  var USERS = D.users.map(function (u) {
+    return { id: u.id, name: u.name, email: u.email, phone: u.phone || '', role: u.role, permissions: u.permissions ? copy(u.permissions) : null,
+      is_active: u.is_active, assignment_paused: u.assignment_paused, telegram_chat_id: u.telegram ? chatIdFor(u.id) : '',
+      last_login_at: u.last_login_at, created_at: u.created_at };
+  });
+  var TRASH = (D.deletedUsers || []).map(function (u) {
+    return { id: u.id, name: u.name, email: u.email, phone: '', role: u.role, permissions: null, is_active: false, assignment_paused: false,
+      telegram_chat_id: '', last_login_at: null, deleted_at: u.deleted_at };
+  });
+  var HANDED = {};          /* people whose work was already handed over on this visit */
+  var nextId = Math.max.apply(null, USERS.concat(TRASH).map(function (u) { return u.id; })) + 1;
+  function byId(id) { return USERS.filter(function (u) { return u.id === id; })[0] || null; }
+
+  /* the viewer */
+  function viewer() {
+    var p = H.person(), u = byId(p.id) || { id: p.id, role: p.role, permissions: null };
+    var isOwner = u.role === 'owner';
+    var gives = !isOwner && u.role === 'admin' && GIVER;
+    return { id: u.id, user: u, role: u.role, isOwner: isOwner, gives: gives,
+      can: function (m) { if (isOwner) return true; if (gives && (m === 'team' || m === 'team_grant')) return true; return eff(u.role, u.permissions, m); },
+      seesInput: isOwner || gives || eff(u.role, u.permissions, 'team') };
+  }
+
+  /* ================================================================== words: time, last active (lib/format.ts, lib/lastActive.ts) */
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function parseAt(at) { if (!at) return null; var s = String(at); return new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +s.slice(11, 13) || 0, +s.slice(14, 16) || 0); }
+  var NOW = parseAt(D.NOW);
+  function fmtDate(at) { var d = parseAt(at); return d ? d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear() : '—'; }
+  function fmtDateTime(at) { return at ? fmtDate(at) + ', ' + D.fmt.time(at) : '—'; }
+  function timeAgo(at) {
+    var d = parseAt(at); if (!d) return '—';
+    var sec = Math.floor((NOW - d) / 1000);
+    if (sec < 60) return 'just now';
+    if (sec < 3600) return Math.floor(sec / 60) + ' min ago';
+    if (sec < 86400) return Math.floor(sec / 3600) + ' hr ago';
+    if (sec < 7 * 86400) return Math.floor(sec / 86400) + ' day' + (sec >= 2 * 86400 ? 's' : '') + ' ago';
+    return fmtDate(at);
+  }
+  var SOURCE_WORDS = { activity: 'Saved a call, note or lead change', session: 'CRM open and signed in', login: 'Signed in with password', input: 'Last used the CRM (mouse or keyboard)' };
+  /* Team live presence is mouse/keyboard use ('input'), which the server sends only to a viewer who may open Team live;
+     everybody else reads the same moment as 'session' (CRM open and signed in). */
+  function lastActiveOf(u, V) {
+    if (!D.user(u.id)) return u.last_login_at ? { at: u.last_login_at, source: 'login' } : { at: null, source: null };
+    var x = D.lastActive(u.id); if (!x || !x.at) return { at: null, source: null };
+    var src = x.source === 'login' ? 'login' : (V.seesInput ? 'input' : 'session');
+    return { at: x.at, source: src };
+  }
+  function isSelf(u, V) { return u.id === V.id; }
+  function lastCell(u, V) { if (isSelf(u, V)) return 'Active now'; var a = lastActiveOf(u, V).at; return a ? timeAgo(a) : 'Never'; }
+  function lastCardLine(u, V) { if (isSelf(u, V)) return 'Active now'; var a = lastActiveOf(u, V).at; return a ? 'Last active ' + timeAgo(a) : 'Never active'; }
+  function lastTitle(u, V) {
+    var la = lastActiveOf(u, V), at = la.at, src = la.source, words = src ? SOURCE_WORDS[src] : undefined, lines = [];
+    if (isSelf(u, V)) {
+      lines.push("That's you: you are using the CRM now");
+      if (at) lines.push(src === 'input' ? SOURCE_WORDS.input + ': ' + fmtDateTime(at) : 'Last saved or checked: ' + fmtDateTime(at) + (words ? ' · ' + words : ''));
+    } else {
+      if (!at) return '';
+      lines.push(fmtDateTime(at)); if (words) lines.push(words);
+    }
+    var sameMinute = src === 'input' && u.last_login_at && fmtDateTime(u.last_login_at) === fmtDateTime(at);
+    if (src !== 'login' && u.last_login_at && u.last_login_at !== at && !sameMinute) lines.push('Last password sign-in: ' + fmtDateTime(u.last_login_at));
+    return lines.join('\n');
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+
+  /* ================================================================== row blockers (Users.tsx:960-1000, fullAccess.ts reactivateLock) */
+  function reactivateLock(V, u) {
+    if (V.isOwner || u.role !== 'admin') return undefined;
+    if (hasFull(u.role, u.permissions)) return T.FULL_TARGET;
+    return eff(u.role, u.permissions, 'team') ? T.TEAM_TARGET : undefined;
+  }
+  function lockedOwner(V, u) { return u.role === 'owner' && !V.isOwner; }
+  function activeBlock(V, u) {
+    if (lockedOwner(V, u)) return T.OWNER_LOCK;
+    if (isSelf(u, V)) return T.SELF_DEACTIVATE;
+    if (!u.is_active) return reactivateLock(V, u);
+    return undefined;
+  }
+  function editBlock(V, u) { return lockedOwner(V, u) ? T.OWNER_LOCK : undefined; }
+  function resetBlock(V, u) { return V.isOwner && isSelf(u, V) ? T.SELF_PW : undefined; }
+  function removeBlock(V, u) { if (lockedOwner(V, u)) return T.OWNER_LOCK; if (isSelf(u, V)) return T.SELF_REMOVE; return undefined; }
+
+  /* ================================================================== markup helpers */
+  var I = {
+    plus: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>',
+    reset: '<svg class="ic ic--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>'
+  };
+  function avatar(u, lg) {
+    var cls = 'avatar' + (lg ? ' avatar--lg' : '') + (!u.is_active ? ' us-avatar--off' : u.role === 'owner' ? ' us-avatar--owner' : u.role === 'counsellor' ? ' avatar--good' : '');
+    return '<span class="' + cls + '" aria-hidden="true">' + esc(D.fmt.initials(u.name)) + '</span>';
+  }
+  function roleBadge(u) {
+    var c = choiceOf(u.role, u.permissions);
+    var cls = c === 'owner' ? 'us-b-owner' : c === 'admin' ? 'badge--blue' : c === 'master_counsellor' ? 'badge--warn' : 'us-b-counsellor';
+    return '<span class="badge ' + cls + '">' + CHOICE_LABEL[c] + '</span>';
+  }
+  function badges(u) {
+    var b = roleBadge(u);
+    if (!u.is_active) b += '<span class="badge">Inactive</span>';
+    if (u.is_active && u.assignment_paused) b += '<span class="badge badge--warn">Away</span>';
+    var a = accessBadge(u);
+    if (a === 'full') b += '<button class="badge badge--good us-badgebtn" type="button" data-edit="' + u.id + '" data-tab="access" data-tip="Every section, Team live included">Full access</button>';
+    if (a === 'custom') b += '<button class="badge badge--warn us-badgebtn" type="button" data-edit="' + u.id + '" data-tab="access" data-tip="Open this person\'s Access">Custom access</button>';
+    return '<span class="us-badges">' + b + '</span>';
+  }
+  function tipAttr(t) { return t ? ' data-tip="' + esc(t) + '"' : ''; }
+  function iconBtn(kind, u, label, icon, block, tone) {
+    var dis = !!block;
+    return '<button class="btn btn--icon btn--ghost' + (tone ? ' ' + tone : '') + '" type="button" data-' + kind + '="' + u.id + '" aria-label="' + esc(label + ' — ' + u.name) + '"' +
+      (dis ? ' aria-disabled="true"' : '') + ' data-tip="' + esc(dis ? block : label) + '">' + H.icon(icon) + '</button>';
+  }
+  function activeSwitch(V, u, withLabel) {
+    var block = activeBlock(V, u);
+    var title = block || (u.is_active ? 'Deactivate' : 'Activate');
+    return '<label class="switch us-sw' + (block ? ' is-locked' : '') + '"' + tipAttr(title) + '>' +
+      '<input type="checkbox" role="switch" data-active="' + u.id + '"' + (u.is_active ? ' checked' : '') + (block ? ' disabled' : '') +
+      (withLabel ? '' : ' aria-label="Active — ' + esc(u.name) + '"') + '>' + (withLabel ? '<span>Active</span>' : '') + '</label>';
+  }
+
+  function rowHTML(V, u) {
+    var tg = u.telegram_chat_id
+      ? '<span class="badge badge--good">' + H.icon('check') + 'Set</span>'
+      : '<span class="us-dash" tabindex="0" data-tip="No Telegram chat ID set — alerts will not be delivered" aria-label="No Telegram chat ID set — alerts will not be delivered">—</span>';
+    var lt = lastTitle(u, V);
+    var acts = iconBtn('edit', u, 'Edit user', 'edit', editBlock(V, u));
+    if (V.isOwner) acts += iconBtn('pw', u, 'Set a new password', 'key', resetBlock(V, u));
+    acts += iconBtn('remove', u, T.REMOVE, 'trash', removeBlock(V, u));
+    return '<tr data-row="' + u.id + '">' +
+      '<td><div class="us-who">' + avatar(u) + '<div class="us-who__text"><span class="us-who__name us-ell" title="' + esc(u.name) + '">' + esc(u.name) + '</span>' + badges(u) + '</div></div></td>' +
+      '<td><span class="us-ell" title="' + esc(u.email) + '">' + esc(u.email) + '</span></td>' +
+      '<td class="tabnum nowrap">' + (u.phone ? esc(D.fmt.phone(u.phone)) : '<span class="us-ucard__muted">—</span>') + '</td>' +
+      '<td>' + tg + '</td>' +
+      '<td><div class="us-mid">' + activeSwitch(V, u, false) + '</div></td>' +
+      '<td><span class="us-last' + (isSelf(u, V) ? ' is-now' : '') + '"' + (lt ? ' tabindex="0"' + tipAttr(lt) : '') + '>' + esc(lastCell(u, V)) + '</span></td>' +
+      '<td><div class="us-acts">' + acts + '</div></td>' +
+    '</tr>';
+  }
+  function wordBtn(kind, u, label, block, danger) {
+    return '<button class="btn btn--sm' + (danger ? ' btn--danger-soft' : '') + '" type="button" data-' + kind + '="' + u.id + '"' +
+      (block ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(label + ' — ' + u.name) + '">' + label + '</button>';
+  }
+  function cardHTML(V, u) {
+    var blockers = [activeBlock(V, u), editBlock(V, u), V.isOwner ? resetBlock(V, u) : undefined, removeBlock(V, u)].filter(Boolean)
+      .filter(function (b, i, a) { return a.indexOf(b) === i; });
+    var btns = wordBtn('edit', u, 'Edit', editBlock(V, u)) + (V.isOwner ? wordBtn('pw', u, 'Password', resetBlock(V, u)) : '') + wordBtn('remove', u, 'Remove', removeBlock(V, u), true);
+    return '<article class="card us-ucard" role="listitem" data-card="' + u.id + '">' +
+      '<div class="us-ucard__top">' + avatar(u, true) + '<div class="us-who__text"><span class="us-who__name">' + esc(u.name) + '</span>' + badges(u) + '</div></div>' +
+      '<span class="us-ucard__email">' + esc(u.email) + '</span>' +
+      '<div class="us-ucard__line"><span class="tabnum' + (u.phone ? '' : ' us-ucard__muted') + '">' + (u.phone ? esc(D.fmt.phone(u.phone)) : 'No phone') + '</span>' +
+        (u.telegram_chat_id ? '<span class="badge badge--good">' + H.icon('check') + 'Telegram</span>' : '<span class="us-ucard__muted">No Telegram alerts</span>') + '</div>' +
+      '<div class="us-ucard__foot">' + activeSwitch(V, u, true) +
+        '<span class="us-ucard__last' + (isSelf(u, V) ? ' is-now' : '') + '">' + esc(lastCardLine(u, V)) + '</span></div>' +
+      '<div class="us-ucard__btns">' + btns + '</div>' +
+      (blockers.length ? '<div class="us-whys">' + blockers.map(function (b) { return '<p class="us-why">' + esc(b) + '</p>'; }).join('') + '</div>' : '') +
+    '</article>';
+  }
+
+  /* ================================================================== list render */
+  var trashOpen = false, trashState = 'closed';
+  function render() {
+    var page = document.getElementById('us-page');
+    var allowed = H.canOpen('users');
+    page.hidden = !allowed;
+    if (!allowed) { H.closeSheet && H.closeSheet(); return; }
+    var V = viewer();
+    document.getElementById('us-rows').innerHTML = USERS.map(function (u) { return rowHTML(V, u); }).join('');
+    document.getElementById('us-cards').innerHTML = USERS.map(function (u) { return cardHTML(V, u); }).join('');
+    paintCount();
+    renderTrash();
+  }
+  function paintCount() {
+    var c = document.getElementById('us-count');
+    var st = H.state && H.state.current ? H.state.current() : '';
+    if (st === 'loading' || st === 'error') { c.hidden = true; return; }
+    var n = st === 'empty' ? 0 : USERS.length;
+    c.hidden = false; c.textContent = n + (n === 1 ? ' user' : ' users');
+  }
+
+  /* ================================================================== Trash (Users.tsx:1783-1896) */
+  function renderTrash() {
+    var btn = document.getElementById('us-trash-btn'), body = document.getElementById('us-trash-body');
+    btn.textContent = trashOpen ? 'Hide' : 'Show';
+    btn.setAttribute('aria-expanded', trashOpen ? 'true' : 'false');
+    if (!trashOpen) { body.innerHTML = '<p class="us-trash__note">Nobody is shown until you open this.</p>'; return; }
+    if (trashState === 'loading') { body.innerHTML = '<p class="us-trash__note">Loading…</p>'; return; }
+    if (trashState === 'error') { body.innerHTML = '<p class="us-trash__note">Could not load Trash.</p>'; return; }
+    if (!TRASH.length) { body.innerHTML = '<p class="us-trash__note">Trash is empty — nobody has been removed.</p>'; return; }
+    var V = viewer();
+    var rows = TRASH.slice().sort(function (a, b) { return a.deleted_at < b.deleted_at ? 1 : -1; });
+    function restoreBtn(u) {
+      var lock = reactivateLock(V, u);
+      return '<button class="btn btn--sm" type="button" data-restore="' + u.id + '"' + (lock ? ' aria-disabled="true"' : '') +
+        ' data-tip="' + esc(lock || 'Put this person back — they return switched off') + '" aria-label="Restore ' + esc(u.name) + '">' + H.icon('undo', 'ic--sm') + '<span>Restore</span></button>';
+    }
+    body.innerHTML =
+      '<table class="us-ttable only-laptop"><thead><tr><th scope="col">Name</th><th scope="col" style="width:30%">Email</th><th scope="col" style="width:150px">Role</th><th scope="col" style="width:140px">Removed</th><th scope="col" style="width:130px"><span class="sr-only">Restore</span></th></tr></thead><tbody>' +
+      rows.map(function (u) {
+        return '<tr><td><span class="us-who__name us-ell" title="' + esc(u.name) + '">' + esc(u.name) + '</span></td><td><span class="us-ell" title="' + esc(u.email) + '">' + esc(u.email) + '</span></td>' +
+          '<td>' + roleBadge(u) + '</td><td><span class="us-last" tabindex="0" data-tip="' + esc(fmtDateTime(u.deleted_at)) + '">' + esc(timeAgo(u.deleted_at)) + '</span></td><td>' + restoreBtn(u) + '</td></tr>';
+      }).join('') + '</tbody></table>' +
+      '<div class="us-tcards only-small">' + rows.map(function (u) {
+        var lock = reactivateLock(V, u);
+        return '<div class="us-tcard"><div class="us-badges"><span class="us-who__name">' + esc(u.name) + '</span>' + roleBadge(u) + '</div>' +
+          '<span class="us-ucard__email">' + esc(u.email) + '</span><span class="us-ucard__muted">Removed ' + esc(timeAgo(u.deleted_at)) + '</span>' + restoreBtn(u) +
+          (lock ? '<p class="us-why">' + esc(lock) + '</p>' : '') + '</div>';
+      }).join('') + '</div>';
+  }
+  function toggleTrash() {
+    trashOpen = !trashOpen;
+    if (trashOpen) {
+      trashState = 'loading'; renderTrash();
+      setTimeout(function () { trashState = FAIL === 'trash' ? 'error' : 'ready'; if (trashOpen) renderTrash(); }, 450);
+    } else renderTrash();
+  }
+  function restore(id) {
+    var u = TRASH.filter(function (x) { return x.id === id; })[0]; if (!u) return;
+    var lock = reactivateLock(viewer(), u); if (lock) { H.toast(lock, { type: 'warn' }); return; }
+    TRASH = TRASH.filter(function (x) { return x.id !== id; });
+    u.is_active = false; delete u.deleted_at;
+    USERS.push(u); USERS.sort(function (a, b) { return a.id - b.id; });
+    render();
+    H.toast(u.name + ' restored — still switched off, turn them on when ready');
+  }
+
+  /* ================================================================== hand-over: Deactivate / Remove (Users.tsx:1969-2087, handoverWords.ts) */
+  function preview(u) {
+    if (HANDED[u.id]) return { open: 0, pending: 0, back: 0 };
+    var h = D.handover(u.id) || { open_leads: 0, pending_followups: 0 };
+    var back = 0;
+    if (D.user(u.id)) back = D.allFollowups().filter(function (f) { return f.assigned_to === u.id && f.status === 'pending' && f.lead && f.lead.isOpen && f.lead.ownerId !== u.id; }).length;
+    return { open: h.open_leads, pending: h.pending_followups, back: back };
+  }
+  function candidates(u) {
+    var rank = function (x) { return x.role === 'counsellor' ? 0 : 1; };
+    return USERS.filter(function (x) { return x.id !== u.id && x.is_active; })
+      .sort(function (a, b) { return rank(a) - rank(b) || a.name.localeCompare(b.name); });
+  }
+  function splitLine(pending, back) {
+    if (!back) return null;
+    var own = Math.max(0, pending - back);
+    var a = own === 0 ? 'None of these follow-ups are on their own leads.' : own === 1 ? '1 of these follow-ups is on their own lead and goes with it.' : own + ' of these follow-ups are on their own leads and go with them.';
+    var b = back === 1 ? "1 is on a lead they do not own, so it goes back to that lead's owner (or to Unassigned if the lead has no owner)." : back + " are on leads they do not own, so they go back to each lead's owner (or to Unassigned if the lead has no owner).";
+    return a + ' ' + b;
+  }
+  function handoverToast(who, verb, r) {
+    var parts = [];
+    if (r.leads + r.followups > 0) parts.push(plural(r.leads, 'lead', 'leads') + ' and ' + plural(r.followups, 'follow-up', 'follow-ups') + ' moved to ' + (r.to ? r.to.name : 'the Unassigned queue'));
+    if (r.back > 0) parts.push(r.back === 1 ? '1 follow-up on a lead they did not own went back to its owner (or to Unassigned)' : r.back + " follow-ups on leads they did not own went back to each lead's owner (or to Unassigned)");
+    return parts.length ? who + ' ' + verb + ' — ' + parts.join('; ') : who + ' ' + verb;
+  }
+  function openHandover(id, mode) {
+    var u = byId(id); if (!u) return;
+    var V = viewer();
+    var block = mode === 'remove' ? removeBlock(V, u) : activeBlock(V, u);
+    if (block) { H.toast(block, { type: 'warn' }); return; }
+    var remove = mode === 'remove', st = { phase: 'loading', choice: '', p: null, busy: false };
+    var api = H.sheet({
+      id: 'us-handover', title: (remove ? 'Remove — ' : 'Deactivate — ') + u.name,
+      body: '<div class="us-ho" data-ho></div>',
+      footer: '<div class="us-dfoot"><button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button>' +
+        '<button class="sheet-btn sheet-btn--danger" type="button" data-ho-go>' + (remove ? 'Remove' : 'Deactivate') + '</button></div>'
+    });
+    var host = api.el.querySelector('[data-ho]'), go = api.el.querySelector('[data-ho-go]');
+    function goBlock() {
+      if (st.phase === 'loading') return 'Checking what they are still working on…';
+      if (st.phase === 'error') return 'Cannot check what they are working on — retry before removing them';
+      if ((st.p.open > 0 || st.p.pending > 0) && !st.choice) return 'Choose who takes over their leads first';
+      return '';
+    }
+    function paint() {
+      var lead = remove
+        ? u.name + ' will be removed from the team and disappear from every list. Their name stays on the leads they worked, so the history still reads correctly — and you can put them back from Trash.'
+        : u.name + ' will not be able to log in and will disappear from assignment lists.';
+      var h = '<p>' + esc(lead) + '</p>';
+      if (st.phase === 'loading') h += '<p class="us-checking"><span class="us-spin" aria-hidden="true"></span>Checking what they are still working on…</p>';
+      else if (st.phase === 'error') h += '<div class="us-hold" role="alert"><p>Could not check their open leads — try again before removing them.</p><p style="margin-top:10px"><button class="sheet-btn" type="button" data-ho-retry>' + H.icon('refresh', 'ic--sm') + 'Try again</button></p></div>';
+      else {
+        var p = st.p, held = p.open > 0 || p.pending > 0;
+        if (!held) h += '<p>They have no open leads and no pending follow-ups — nothing to hand over.</p>';
+        else {
+          var line = splitLine(p.pending, p.back);
+          h += '<div class="us-hold"><p class="us-hold__t">Their pipeline needs a new owner</p><p><b>' + p.open + '</b> ' + (p.open === 1 ? 'open lead' : 'open leads') + ' and <b>' + p.pending + '</b> ' +
+            (p.pending === 1 ? 'pending follow-up is' : 'pending follow-ups are') + ' still theirs. Left as they are, nobody gets the reminders for them.</p>' + (line ? '<p style="margin-top:6px">' + esc(line) + '</p>' : '') + '</div>';
+          h += '<div class="field"><label class="field__label" for="us-ho-to">Move their ' + plural(p.open, 'open lead', 'open leads') + ' to</label>' +
+            '<select class="select" id="us-ho-to" data-ho-to aria-describedby="us-ho-hint"><option value="">Choose who takes over…</option>' +
+            candidates(u).map(function (c) { return '<option value="' + c.id + '"' + (String(c.id) === st.choice ? ' selected' : '') + '>' + esc(c.name) + ' (' + CHOICE_LABEL[c.role] + ')</option>'; }).join('') +
+            '<option value="none"' + (st.choice === 'none' ? ' selected' : '') + '>Nobody — put them in the Unassigned queue</option></select>' +
+            '<p class="field__hint" id="us-ho-hint">Leads already at Admission or Lost are left exactly where they are.</p></div>';
+        }
+      }
+      var why = goBlock();
+      if (why && st.phase === 'ready') h += '<p class="us-why only-phone">' + esc(why) + '</p>';
+      host.innerHTML = h;
+      if (why) { go.setAttribute('aria-disabled', 'true'); go.setAttribute('data-tip', why); }
+      else { go.removeAttribute('aria-disabled'); go.removeAttribute('data-tip'); }
+    }
+    function load() {
+      st.phase = 'loading'; paint();
+      setTimeout(function () {
+        if (FAIL === 'handover' && !st.failedOnce) { st.failedOnce = true; st.phase = 'error'; paint(); return; }
+        st.p = preview(u); st.phase = 'ready'; paint();
+      }, 500);
+    }
+    api.el.addEventListener('change', function (e) { if (e.target.matches('[data-ho-to]')) { st.choice = e.target.value; paint(); var s = host.querySelector('[data-ho-to]'); if (s) s.focus(); } });
+    api.el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-ho-retry]')) { load(); return; }
+      if (!e.target.closest('[data-ho-go]') || st.busy) return;
+      if (goBlock()) { H.toast(goBlock(), { type: 'warn' }); return; }
+      st.busy = true; api.setBusy(go, true);
+      setTimeout(function () {
+        var to = st.choice && st.choice !== 'none' ? byId(+st.choice) : null;
+        var p = st.p, r = { to: to ? { id: to.id, name: to.name } : null, leads: p.open, followups: Math.max(0, p.pending - p.back), back: p.back };
+        HANDED[u.id] = true;
+        if (remove) { USERS = USERS.filter(function (x) { return x.id !== u.id; }); u.deleted_at = D.NOW; TRASH.push(u); }
+        else u.is_active = false;
+        api.close('done');
+        render();
+        H.toast(handoverToast(u.name, remove ? 'removed' : 'deactivated', r));
+      }, 600);
+    });
+    load();
+  }
+
+  function activate(id) {
+    var u = byId(id); if (!u) return;
+    var b = activeBlock(viewer(), u); if (b) { H.toast(b, { type: 'warn' }); render(); return; }
+    u.is_active = true; render(); H.toast(u.name + ' activated');
+  }
+
+  /* ================================================================== reset password (owner only; Users.tsx:1938-1967) */
+  function openPassword(id) {
+    var u = byId(id), V = viewer(); if (!u || !V.isOwner) return;
+    var b = resetBlock(V, u); if (b) { H.toast(b, { type: 'warn' }); return; }
+    var api = H.sheet({
+      id: 'us-pw', size: 'sm', title: 'Reset password — ' + u.name,
+      body: '<div class="field"><label class="field__label" for="us-pw-in">New password</label>' +
+        '<input class="input" id="us-pw-in" type="password" autocomplete="new-password" autofocus aria-describedby="us-pw-h us-pw-e">' +
+        '<p class="field__hint" id="us-pw-h">At least 6 characters — remember to share the new password with the user</p>' +
+        '<p class="field__err" id="us-pw-e" hidden>At least 6 characters</p></div>',
+      footer: '<div class="us-dfoot"><button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-pw-go>Reset password</button></div>'
+    });
+    var inp = api.el.querySelector('#us-pw-in'), err = api.el.querySelector('#us-pw-e'), go = api.el.querySelector('[data-pw-go]');
+    function submit() {
+      var bad = inp.value.length < 6; err.hidden = !bad; inp.setAttribute('aria-invalid', bad ? 'true' : 'false');
+      if (bad) { inp.focus(); return; }
+      api.setBusy(go, true);
+      setTimeout(function () { api.close('done'); H.toast('Password reset'); }, 500);
+    }
+    go.addEventListener('click', submit);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  }
+
+  /* ================================================================== New user / Edit (one form; Users.tsx:1322-1568 + 1898-1936) */
+  var F = null;   /* the open form: { mode, user, f, tab, errors, api } */
+  function openForm(id, tab) {
+    var V = viewer(), u = id ? byId(id) : null;
+    if (F) F.api.close('replace');
+    if (u && editBlock(V, u)) { H.toast(editBlock(V, u), { type: 'warn' }); return; }
+    F = { mode: u ? 'edit' : 'create', user: u, tab: tab === 'access' ? 'access' : 'details', errors: {}, submitted: false,
+      f: u ? { name: u.name, email: u.email, password: '', role: u.role, phone: u.phone, telegram: u.telegram_chat_id, is_active: u.is_active, assignment_paused: !!u.assignment_paused, permissions: copy(u.permissions) }
+           : { name: '', email: '', password: '', role: 'counsellor', phone: '', telegram: '', is_active: true, assignment_paused: false, permissions: {} } };
+    var title = u ? 'Edit — ' + u.name : 'New user';
+    var sub = u ? CHOICE_LABEL[choiceOf(u.role, u.permissions)] + ' · ' + u.email : 'Add a person to the team.';
+    F.api = H.panel({
+      id: 'us-form', wide: true, title: title, sub: sub,
+      body: '<div class="us-form" data-form></div>',
+      footer: '<div class="us-foot"><span class="us-foot__err" data-errcount aria-live="polite"></span>' +
+        '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button>' +
+        '<button class="btn btn--primary" type="button" data-save>' + (u ? 'Save changes' : 'Create user') + '</button></div>',
+      onClose: function () { F = null; }
+    });
+    paintForm(true);
+  }
+
+  /* everything the Access section decides, from the live form (Users.tsx:440-640) */
+  function access(V) {
+    var f = F.f, edit = F.mode === 'edit' ? F.user : null, ownerTarget = f.role === 'owner';
+    var tl = {};
+    if (edit && !V.isOwner && edit.role === 'admin') {
+      var grantRole = eff(edit.role, edit.permissions, 'team_grant') ? T.GRANT_ROLE : undefined;
+      if (hasFull(edit.role, edit.permissions)) tl = { role: T.FULL_TARGET, rows: T.FULL_TARGET, team: V.gives ? T.FULL_TEAM_TAKE : T.TEAM_TARGET };
+      else if (eff(edit.role, edit.permissions, 'team')) tl = V.gives ? { role: grantRole || T.TEAM_OFF_FIRST } : { role: T.TEAM_TARGET, team: T.TEAM_TARGET };
+      else if (grantRole) tl = { role: grantRole };
+    }
+    function teamRowLock() {
+      if (V.isOwner) return undefined;
+      if (!V.gives || !edit) return T.TEAM_OWNER_ONLY;
+      if (edit.is_active === false) return T.GIVER_INACTIVE;
+      return edit.role === 'admin' && f.role === 'admin' ? undefined : T.GIVER_TARGET;
+    }
+    var teamLock = tl.team || teamRowLock();
+    function grantLock(next) {
+      if (!edit || V.isOwner || hasFull(edit.role, edit.permissions)) return undefined;
+      if (!hasFull(f.role, next)) return undefined;
+      if (V.gives && edit.role === 'admin' && edit.is_active !== false && f.role === 'admin') {
+        var changed = fullIds().filter(function (id) { return eff(edit.role, edit.permissions, id) !== eff(f.role, next, id); });
+        if (changed.length === 1 && changed[0] === 'team') return undefined;
+      }
+      return T.FULL_GRANT;
+    }
+    function rowLock(id) {
+      if (ownerTarget) return T.OWNER_ACCESS;
+      if (id === 'team') { if (teamLock) return teamLock; }
+      else if (tl.rows) return tl.rows;
+      else if (!V.isOwner && !V.can(id)) return T.NO_SELF_ACCESS;
+      var on = eff(f.role, f.permissions, id);
+      var r = copy(f.permissions); delete r[id];
+      return grantLock(toggled(f.role, f.permissions, id, !on)) || grantLock(r);
+    }
+    var full = hasFull(f.role, f.permissions);
+    var fullLock = V.isOwner ? undefined : (tl.team === T.FULL_TEAM_TAKE ? T.FULL_TEAM_TAKE : (V.gives && !teamLock ? T.FULL_GIVER : T.FULL_OWNER_ONLY));
+    var ends = V.isOwner && edit && hasFull(edit.role, edit.permissions) && !full ? T.FULL_ENDS : undefined;
+    var starts = !V.isOwner && edit && !hasFull(edit.role, edit.permissions) && full ? T.FULL_STARTS : undefined;
+    var drawn = MATRIX.filter(function (m) { return showsModule(m.id, f.role); });
+    function overrideOf(id) { var v = permValue(f.permissions, id); return v === undefined || v === roleDefault(f.role, id) ? undefined : v; }
+    var hasOver = drawn.some(function (m) { return (V.isOwner || m.id !== 'team') && overrideOf(m.id) !== undefined; });
+    var resetAllLock = grantLock(afterResetAll(f.permissions, V.isOwner));
+    var activeOnLock = edit && !edit.is_active ? reactivateLock(V, edit) : undefined;
+    return { tl: tl, teamLock: teamLock, rowLock: rowLock, full: full, fullLock: fullLock, note: ends || starts, drawn: drawn, overrideOf: overrideOf,
+      hasOver: hasOver, resetAllLock: resetAllLock, ownerTarget: ownerTarget, activeOnLock: activeOnLock,
+      overrideCount: drawn.filter(function (m) { return overrideOf(m.id) !== undefined; }).length };
+  }
+
+  function check(o) {
+    /* o: {id, label, checked, lock, hint, attrs, cls} — a lock prints its reason under the box on every width */
+    return '<label class="check us-check' + (o.lock ? ' is-locked' : '') + (o.cls ? ' ' + o.cls : '') + '"' + tipAttr(o.lock) + '>' +
+      '<input type="checkbox" ' + o.attrs + (o.checked ? ' checked' : '') + (o.lock ? ' disabled' : '') + '><span>' + o.label + '</span></label>' +
+      (o.lock ? '<p class="us-lock">' + esc(o.lock) + '</p>' : '');
+  }
+
+  function detailsHTML(V, A) {
+    var f = F.f, e = F.errors, edit = F.mode === 'edit';
+    var roleChoices = ['counsellor', 'master_counsellor', 'admin'].concat(V.isOwner ? ['owner'] : []);
+    var choice = choiceOf(f.role, f.permissions);
+    var roleLock = A.tl.role;
+    function field(key, label, input, hint) {
+      return '<div class="field" data-field="' + key + '">' + '<label class="field__label" for="us-f-' + key + '">' + label + '</label>' + input +
+        (hint ? '<p class="field__hint" id="us-f-' + key + '-h">' + esc(hint) + '</p>' : '') +
+        '<p class="field__err" id="us-f-' + key + '-e"' + (e[key] ? '' : ' hidden') + '>' + esc(e[key] || '') + '</p></div>';
+    }
+    function inp(key, type, ph, extra) {
+      return '<input class="input" id="us-f-' + key + '" type="' + type + '" data-f="' + key + '" value="' + esc(f[key] || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') +
+        (e[key] ? ' aria-invalid="true"' : '') + ' aria-describedby="us-f-' + key + '-h us-f-' + key + '-e"' + (extra || '') + '>';
+    }
+    var h = '<div class="us-fields">' +
+      field('name', 'Name', inp('name', 'text', 'Full name', (edit ? '' : ' autofocus') + ' autocomplete="off"')) +
+      field('email', 'Email', inp('email', 'email', 'name@hsim.in', ' autocomplete="off" inputmode="email"')) +
+      (edit ? '' : field('password', 'Password', inp('password', 'password', '', ' autocomplete="new-password"'), 'At least 6 characters')) +
+      field('role', 'Role', '<select class="select" id="us-f-role" data-f="role"' + (roleLock ? ' disabled' : '') + ' aria-describedby="us-f-role-h us-f-role-e">' +
+        roleChoices.map(function (c) { return '<option value="' + c + '"' + (c === choice ? ' selected' : '') + '>' + CHOICE_LABEL[c] + '</option>'; }).join('') + '</select>', roleLock) +
+      field('phone', 'Phone', inp('phone', 'tel', '98xxxxxxxx', ' inputmode="tel" autocomplete="off"')) +
+      field('telegram', 'Telegram chat ID', inp('telegram', 'text', '', ' inputmode="numeric" autocomplete="off"'), edit ? 'For Telegram alerts' : 'For Telegram alerts — get it from @userinfobot') +
+      '</div>';
+    if (edit) {
+      var selfRow = isSelf(F.user, V);
+      var activeLock = selfRow ? T.SELF_DEACTIVATE : (!F.user.is_active ? A.activeOnLock : undefined);
+      h += '<div class="us-checks">' +
+        check({ label: 'Active — inactive users cannot log in', checked: f.is_active, lock: activeLock, attrs: 'data-f="is_active"' }) +
+        check({ label: 'Away — keeps working their leads, but new ones go to somebody else', checked: f.assignment_paused, attrs: 'data-f="assignment_paused"' }) +
+        '</div>';
+    }
+    return h;
+  }
+
+  function accessHTML(V, A) {
+    var f = F.f;
+    var hint = A.ownerTarget ? T.OWNER_ACCESS : 'Turn a section on or off. Untouched rows follow the role default.';
+    var resetDis = A.ownerTarget || !A.hasOver || !!A.tl.rows || !!A.resetAllLock;
+    var resetWhy = A.ownerTarget ? T.OWNER_ACCESS : A.tl.rows ? A.tl.rows : A.resetAllLock ? A.resetAllLock : !A.hasOver ? 'Nothing to reset — every section follows the role default' : 'Clear every override — all sections follow the role default';
+    var h = '<div class="us-acchead"><div><p class="us-acchead__t">Access</p><p class="us-acchead__hint">' + esc(hint) + '</p></div>' +
+      '<button class="btn btn--ghost btn--sm" type="button" data-resetall' + (resetDis ? ' aria-disabled="true"' : '') + ' data-tip="' + esc(resetWhy) + '">Reset all</button></div>';
+    if (!A.ownerTarget) {
+      h += '<div class="us-full">' + check({ label: 'Full access (same as owner)', checked: A.full, lock: A.fullLock, attrs: 'data-fullaccess' }) +
+        '<p class="us-full__hint">' + esc(T.FULL_HINT) + '</p></div>';
+    }
+    /* one shared lock (owner target, Full access target) is said once, not on every row */
+    var common = A.ownerTarget ? null : A.tl.rows || null;
+    if (common) h += '<p class="us-commonlock">' + H.icon('lock') + '<span>' + esc(common) + '</span></p>';
+    h += '<div class="us-matrix">' + A.drawn.map(function (m) {
+      var on = eff(f.role, f.permissions, m.id), def = roleDefault(f.role, m.id), ov = A.overrideOf(m.id) !== undefined;
+      var lock = A.rowLock(m.id), own = lock && lock !== common && !A.ownerTarget ? lock : null;
+      return '<div class="us-mrow' + (ov ? ' is-over' : '') + '">' +
+        '<label class="check us-check' + (lock ? ' is-locked' : '') + '"' + tipAttr(lock) + '>' +
+          '<input type="checkbox" data-mod="' + m.id + '"' + (on ? ' checked' : '') + (lock ? ' disabled' : '') + '>' +
+          '<span class="us-mrow__text"><span class="us-mrow__label">' + esc(m.label) + '</span>' +
+          '<span class="us-mrow__cap">Role default: ' + (def ? 'On' : 'Off') + (ov ? ' · <b>Overridden</b>' : '') + '</span>' +
+          (own ? '<span class="us-mrow__why only-small">' + esc(own) + '</span>' : '') + '</span></label>' +
+        (ov && !lock ? '<button class="btn btn--icon btn--ghost btn--sm" type="button" data-modreset="' + m.id + '" aria-label="Reset ' + esc(m.label) + ' to the role default" data-tip="Reset ' + esc(m.label) + ' to the role default">' + I.reset + '</button>' : '') +
+      '</div>';
+    }).join('') + '</div>';
+    if (A.note) h += '<p class="us-note" role="status">' + H.icon('alert') + '<span>' + esc(A.note) + '</span></p>';
+    if (f.role === 'admin') {
+      h += '<div class="us-full">' + check({ label: 'Can give Team live to others', checked: eff(f.role, f.permissions, 'team_grant'), lock: V.isOwner ? undefined : T.GRANT_LOCK, attrs: 'data-grant' }) +
+        '<p class="us-full__hint">' + esc(T.GRANT_HINT) + '</p></div>';
+    }
+    return h;
+  }
+
+  function lastLinesHTML(V) {
+    if (F.mode !== 'edit') return '';
+    var u = F.user, lt = lastTitle(u, V);
+    return '<div class="us-sheethead">' + avatar(u, true) + '<div class="us-sheethead__lines"><b>' + esc(lastCardLine(u, V)) + '</b>' +
+      (lt ? '<br>' + esc(lt).split('\n').join('<br>') : '') + '</div></div>';
+  }
+
+  function paintForm(first) {
+    if (!F) return;
+    var V = viewer(), A = access(V), host = F.api.el.querySelector('[data-form]');
+    var keep = document.activeElement && host.contains(document.activeElement) ? document.activeElement.getAttribute('data-f') || document.activeElement.getAttribute('data-mod') : null;
+    var scrollY = F.api.body.scrollTop;
+    var n = A.overrideCount;
+    host.innerHTML = lastLinesHTML(V) +
+      '<div class="us-segwrap"><div class="seg seg--block" role="tablist" aria-label="Details or access">' +
+        '<button type="button" role="tab" id="us-tab-details" aria-controls="us-pane-details" data-tab-go="details" aria-selected="' + (F.tab === 'details') + '"' + (F.tab === 'details' ? '' : ' tabindex="-1"') + '>Details</button>' +
+        '<button type="button" role="tab" id="us-tab-access" aria-controls="us-pane-access" data-tab-go="access" aria-selected="' + (F.tab === 'access') + '"' + (F.tab === 'access' ? '' : ' tabindex="-1"') + '>Access' + (n ? ' (' + n + ')' : '') + '</button>' +
+      '</div></div>' +
+      '<div class="us-pane us-form" id="us-pane-details" role="tabpanel" aria-labelledby="us-tab-details"' + (F.tab === 'details' ? '' : ' hidden') + '>' + detailsHTML(V, A) + '</div>' +
+      '<div class="us-pane us-form" id="us-pane-access" role="tabpanel" aria-labelledby="us-tab-access"' + (F.tab === 'access' ? '' : ' hidden') + '>' + accessHTML(V, A) + '</div>';
+    var cnt = Object.keys(F.errors).length;
+    F.api.el.querySelector('[data-errcount]').textContent = F.submitted && cnt ? (cnt === 1 ? '1 field needs fixing' : cnt + ' fields need fixing') : '';
+    if (!first) {
+      F.api.body.scrollTop = scrollY;
+      if (keep) { var k = host.querySelector('[data-f="' + keep + '"],[data-mod="' + keep + '"]'); if (k) { try { k.focus({ preventScroll: true }); } catch (x) { k.focus(); } } }
+    }
+  }
+
+  function validate() {
+    var f = F.f, e = {};
+    if (!f.name.trim()) e.name = 'Name is required';
+    if (!f.email.trim()) e.email = 'Email is required';
+    if (F.mode === 'create' && f.password.length < 6) e.password = 'At least 6 characters';
+    return e;
+  }
+  function permsPayload(f) {
+    if (f.role === 'owner') return null;
+    var o = {};
+    MODULES.forEach(function (m) { var v = permValue(f.permissions, m.id); if (v !== undefined && v !== roleDefault(f.role, m.id)) o[m.id] = v; });
+    return Object.keys(o).length ? o : null;
+  }
+  function samePerms(a, b) { a = a || {}; b = b || {}; var ka = Object.keys(a).sort(), kb = Object.keys(b).sort(); return ka.join() === kb.join() && ka.every(function (k) { return a[k] === b[k]; }); }
+
+  function save() {
+    if (!F || F.busy) return;
+    var V = viewer(), f = F.f;
+    F.submitted = true;
+    F.errors = validate();
+    var em = f.email.trim().toLowerCase();
+    if (!F.errors.email && USERS.concat(TRASH).some(function (x) { return x.email.toLowerCase() === em && (!F.user || x.id !== F.user.id); })) F.errors.email = 'Email already in use';
+    if (Object.keys(F.errors).length) {
+      F.tab = 'details'; paintForm();
+      var first = F.api.el.querySelector('[aria-invalid="true"]');
+      if (first) { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); try { first.focus({ preventScroll: true }); } catch (x) { first.focus(); } }
+      return;
+    }
+    var perms = permsPayload(f);
+    if (F.mode === 'edit') {
+      var u = F.user;
+      if (isSelf(u, V) && (f.role !== u.role || !samePerms(perms, permsPayload({ role: u.role, permissions: u.permissions })) || f.is_active !== u.is_active)) {
+        H.toast(T.SELF_SERVER, { type: 'error' }); return;
+      }
+    }
+    var cur = F, btn = cur.api.el.querySelector('[data-save]');
+    cur.busy = true; btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true');
+    setTimeout(function () {
+      cur.busy = false; btn.classList.remove('is-loading'); btn.setAttribute('aria-busy', 'false');
+      if (F !== cur) return;     /* the panel was closed while saving: nothing is applied */
+      if (FAIL === 'save') { H.toast(cur.mode === 'edit' ? 'Could not save this user' : 'Could not create this user', { type: 'error' }); return; }
+      var name = f.name.trim();
+      if (cur.mode === 'create') {
+        USERS.push({ id: nextId++, name: name, email: f.email.trim(), phone: f.phone.trim(), role: f.role, permissions: perms, is_active: true, assignment_paused: false,
+          telegram_chat_id: f.telegram.trim(), last_login_at: null, created_at: D.NOW });
+        cur.api.close('saved'); render(); H.toast('User created — ' + name); return;
+      }
+      var u = cur.user, goingOff = u.is_active && !f.is_active;
+      u.name = name; u.email = f.email.trim(); u.phone = f.phone.trim(); u.telegram_chat_id = f.telegram.trim();
+      u.role = f.role; u.permissions = perms; u.assignment_paused = f.assignment_paused;
+      if (!goingOff) u.is_active = f.is_active;
+      cur.api.close('saved'); render(); H.toast('Updated — ' + name);
+      /* unticking Active saves the other edits first, then asks for the hand-over */
+      if (goingOff) setTimeout(function () { openHandover(u.id, 'deactivate'); }, 280);
+    }, 550);
+  }
+
+  /* form events (delegated on the document; the panel lives under <body>) */
+  document.addEventListener('input', function (e) {
+    if (!F || !e.target.closest('#us-form')) return;
+    var k = e.target.getAttribute('data-f');
+    if (k && e.target.type !== 'checkbox' && e.target.tagName !== 'SELECT') {
+      F.f[k] = e.target.value;
+      if (F.errors[k]) {
+        var still = validate()[k];
+        if (still) F.errors[k] = still; else delete F.errors[k];
+        var err = document.getElementById('us-f-' + k + '-e'); if (err) { err.hidden = !still; err.textContent = still || ''; }
+        e.target.setAttribute('aria-invalid', still ? 'true' : 'false');
+        var cnt = Object.keys(F.errors).length;
+        F.api.el.querySelector('[data-errcount]').textContent = cnt ? (cnt === 1 ? '1 field needs fixing' : cnt + ' fields need fixing') : '';
+      }
+    }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (F && t.closest('#us-form')) {
+      var f = F.f, k = t.getAttribute('data-f');
+      if (k === 'role') { var c = t.value; f.role = roleOfChoice(c); f.permissions = permsForChoice(f.permissions, c); paintForm(); return; }
+      if (k === 'is_active' || k === 'assignment_paused') { f[k] = t.checked; paintForm(); return; }
+      if (t.hasAttribute('data-mod')) { f.permissions = toggled(f.role, f.permissions, t.getAttribute('data-mod'), t.checked); paintForm(); return; }
+      if (t.hasAttribute('data-fullaccess')) {
+        if (t.checked) { f.role = 'admin'; f.permissions = withFull(f.permissions); } else f.permissions = withoutFull(f.permissions);
+        paintForm(); return;
+      }
+      if (t.hasAttribute('data-grant')) { f.permissions = toggled(f.role, f.permissions, 'team_grant', t.checked); paintForm(); return; }
+      return;
+    }
+    if (t.hasAttribute && t.hasAttribute('data-active')) {
+      var id = +t.getAttribute('data-active');
+      if (t.checked) activate(id);
+      else { t.checked = true; openHandover(id, 'deactivate'); }
+    }
+  });
+  function off(b) { return b.getAttribute('aria-disabled') === 'true'; }
+  document.addEventListener('click', function (e) {
+    var b;
+    if (!e.target.closest) return;
+    if ((b = e.target.closest('[data-new]'))) { openForm(null); return; }
+    if ((b = e.target.closest('[data-state-action]'))) { openForm(null); return; }
+    if ((b = e.target.closest('[data-edit]'))) { if (!off(b)) openForm(+b.getAttribute('data-edit'), b.getAttribute('data-tab')); else if (H.isPhone()) H.toast(b.getAttribute('data-tip') || editBlock(viewer(), byId(+b.getAttribute('data-edit')))); return; }
+    if ((b = e.target.closest('[data-pw]'))) { if (!off(b)) openPassword(+b.getAttribute('data-pw')); return; }
+    if ((b = e.target.closest('[data-remove]'))) { if (!off(b)) openHandover(+b.getAttribute('data-remove'), 'remove'); return; }
+    if ((b = e.target.closest('[data-restore]'))) { if (!off(b)) restore(+b.getAttribute('data-restore')); return; }
+    if (e.target.closest('#us-trash-btn')) { toggleTrash(); return; }
+    if (!F || !e.target.closest('#us-form')) return;
+    if ((b = e.target.closest('[data-save]'))) { save(); return; }
+    if ((b = e.target.closest('[data-tab-go]'))) { F.tab = b.getAttribute('data-tab-go'); paintForm(); var t = F.api.el.querySelector('[data-tab-go="' + F.tab + '"]'); if (t) t.focus(); return; }
+    if ((b = e.target.closest('[data-modreset]'))) { var r = copy(F.f.permissions); delete r[b.getAttribute('data-modreset')]; F.f.permissions = r; paintForm(); return; }
+    if ((b = e.target.closest('[data-resetall]'))) { if (!off(b)) { F.f.permissions = afterResetAll(F.f.permissions, viewer().isOwner); paintForm(); } return; }
+  });
+  document.addEventListener('keydown', function (e) {
+    var b = e.target.closest && e.target.closest('#us-form [data-tab-go]'); if (!b) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); F.tab = F.tab === 'details' ? 'access' : 'details'; paintForm(); var t = F.api.el.querySelector('[data-tab-go="' + F.tab + '"]'); if (t) t.focus(); }
+  });
+
+  document.addEventListener('hsim:role', function () { if (F) F.api.close('role'); render(); });
+  render();
+
+  /* Loading = skeleton list (phone: cards); Error = "Could not load users" + Retry. parts.js draws the block from ?state=. */
+  function adjustState() {
+    var st = H.state && H.state.current ? H.state.current() : '';
+    var slot = document.querySelector('#us-body > .state-slot');
+    if (st === 'error' && slot) { var btn = slot.querySelector('[data-state-retry]'); if (btn) { var svg = btn.querySelector('svg'); btn.textContent = 'Retry'; if (svg) btn.insertBefore(svg, btn.firstChild); } }
+    if (st === 'empty' && slot) { var tr = document.getElementById('us-trash'); tr.classList.remove('state-off'); tr.parentNode.insertBefore(slot, tr); }
+    paintCount();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', adjustState); else adjustState();
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-state-retry]')) setTimeout(paintCount, 800); });
+  /* ?layer=new | edit:<id> | access:<id> | handover:<id> | remove:<id> | pw:<id> | trash: open a layer at once (approval links and gates) */
+  var op = params.get('layer') || '';
+  if (op && H.canOpen('users')) setTimeout(function () {
+    var p = op.split(':'), id = +p[1];
+    if (p[0] === 'new') openForm(null);
+    else if (p[0] === 'edit') openForm(id);
+    else if (p[0] === 'access') openForm(id, 'access');
+    else if (p[0] === 'handover') openHandover(id, 'deactivate');
+    else if (p[0] === 'remove') openHandover(id, 'remove');
+    else if (p[0] === 'pw') openPassword(id);
+    else if (p[0] === 'trash') toggleTrash();
+  }, 60);
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>
