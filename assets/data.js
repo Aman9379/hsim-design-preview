@@ -675,7 +675,7 @@
   var IMPORTS = [
     { id: 3, filename: 'old-tracker-check.csv', by: 1, at: '2026-11-02 17:30', total: 5, duplicates: 5, failed: 0, status: 'done', problems: [] },
     { id: 1, filename: 'walkins-karnal-oct.csv', by: 2, at: '2026-10-05 11:00', total: 3, duplicates: 2, failed: 0, status: 'done', problems: [] },
-    { id: 2, filename: 'dav-seminar-nov.csv', by: 3, at: '2026-11-19 11:30', total: 3, duplicates: 1, failed: 1, status: 'done', problems: [{ sheet_row: 3, message: 'Phone number missing' }] }
+    { id: 2, filename: 'dav-seminar-nov.csv', by: 3, at: '2026-11-19 11:30', total: 3, duplicates: 1, failed: 1, status: 'done', problems: [{ sheet_row: 3, message: 'Name is required' }] }
   ];
   /* email templates (server/src/defaults/emailTemplates.js); the owner switched three on */
   var EMAIL_TEMPLATES = [
@@ -871,8 +871,8 @@
       }
       /* a stage move, and live closeForStage: Demo Initiated and Admission close the follow-up as done; Lost closes it as
          a stage closure (not counted), unless the same person has just called (then done, the owner's 30 Oct ruling) */
-      function enterStage(at, to, byId, note, opt, withCall) {
-        if (!moveStage(at, to, byId, note, opt) || !endsChase(to) || !S.fu) return;
+      function closeForStage(at, to, byId, withCall) {
+        if (!endsChase(to) || !S.fu) return;
         if (to === 'Demo Initiated') closeFu(at, 'done', byId, NOTE.DEMO_CLOSE);
         else if (STAGES[STAGE_IDX[to]].won) closeFu(at, 'done', byId, NOTE.STAGE_CLOSE + to);
         else {
@@ -880,6 +880,7 @@
           closeFu(at, called ? 'done' : 'cancelled', byId, (called ? NOTE.CALLED_LOST : NOTE.STAGE_CLOSE) + to);
         }
       }
+      function enterStage(at, to, byId, note, opt) { if (moveStage(at, to, byId, note, opt)) closeForStage(at, to, byId, false); }
 
       /* arrival */
       act({ type: ch.source === 'csv' ? 'imported' : 'created', at: created, byId: createdBy, source: ch.source, platform: ch.platform, importId: l.importId });
@@ -913,11 +914,11 @@
       evs.forEach(function (x) {
         var e = x.e, at = x.at, t = e[1], opt, byId;
         if (t === 'c') {
-          /* live logActivity order: the stage move (and the follow-up it closes), the call row, the close a Connected call
-             makes, then the next follow-up */
+          /* live logActivity order: the stage move, the call row, the follow-up close (the stage closure, or a Connected call)
+             and then the next follow-up */
           opt = e[7] || {}; byId = opt.by || S.owner;
           var status = ST[e[2]] || e[2], toStage = e[6] && e[6] !== S.stage ? e[6] : '', next = e[5] ? full(e[5]) : null;
-          if (toStage) enterStage(at, toStage, byId, null, opt, true);
+          if (toStage) moveStage(at, toStage, byId, null, opt);
           var dropped = null;
           if (next && endsChase(S.stage)) { dropped = next; next = null; }
           var c = { id: ++ids.call, lead_id: id, lead: l, at: at, byId: byId, status: status, connected: status === 'Connected',
@@ -926,12 +927,13 @@
           calls.push(c); S.calls.push(c); S.lastCallAt = at; S.lastCallBy[byId] = at;
           act({ type: 'call', at: at, byId: byId, call_status: status, outcome: c.outcome, note: c.note, next_action: c.nextAction, callId: c.id, logged_at: c.logged_at });
           if (c.connected) S.missed = 0; else S.missed++;
-          if (c.connected && S.fu) closeFu(at, 'done', byId, NOTE.CALL_CLOSE);
+          if (toStage && endsChase(S.stage)) closeForStage(at, S.stage, byId, true);
+          else if (c.connected && S.fu) closeFu(at, 'done', byId, NOTE.CALL_CLOSE);
           if (next) newFu(at, next, byId, Object.prototype.hasOwnProperty.call(opt, 'reason') ? reasonOf(opt.reason) : reasonOf(c.note));
         } else if (t === 's') {
           opt = e[5] || {}; byId = opt.by || S.owner;
           var snext = e[4] ? full(e[4]) : null;
-          enterStage(at, e[2], byId, e[3] || null, opt, false);
+          enterStage(at, e[2], byId, e[3] || null, opt);
           if (snext && !endsChase(S.stage)) newFu(at, snext, byId, reasonOf(e[3]));
         } else if (t === 'w') {
           byId = (e[4] || {}).by || S.owner;
@@ -1973,9 +1975,10 @@
 
   /* lead-new.html hands each save to the next page through sessionStorage 'hsim.added' ({ kind: 'created' | 'reenquiry',
      data }); replaying it here makes the new lead (or the re-enquiry note and date) real on every page of this tab */
-  function replaySession() {
+  function replaySession(given) {
     var list = [];
-    try { list = JSON.parse((root.sessionStorage && root.sessionStorage.getItem('hsim.added')) || '[]') || []; } catch (e) { list = []; }
+    if (given) list = given;
+    else try { list = JSON.parse((root.sessionStorage && root.sessionStorage.getItem('hsim.added')) || '[]') || []; } catch (e) { list = []; }
     list.forEach(function (x) {
       try {
         var d = x && x.data; if (!d) return;
@@ -2082,7 +2085,7 @@
 
   /* ======================================================================== publish */
   var D = {
-    version: '11dec-1',
+    version: '11dec-2',
     TODAY: TODAY, NOW: NOW, YEAR: YEAR, FIRST_DAY: FIRST_DAY, TRACKED_SINCE: TRACKED_SINCE,
     nowDate: function () { return parse(NOW); },
     fmt: fmt,
@@ -2092,6 +2095,8 @@
     stageTone: function (s) { var x = STAGES[STAGE_IDX[s]]; return x ? x.tone : ''; },
     stageIndex: function (s) { return STAGE_IDX[s]; },
     isClosedStage: function (s) { var x = STAGES[STAGE_IDX[s]]; return !!x && x.terminal; },
+    /* live chaseRule.endsChase: Demo Initiated, Admission, Lost take no next follow-up */
+    endsChase: endsChase,
 
     /* people */
     users: USERS, user: user, userBy: userBy, modules: MODULES, roleDefaults: ROLE_DEFAULTS,
@@ -2209,6 +2214,7 @@
 
   build();
   /* this tab's hand-offs from + New lead (lead-new.html), replayed on load; D.reset() leaves them out */
+  D.replay = function (list) { return replaySession(list || null); };
   D.sessionReplayed = replaySession();
   D.sessionAdds = true;
   root.HSIM_DATA = D;
