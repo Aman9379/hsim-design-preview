@@ -28,7 +28,9 @@
 <style>
   /* Users (live: web/src/pages/Users.tsx, lib/fullAccess.ts, lib/lastActive.ts, lib/handoverWords.ts). Page-only styles.
      Laptop (>= 1024): one list card of rich rows + Trash card; add/edit in a right side panel; hand-over and password as dialogs.
-     Phone/tablet (< 1024): user cards (one column on phone, two on tablet); add/edit is a full bottom sheet; "+" floats above the tab bar. */
+     Phone/tablet (< 1024): one list card of compact person rows (avatar, name, badges, last active, Active switch); tapping a row
+     opens the person sheet (email, phone, Telegram, last-active lines, Edit / Reset password / Remove with their lock reasons);
+     add/edit is a full bottom sheet; New User is the full-width primary button under the title. */
   #hsim-tip { white-space: pre-line; }
 
   .us-titlerow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
@@ -58,6 +60,14 @@
   .us-c-active { width: 80px; text-align: center !important; }
   .us-c-last { width: 128px; }
   .us-c-acts { width: 156px; }
+  /* wide screens: the spare width is shared by every column (not all given to Name), so no empty band opens before Email */
+  @media (min-width: 1600px) {
+    .us-c-name, .us-c-email { width: 22%; }
+    .us-c-phone, .us-c-last { width: 12%; }
+    .us-c-tg { width: 8%; }
+    .us-c-active { width: 6%; }
+    .us-c-acts { width: auto; }
+  }
   .us-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .us-who__text { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   .us-who__name { font: 600 15px/1.25 var(--font-text); color: var(--ink); }
@@ -76,30 +86,37 @@
   @media (hover: hover) { .us-sw input:not(:disabled):hover { box-shadow: 0 0 0 4px rgba(23, 119, 255, .18); } }
   .us-sw.is-locked { cursor: not-allowed; }
 
-  /* ---------------- cards (phone + tablet) */
-  .us-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  @media (min-width: 768px) { .us-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); } }
-  .us-ucard { display: flex; flex-direction: column; gap: 10px; }
-  .us-ucard__top { display: flex; align-items: flex-start; gap: 12px; }
-  .us-ucard__email { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
-  .us-ucard__line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14px; color: var(--ink-2); }
-  .us-ucard__muted { color: var(--muted); }
-  .us-ucard__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
-  .us-ucard__last { font-size: 14px; color: var(--muted); text-align: right; }
-  .us-ucard__last.is-now { color: var(--good); font-weight: 600; }
-  .us-ucard__btns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-  .us-ucard__btns .btn { min-height: 44px; padding: 0 10px; }
+  /* ---------------- person rows (phone + tablet): one compact row per person, the row opens the person sheet */
+  .us-plist { padding-top: 6px; padding-bottom: 6px; }
+  .us-pitems { list-style: none; margin: 0; padding: 0; }
+  .us-pitem { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .us-pitem + .us-pitem { border-top: 1px solid var(--line); }
+  /* the row button reaches 8 px into the card padding (hover/press fill), so its content still starts at the card inset */
+  .us-prow { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; margin: 0 0 0 -8px; padding: 10px 8px;
+    border: 0; border-radius: 14px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--dur) ease; }
+  @media (hover: hover) { .us-prow:hover { background: var(--tile); } }
+  .us-prow:active { background: var(--tile); }
+  .us-prow:focus-visible { outline: none; box-shadow: var(--ring); }
+  .us-prow__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .us-prow__name { font: 600 15px/1.3 var(--font-text); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .us-prow__last { font-size: 14px; line-height: 1.3; color: var(--muted); }
+  .us-prow__last.is-now { color: var(--good); font-weight: 600; }
+  .us-pitem .us-sw { flex: none; min-width: 44px; min-height: 44px; justify-content: flex-end; }
+  .us-muted { color: var(--muted); }
   .us-why { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
-  .us-whys { display: flex; flex-direction: column; gap: 2px; }
 
-  .us-fab { position: fixed; right: 16px; bottom: calc(var(--shell-bottom, 0px) + 16px); z-index: 30; width: 56px; height: 56px; border-radius: 50%;
-    display: grid; place-items: center; border: 0; background: var(--brand-btn); color: #fff; box-shadow: 0 10px 24px rgba(23, 119, 255, .38); cursor: pointer;
-    transition: background var(--dur) ease, transform 80ms ease; }
-  .us-fab .ic { width: 26px; height: 26px; stroke-width: 2.2; }
-  @media (hover: hover) { .us-fab:hover { background: var(--brand-btn-hover); } }
-  .us-fab:active { transform: scale(.95); }
-  .us-fabspace { height: 72px; }
-  html.sheet-lock .us-fab { display: none; }
+  /* the person sheet */
+  .us-person__top { display: flex; align-items: center; gap: 12px; }
+  .us-facts { margin: 0; display: flex; flex-direction: column; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+  .us-fact { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 12px 14px; }
+  .us-fact + .us-fact { border-top: 1px solid var(--line); }
+  .us-fact dt { font-size: 14px; color: var(--muted); }
+  .us-fact dd { margin: 0; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+  .us-fact dd .us-why { margin-top: 2px; }
+  .us-fact__lines { display: block; margin-top: 2px; color: var(--muted); white-space: pre-line; }
+  .us-pacts .sheet-action[aria-disabled='true'] { cursor: not-allowed; color: var(--muted); }
+  .us-pacts .sheet-action[aria-disabled='true'] .sheet-action__ic { background: var(--tile); color: var(--muted); }
+  @media (hover: hover) { .us-pacts .sheet-action[aria-disabled='true']:hover { background: transparent; } }
 
   /* ---------------- Trash */
   .us-trash { margin-top: var(--gap); }
@@ -114,6 +131,7 @@
   .us-tcard { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; }
   .us-tcard + .us-tcard { border-top: 1px solid var(--line); }
   .us-tcard .btn { align-self: flex-start; min-height: 44px; }
+  .us-tcard__email { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
 
   /* ---------------- the add/edit panel and sheet */
   .us-form { display: flex; flex-direction: column; gap: 16px; }
@@ -157,7 +175,13 @@
   .us-commonlock .ic { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--muted); }
   .us-foot { display: flex; align-items: center; gap: 10px; width: 100%; }
   .us-foot__err { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--bad); }
-  .us-segwrap { position: sticky; top: -4px; z-index: 2; padding: 4px 0 8px; }
+  /* sticky Details | Access tabs: a full-width glass band (same glass as the panel) from edge to edge of the panel body, so nothing
+     shows through above or below the pill while the form scrolls; a hairline appears under it once it is stuck.
+     top: -4px cancels the panel body's 4 px top padding (Chrome sticks to the padding's inner edge), so the band meets the head. */
+  .us-segwrap { position: sticky; top: -4px; z-index: 2; margin: 0 -24px; padding: 4px 24px 8px;
+    background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+    border-bottom: 1px solid transparent; transition: border-color var(--dur) ease; }
+  .us-segwrap.is-stuck { border-bottom-color: rgba(15, 23, 42, .08); }
 
   /* ---------------- hand-over */
   .us-ho > * + * { margin-top: 14px; }
@@ -174,6 +198,7 @@
 
   @media (max-width: 767.98px) {
     .us-count { min-height: 28px; font-size: 14px; }
+    .us-segwrap { margin: 0 -20px; padding: 4px 20px 8px; }
     .us-dfoot .sheet-btn--ghost { flex: 0 0 auto; }
     .us-dfoot > .sheet-btn:not(.sheet-btn--ghost) { flex: 1; }
     .us-foot .btn--ghost { flex: 0 0 auto; }
@@ -184,6 +209,7 @@
     .us-why { font-size: 14px; }
     .us-lock, .us-full__hint, .us-acchead__hint, .us-sheethead__lines { font-size: 14px; }
     .us-mrow__cap, .us-mrow__why { font-size: 13px; }
+    .us-pacts .sheet-action__sub { font-size: 14px; line-height: 1.4; }
   }
 </style>
 </head>
@@ -198,7 +224,7 @@
         </div>
         <p class="b-head__sub">Who can sign in, and what each person is allowed to reach.</p>
       </div>
-      <div class="b-head__tools hide-phone">
+      <div class="b-head__tools">
         <button class="btn btn--primary" type="button" data-new>
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>New User</span>
         </button>
@@ -224,7 +250,9 @@
           <tbody id="us-rows"></tbody>
         </table>
       </section>
-      <div class="us-cards only-small" id="us-cards" role="list" aria-label="Users"></div>
+      <section class="card us-plist only-small" aria-label="Users">
+        <ul class="us-pitems" id="us-people"></ul>
+      </section>
 
       <section class="card us-trash" id="us-trash" aria-labelledby="us-trash-t">
         <div class="card__head">
@@ -237,10 +265,6 @@
         <div class="us-trash__body" id="us-trash-body"></div>
       </section>
     </div>
-    <div class="us-fabspace only-phone" aria-hidden="true"></div>
-    <button class="us-fab only-phone" type="button" data-new aria-label="New user" data-tip="New user">
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
-    </button>
   </div>
 </main>
 
@@ -250,7 +274,7 @@
   HSIM.mountShell({ active: 'more', title: 'Users', page: 'users', back: { label: 'Home', href: 'home.html' } });
 
   var esc = H.esc, params = new URLSearchParams(location.search);
-  var FAIL = params.get('fail') || '';           /* ?fail=handover | save | trash: show the live error paths */
+  var FAIL = params.get('fail') || '';           /* ?fail=handover | offboard | save | trash: show the live error paths */
   var GIVER = params.get('giver') === '1';        /* preview an admin who can give Team live (team_grant, 069) */
 
   /* ================================================================== live rules (lib/auth.tsx, lib/fullAccess.ts) */
@@ -337,6 +361,9 @@
     return { id: u.id, name: u.name, email: u.email, phone: '', role: u.role, permissions: null, is_active: false, assignment_paused: false,
       telegram_chat_id: '', last_login_at: null, deleted_at: u.deleted_at };
   });
+  /* ?giver=1: the admin persona holds Team live and "Can give Team live to others" (live: a giver is an active admin holding team +
+     team_grant, lib/auth teamGiverOf), so her own row, badge and Access tab agree with the powers the preview gives her */
+  if (GIVER) USERS.forEach(function (u) { if (u.id === H.person().id && u.role === 'admin') { u.permissions = copy(u.permissions); u.permissions.team = true; u.permissions.team_grant = true; } });
   var HANDED = {};          /* people whose work was already handed over on this visit */
   var nextId = Math.max.apply(null, USERS.concat(TRASH).map(function (u) { return u.id; })) + 1;
   function byId(id) { return USERS.filter(function (u) { return u.id === id; })[0] || null; }
@@ -424,11 +451,13 @@
     var cls = c === 'owner' ? 'us-b-owner' : c === 'admin' ? 'badge--blue' : c === 'master_counsellor' ? 'badge--warn' : 'us-b-counsellor';
     return '<span class="badge ' + cls + '">' + CHOICE_LABEL[c] + '</span>';
   }
-  function badges(u) {
+  function badges(u, plain) {
     var b = roleBadge(u);
     if (!u.is_active) b += '<span class="badge">Inactive</span>';
     if (u.is_active && u.assignment_paused) b += '<span class="badge badge--warn">Away</span>';
     var a = accessBadge(u);
+    /* plain: inside a row that is itself a button, so the access badges are words, not buttons */
+    if (plain) { if (a) b += '<span class="badge ' + (a === 'full' ? 'badge--good">Full access' : 'badge--warn">Custom access') + '</span>'; return '<span class="us-badges">' + b + '</span>'; }
     if (a === 'full') b += '<button class="badge badge--good us-badgebtn" type="button" data-edit="' + u.id + '" data-tab="access" data-tip="Every section, Team live included">Full access</button>';
     if (a === 'custom') b += '<button class="badge badge--warn us-badgebtn" type="button" data-edit="' + u.id + '" data-tab="access" data-tip="Open this person\'s Access">Custom access</button>';
     return '<span class="us-badges">' + b + '</span>';
@@ -458,31 +487,65 @@
     return '<tr data-row="' + u.id + '">' +
       '<td><div class="us-who">' + avatar(u) + '<div class="us-who__text"><span class="us-who__name us-ell" title="' + esc(u.name) + '">' + esc(u.name) + '</span>' + badges(u) + '</div></div></td>' +
       '<td><span class="us-ell" title="' + esc(u.email) + '">' + esc(u.email) + '</span></td>' +
-      '<td class="tabnum nowrap">' + (u.phone ? esc(D.fmt.phone(u.phone)) : '<span class="us-ucard__muted">—</span>') + '</td>' +
+      '<td class="tabnum nowrap">' + (u.phone ? esc(D.fmt.phone(u.phone)) : '<span class="us-muted">—</span>') + '</td>' +
       '<td>' + tg + '</td>' +
       '<td><div class="us-mid">' + activeSwitch(V, u, false) + '</div></td>' +
       '<td><span class="us-last' + (isSelf(u, V) ? ' is-now' : '') + '"' + (lt ? ' tabindex="0"' + tipAttr(lt) : '') + '>' + esc(lastCell(u, V)) + '</span></td>' +
       '<td><div class="us-acts">' + acts + '</div></td>' +
     '</tr>';
   }
-  function wordBtn(kind, u, label, block, danger) {
-    return '<button class="btn btn--sm' + (danger ? ' btn--danger-soft' : '') + '" type="button" data-' + kind + '="' + u.id + '"' +
-      (block ? ' aria-disabled="true"' : '') + ' aria-label="' + esc(label + ' — ' + u.name) + '">' + label + '</button>';
+  /* phone + tablet: one compact row per person; the row opens the person sheet, the switch stays on the row */
+  function personRowHTML(V, u) {
+    return '<li class="us-pitem" data-person-row="' + u.id + '">' +
+      '<button class="us-prow" type="button" data-person="' + u.id + '" aria-label="' + esc(u.name + ' — open details and actions') + '">' + avatar(u, true) +
+        '<span class="us-prow__text"><span class="us-prow__name">' + esc(u.name) + '</span>' + badges(u, true) +
+        '<span class="us-prow__last' + (isSelf(u, V) ? ' is-now' : '') + '">' + esc(lastCardLine(u, V)) + '</span></span></button>' +
+      activeSwitch(V, u, false) +
+    '</li>';
   }
-  function cardHTML(V, u) {
-    var blockers = [activeBlock(V, u), editBlock(V, u), V.isOwner ? resetBlock(V, u) : undefined, removeBlock(V, u)].filter(Boolean)
-      .filter(function (b, i, a) { return a.indexOf(b) === i; });
-    var btns = wordBtn('edit', u, 'Edit', editBlock(V, u)) + (V.isOwner ? wordBtn('pw', u, 'Password', resetBlock(V, u)) : '') + wordBtn('remove', u, 'Remove', removeBlock(V, u), true);
-    return '<article class="card us-ucard" role="listitem" data-card="' + u.id + '">' +
-      '<div class="us-ucard__top">' + avatar(u, true) + '<div class="us-who__text"><span class="us-who__name">' + esc(u.name) + '</span>' + badges(u) + '</div></div>' +
-      '<span class="us-ucard__email">' + esc(u.email) + '</span>' +
-      '<div class="us-ucard__line"><span class="tabnum' + (u.phone ? '' : ' us-ucard__muted') + '">' + (u.phone ? esc(D.fmt.phone(u.phone)) : 'No phone') + '</span>' +
-        (u.telegram_chat_id ? '<span class="badge badge--good">' + H.icon('check') + 'Telegram</span>' : '<span class="us-ucard__muted">No Telegram alerts</span>') + '</div>' +
-      '<div class="us-ucard__foot">' + activeSwitch(V, u, true) +
-        '<span class="us-ucard__last' + (isSelf(u, V) ? ' is-now' : '') + '">' + esc(lastCardLine(u, V)) + '</span></div>' +
-      '<div class="us-ucard__btns">' + btns + '</div>' +
-      (blockers.length ? '<div class="us-whys">' + blockers.map(function (b) { return '<p class="us-why">' + esc(b) + '</p>'; }).join('') + '</div>' : '') +
-    '</article>';
+
+  /* the person sheet (phone + tablet): everything the laptop row shows, then the actions with their lock reasons */
+  var P = null;   /* the open person sheet: { id, api } */
+  function personBody(V, u) {
+    var lt = lastTitle(u, V), ab = activeBlock(V, u);
+    var tg = u.telegram_chat_id ? '<span class="badge badge--good">' + H.icon('check') + 'Set</span>' : '<span class="us-muted">No Telegram chat ID set — alerts will not be delivered</span>';
+    function fact(k, v) { return '<div class="us-fact"><dt>' + k + '</dt><dd>' + v + '</dd></div>'; }
+    function act(kind, label, icon, block, sub, tone) {
+      return '<li><button class="sheet-action' + (tone ? ' sheet-action--' + tone : '') + '" type="button" data-pact="' + kind + '"' + (block ? ' aria-disabled="true"' : '') + '>' +
+        '<span class="sheet-action__ic">' + H.icon(icon) + '</span><span>' + esc(label) + ((block || sub) ? '<span class="sheet-action__sub">' + esc(block || sub) + '</span>' : '') + '</span></button></li>';
+    }
+    return '<div class="us-person__top">' + avatar(u, true) + badges(u) + '</div>' +
+      '<dl class="us-facts">' +
+        fact('Email', esc(u.email)) +
+        fact('Phone', u.phone ? '<span class="tabnum">' + esc(D.fmt.phone(u.phone)) + '</span>' : '<span class="us-muted">—</span>') +
+        fact('Telegram', tg) +
+        fact('Active', (u.is_active ? 'Active — can sign in' : 'Inactive — cannot sign in') + (ab ? '<p class="us-why">' + esc(ab) + '</p>' : '')) +
+        fact('Last active', '<b class="' + (isSelf(u, V) ? 'us-prow__last is-now' : '') + '">' + esc(lastCell(u, V)) + '</b>' + (lt ? '<span class="us-fact__lines">' + esc(lt) + '</span>' : '')) +
+      '</dl>' +
+      '<ul class="sheet-actions us-pacts">' +
+        act('edit', 'Edit', 'edit', editBlock(V, u), 'Details and access') +
+        (V.isOwner ? act('pw', 'Reset password', 'key', resetBlock(V, u), '') : '') +
+        act('remove', 'Remove', 'trash', removeBlock(V, u), 'Their leads move to somebody else first', removeBlock(V, u) ? '' : 'bad') +
+      '</ul>';
+  }
+  function openPerson(id) {
+    var u = byId(id); if (!u) return;
+    if (P) P.api.close('replace');
+    var api = H.sheet({ id: 'us-person', title: u.name, body: '<div class="us-person" data-pbody>' + personBody(viewer(), u) + '</div>', onClose: function () { if (P && P.api === api) P = null; } });
+    P = { id: id, api: api };
+    api.el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pact]'); if (!b || off(b)) return;
+      var kind = b.getAttribute('data-pact');
+      fromPerson(function () { if (kind === 'edit') openForm(id); else if (kind === 'pw') openPassword(id); else if (kind === 'remove') openHandover(id, 'remove'); });
+    });
+  }
+  /* close the person sheet first (its history entry goes back), then open the next layer */
+  function fromPerson(fn) { if (!P) { fn(); return; } P.api.close('action'); P = null; setTimeout(fn, 280); }
+  function repaintPerson() {
+    if (!P) return;
+    var u = byId(P.id); if (!u) { P.api.close('gone'); P = null; return; }
+    var host = P.api.el.querySelector('[data-pbody]'); if (host) host.innerHTML = personBody(viewer(), u);
+    var t = P.api.el.querySelector('.sheet-title'); if (t) t.textContent = u.name;
   }
 
   /* ================================================================== list render */
@@ -491,11 +554,18 @@
     var page = document.getElementById('us-page');
     var allowed = H.canOpen('users');
     page.hidden = !allowed;
-    if (!allowed) { H.closeSheet && H.closeSheet(); return; }
+    if (!allowed) {
+      H.closeSheet && H.closeSheet();
+      /* the shell's preview note says the page is "shown here"; this page stays closed, as on live, so the note says that */
+      var note = document.querySelector('.b-rolenote span');
+      if (note) note.innerHTML = '<b>' + esc(H.person().label) + 's do not have Users on live.</b> They cannot open this page.';
+      return;
+    }
     var V = viewer();
     document.getElementById('us-rows').innerHTML = USERS.map(function (u) { return rowHTML(V, u); }).join('');
-    document.getElementById('us-cards').innerHTML = USERS.map(function (u) { return cardHTML(V, u); }).join('');
+    document.getElementById('us-people').innerHTML = USERS.map(function (u) { return personRowHTML(V, u); }).join('');
     paintCount();
+    repaintPerson();
     renderTrash();
   }
   function paintCount() {
@@ -531,7 +601,7 @@
       '<div class="us-tcards only-small">' + rows.map(function (u) {
         var lock = reactivateLock(V, u);
         return '<div class="us-tcard"><div class="us-badges"><span class="us-who__name">' + esc(u.name) + '</span>' + roleBadge(u) + '</div>' +
-          '<span class="us-ucard__email">' + esc(u.email) + '</span><span class="us-ucard__muted">Removed ' + esc(timeAgo(u.deleted_at)) + '</span>' + restoreBtn(u) +
+          '<span class="us-tcard__email">' + esc(u.email) + '</span><span class="us-muted">Removed ' + esc(timeAgo(u.deleted_at)) + '</span>' + restoreBtn(u) +
           (lock ? '<p class="us-why">' + esc(lock) + '</p>' : '') + '</div>';
       }).join('') + '</div>';
   }
@@ -610,7 +680,7 @@
         else {
           var line = splitLine(p.pending, p.back);
           h += '<div class="us-hold"><p class="us-hold__t">Their pipeline needs a new owner</p><p><b>' + p.open + '</b> ' + (p.open === 1 ? 'open lead' : 'open leads') + ' and <b>' + p.pending + '</b> ' +
-            (p.pending === 1 ? 'pending follow-up is' : 'pending follow-ups are') + ' still theirs. Left as they are, nobody gets the reminders for them.</p>' + (line ? '<p style="margin-top:6px">' + esc(line) + '</p>' : '') + '</div>';
+            (p.pending === 1 ? 'pending follow-up' : 'pending follow-ups') + ' are still theirs. Left as they are, nobody gets the reminders for them.</p>' + (line ? '<p style="margin-top:6px">' + esc(line) + '</p>' : '') + '</div>';
           h += '<div class="field"><label class="field__label" for="us-ho-to">Move their ' + plural(p.open, 'open lead', 'open leads') + ' to</label>' +
             '<select class="select" id="us-ho-to" data-ho-to aria-describedby="us-ho-hint"><option value="">Choose who takes over…</option>' +
             candidates(u).map(function (c) { return '<option value="' + c.id + '"' + (String(c.id) === st.choice ? ' selected' : '') + '>' + esc(c.name) + ' (' + CHOICE_LABEL[c.role] + ')</option>'; }).join('') +
@@ -638,6 +708,8 @@
       if (goBlock()) { H.toast(goBlock(), { type: 'warn' }); return; }
       st.busy = true; api.setBusy(go, true);
       setTimeout(function () {
+        /* ?fail=offboard: the server refuses; the sheet stays open with the choice kept (Users.tsx:813, 831) */
+        if (FAIL === 'offboard') { st.busy = false; api.setBusy(go, false); H.toast(remove ? 'Could not remove this user' : 'Could not deactivate this user', { type: 'error' }); return; }
         var to = st.choice && st.choice !== 'none' ? byId(+st.choice) : null;
         var p = st.p, r = { to: to ? { id: to.id, name: to.name } : null, leads: p.open, followups: Math.max(0, p.pending - p.back), back: p.back };
         HANDED[u.id] = true;
@@ -690,7 +762,7 @@
       f: u ? { name: u.name, email: u.email, password: '', role: u.role, phone: u.phone, telegram: u.telegram_chat_id, is_active: u.is_active, assignment_paused: !!u.assignment_paused, permissions: copy(u.permissions) }
            : { name: '', email: '', password: '', role: 'counsellor', phone: '', telegram: '', is_active: true, assignment_paused: false, permissions: {} } };
     var title = u ? 'Edit — ' + u.name : 'New user';
-    var sub = u ? CHOICE_LABEL[choiceOf(u.role, u.permissions)] + ' · ' + u.email : 'Add a person to the team.';
+    var sub = u ? CHOICE_LABEL[choiceOf(u.role, u.permissions)] + ' · ' + u.email : '';   /* live's New user dialog has a title only */
     F.api = H.panel({
       id: 'us-form', wide: true, title: title, sub: sub,
       body: '<div class="us-form" data-form></div>',
@@ -699,6 +771,7 @@
         '<button class="btn btn--primary" type="button" data-save>' + (u ? 'Save changes' : 'Create user') + '</button></div>',
       onClose: function () { F = null; }
     });
+    F.api.body.addEventListener('scroll', stuck, { passive: true });
     paintForm(true);
   }
 
@@ -765,7 +838,7 @@
     var roleLock = A.tl.role;
     function field(key, label, input, hint) {
       return '<div class="field" data-field="' + key + '">' + '<label class="field__label" for="us-f-' + key + '">' + label + '</label>' + input +
-        (hint ? '<p class="field__hint" id="us-f-' + key + '-h">' + esc(hint) + '</p>' : '') +
+        (hint ? '<p class="field__hint" id="us-f-' + key + '-h"' + (e[key] ? ' hidden' : '') + '>' + esc(hint) + '</p>' : '') +   /* one line: the error replaces the hint */
         '<p class="field__err" id="us-f-' + key + '-e"' + (e[key] ? '' : ' hidden') + '>' + esc(e[key] || '') + '</p></div>';
     }
     function inp(key, type, ph, extra) {
@@ -846,12 +919,20 @@
       '</div></div>' +
       '<div class="us-pane us-form" id="us-pane-details" role="tabpanel" aria-labelledby="us-tab-details"' + (F.tab === 'details' ? '' : ' hidden') + '>' + detailsHTML(V, A) + '</div>' +
       '<div class="us-pane us-form" id="us-pane-access" role="tabpanel" aria-labelledby="us-tab-access"' + (F.tab === 'access' ? '' : ' hidden') + '>' + accessHTML(V, A) + '</div>';
+    stuck();
     var cnt = Object.keys(F.errors).length;
     F.api.el.querySelector('[data-errcount]').textContent = F.submitted && cnt ? (cnt === 1 ? '1 field needs fixing' : cnt + ' fields need fixing') : '';
     if (!first) {
       F.api.body.scrollTop = scrollY;
       if (keep) { var k = host.querySelector('[data-f="' + keep + '"],[data-mod="' + keep + '"]'); if (k) { try { k.focus({ preventScroll: true }); } catch (x) { k.focus(); } } }
     }
+  }
+
+  /* the hairline under the sticky tabs shows only once content scrolls beneath them */
+  function stuck() {
+    if (!F) return;
+    var w = F.api.el.querySelector('.us-segwrap'); if (!w) return;
+    w.classList.toggle('is-stuck', F.api.body.scrollTop > 0 && w.getBoundingClientRect().top - F.api.body.getBoundingClientRect().top < 1);
   }
 
   function validate() {
@@ -894,7 +975,7 @@
     setTimeout(function () {
       cur.busy = false; btn.classList.remove('is-loading'); btn.setAttribute('aria-busy', 'false');
       if (F !== cur) return;     /* the panel was closed while saving: nothing is applied */
-      if (FAIL === 'save') { H.toast(cur.mode === 'edit' ? 'Could not save this user' : 'Could not create this user', { type: 'error' }); return; }
+      if (FAIL === 'save') { H.toast(cur.mode === 'edit' ? 'Could not update user' : 'Could not create user', { type: 'error' }); return; }
       var name = f.name.trim();
       if (cur.mode === 'create') {
         USERS.push({ id: nextId++, name: name, email: f.email.trim(), phone: f.phone.trim(), role: f.role, permissions: perms, is_active: true, assignment_paused: false,
@@ -921,6 +1002,7 @@
         var still = validate()[k];
         if (still) F.errors[k] = still; else delete F.errors[k];
         var err = document.getElementById('us-f-' + k + '-e'); if (err) { err.hidden = !still; err.textContent = still || ''; }
+        var hn = document.getElementById('us-f-' + k + '-h'); if (hn) hn.hidden = !!still;
         e.target.setAttribute('aria-invalid', still ? 'true' : 'false');
         var cnt = Object.keys(F.errors).length;
         F.api.el.querySelector('[data-errcount]').textContent = cnt ? (cnt === 1 ? '1 field needs fixing' : cnt + ' fields need fixing') : '';
@@ -953,7 +1035,8 @@
     if (!e.target.closest) return;
     if ((b = e.target.closest('[data-new]'))) { openForm(null); return; }
     if ((b = e.target.closest('[data-state-action]'))) { openForm(null); return; }
-    if ((b = e.target.closest('[data-edit]'))) { if (!off(b)) openForm(+b.getAttribute('data-edit'), b.getAttribute('data-tab')); else if (H.isPhone()) H.toast(b.getAttribute('data-tip') || editBlock(viewer(), byId(+b.getAttribute('data-edit')))); return; }
+    if ((b = e.target.closest('[data-person]'))) { openPerson(+b.getAttribute('data-person')); return; }
+    if ((b = e.target.closest('[data-edit]'))) { var eid = +b.getAttribute('data-edit'), etab = b.getAttribute('data-tab'); if (!off(b)) fromPerson(function () { openForm(eid, etab); }); else if (H.isPhone()) H.toast(b.getAttribute('data-tip') || editBlock(viewer(), byId(eid))); return; }
     if ((b = e.target.closest('[data-pw]'))) { if (!off(b)) openPassword(+b.getAttribute('data-pw')); return; }
     if ((b = e.target.closest('[data-remove]'))) { if (!off(b)) openHandover(+b.getAttribute('data-remove'), 'remove'); return; }
     if ((b = e.target.closest('[data-restore]'))) { if (!off(b)) restore(+b.getAttribute('data-restore')); return; }
@@ -969,7 +1052,7 @@
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); F.tab = F.tab === 'details' ? 'access' : 'details'; paintForm(); var t = F.api.el.querySelector('[data-tab-go="' + F.tab + '"]'); if (t) t.focus(); }
   });
 
-  document.addEventListener('hsim:role', function () { if (F) F.api.close('role'); render(); });
+  document.addEventListener('hsim:role', function () { if (F) F.api.close('role'); if (P) { P.api.close('role'); P = null; } render(); });
   render();
 
   /* Loading = skeleton list (phone: cards); Error = "Could not load users" + Retry. parts.js draws the block from ?state=. */
