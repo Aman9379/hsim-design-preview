@@ -391,6 +391,7 @@ html.b-scrolled .b-top__in {
   .b-appbar .b-appbar__back { margin-left: -8px; }
   .b-logo--sm { padding: 0; min-height: 44px; min-width: 44px; justify-content: center; margin-left: -5px; }
   .b-logo--sm .b-logo__mark { width: 34px; height: 34px; border-radius: 11px; font-size: 16px; }
+  @media (hover: hover) { .b-logo--sm:hover { background: var(--tile); } }
   .b-appbar__title { flex: 1; min-width: 0; margin: 0; font: 600 19px/1.2 var(--font-title); letter-spacing: -.01em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .16s ease; }
   /* large title on screen: the bar's small title waits until it scrolls under the bar */
   html.b-bigtitle .b-appbar__title { opacity: 0; }
