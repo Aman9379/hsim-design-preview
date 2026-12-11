@@ -6,6 +6,8 @@
   'use strict';
   var D = window.HSIM_DATA; if (!D || D.settingsPage) return;
   var fmt = D.fmt, S = D.settings || {};
+  /* fmt.when() starts with a capital ("Today, 4:10 PM"); inside a sentence it reads lower case */
+  var when = function (at) { var w = fmt.when(at); return /^(Today|Yesterday)/.test(w) ? w.charAt(0).toLowerCase() + w.slice(1) : w; };
   var ads = (D.spend && D.spend.ads) || [];
   var accts = (D.spend && D.spend.accounts) || [];
   var marks = (D.spend && D.spend.smsMarks) || [];
@@ -95,13 +97,13 @@
     templates: (D.waTemplates || []).map(function (t) { return { name: t.name, text: t.text }; }),
     status: {
       telegram: { state: 'ok', message: 'The bot can post to ' + ((S.telegram || {}).group || 'HSIM Leads') + '.' },
-      fb1: { state: 'ok', message: 'Reading ' + fbForms(1) + ' lead forms on ' + S.facebook.pages[0].name + '. Last lead ' + fmt.when(S.facebook.pages[0].lastLeadAt) + '.' },
-      fb2: { state: 'ok', message: 'Reading ' + fbForms(2) + ' lead forms on ' + S.facebook.pages[1].name + '. Last lead ' + fmt.when(S.facebook.pages[1].lastLeadAt) + '.' },
-      sheet: { state: 'ok', message: 'Last row came in ' + fmt.when(lastWeb) + '.' },
+      fb1: { state: 'ok', message: 'Reading ' + fbForms(1) + ' lead forms on ' + S.facebook.pages[0].name + '. Last lead ' + when(S.facebook.pages[0].lastLeadAt) + '.' },
+      fb2: { state: 'ok', message: 'Reading ' + fbForms(2) + ' lead forms on ' + S.facebook.pages[1].name + '. Last lead ' + when(S.facebook.pages[1].lastLeadAt) + '.' },
+      sheet: { state: 'ok', message: 'Last row came in ' + when(lastWeb) + '.' },
       landing: failed
-        ? { state: 'error', message: 'A row failed ' + fmt.when(failed.received_at) + ': ' + failed.error + '. It is held in Live Feed.' }
-        : { state: 'ok', message: 'Last row came in ' + fmt.when(lastLp) + '.' },
-      whatsapp: { state: 'ok', message: 'Last Flow lead ' + fmt.when(waLast) + '.' },
+        ? { state: 'error', message: 'A row failed ' + when(failed.received_at) + ': ' + failed.error + '. It is held in Live Feed.' }
+        : { state: 'ok', message: 'Last row came in ' + when(lastLp) + '.' },
+      whatsapp: { state: 'ok', message: 'Last Flow lead ' + when(waLast) + '.' },
       whatsapp_reply: { state: 'ok', message: 'Replying to Hi with the form.' },
       zoho: { state: 'ok', message: 'Signed in to Zoho Mail as ' + ((S.zoho || {}).from || '') + '.' }
     }

@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="HSIM">
+<title>Install app · HSIM</title>
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/app.js"></script>
+<style>
+  /* Install app (brief §00m, PWA.md §4 and §6, specs/install.md). Page-only styles; tokens and parts come from the shared system.
+     Laptop: device card + a stack of three cards, then the installed look, shortcuts and offline. Phone: device card first,
+     the other cards as rows that open sheets, a sticky Install app bar above the tab bar. */
+  .ins-note { display: flex; align-items: flex-start; gap: 12px; margin-bottom: var(--gap); }
+  .ins-note__text { flex: 1; min-width: 0; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  .ins-note__text b { color: var(--ink); }
+
+  .ins-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .ins-side { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+  .ins-row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: var(--gap); margin-top: var(--gap); align-items: start; }
+  @media (max-width: 1023.98px) { .ins-grid, .ins-row { grid-template-columns: minmax(0, 1fr); } }
+
+  .ins-ic { width: 40px; height: 40px; border-radius: 12px; flex: none; }
+  .ins-text { font-size: var(--fs-body); line-height: 1.55; color: var(--ink-2); }
+  .ins-text + .ins-text { margin-top: 10px; }
+  .ins-text b { color: var(--ink); font-weight: 600; }
+  .ins-meta { margin-top: 12px; font-size: var(--fs-label); line-height: 1.5; color: var(--muted); }
+  .ins-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+
+  /* device card */
+  .ins-dev .seg { margin-bottom: 20px; }
+  .ins-pane { display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: 28px; align-items: center; }
+  .ins-pane[hidden] { display: none; }
+  @media (max-width: 1279.98px) { .ins-pane { grid-template-columns: minmax(0, 1fr) 216px; gap: 24px; } }
+  .ins-pane__h { font: 500 18px/1.3 var(--font-title); color: var(--ink); }
+  .ins-pane__lead { margin-top: 6px; font-size: var(--fs-body); line-height: 1.5; color: var(--muted); }
+  .ins-steps { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: ins; }
+  .ins-steps > li { counter-increment: ins; display: flex; align-items: flex-start; gap: 12px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  .ins-steps > li::before { content: counter(ins); flex: none; width: 28px; height: 28px; margin-top: -2px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--brand-tint); color: var(--brand-text); font: 600 14px/1 var(--font-title); }
+  .ins-steps b { color: var(--ink); font-weight: 600; }
+  .ins-steps .ic { width: 16px; height: 16px; vertical-align: -3px; color: var(--brand-text); }
+
+  /* CSS-only device pictures (decorative, aria-hidden) */
+  .ins-pic { justify-self: center; width: 100%; max-width: 248px; }
+  .ins-pic__win { border-radius: 14px; overflow: hidden; background: var(--card); border: 1px solid var(--line); box-shadow: 0 14px 32px -20px rgba(17, 24, 39, .35); }
+  .ins-pic__bar { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; background: var(--tile); border-bottom: 1px solid var(--line); }
+  .ins-pic__dots { display: flex; gap: 5px; flex: none; }
+  .ins-pic__dots i { width: 8px; height: 8px; border-radius: 50%; background: #CDD2DA; }
+  .ins-pic__url { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 4px 0 10px; border-radius: 999px; background: var(--card);
+    font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+  .ins-pic__url .ic { width: 12px; height: 12px; flex: none; }
+  .ins-pic__hot { margin-left: auto; flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-tint); color: var(--brand-text);
+    box-shadow: 0 0 0 2px var(--brand); }
+  .ins-pic__hot .ic { width: 13px; height: 13px; }
+  .ins-pic__body { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--canvas); min-height: 120px; }
+  .ins-pic__body i { display: block; height: 10px; border-radius: 5px; background: #DDE1E7; }
+  .ins-pic__body i:nth-child(1) { width: 45%; height: 14px; }
+  .ins-pic__body i:nth-child(2) { width: 80%; }
+  .ins-pic__body i:nth-child(3) { height: 56px; border-radius: 10px; background: var(--card); }
+  .ins-pic__phone { width: 168px; margin: 0 auto; padding: 7px; border-radius: 30px; background: #111827; box-shadow: 0 18px 36px -22px rgba(17, 24, 39, .55); }
+  .ins-pic__scr { display: flex; flex-direction: column; height: 280px; border-radius: 23px; overflow: hidden; background: var(--canvas); }
+  .ins-pic__status { flex: none; position: relative; height: 26px; background: var(--card); }
+  .ins-pic__status::after { content: ''; position: absolute; left: 50%; top: 7px; width: 54px; height: 14px; margin-left: -27px; border-radius: 8px; background: #111827; }
+  .ins-pic__chrome { flex: none; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 6px 0 8px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .ins-pic__chrome .ins-pic__url { height: 22px; font-size: 11px; background: var(--tile); }
+  .ins-pic__chrome .ins-pic__hot, .ins-pic__safari .ins-pic__hot { margin-left: 0; width: 24px; height: 24px; }
+  .ins-pic__scr .ins-pic__body { flex: 1; min-height: 0; padding: 10px; }
+  .ins-pic__safari { flex: none; display: flex; align-items: center; justify-content: space-around; height: 40px; background: var(--card); border-top: 1px solid var(--line); color: var(--brand-text); }
+  .ins-pic__safari > .ic { width: 15px; height: 15px; color: var(--muted); }
+  .ins-pic__home { flex: none; display: grid; place-items: center; height: 16px; background: var(--card); }
+  .ins-pic__home::after { content: ''; width: 56px; height: 3px; border-radius: 2px; background: var(--ink); }
+
+  /* where staff find it */
+  .ins-where { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .ins-where > li { display: flex; align-items: center; gap: 10px; padding: 12px 0; }
+  .ins-where > li + li { border-top: 1px solid var(--line); }
+  .ins-where__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ins-where__t b { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
+  .ins-where__t span { font-size: var(--fs-label); line-height: 1.4; color: var(--muted); }
+  .ins-where .icsq { flex: none; }
+
+  .ins-quote { margin-top: 2px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--tile); font-size: var(--fs-body); line-height: 1.5; color: var(--ink); }
+  .ins-quote b { font-weight: 600; }
+
+  .ins-keep { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .ins-keep > li { display: flex; align-items: flex-start; gap: 10px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  .ins-keep > li > .ic { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+  .ins-keep .is-no { color: var(--bad); }
+  .ins-keep .is-yes { color: var(--good); }
+  .ins-keep b { color: var(--ink); font-weight: 600; }
+
+  /* installed look: phone frame (CSS only) */
+  .ins-inst { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 28px; align-items: center; }
+  .ins-frame { width: 252px; padding: 8px; border-radius: 38px; background: #111827; box-shadow: 0 22px 44px -26px rgba(17, 24, 39, .55); }
+  .ins-frame__scr { display: flex; flex-direction: column; height: 440px; border-radius: 30px; overflow: hidden; background: var(--canvas); }
+  .ins-safe { flex: none; display: flex; align-items: center; justify-content: center;
+    background: repeating-linear-gradient(135deg, var(--brand-tint) 0 6px, #fff 6px 12px); }
+  .ins-safe--t { height: 40px; }
+  .ins-safe--b { height: 28px; }
+  .ins-safe span { padding: 1px 8px; border-radius: 999px; background: #fff; font: 600 12px/18px var(--font-text); color: var(--brand-text); box-shadow: 0 0 0 1px #C9DCFB; }
+  .ins-fbar { flex: none; display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 12px 0 8px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .ins-fbar__back { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--tile); color: var(--ink); flex: none; }
+  .ins-fbar__back .ic { width: 16px; height: 16px; }
+  .ins-fbar__t { flex: 1; min-width: 0; font: 600 15px/1.2 var(--font-title); color: var(--ink); }
+  .ins-fbar__av { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--black); color: #fff; font: 600 11px/1 var(--font-title); flex: none; }
+  .ins-flist { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; overflow: hidden; }
+  .ins-frow { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow-card); }
+  .ins-frow__av { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--brand-tint); color: var(--brand-text); font: 600 12px/1 var(--font-title); }
+  .ins-frow__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ins-frow__t b { font: 600 13px/1.25 var(--font-text); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ins-frow__t span { font-size: 12px; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ins-frow__t .is-bad { color: var(--bad); }
+  .ins-frow__t .is-warn { color: var(--warn); }
+  .ins-frow__t .is-blue { color: var(--brand-text); }
+
+  .ins-shorts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .ins-shorts > li { display: flex; align-items: center; gap: 10px; }
+  .ins-shorts img { width: 40px; height: 40px; border-radius: 12px; flex: none; }
+  .ins-shorts b { display: block; font: 600 15px/1.3 var(--font-text); color: var(--ink); }
+  .ins-shorts span { display: block; font-size: var(--fs-label); color: var(--muted); }
+
+  /* phone: rows that open sheets */
+  .ins-more { padding: 6px 18px; }
+  .ins-more .row-list > li { border-bottom: 1px solid var(--line); }
+  .ins-more .row-list > li:last-child { border-bottom: 0; }
+  .ins-more__btn { width: calc(100% + 20px); margin: 4px -10px; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 6px 10px; border: 0; background: none; text-align: left;
+    color: var(--ink); cursor: pointer; font: inherit; text-decoration: none; border-radius: 14px; transition: background var(--dur) ease; }
+  .ins-more__btn:hover, .ins-more__btn:active { background: var(--tile); }
+  .ins-more__btn:focus-visible { outline: none; box-shadow: var(--ring); }
+  .ins-more__btn .icsq { flex: none; }
+  .ins-more__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ins-more__t b { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
+  .ins-more__t span { font-size: 14px; line-height: 1.4; color: var(--muted); }
+  .ins-more__chev { flex: none; color: var(--muted); }
+  .ins-more-h { margin: 24px 0 10px; font: 500 14px/1.2 var(--font-text); color: var(--muted); }
+
+  /* sheet content (phone sheets reuse the laptop card bodies) */
+  .ins-sheet .ins-inst { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; }
+  .ins-sheet .ins-frame { width: 236px; }
+  .ins-sheet .ins-frame__scr { height: 400px; }
+
+  /* sticky Install bar (phone) */
+  .ins-bar .row-ab-btn { flex-direction: row; gap: 8px; min-height: 48px; font-size: 15px; border-radius: var(--r-pill); }
+  .ins-bar .row-ab-btn .ic { width: 18px; height: 18px; }
+  html.is-standalone .ins-bar, html.is-standalone .ins-bar + .row-actionbar-spacer { display: none !important; }
+  html.ins-file .ins-bar { display: none !important; }
+
+  @media (max-width: 767.98px) {
+    .ins-dev .seg { margin-bottom: 18px; }
+    .ins-pane { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .ins-pic { order: -1; max-width: 220px; }
+    .ins-pic__scr { height: 220px; }
+    .ins-acts { flex-direction: column; align-items: stretch; }
+    .ins-acts .btn { min-height: 44px; width: 100%; }
+    .ins-note { flex-direction: row; }
+  }
+</style>
+</head>
+<body>
+<main id="main">
+  <header class="b-head">
+    <div class="b-head__text">
+      <h1 class="b-head__title">Install app</h1>
+      <p class="b-head__sub">HSIM on the laptop or phone, like an app: its own window and icon.</p>
+    </div>
+    <div class="b-head__tools hide-phone">
+      <button class="btn btn--primary" type="button" data-install id="ins-install-top"></button>
+      <span class="badge badge--good" id="ins-installed-badge" hidden>Installed on this device</span>
+    </div>
+  </header>
+
+  <div class="card card--tint ins-note" id="ins-file" hidden role="note">
+    <span class="icsq icsq--sm" id="ins-file-ic"></span>
+    <p class="ins-note__text">Opened as a file, so this copy cannot install. Open it from a web address (for the prototype: http://localhost) to install for real.</p>
+  </div>
+  <div class="card card--tint ins-note" id="ins-standalone" hidden role="note">
+    <span class="icsq icsq--sm icsq--good" id="ins-sa-ic"></span>
+    <p class="ins-note__text"><b>HSIM is installed on this device.</b> It opens from its own icon, so every Install app entry is hidden.</p>
+  </div>
+
+  <div class="ins-grid">
+    <div class="ins-side">
+    <section class="card ins-dev" aria-labelledby="ins-dev-t">
+      <div class="card__head"><div class="card__titles"><h2 class="card__title" id="ins-dev-t">How to install</h2><p class="card__sub">Pick the device. It takes three taps.</p></div></div>
+      <div class="seg seg--block" role="tablist" aria-label="Device" id="ins-seg">
+        <button type="button" role="tab" id="ins-tab-laptop" data-dev="laptop" aria-controls="ins-pane-laptop">Laptop</button>
+        <button type="button" role="tab" id="ins-tab-android" data-dev="android" aria-controls="ins-pane-android">Android</button>
+        <button type="button" role="tab" id="ins-tab-ios" data-dev="ios" aria-controls="ins-pane-ios">iPhone</button>
+      </div>
+      <div id="ins-panes"></div>
+    </section>
+    <div class="hide-phone" id="ins-keeps-slot"></div>
+    </div>
+
+    <div class="ins-side hide-phone" id="ins-side"></div>
+  </div>
+
+  <div class="ins-row hide-phone" id="ins-row"></div>
+
+  <div class="only-phone">
+    <h2 class="ins-more-h">More about the app</h2>
+    <section class="card ins-more" aria-label="More about the app">
+      <ul class="row-list" id="ins-more"></ul>
+    </section>
+  </div>
+
+  <div class="row-actionbar only-phone ins-bar" id="ins-bar">
+    <button class="row-ab-btn row-ab-btn--primary" type="button" data-install id="ins-install-bar"></button>
+  </div>
+</main>
+
+<script>
+(function () {
+  var H = window.HSIM, D = window.HSIM_DATA, esc = H.esc, ic = function (n, c) { return H.icon(n, c); };
+  HSIM.mountShell({ active: 'more', title: 'Install app', page: 'install', back: { label: 'More', href: 'home.html?open=more' } });
+
+  var web = /^https?:$/.test(location.protocol);
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ------------------------------------------------------------------ device panes (steps match parts.js HSIM.install sheet) */
+  var DEV = {
+    laptop: {
+      h: 'Chrome or Edge on a laptop',
+      lead: 'Installed, HSIM opens in its own window, with a taskbar icon.',
+      steps: [
+        'Click <b>your initials</b> in the dock, or <b>More</b>, then <b>Install app</b>.',
+        'Click <b>Install</b> in the browser’s own box.',
+        'HSIM opens in its own window. Pin it to the taskbar if you like.'
+      ],
+      alt: 'No Install app in the menu? Use the install icon ' + ic('download') + ' at the right end of the address bar.',
+      pic: function () {
+        return '<div class="ins-pic" aria-hidden="true"><div class="ins-pic__win"><div class="ins-pic__bar"><span class="ins-pic__dots"><i></i><i></i><i></i></span>' +
+          '<span class="ins-pic__url">' + ic('lock') + 'crm.hsim.in<span class="ins-pic__hot">' + ic('download') + '</span></span></div>' +
+          '<div class="ins-pic__body"><i></i><i></i><i></i></div></div></div>';
+      }
+    },
+    android: {
+      h: 'Chrome on Android',
+      lead: 'Installed, HSIM sits on the home screen and opens full screen.',
+      steps: [
+        'Tap <b>More</b> in the bottom bar, then <b>Install app</b>.',
+        'Tap <b>Install</b>: HSIM goes on the home screen.',
+        'Long-press the icon for <b>Start calling</b> or <b>Today’s follow-ups</b>.'
+      ],
+      alt: 'No Install app in More? Open the browser menu ' + ic('dots-v') + ' at the top right and tap <b>Install app</b> or <b>Add to Home screen</b>.',
+      pic: function () {
+        return '<div class="ins-pic" aria-hidden="true"><div class="ins-pic__phone"><div class="ins-pic__scr"><div class="ins-pic__status"></div>' +
+          '<div class="ins-pic__chrome"><span class="ins-pic__url">' + ic('lock') + 'crm.hsim.in</span><span class="ins-pic__hot">' + ic('dots-v') + '</span></div>' +
+          '<div class="ins-pic__body"><i></i><i></i><i></i></div><div class="ins-pic__home"></div></div></div></div>';
+      }
+    },
+    ios: {
+      h: 'Safari on iPhone',
+      lead: 'iPhone has no install button, so Install app shows these three taps instead. Installed, HSIM opens full screen from its icon.',
+      steps: [
+        'Tap <b>Share</b> ' + ic('share') + ' in Safari’s bottom bar.',
+        'Scroll and tap <b>Add to Home Screen</b>.',
+        'Tap <b>Add</b>. HSIM opens from its own icon, full screen.'
+      ],
+      alt: '',
+      pic: function () {
+        return '<div class="ins-pic" aria-hidden="true"><div class="ins-pic__phone"><div class="ins-pic__scr"><div class="ins-pic__status"></div>' +
+          '<div class="ins-pic__body"><i></i><i></i><i></i></div>' +
+          '<div class="ins-pic__safari">' + ic('chevron-left') + ic('chevron-right') + '<span class="ins-pic__hot">' + ic('share') + '</span>' + ic('copy') + '</div>' +
+          '<div class="ins-pic__home"></div></div></div></div>';
+      }
+    }
+  };
+  function stepsHtml(d) { return '<ol class="ins-steps">' + d.steps.map(function (s) { return '<li><span>' + s + '</span></li>'; }).join('') + '</ol>'; }
+
+  function paneHtml(k) {
+    var d = DEV[k];
+    var acts = k === 'ios'
+      ? '<button class="btn btn--soft" type="button" data-ins-act="steps" data-dev="ios">' + ic('eye') + 'See the three taps</button>'
+      : '<button class="btn btn--soft" type="button" data-install data-ins-open>' + ic('download') + 'Open the sheet</button>' +
+        '<button class="btn btn--ghost" type="button" data-ins-act="steps" data-dev="' + k + '">No install button? See the steps</button>';
+    return '<div class="ins-pane" role="tabpanel" id="ins-pane-' + k + '" aria-labelledby="ins-tab-' + k + '" hidden>' +
+      '<div><h3 class="ins-pane__h">' + esc(d.h) + '</h3><p class="ins-pane__lead">' + esc(d.lead) + '</p>' + stepsHtml(d) +
+      '<div class="ins-acts">' + acts + '</div></div>' + d.pic() + '</div>';
+  }
+  $('#ins-panes').innerHTML = paneHtml('laptop') + paneHtml('android') + paneHtml('ios');
+
+  var current = null;
+  function pick(k, focus) {
+    current = k;
+    $$('#ins-seg [role=tab]').forEach(function (b) {
+      var on = b.getAttribute('data-dev') === k;
+      b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    });
+    $$('#ins-panes .ins-pane').forEach(function (p) { p.hidden = p.id !== 'ins-pane-' + k; });
+  }
+  $('#ins-seg').addEventListener('click', function (e) { var b = e.target.closest('[role=tab]'); if (b) pick(b.getAttribute('data-dev')); });
+  $('#ins-seg').addEventListener('keydown', function (e) {
+    var keys = ['laptop', 'android', 'ios'], i = keys.indexOf(current);
+    if (e.key === 'ArrowRight') { e.preventDefault(); pick(keys[(i + 1) % 3], true); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); pick(keys[(i + 2) % 3], true); }
+  });
+
+  /* the how-to sheet for one device (the shared sheet part; HSIM.install.open() runs the browser prompt instead when it has one) */
+  function stepsSheet(k) {
+    var d = DEV[k];
+    var body = '<p class="ins-text">' + esc(d.lead) + '</p>' + stepsHtml(d) + (d.alt ? '<p class="ins-meta">' + d.alt + '</p>' : '');
+    H.sheet({ title: d.h, size: 'sm', body: '<div class="ins-sheet">' + body + '</div>',
+      footer: '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" data-sheet-close>Got it</button>' });
+  }
+
+  /* ------------------------------------------------------------------ the other blocks (laptop cards = phone sheets) */
+  function whereHtml() {
+    var rows = [
+      { icon: 'user', t: 'Account menu', s: 'Your initials (in the dock on a laptop, at the top on a phone) → Install app', act: 'acct' },
+      { icon: 'grid', t: 'More', s: 'More → App → Install app', act: 'more' },
+      { icon: 'search', t: 'Search', s: 'Search (' + esc((H.shell && H.shell.kbd) || 'Ctrl K') + ' on a laptop) → Actions → Install app', act: 'palette' }
+    ];
+    return '<ul class="ins-where">' + rows.map(function (r) {
+      return '<li><span class="icsq ins-ic">' + ic(r.icon) + '</span><span class="ins-where__t"><b>' + r.t + '</b><span>' + r.s + '</span></span>' +
+        '<button class="btn btn--sm btn--soft" type="button" data-ins-act="' + r.act + '" aria-label="Show me the ' + r.t + '">Show me</button></li>';
+    }).join('') + '</ul><p class="ins-meta">All three hide themselves once HSIM is installed on that device.</p>';
+  }
+  function updateHtml() {
+    return '<p class="ins-text">When we ship a new version, HSIM asks once, and keeps asking until you pick:</p>' +
+      '<p class="ins-quote"><b>New version available.</b> Save your work, then refresh.</p>' +
+      '<p class="ins-meta">Bottom right on a laptop, full width on a phone. Refresh loads the new version once.</p>' +
+      '<div class="ins-acts"><button class="btn btn--soft" type="button" data-ins-act="toast">' + ic('eye') + 'Show it</button></div>';
+  }
+  function keepsHtml() {
+    return '<ul class="ins-keep">' +
+      '<li>' + ic('close', 'is-no') + '<span><b>Never leads, phones or notes.</b></span></li>' +
+      '<li>' + ic('check', 'is-yes') + '<span>Only the look is kept: styles, fonts, icons.</span></li>' +
+      '<li>' + ic('check', 'is-yes') + '<span>Pages and data always come from the server.</span></li>' +
+      '<li>' + ic('logout', 'is-yes') + '<span>Log out clears the rest.</span></li></ul>';
+  }
+  function demoRows() {
+    var p = H.person();
+    var q = (D && D.home && D.home.queue) ? D.home.queue(p.id).slice(0, 3) : [];
+    return q.map(function (it) {
+      var l = it.lead, w = D.whyNow(l);
+      var tone = w.tone === 'bad' ? 'is-bad' : w.tone === 'warn' ? 'is-warn' : w.tone === 'blue' ? 'is-blue' : '';
+      return '<div class="ins-frow"><span class="ins-frow__av">' + esc(l.initials) + '</span><span class="ins-frow__t"><b>' + esc(l.name) + '</b>' +
+        '<span class="' + tone + '" title="' + esc(w.text) + '">' + esc(w.text) + '</span><span>' + esc(l.owner || 'Unassigned') + '</span></span></div>';
+    }).join('');
+  }
+  function installedHtml() {
+    var p = H.person();
+    return '<div class="ins-inst"><div class="ins-frame" aria-label="The installed app on a phone: Follow-ups" role="img"><div class="ins-frame__scr">' +
+      '<div class="ins-safe ins-safe--t"><span>Safe area</span></div>' +
+      '<div class="ins-fbar"><span class="ins-fbar__back">' + ic('back') + '</span><span class="ins-fbar__t">Follow-ups</span><span class="ins-fbar__av">' + esc(p.av || '') + '</span></div>' +
+      '<div class="ins-flist">' + demoRows() + '</div>' +
+      '<div class="ins-safe ins-safe--b"><span>Safe area</span></div></div></div>' +
+      '<div><p class="ins-text"><b>Its own window, no browser bar.</b> The app bar gets its own Back.</p>' +
+      '<p class="ins-text">The app bar and the last row stay clear of the notch and the home bar.</p>' +
+      '<p class="ins-meta">The rows are the top of your calling queue, the same as Home and Follow-ups.</p></div></div>';
+  }
+  function shortsHtml() {
+    return '<ul class="ins-shorts">' +
+      '<li><img src="icons/shortcut-call-96.png" alt="" width="40" height="40"><span><b>Start calling</b><span>Opens Calling mode</span></span></li>' +
+      '<li><img src="icons/shortcut-followups-96.png" alt="" width="40" height="40"><span><b>Today’s follow-ups</b><span>Opens Follow-ups</span></span></li></ul>' +
+      '<p class="ins-meta">Long-press the icon on Android, or right-click it in the laptop taskbar.</p>';
+  }
+  function offlineHtml() {
+    return '<p class="ins-text">With no internet, any page shows <b>No internet</b> and a Try again button. Calls and notes are not saved until you are back online.</p>' +
+      '<div class="ins-acts"><a class="btn btn--soft" href="offline.html">' + ic('wifi') + 'See it</a></div>';
+  }
+  function card(id, icon, tone, title, sub, body) {
+    return '<section class="card" aria-labelledby="ins-' + id + '-t"><div class="card__head"><span class="icsq ins-ic ' + tone + '">' + ic(icon) + '</span>' +
+      '<div class="card__titles"><h2 class="card__title" id="ins-' + id + '-t">' + title + '</h2><p class="card__sub">' + sub + '</p></div></div>' + body + '</section>';
+  }
+  var BLOCKS = [
+    { id: 'where', icon: 'download', tone: '', t: 'Where staff find it', s: 'Three places, on every page', body: whereHtml },
+    { id: 'update', icon: 'refresh', tone: 'icsq--orange', t: 'New version', s: 'When we ship an update', body: updateHtml },
+    { id: 'keeps', icon: 'lock', tone: 'icsq--good', t: 'What the app keeps', s: 'Same rule as the live CRM', body: keepsHtml },
+    { id: 'inst', icon: 'smartphone', tone: 'icsq--grey', t: 'Installed', s: 'Its own window, no browser bar', body: installedHtml },
+    { id: 'shorts', icon: 'zap', tone: '', t: 'Two shortcuts on the icon', s: 'Start calling · Today’s follow-ups', body: shortsHtml },
+    { id: 'offline', icon: 'wifi', tone: 'icsq--warn', t: 'No internet', s: 'The offline page', body: offlineHtml, href: 'offline.html' }
+  ];
+  var BY = {}; BLOCKS.forEach(function (b) { BY[b.id] = b; });
+
+  function drawLaptop() {
+    $('#ins-keeps-slot').innerHTML = card('keeps', BY.keeps.icon, BY.keeps.tone, BY.keeps.t, BY.keeps.s, keepsHtml());
+    $('#ins-side').innerHTML = ['where', 'update'].map(function (k) { var b = BY[k]; return card(b.id, b.icon, b.tone, b.t, b.s, b.body()); }).join('');
+    $('#ins-row').innerHTML = card('inst', 'smartphone', 'icsq--grey', BY.inst.t, BY.inst.s, installedHtml()) +
+      '<div class="ins-side">' + card('shorts', 'zap', '', BY.shorts.t, BY.shorts.s, shortsHtml()) + card('offline', 'wifi', 'icsq--warn', BY.offline.t, BY.offline.s, offlineHtml()) + '</div>';
+  }
+  function drawPhone() {
+    $('#ins-more').innerHTML = BLOCKS.map(function (b) {
+      var inner = '<span class="icsq icsq--sm ' + b.tone + '">' + ic(b.icon) + '</span><span class="ins-more__t"><b>' + b.t + '</b><span>' + b.s + '</span></span>' + ic('chevron-right', 'ins-more__chev');
+      return '<li>' + (b.href ? '<a class="ins-more__btn" href="' + b.href + '">' + inner + '</a>'
+        : '<button class="ins-more__btn" type="button" data-ins-sheet="' + b.id + '">' + inner + '</button>') + '</li>';
+    }).join('');
+  }
+  function draw() { drawLaptop(); drawPhone(); }
+  draw();
+  document.addEventListener('hsim:role', draw);
+
+  $('#ins-install-top').innerHTML = ic('download') + 'Install app';
+  $('#ins-install-bar').innerHTML = ic('download') + '<span>Install app</span>';
+  $('#ins-file-ic').innerHTML = ic('info');
+  $('#ins-sa-ic').innerHTML = ic('check');
+
+  /* ------------------------------------------------------------------ actions */
+  function afterSheet(fn) { if (H.sheetsOpen && H.sheetsOpen()) { H.closeSheet(); setTimeout(fn, 260); } else fn(); }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-ins-act], [data-ins-sheet]');
+    if (!t) return;
+    var sh = t.getAttribute('data-ins-sheet');
+    if (sh) { var b = BY[sh]; H.sheet({ title: b.t, sub: b.s, size: 'sm', body: '<div class="ins-sheet">' + b.body() + '</div>' }); return; }
+    var a = t.getAttribute('data-ins-act');
+    if (a === 'steps') stepsSheet(t.getAttribute('data-dev'));
+    else if (a === 'toast') afterSheet(function () { if (window.HSIM_PWA) HSIM_PWA.showUpdateToast(); });
+    else if (a === 'acct') afterSheet(function () { H.shell.openAccount(); });
+    else if (a === 'more') afterSheet(function () { H.shell.openMore(); });
+    else if (a === 'palette') afterSheet(function () { H.shell.openPalette(); });
+  });
+
+  /* ------------------------------------------------------------------ state: file:// note, installed note, default device */
+  function init() {
+    var P = window.HSIM_PWA;
+    var standalone = (P && P.isStandalone && P.isStandalone()) || (H.install && H.install.standalone) || document.documentElement.classList.contains('is-standalone');
+    var isWeb = P ? P.web : web;
+    $('#ins-file').hidden = isWeb;
+    document.documentElement.classList.toggle('ins-file', !isWeb);
+    if (!isWeb) $('#ins-install-top').hidden = true;
+    $('#ins-standalone').hidden = !standalone;
+    $('#ins-installed-badge').hidden = !standalone;
+    var plat = P && P.platform ? P.platform() : 'laptop';
+    var q = new URLSearchParams(location.search).get('device');
+    pick(DEV[q] ? q : (DEV[plat] ? plat : 'laptop'));
+    if (H.actionbar) H.actionbar($('#ins-bar'));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
+})();
+</script>
+<script src="assets/pwa.js"></script>
+</body>
+</html>
