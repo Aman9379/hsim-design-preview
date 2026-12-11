@@ -25,10 +25,11 @@
 
 /* ------------------------------------------------------------------ glass fallbacks (one place: the tokens themselves) */
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  :root { --glass-bg: var(--glass-bg-solid); --glass-bg-strong: var(--glass-bg-solid); --glass-dark: var(--glass-dark-solid); --glass-filter: none; }
+  :root { --glass-bg: var(--glass-bg-solid); --glass-bg-strong: var(--glass-bg-solid); --glass-bg-sheet: var(--glass-bg-solid); --glass-dark: var(--glass-dark-solid); --glass-filter: none; }
 }
+@media (prefers-reduced-motion: reduce) { .b-appbar__title { transition: none; } }
 @media (prefers-reduced-transparency: reduce) {
-  :root { --glass-bg: #FBFBFC; --glass-bg-strong: #FBFBFC; --glass-bg-solid: #FBFBFC; --glass-dark: var(--glass-dark-solid); --glass-filter: none; }
+  :root { --glass-bg: #FBFBFC; --glass-bg-strong: #FBFBFC; --glass-bg-solid: #FBFBFC; --glass-bg-sheet: #FBFBFC; --glass-dark: var(--glass-dark-solid); --glass-filter: none; }
 }
 
 /* ------------------------------------------------------------------ canvas, frame, glows
@@ -53,6 +54,10 @@ body.b-app { background: transparent; min-height: 100vh; }
 .b-main:focus { outline: none; }
 .b-view { max-width: var(--b-max); margin: 0 auto; min-width: 0; }
 html.b-pal-lock { overflow: hidden; }
+/* in-page jumps (#hash, focus) stop below the sticky chrome on every page */
+html.b-shell { scroll-padding-top: calc(var(--shell-top) + 12px); scroll-padding-bottom: calc(var(--shell-bottom) + 12px); }
+/* a page the previewed person cannot open is being left (live router): never paint it */
+html.b-leaving body { visibility: hidden; }
 
 /* ------------------------------------------------------------------ top bar: logo · jump pill · Preview as, bell, Start calling */
 .b-top {
@@ -116,6 +121,10 @@ html.b-scrolled .b-top__in {
 .b-circle:active { transform: scale(.95); }
 .b-circle[aria-expanded='true'] { background: var(--black); border-color: var(--black); color: #fff; }
 .b-dot { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 0 2px var(--card); }
+.b-dot[hidden] { display: none !important; }
+/* the bell's unread count (laptop) */
+.b-circle > .b-badge { top: -5px; right: -5px; }
+.b-badge--bad { background: var(--bad); }
 .b-startcall { min-height: 44px; padding: 0 20px 0 16px; }
 .b-startcall .ic { width: 18px; height: 18px; }
 .b-startcall[aria-current='page'] { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--black); }
@@ -156,9 +165,10 @@ html.b-scrolled .b-top__in {
 
 /* ------------------------------------------------------------------ breadcrumb / back line (laptop, inner pages) */
 .b-crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; margin: 10px 0 -6px; font-size: 14px; color: var(--muted); }
-.b-crumbs a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: var(--r-pill); color: var(--ink-2); font-weight: 500; transition: background var(--dur) ease, color var(--dur) ease; }
-.b-crumbs a:first-child { margin-left: -10px; }
-@media (hover: hover) { .b-crumbs a:hover { background: var(--card); color: var(--ink); } }
+.b-crumbs a, .b-crumbs__btn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: var(--r-pill); color: var(--ink-2); font-weight: 500; transition: background var(--dur) ease, color var(--dur) ease; }
+.b-crumbs__btn { border: 0; background: transparent; font: inherit; font-weight: 500; cursor: pointer; }
+.b-crumbs > :first-child { margin-left: -10px; }
+@media (hover: hover) { .b-crumbs a:hover, .b-crumbs__btn:hover { background: var(--card); color: var(--ink); } }
 .b-crumbs .ic { width: 16px; height: 16px; }
 .b-crumbs__sep { color: var(--muted); }
 .b-crumbs__cur { padding: 0 6px; color: var(--ink); font-weight: 600; max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -191,7 +201,11 @@ html.b-scrolled .b-top__in {
   animation: b-pop .14s var(--ease);
 }
 @keyframes b-pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+.b-menu--pop { overflow-y: auto; overscroll-behavior: contain; max-height: calc(100vh - 24px); }
 .b-menu__h { margin: 4px 10px 6px; font: 600 12px/1.3 var(--font-text); color: var(--muted); letter-spacing: .02em; text-transform: uppercase; }
+.b-menu__h--grp { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(15, 23, 42, .08); }
+.b-menu__h span { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.b-menu--sheet > .b-menu__h:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .b-mi {
   width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 10px; border: 0; border-radius: 14px;
   background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: 500 14.5px/1.3 var(--font-text); transition: background var(--dur) ease;
@@ -207,6 +221,7 @@ html.b-scrolled .b-top__in {
 .b-mi[aria-checked='true'] { background: var(--brand-tint); }
 .b-mi[aria-checked='true'] .b-mi__ic { background: var(--black); color: #fff; }
 @media (hover: hover) { .b-mi[aria-checked='true']:hover { background: var(--brand-tint-2); } .b-mi[aria-checked='true']:hover .b-mi__ic { background: var(--black-hover); color: #fff; } }
+.b-mi:disabled { opacity: .5; cursor: not-allowed; }
 .b-mi--bad { color: var(--bad); }
 .b-mi--bad .b-mi__ic { background: var(--bad-tint); color: var(--bad); }
 @media (hover: hover) { .b-mi--bad:hover .b-mi__ic { background: var(--bad-tint); } }
@@ -280,6 +295,7 @@ html.b-scrolled .b-top__in {
 .b-more__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .b-more__t b { font: 600 14.5px/1.3 var(--font-text); }
 .b-more__t span { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.b-more__count { flex: none; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; display: grid; place-items: center; background: var(--bad); color: #fff; font: 700 12px/1 var(--font-text); font-variant-numeric: tabular-nums; }
 .b-more__chev { color: var(--muted); flex: none; transition: transform var(--dur) ease, color var(--dur) ease; }
 .b-more__role { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px dashed #8C95A3; border-radius: 18px; background: var(--card); }
 .b-more__role p { font-size: 13px; color: var(--muted); }
@@ -287,15 +303,44 @@ html.b-scrolled .b-top__in {
 #b-more .sheet-panel { max-width: 1040px; }
 @media (min-width: 1024px) { #b-more .b-more__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* ------------------------------------------------------------------ notifications */
+/* ------------------------------------------------------------------ notifications (§00z): centre, Turn on sheet, phone nudge */
+.b-bell { display: flex; flex-direction: column; gap: 16px; }
+.b-notes__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.b-notes__count { font: 600 14px/1.3 var(--font-text); color: var(--ink); }
+.b-notes__turn { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.b-notes__turn .btn { flex: none; }
+.b-notes__g { display: flex; flex-direction: column; gap: 6px; }
+.b-notes__h { margin: 0 0 2px; font: 600 12px/1.3 var(--font-text); color: var(--muted); letter-spacing: .03em; text-transform: uppercase; }
 .b-notes { display: flex; flex-direction: column; gap: 6px; }
-.b-note { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 10px; border-radius: 16px; background: var(--card); color: var(--ink); transition: background var(--dur) ease; }
-@media (hover: hover) { .b-note:hover { background: var(--tile); } }
+.b-note { position: relative; display: flex; align-items: flex-start; gap: 12px; min-height: 64px; padding: 12px 14px; border-radius: 18px; background: var(--card); color: var(--ink); border: 1px solid transparent; transition: background var(--dur) ease, border-color var(--dur) ease; }
+@media (hover: hover) { .b-note:hover { background: var(--tile); border-color: var(--line); } }
+.b-note > .icsq { margin-top: 1px; }
 .b-note__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.b-note__t b { font-weight: 600; font-size: 14.5px; }
-.b-note__t span { font-size: 13px; color: var(--muted); }
-.b-note > .ic { color: var(--muted); }
-.b-note.is-new .b-note__t b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 8px; border-radius: 50%; background: var(--brand); vertical-align: middle; }   /* unread */
+.b-note__t b { font-weight: 600; font-size: 14.5px; line-height: 1.35; }
+.b-note__t span { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.b-note__t .b-note__when { font-variant-numeric: tabular-nums; }
+.b-note.is-new { background: #F5F9FF; }
+.b-note__dot { flex: none; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: var(--brand); }
+.b-notify { display: flex; flex-direction: column; gap: 14px; }
+.b-notify-lead { margin: 0; color: var(--ink-2); }
+.b-notify-small { margin: 0; font-size: 14px; color: var(--muted); }
+.b-kinds { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.b-kinds li { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.35; color: var(--ink); }
+.b-notify-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 16px; font-size: 14px; line-height: 1.45; color: var(--ink-2); background: var(--brand-tint); }
+.b-notify-note > .ic { flex: none; width: 20px; height: 20px; color: var(--brand-text); }
+.b-notify-note--good { background: var(--good-tint); } .b-notify-note--good > .ic { color: var(--good); }
+.b-notify-note--warn { background: var(--warn-tint); } .b-notify-note--warn > .ic { color: var(--warn); }
+.b-notify-note b { color: var(--ink); }
+/* the one-time phone nudge a page places with HSIM.notify.nudge(host) */
+.b-nudge {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; column-gap: 12px; row-gap: 10px;
+  padding: 14px 10px 14px 16px; margin-bottom: 16px; border-radius: var(--r-card); background: var(--card); box-shadow: var(--shadow-card); border: 1px solid var(--line);
+}
+.b-nudge__t { display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
+.b-nudge__t b { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
+.b-nudge__t span { font-size: 14px; line-height: 1.4; color: var(--muted); }
+.b-nudge__x { border-color: transparent; background: transparent; margin-top: -6px; }
+.b-nudge__on { grid-column: 2 / 3; justify-self: start; }
 
 /* ------------------------------------------------------------------ tablet: dock stays, top bar trims */
 @media (max-width: 1180px) { .b-viewas__pre { display: none; } }
@@ -317,6 +362,9 @@ html.b-scrolled .b-top__in {
   html.b-notabs { --shell-bottom: var(--safe-b); }
   /* layer budget: while a sheet or the full-screen search is open, the bars under it stop blurring */
   html.sheet-lock, html.b-pal-lock { --chrome-bg: var(--glass-bg-solid); --chrome-filter: none; }
+  /* no glass on glass (§00x): under an open sheet the tab bar (its blue Call button) and a page's sticky action bar
+     step out, so nothing coloured blurs through the sheet behind its rows and footer */
+  html.sheet-lock .b-tabbar, html.b-pal-lock .b-tabbar, html.sheet-lock .row-actionbar, html.b-pal-lock .row-actionbar { visibility: hidden; }
   html.b-shell { background: var(--canvas); }
   .b-canvas, .b-canvas::before { margin: 0; padding-top: 0; border-radius: 0; box-shadow: none; min-height: 0; }
   .b-canvas::before {
@@ -341,7 +389,11 @@ html.b-scrolled .b-top__in {
   .b-appbar .b-appbar__back { margin-left: -8px; }
   .b-logo--sm { padding: 0; min-height: 44px; min-width: 44px; justify-content: center; margin-left: -5px; }
   .b-logo--sm .b-logo__mark { width: 34px; height: 34px; border-radius: 11px; font-size: 16px; }
-  .b-appbar__title { flex: 1; min-width: 0; margin: 0; font: 600 19px/1.2 var(--font-title); letter-spacing: -.01em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .b-appbar__title { flex: 1; min-width: 0; margin: 0; font: 600 19px/1.2 var(--font-title); letter-spacing: -.01em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .16s ease; }
+  /* large title on screen: the bar's small title waits until it scrolls under the bar */
+  html.b-bigtitle .b-appbar__title { opacity: 0; }
+  .b-appbar__acts { display: flex; align-items: center; gap: 8px; }
+  .b-appbar__acts:empty { display: none; }
   .b-appbar .b-av { width: 40px; height: 40px; font-size: 13px; position: relative; }
   .b-appbar .b-av::before { content: ''; position: absolute; inset: -4px; } /* 48px tap area */
 
@@ -363,8 +415,9 @@ html.b-scrolled .b-top__in {
   @media (hover: hover) { .b-tab:hover { color: var(--ink); } .b-tab:hover .b-tab__ic { background: rgba(15, 23, 42, .07); } }
   .b-tab[aria-current='page'], .b-tab.is-current { color: var(--ink); }
   .b-tab[aria-current='page'] .b-tab__ic, .b-tab.is-current .b-tab__ic { background: var(--black); color: #fff; }
-  @media (hover: hover) { .b-tab[aria-current='page']:hover .b-tab__ic, .b-tab.is-current:hover .b-tab__ic { background: var(--black-hover); color: #fff; } }
+  @media (hover: hover) { .b-tab[aria-current='page']:hover, .b-tab.is-current:hover { color: var(--black-hover); } .b-tab[aria-current='page']:hover .b-tab__ic, .b-tab.is-current:hover .b-tab__ic { background: var(--black-hover); color: #fff; box-shadow: 0 0 0 3px rgba(15, 23, 42, .12); } }
   .b-tab .b-badge { top: -4px; right: 2px; font-size: 12px; min-width: 20px; height: 20px; }
+  .b-tab .b-dot { top: 1px; right: 11px; box-shadow: 0 0 0 2px #fff; }
   .b-tab__l { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .b-tab--call { color: var(--ink); }
   .b-tab__fab {
@@ -373,7 +426,7 @@ html.b-scrolled .b-top__in {
     transition: transform 120ms ease, box-shadow var(--dur) ease;
   }
   .b-tab__fab .ic { width: 26px; height: 26px; }
-  @media (hover: hover) { .b-tab--call:hover .b-tab__fab { box-shadow: 0 10px 22px rgba(23, 119, 255, .5), 0 0 0 5px #fff; transform: translateY(-1px); } }
+  @media (hover: hover) { .b-tab--call:hover { color: var(--brand-text); } .b-tab--call:hover .b-tab__fab { box-shadow: 0 10px 22px rgba(23, 119, 255, .5), 0 0 0 5px #fff; transform: translateY(-1px); } }
   .b-tab--call:active .b-tab__fab { transform: scale(.95); }
   .b-tab--call[aria-current='page'] .b-tab__fab { box-shadow: 0 10px 22px rgba(23, 119, 255, .38), 0 0 0 4px #fff, 0 0 0 7px var(--black); }
   .b-tab--call .b-tab__l { margin-top: 2px; }
@@ -400,7 +453,7 @@ html.b-scrolled .b-top__in {
   .b-menu--pop { display: none; }
   .b-more__grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .b-more__item { min-height: 64px; }
-  .b-more__t span, .b-note__t span, .b-mi__s, .b-pal__ot > span, .b-more__role p, .b-more__h span { font-size: 14px; }
+  .b-more__t span, .b-note__t span, .b-mi__s, .b-menu__h span, .b-pal__ot > span, .b-more__role p, .b-more__h span { font-size: 14px; }
 
   .b-head { margin: 10px 0 18px; }
   .b-head__over { margin-bottom: 6px; font-size: 14px; }

@@ -1,16 +1,18 @@
 /* HSIM CRM, direction B "Focus workspace": SHELL (shell.js). app-11dec, 11 Dec 2026. Owner: SHELL + SYSTEM agent.
    Loaded by app.js after core.js, parts.js and data.js. One call per page:
-     HSIM.mountShell({ active: 'home'|'followups'|'leads'|'reports'|'more', title, back, crumbs, tabs, page })
-   Builds the laptop/tablet chrome (floating glass dock, top bar with the Cmd/Ctrl K jump pill, Preview as, bell,
-   Start calling), the phone chrome (app bar with back, bottom tab bar Home · Follow-ups · Call · Leads · More),
-   the command palette (every page of the final set per role, saved views, Reports tabs, leads from HSIM_DATA, actions),
-   the grouped More sheet, the account menu (Profile / Install app / Log out) and the Preview-as role switch.
-   Role rules mirror live web/src/components/Sidebar.tsx (can(module) && (!adminOnly || isAdmin)) with the role
-   defaults of web/src/lib/auth.tsx. Fake data only (window.HSIM_DATA); 12-hour times. See SYSTEM.md. */
+     HSIM.mountShell({ active: 'home'|'followups'|'leads'|'reports'|'more', title, back, crumbs, tabs, page, actions, access })
+   Builds the laptop/tablet chrome (floating glass dock, top bar with the Cmd/Ctrl K jump pill, the Demo control, bell,
+   Start calling), the phone chrome (app bar with back and page actions, bottom tab bar Home · Follow-ups · Call · Leads ·
+   More), the command palette (every page of the final set per role, saved views, Reports tabs, page entries, leads from
+   HSIM_DATA, actions), the grouped More sheet, the account menu, the notification centre (§00z) and the ONE collapsed
+   Demo control (§00y: role preview + each page's demo states; nothing prototype-only shows in page content).
+   Role rules mirror live web/src/components/Sidebar.tsx (can(module) && (!adminOnly || isAdmin)) and the live router:
+   a page the role cannot open sends it on (App.tsx RequireAdminModule / RequireModule), it never shows a note.
+   Fake data only (window.HSIM_DATA); 12-hour times. See SYSTEM.md. */
 (function () {
   'use strict';
   var H = window.HSIM = window.HSIM || {};
-  if (H.mountShell && H.shell && H.shell.__v === 'b1') return;
+  if (H.mountShell && H.shell && H.shell.__v === 'b2') return;
   var doc = document, root = doc.documentElement;
   var $ = function (s, r) { return (r || doc).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); };
@@ -18,36 +20,52 @@
   var ic = function (n, c) { return H.icon ? H.icon(n, c) : ''; };
   var isPhone = function () { return H.isPhone ? H.isPhone() : window.matchMedia('(max-width: 767.98px)').matches; };
   var emit = function (el, n, d) { var e; try { e = new CustomEvent(n, { bubbles: true, detail: d }); } catch (x) { e = doc.createEvent('CustomEvent'); e.initCustomEvent(n, true, false, d); } el.dispatchEvent(e); };
-  var store = {
-    get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
-    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage off */ } }
+  var mkStore = function (kind) {
+    return {
+      get: function (k, d) { try { var v = window[kind].getItem(k); return v == null ? d : v; } catch (e) { return d; } },
+      set: function (k, v) { try { window[kind].setItem(k, v); } catch (e) { /* storage off */ } },
+      del: function (k) { try { window[kind].removeItem(k); } catch (e) { /* storage off */ } }
+    };
   };
+  var store = mkStore('localStorage'), tabStore = mkStore('sessionStorage');
+  var readJSON = function (st, k, d) { try { var v = JSON.parse(st.get(k, 'null')); return v == null ? d : v; } catch (e) { return d; } };
   var params = (function () { try { return new URLSearchParams(location.search); } catch (e) { return { get: function () { return null; } }; } })();
   var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   var KBD = isMac ? '⌘K' : 'Ctrl K';
   var digits = function (s) { var d = String(s == null ? '' : s).replace(/\D/g, ''); if (d.length > 10 && d.indexOf('91') === 0) d = d.slice(2); return d; };
   var fmtPhone = function (s) { var d = digits(s); return H.fmt && H.fmt.phone ? H.fmt.phone(d) : (d.length === 10 ? '+91 ' + d.slice(0, 5) + ' ' + d.slice(5) : s); };
   var installed = function () { return !!((H.install && H.install.standalone) || root.classList.contains('is-standalone')); };
-  var openInstall = function () { if (H.install && H.install.open) H.install.open(); else location.href = 'install.html'; };
+  var openInstall = function (o) { if (H.install && H.install.open) H.install.open(o); else location.href = 'install.html'; };
   var initials = function (n) { return H.fmt && H.fmt.initials ? H.fmt.initials(n) : String(n || '').split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase(); };
+  var t12 = function (hhmm) { var m = /(\d{1,2}):(\d{2})/.exec(hhmm || ''); if (!m) return ''; var h = +m[1]; return ((h % 12) || 12) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM'); };
+  /* self.URL under another name: tools/linkcheck.mjs reads any "url" + "(" in a .js file as a CSS reference */
+  var Addr = window.URL;
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   /* ================================================================== roles (live rules) */
+  /* Base roles are live's three. The Demo control can also preview a fourth person: an admin the owner gave Team live
+     to (the "giver", data.js user 3, Manoj Bhatia). HSIM.role() always answers a base role; HSIM.viewAs() says which
+     of the four is previewed, and HSIM.person() is that person. */
   var ROLES = ['owner', 'admin', 'counsellor'];
-  /* live ROLE_DEFAULT_PERMISSIONS (auth.tsx): owner = every module; admin = every module except team (Team live is
-     the owner's to tick); counsellor = dashboard, leads, pipeline, demo, followups, reports only. */
+  var BASE = { owner: 'owner', admin: 'admin', giver: 'admin', counsellor: 'counsellor' };
+  /* live ROLE_DEFAULT_PERMISSIONS (auth.tsx), used only when data.js is missing: owner = every module; admin = every
+     module except team; counsellor = dashboard, leads, pipeline, demo, followups, reports. */
   var MODULES = {
     owner: null,
     admin: { dashboard: 1, leads: 1, pipeline: 1, demo: 1, followups: 1, reports: 1, adspend: 1, import: 1, live: 1, users: 1, settings: 1, emailtemplates: 1, audit: 1, team: 0 },
     counsellor: { dashboard: 1, leads: 1, pipeline: 1, demo: 1, followups: 1, reports: 1, adspend: 0, import: 0, live: 0, users: 0, settings: 0, emailtemplates: 0, audit: 0, team: 0 }
   };
+  /* used only when data.js has no personas (the names agree with data.js and DATA.md) */
   var DEFAULT_PEOPLE = {
-    owner: { name: 'Vikram Malhotra', first: 'Vikram', label: 'Owner' },
-    admin: { name: 'Neha Kapoor', first: 'Neha', label: 'Admin' },
-    counsellor: { name: 'Kavya Arora', first: 'Kavya', label: 'Counsellor' }
+    owner: { name: 'Rajesh Malik', label: 'Owner' },
+    admin: { name: 'Neha Kapoor', label: 'Admin' },
+    giver: { name: 'Manoj Bhatia', label: 'Admin · Team live' },
+    counsellor: { name: 'Priya Nair', label: 'Counsellor' }
   };
 
   /* ================================================================== every page of the final set
-     dest = which of the 5 destinations lights up (dock / phone tab bar). module + adminOnly = live gate. */
+     dest = which of the 5 destinations lights up (dock / phone tab bar). module + adminOnly = live gate.
+     fallback = where live sends someone who cannot open it (App.tsx roleFallback), when they can open that. */
   var VIEWS = [
     { k: 'online-batch', label: 'Online Batch', icon: 'monitor', module: 'leads', desc: 'Leads who said yes to the online batch', alias: 'online' },
     { k: 'visit-booked', label: 'Visit Booked', icon: 'map-pin', module: 'leads', desc: 'Waiting list of booked campus visits', alias: 'visits campus' },
@@ -64,29 +82,29 @@
   ];
   var PAGES = [
     { key: 'home', file: 'home.html', label: 'Home', live: 'Dashboard', icon: 'home', dest: 'home', module: 'dashboard', desc: 'Your next lead, the queue and today’s numbers', alias: 'dashboard today' },
-    { key: 'followups', file: 'followups.html', label: 'Follow-ups', icon: 'followups', dest: 'followups', module: 'followups', desc: 'Due today, overdue, upcoming and done', alias: 'due overdue snooze not initiated board' },
+    { key: 'followups', file: 'followups.html', label: 'Follow-ups', icon: 'followups', dest: 'followups', module: 'followups', desc: 'Not initiated, due today, overdue and upcoming', alias: 'due overdue snooze reschedule not initiated board' },
     { key: 'leads', file: 'leads.html', label: 'Leads', icon: 'users', dest: 'leads', module: 'leads', desc: 'Every lead, with search, filters and saved views', alias: 'all leads search filter' }
   ].concat(VIEWS.map(function (v) {
     return { key: v.k, file: 'leads.html?view=' + v.k, label: v.label, icon: v.icon, dest: 'leads', module: v.module, group: 'lists', view: v.k, desc: v.desc, alias: v.alias + ' saved view list' };
   })).concat([
-    { key: 'pipeline', file: 'leads-board.html', label: 'Pipeline', icon: 'kanban', dest: 'leads', module: 'pipeline', group: 'lists', desc: 'Board of leads by stage (Leads › Board)', alias: 'board kanban stages' },
+    { key: 'pipeline', file: 'leads-board.html', label: 'Board', live: 'Pipeline', icon: 'kanban', dest: 'leads', module: 'pipeline', group: 'lists', desc: 'Leads by stage, as columns (Leads › Board)', alias: 'pipeline board kanban stages columns' },
     { key: 'lead', file: 'lead.html', label: 'Lead', icon: 'user', dest: 'leads', module: 'leads', hidden: true, desc: 'One lead: Overview, Timeline, Details' },
     { key: 'lead-new', file: 'lead-new.html', label: 'New lead', icon: 'user-plus', dest: 'leads', module: 'leads', hidden: true, desc: 'Short form with a duplicate check' },
     { key: 'calling', file: 'calling.html', label: 'Calling queue', icon: 'phone', dest: 'call', module: 'leads', group: 'you', desc: 'Call your leads one after another', alias: 'start calling dialer queue' },
     { key: 'reports', file: 'reports.html', label: 'Reports', icon: 'chart', dest: 'reports', module: 'reports', group: 'numbers', desc: 'Team, funnel, sources and courses by date', alias: 'analytics numbers' },
     { key: 'team', file: 'team-live.html', label: 'Team live', icon: 'pulse', dest: 'more', module: 'team', adminOnly: true, group: 'team', desc: 'Who is working now, working time, who can give Team live', alias: 'working time staff active idle live tracking givers' },
     { key: 'live', file: 'live-feed.html', label: 'Live Feed', icon: 'live', dest: 'more', module: 'live', group: 'team', desc: 'New leads from each channel, and each connection’s health', alias: 'feed stream' },
-    { key: 'ad-spend', file: 'ad-spend.html', label: 'Ad Spend', icon: 'rupee', dest: 'more', module: 'adspend', adminOnly: true, group: 'team', desc: 'What Meta spent per day and month, per page, campaign and ad', alias: 'money facebook meta ads kharcha' },
+    { key: 'ad-spend', file: 'ad-spend.html', label: 'Ad Spend', icon: 'rupee', dest: 'more', module: 'adspend', adminOnly: true, fallback: 'reports', group: 'team', desc: 'What Meta spent per day and month, per page, campaign and ad', alias: 'money facebook meta ads kharcha' },
     { key: 'audit', file: 'activity-log.html', label: 'Activity log', icon: 'history', dest: 'more', module: 'audit', adminOnly: true, group: 'team', desc: 'Who changed what, and when', alias: 'audit history changes' },
     { key: 'users', file: 'users.html', label: 'Users', icon: 'key', dest: 'more', module: 'users', adminOnly: true, group: 'team', desc: 'Staff accounts, roles and page access', alias: 'staff add user edit user roles permissions' },
     { key: 'import', file: 'import.html', label: 'Import', icon: 'import', dest: 'more', module: 'import', group: 'setup', desc: 'Bring leads in from a CSV file', alias: 'csv upload sheet' },
-    { key: 'email-templates', file: 'email-templates.html', label: 'Email Templates', icon: 'mail', dest: 'more', module: 'emailtemplates', adminOnly: true, group: 'setup', desc: 'Emails sent to students automatically, each with its own switch', alias: 'email mail template' },
-    { key: 'settings', file: 'settings.html', label: 'Settings', icon: 'settings', dest: 'more', module: 'settings', group: 'setup', desc: 'Facebook pages, WhatsApp, ad accounts, stages', alias: 'facebook whatsapp ad account stages verified sms' },
-    { key: 'profile', file: 'profile.html', label: 'Profile', icon: 'user', dest: 'more', always: true, group: 'you', desc: 'Your name, password and sign-in', alias: 'account password' },
-    { key: 'install', file: 'install.html', label: 'Install screen', icon: 'download', dest: 'more', always: true, group: 'app', desc: 'How installing HSIM looks on a phone or laptop', alias: 'install app pwa add to home screen' },
+    { key: 'email-templates', file: 'email-templates.html', label: 'Email Templates', icon: 'mail', dest: 'more', module: 'emailtemplates', adminOnly: true, fallback: 'settings', group: 'setup', desc: 'Emails sent to students automatically, each with its own switch', alias: 'email mail template' },
+    { key: 'settings', file: 'settings.html', label: 'Settings', icon: 'settings', dest: 'more', module: 'settings', group: 'setup', desc: 'Facebook pages, ad accounts, WhatsApp, sheets, alerts', alias: 'facebook whatsapp ad account verified sms telegram sheet otp email zoho token template' },
+    { key: 'profile', file: 'profile.html', label: 'Profile', icon: 'user', dest: 'more', always: true, group: 'you', desc: 'Your name, password, sign-in and notifications', alias: 'account password notifications' },
+    { key: 'install', file: 'install.html', label: 'Install app', icon: 'download', dest: 'more', always: true, group: 'app', desc: 'Put HSIM on your phone or laptop, with its own icon', alias: 'install app pwa add to home screen' },
     { key: 'offline', file: 'offline.html', label: 'Offline screen', icon: 'wifi-off', dest: 'more', always: true, group: 'app', desc: 'What staff see with no internet', alias: 'no internet' },
     { key: 'login', file: 'login.html', label: 'Sign-in screen', icon: 'lock', dest: 'more', always: true, group: 'app', desc: 'The sign-in page', alias: 'login sign in' },
-    { key: 'index', file: 'index.html', label: 'All screens', icon: 'grid', dest: 'more', always: true, group: 'app', desc: 'Prototype index of every page', alias: 'index prototype' }
+    { key: 'index', file: 'index.html', label: 'All screens', icon: 'grid', dest: 'more', always: true, group: 'app', desc: 'Every screen of the new design, for review', alias: 'index screens' }
   ]);
   var BYKEY = {}; PAGES.forEach(function (p) { BYKEY[p.key] = p; });
   var GROUPS = [
@@ -106,23 +124,52 @@
 
   /* ================================================================== data (one shared fake data module: window.HSIM_DATA) */
   function DATA() { return window.HSIM_DATA || {}; }
-  function rawPerson(r) {
-    var d = DATA(), src = null;
-    if (d.personas && d.personas[r]) src = d.personas[r];
-    else if (d.people && !Array.isArray(d.people) && d.people[r]) src = d.people[r];
-    else if (d.me && d.me[r]) src = d.me[r];
-    return src || {};
+  function giverUser() {
+    var us = DATA().users; if (!Array.isArray(us)) return null;
+    for (var i = 0; i < us.length; i++) { var u = us[i], e = u.effective_permissions || {}; if (u.role === 'admin' && u.is_active !== false && e.team) return u; }
+    return null;
   }
-  function person(r) {
-    r = r || role;
-    var dp = DEFAULT_PEOPLE[r] || DEFAULT_PEOPLE.owner, s = rawPerson(r);
+  function viewsAs() { return giverUser() ? ['owner', 'admin', 'giver', 'counsellor'] : ROLES.slice(); }
+  function validAs(v) { return viewsAs().indexOf(v) >= 0; }
+  function rawPerson(v) {
+    var d = DATA();
+    if (v === 'giver') { var g = giverUser(); return g ? { id: g.id, name: g.name, first: g.first, initials: g.initials, email: g.email } : {}; }
+    if (d.personas && d.personas[v]) return d.personas[v];
+    if (d.people && !Array.isArray(d.people) && d.people[v]) return d.people[v];
+    if (d.me && d.me[v]) return d.me[v];
+    return {};
+  }
+  function seesAllOf(id, base) {
+    var d = DATA();
+    if (typeof d.seesAll === 'function' && id != null) { try { return !!d.seesAll(id); } catch (e) { /* fall through */ } }
+    return base !== 'counsellor';
+  }
+  /* Owed now = overdue + due today, in the same scope as Home and Follow-ups: a counsellor's own leads plus the leads
+     shared with her (live followupRepo leadScopeSql); the whole team for owner, admin and a Master counsellor. So the
+     Follow-ups badge reads the same number on every page. */
+  function owedOf(id, base, fallback) {
+    var d = DATA();
+    if (id != null && d.followups && typeof d.followups.counts === 'function') {
+      try { var c = d.followups.counts(seesAllOf(id, base) ? {} : { user: id, withShared: true }); if (c && c.owed != null) return c.owed; } catch (e) { /* fall through */ }
+    }
+    return fallback;
+  }
+  function person(v) {
+    v = v || viewAs; if (!BASE[v]) v = 'owner';
+    var base = BASE[v], dp = DEFAULT_PEOPLE[v] || DEFAULT_PEOPLE.owner, s = rawPerson(v);
     var name = s.name || dp.name;
-    var owed = s.owed != null ? s.owed : s.due != null ? s.due : null;
     var uidv = s.userId != null ? s.userId : s.id != null ? s.id : null;
-    return { role: r, id: uidv, name: name, first: s.first || name.split(' ')[0], label: dp.label, av: s.initials || s.av || initials(name), email: s.email || '', owed: owed };
+    var fb = s.owed != null ? s.owed : s.due != null ? s.due : null;
+    return { role: base, viewAs: v, id: uidv, name: name, first: s.first || name.split(' ')[0], label: dp.label, av: s.initials || s.av || initials(name), email: s.email || '', owed: owedOf(uidv, base, fb), giver: v === 'giver' };
   }
-  function leadsFor(r) {
-    var d = DATA(), p = person(r), list;
+  function permsOf(v) {
+    var base = BASE[v] || v, p = person(v), d = DATA();
+    if (base === 'owner') return null;
+    if (p.id != null && typeof d.access === 'function') { try { var e = d.access(p.id); if (e && Object.keys(e).length) return e; } catch (x) { /* fall through */ } }
+    return MODULES[base] || MODULES.counsellor;
+  }
+  function leadsFor() {
+    var d = DATA(), p = person(), r = BASE[viewAs], list;
     /* data.js's own scope rule when it has one (visibleTo: a counsellor reads her own leads + those shared with her) */
     if (typeof d.visibleTo === 'function' && p.id != null) { try { list = d.visibleTo(p.id); } catch (e) { list = null; } }
     var scoped = Array.isArray(list);
@@ -139,22 +186,35 @@
     });
   }
 
-  /* ================================================================== role state (prototype "Preview as") */
-  var role = params.get('as') || store.get('hsim.viewAs', 'owner');
-  if (ROLES.indexOf(role) < 0) role = 'owner';
-  function canOpen(key, r) {
-    r = r || role; var p = BYKEY[key]; if (!p) return false; if (p.always) return true;
-    if (p.adminOnly && r === 'counsellor') return false;
-    var m = MODULES[r]; return !m || !!m[p.module];
+  /* ================================================================== who is previewed (prototype Demo control)
+     Order: ?as= (kept for this browser tab only, so links inside the tab keep it and other tabs are not touched),
+     then the Demo control's choice on this device (localStorage hsim.viewAs, which login.html also writes), then owner.
+     A tab choice is dropped once the device choice changes after it (a sign-in, or a pick in another tab). */
+  function readViewAs() {
+    var dev = store.get('hsim.viewAs', 'owner'), q = params.get('as');
+    if (validAs(q)) { tabStore.set('hsim.viewAs.tab', JSON.stringify({ as: q, dev: dev })); return q; }
+    var t = readJSON(tabStore, 'hsim.viewAs.tab', null);
+    if (t && validAs(t.as) && t.dev === dev) return t.as;
+    return validAs(dev) ? dev : 'owner';
   }
-  H.role = function () { return role; };
+  var viewAs = readViewAs();
+  function canOpen(key, r) {
+    var v = r || viewAs, base = BASE[v] || v, p = BYKEY[key]; if (!p) return false; if (p.always) return true;
+    if (p.adminOnly && base === 'counsellor') return false;
+    if (base === 'owner') return true;
+    var m = permsOf(v) || {};
+    if (m[p.module] == null) { var dm = MODULES[base] || {}; return !!dm[p.module]; }
+    return !!m[p.module];
+  }
+  H.role = function () { return BASE[viewAs]; };
+  H.viewAs = function () { return viewAs; };
   H.person = person;
   H.canOpen = canOpen;
   H.pages = PAGES;
   H.nav = PAGES;
 
   /* ================================================================== state of this page */
-  var S = { mounted: false, opts: {}, page: null, dest: 'home', badge: null };
+  var S = { mounted: false, opts: {}, page: null, dest: 'home', badge: null, actions: [], backMore: false };
   function fileName() { var f = (location.pathname.split('/').pop() || 'index.html'); return f || 'index.html'; }
   function pageFromUrl() {
     var f = fileName();
@@ -183,19 +243,25 @@
       '<div class="b-top__start"><a class="b-logo" href="' + href('home.html') + '" aria-label="HSIM CRM, go to Home"><span class="b-logo__mark" aria-hidden="true">H</span><span class="b-logo__word">HSIM</span></a></div>' +
       '<button class="b-jump" type="button" data-open-palette aria-haspopup="dialog" aria-expanded="false" aria-keyshortcuts="' + (isMac ? 'Meta+K' : 'Control+K') + '">' + ic('search') + '<span class="b-jump__t">Jump to a page, lead or action…</span><kbd class="kbd b-jump__k" aria-hidden="true">' + KBD + '</kbd></button>' +
       '<div class="b-top__end">' +
-        '<button class="b-viewas" type="button" data-open-viewas aria-haspopup="menu" aria-expanded="false" data-tip="Prototype only: see the app as each role sees it" data-tip-pos="below">' + ic('eye') + '<span><span class="b-viewas__pre">Preview as </span><b data-role-label>' + esc(person().label) + '</b></span>' + ic('chevron-down', 'ic--sm') + '</button>' +
-        '<button class="b-circle" type="button" data-open-bell aria-label="Notifications" data-tip="Notifications" data-tip-pos="below">' + ic('bell') + '<span class="b-dot" data-bell-dot aria-hidden="true" hidden></span></button>' +
+        '<button class="b-viewas" type="button" data-open-viewas aria-haspopup="menu" aria-expanded="false" data-tip="Demo: preview the app as each person, or show this page’s other states" data-tip-pos="below">' + ic('eye') + '<span><span class="b-viewas__pre">Preview as </span><b data-role-label>' + esc(person().label) + '</b></span>' + ic('chevron-down', 'ic--sm') + '</button>' +
+        '<button class="b-circle" type="button" data-open-bell aria-label="Notifications" data-tip="Notifications" data-tip-pos="below">' + ic('bell') + '<span class="b-badge b-badge--bad" data-bell-count aria-hidden="true" hidden></span></button>' +
         '<a class="btn btn--black b-startcall" href="' + href('calling.html') + '" data-start-calling aria-label="Start calling">' + ic('phone') + '<span>Start calling</span></a>' +
       '</div></div></header>';
+  }
+  function actionsHTML() {
+    return S.actions.map(function (a, i) {
+      return '<button class="b-circle b-appbar__act" type="button" data-appact="' + i + '" aria-label="' + esc(a.label || 'More actions') + '"' + (a.haspopup !== false ? ' aria-haspopup="dialog"' : '') + (a.id ? ' id="' + esc(a.id) + '"' : '') + '>' + ic(a.icon || 'dots') + '</button>';
+    }).join('');
   }
   function appbarHTML(o) {
     var p = person();
     return '<header class="b-appbar">' +
-      (o.back ? '<button class="b-circle b-appbar__back" type="button" data-back aria-label="Back">' + ic('arrow-left') + '</button>'
+      (o.back ? '<button class="b-circle b-appbar__back" type="button" data-back aria-label="Back' + (o.backLabel ? ' to ' + esc(o.backLabel) : '') + '">' + ic('arrow-left') + '</button>'
         : '<a class="b-logo b-logo--sm" href="' + href('home.html') + '" aria-label="HSIM CRM, go to Home"><span class="b-logo__mark" aria-hidden="true">H</span></a>') +
       '<p class="b-appbar__title" data-apptitle></p>' +
+      '<span class="b-appbar__acts" data-appacts>' + actionsHTML() + '</span>' +
       '<button class="b-circle" type="button" data-open-palette aria-haspopup="dialog" aria-expanded="false" aria-label="Search leads and pages">' + ic('search') + '</button>' +
-      '<button class="b-av" type="button" data-open-account aria-haspopup="dialog" aria-label="Account: ' + esc(p.name) + ', previewing as ' + esc(p.label) + '"><span data-av>' + esc(p.av) + '</span></button>' +
+      '<button class="b-av" type="button" data-open-account aria-haspopup="dialog" aria-label="Account: ' + esc(p.name) + ', ' + esc(p.label) + '"><span data-av>' + esc(p.av) + '</span></button>' +
       '</header>';
   }
   function tabbarHTML() {
@@ -203,18 +269,49 @@
     return '<nav class="b-tabbar" aria-label="Main">' + t('home', 'Home') + t('followups', 'Follow-ups') +
       '<a class="b-tab b-tab--call" href="' + href('calling.html') + '" data-dest="call" aria-label="Call: start calling"><span class="b-tab__fab">' + ic('phone') + '</span><span class="b-tab__l" aria-hidden="true">Call</span></a>' +
       t('leads', 'Leads') +
-      '<button class="b-tab" type="button" data-open-more data-dest="more" aria-haspopup="dialog"><span class="b-tab__ic">' + ic('grid') + '</span><span class="b-tab__l">More</span></button>' +
+      '<button class="b-tab" type="button" data-open-more data-dest="more" aria-haspopup="dialog"><span class="b-tab__ic">' + ic('grid') + '<span class="b-dot" data-more-dot hidden></span></span><span class="b-tab__l">More</span></button>' +
       '</nav>';
   }
   function crumbsHTML(o) {
     var c = o.crumbs;
-    if (!c && o.back) c = [{ label: o.backLabel || 'Back', href: o.back }, { label: o.title }];
+    if (!c && o.back) c = [{ label: o.backLabel || 'Back', href: S.backMore ? null : o.back, more: S.backMore }, { label: o.title }];
     if (!c || !c.length) return '';
     return '<nav class="b-crumbs" aria-label="Breadcrumb">' + c.map(function (x, i) {
-      var last = i === c.length - 1;
+      var last = i === c.length - 1, sep = '<span class="b-crumbs__sep" aria-hidden="true">/</span>';
+      if (!last && x.more) return '<button class="b-crumbs__btn" type="button" data-open-more aria-haspopup="dialog">' + (i === 0 ? ic('arrow-left') : '') + esc(x.label) + '</button>' + sep;
       if (last || !x.href) return '<span class="b-crumbs__cur" aria-current="page" title="' + esc(x.label) + '">' + esc(x.label) + '</span>';
-      return '<a href="' + esc(x.href) + '">' + (i === 0 ? ic('arrow-left') : '') + esc(x.label) + '</a><span class="b-crumbs__sep" aria-hidden="true">/</span>';
+      return '<a href="' + esc(x.href) + '">' + (i === 0 ? ic('arrow-left') : '') + esc(x.label) + '</a>' + sep;
     }).join('') + '</nav>';
+  }
+
+  /* ================================================================== access (live router: a closed page sends you on) */
+  function pageHandlesAccess() {
+    if (S.opts.access === 'page' || (doc.body && doc.body.getAttribute('data-shell-access') === 'page')) return true;
+    /* existing page previews of a counsellor who was given the tick in Users */
+    if (S.page === 'settings' && params.get('readonly') === '1') return true;
+    if (S.page === 'live' && params.get('live') === '1') return true;
+    return false;
+  }
+  function accessTarget(key) {
+    var p = BYKEY[key];
+    if (p && p.fallback && canOpen(p.fallback)) return p.fallback;
+    var order = ['home', 'leads', 'pipeline', 'demo', 'followups', 'reports', 'import', 'live', 'users', 'settings'];   /* live MODULE_HOME */
+    for (var i = 0; i < order.length; i++) if (canOpen(order[i])) return order[i];
+    return 'profile';
+  }
+  function leaveIfClosed() {
+    if (!S.page || canOpen(S.page) || pageHandlesAccess()) return false;
+    var to = accessTarget(S.page), p = person();
+    tabStore.set('hsim.redirected', JSON.stringify({ who: p.name, page: BYKEY[S.page].label, to: BYKEY[to].label }));
+    root.classList.add('b-leaving');
+    var url = BYKEY[to].file; if (params.get('as')) url += (url.indexOf('?') < 0 ? '?' : '&') + 'as=' + encodeURIComponent(viewAs);
+    location.replace(href(url));
+    return true;
+  }
+  function arrivedNote() {
+    var r = readJSON(tabStore, 'hsim.redirected', null); if (!r) return;
+    tabStore.del('hsim.redirected');
+    if (H.toast) setTimeout(function () { H.toast(r.who + ' does not have ' + r.page + ', so ' + r.to + ' opened instead.', { type: 'info' }); }, 250);
   }
 
   /* ================================================================== mount */
@@ -223,8 +320,10 @@
     if (!doc.body) { doc.addEventListener('DOMContentLoaded', function () { H.mountShell(opts); }); return; }
     S.mounted = true;
     var o = S.opts = Object.assign({}, opts || {});
-    /* back may be a URL string, or { label, href } (as the page specs write it) */
-    if (o.back && typeof o.back === 'object') { o.backLabel = o.backLabel || o.back.label; o.back = o.back.href || null; }
+    /* back may be a URL string, { label, href }, 'more' or { label, more: true } (back = the More sheet) */
+    if (o.back && typeof o.back === 'object') { o.backLabel = o.backLabel || o.back.label; S.backMore = !!o.back.more; o.back = o.back.href || (S.backMore ? 'more' : null); }
+    if (o.back === 'more' || /(^|\/)home\.html\?open=more$/.test(String(o.back || ''))) { S.backMore = true; o.backLabel = o.backLabel || 'More'; }
+    S.actions = Array.isArray(o.actions) ? o.actions.slice() : [];
     S.page = o.page || pageFromUrl() || (o.active && BYKEY[o.active] ? o.active : null);
     var act = o.active || (S.page && BYKEY[S.page] ? BYKEY[S.page].dest : 'home');
     if (!DESTS[act]) act = BYKEY[act] ? BYKEY[act].dest : 'more';
@@ -259,14 +358,18 @@
     lightDest();
     setBadge(null);
     bellDot();
-    roleNote();
     onScroll();
+    if (leaveIfClosed()) return;
+    watchTitle();
+    arrivedNote();
+    if (typeof DATA().onChange === 'function') DATA().onChange(function () { if (S.badge == null) setBadge(null); bellDot(); });
     emit(doc, 'hsim:shell', { active: S.dest, page: S.page });
     var op = params.get('open');
     if (op) setTimeout(function () {
       if (op === 'more') openMore(); else if (op === 'search' || op === 'palette') openPal(); else if (op === 'bell') openBell();
       else if (op === 'acct') openAccount($(isPhone() ? '.b-appbar [data-open-account]' : '.b-dock [data-open-account]'));
-      else if (op === 'viewas') openViewAs($(isPhone() ? '.b-appbar [data-open-account]' : '.b-top [data-open-viewas]'));
+      else if (op === 'viewas' || op === 'demo') openDemo($(isPhone() ? '.b-appbar [data-open-account]' : '.b-top [data-open-viewas]'));
+      else if (op === 'notify') openTurnOn();
     }, 60);
   };
   function lightDest() {
@@ -278,20 +381,25 @@
     });
     $$('[data-start-calling]').forEach(function (a) { if (S.dest === 'call') a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   }
-  function roleNote() {
-    var old = $('.b-rolenote'); if (old) old.remove();
-    if (!S.page || canOpen(S.page)) return;
-    var p = BYKEY[S.page], view = $('.b-view'); if (!view) return;
-    var el = doc.createElement('div'); el.className = 'b-rolenote'; el.setAttribute('role', 'status');
-    el.innerHTML = ic('lock') + '<span><b>' + esc(person().label) + 's do not have ' + esc(p.label) + ' on live.</b> It is shown here only because this is a preview.</span>' +
-      '<a class="btn btn--sm" href="' + href('home.html') + '">' + ic('home') + 'Go to Home</a>';
-    var after = $('.b-crumbs', view);
-    if (after) after.insertAdjacentElement('afterend', el); else view.insertBefore(el, view.firstChild);
-  }
   function onScroll() { root.classList.toggle('b-scrolled', (window.scrollY || window.pageYOffset || 0) > 2); }
   window.addEventListener('scroll', onScroll, { passive: true });
 
-  /* ================================================================== badge, bell */
+  /* phone large title: while the page's own big title (.b-head__title) is on screen, the app bar leaves its small title
+     out (no title said twice); it fades in once the big one scrolls under the bar (native large-title screens) */
+  var titleObs = null;
+  function watchTitle() {
+    if (titleObs) { titleObs.disconnect(); titleObs = null; }
+    root.classList.remove('b-bigtitle');
+    var big = $('.b-view .b-head__title'); if (!big || !('IntersectionObserver' in window)) return;
+    var top = function () { var b = $('.b-appbar'); return b ? Math.round(b.getBoundingClientRect().height) : 56; };
+    titleObs = new IntersectionObserver(function (es) {
+      var e = es[es.length - 1];
+      root.classList.toggle('b-bigtitle', !!e && e.isIntersecting && !big.closest('[hidden]'));
+    }, { rootMargin: '-' + top() + 'px 0px 0px 0px', threshold: 0 });
+    titleObs.observe(big);
+  }
+
+  /* ================================================================== badge */
   function setBadge(n) {
     if (n == null) n = S.badge != null ? S.badge : person().owed;
     $$('[data-badge="followups"]').forEach(function (b) { b.textContent = n > 99 ? '99+' : (n || ''); b.hidden = !n; });
@@ -300,31 +408,206 @@
       a.setAttribute('aria-label', label); if (a.hasAttribute('data-tip')) a.setAttribute('data-tip', label);
     });
   }
-  var NOTE_TYPE = { new_lead: ['user-plus', 'blue'], overdue: ['clock', 'bad'], share: ['users', 'orange'], spend_alert: ['rupee', 'warn'], source_error: ['alert', 'bad'], admission: ['cap', 'good'] };
+
+  /* ================================================================== notifications (§00z): bell centre + toasts + Turn on */
+  var NOTE_TYPE = {
+    new_lead: ['user-plus', 'blue'], assigned: ['user-plus', 'blue'], due_soon: ['timer', 'warn'], overdue: ['clock', 'bad'],
+    demo_soon: ['monitor-play', 'blue'], visit_soon: ['map-pin', 'blue'], admission: ['cap', 'good'], import: ['import', 'grey'],
+    whatsapp_flow: ['whatsapp', 'good'], share: ['users', 'orange'], spend_alert: ['rupee', 'warn'], source_error: ['alert', 'bad'], test: ['bell', 'blue']
+  };
+  function uidKey() { var p = person(); return String(p.id != null ? p.id : viewAs); }
+  function readTo() { return store.get('hsim.notes.readTo.' + uidKey(), ''); }
+  function readIds() { return readJSON(store, 'hsim.notes.readIds.' + uidKey(), []); }
+  function pushed() { return readJSON(tabStore, 'hsim.notes.pushed.' + uidKey(), []); }
+  function noteKey(n) { return n.id != null ? String(n.id) : (n.type || '') + '|' + (n.created_at || n.at || '') + '|' + (n.title || ''); }
   function notes() {
-    var d = DATA(), list = d.notifications, p = person(role);
-    /* data.js: notifications(userId) → { items: [{ type, title, body, link, created_at, read_at }] }; a plain array also works */
+    var d = DATA(), list = d.notifications, p = person();
+    /* data.js: notifications(userId) → { items: [{ id, type, title, body, link, created_at, read_at }] }; a plain array also works */
     if (typeof list === 'function') { try { list = p.id != null ? list(p.id) : []; } catch (e) { list = []; } }
     if (list && !Array.isArray(list) && Array.isArray(list.items)) list = list.items;
     if (!Array.isArray(list)) list = [];
-    list = list.map(function (n) {
-      var t = NOTE_TYPE[n.type] || [];
-      return { icon: n.icon || t[0], tone: n.tone || t[1], title: n.title, sub: n.sub || n.body || '', href: n.href || n.link || '', page: n.page, roles: n.roles,
-        read: n.read != null ? n.read : !!n.read_at, at: n.created_at || '' };
+    var to = readTo(), ids = readIds();
+    list = pushed().concat(list).map(function (n) {
+      var t = NOTE_TYPE[n.type] || [], at = n.created_at || n.at || '', key = noteKey(n);
+      var read = (n.read != null ? n.read : !!n.read_at) || (!!to && at && at <= to) || ids.indexOf(key) >= 0;
+      return { key: key, icon: n.icon || t[0], tone: n.tone || t[1], title: n.title, sub: n.sub || n.body || '', href: n.href || n.link || '', page: n.page, roles: n.roles, read: read, at: at };
     });
     return list.filter(function (n) {
-      if (n.roles && n.roles.indexOf(role) < 0) return false;
+      if (n.roles && n.roles.indexOf(BASE[viewAs]) < 0) return false;
       if (n.page && BYKEY[n.page] && !canOpen(n.page)) return false;
       return true;
-    });
+    }).sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
   }
+  function unreadCount() { return notes().filter(function (x) { return !x.read; }).length; }
   function bellDot() {
-    var n = notes().filter(function (x) { return !x.read; }).length;
-    $$('[data-bell-dot]').forEach(function (d) { d.hidden = !n; });
-    $$('[data-open-bell]').forEach(function (b) { b.setAttribute('aria-label', 'Notifications' + (n ? ', ' + n + ' new' : '')); });
+    var n = unreadCount(), txt = n > 9 ? '9+' : String(n);
+    $$('[data-bell-count]').forEach(function (d) { d.textContent = n ? txt : ''; d.hidden = !n; });
+    $$('[data-more-dot]').forEach(function (d) { d.hidden = !n; });
+    $$('[data-open-bell]').forEach(function (b) { b.setAttribute('aria-label', 'Notifications' + (n ? ', ' + n + ' new' : '')); if (b.hasAttribute('data-tip')) b.setAttribute('data-tip', 'Notifications' + (n ? ' · ' + n + ' new' : '')); });
+    $$('.b-tabbar [data-open-more]').forEach(function (b) { b.setAttribute('aria-label', 'More' + (n ? ', ' + n + ' new notification' + (n === 1 ? '' : 's') : '')); });
   }
+  function today() { return DATA().TODAY || ''; }
+  function whenWords(at) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/.exec(at || ''); if (!m) return '';
+    var day = m[1] + '-' + m[2] + '-' + m[3], tt = t12(m[4]);
+    if (day === today()) return tt;
+    var d = DATA(), y = d.util && d.util.addDays ? d.util.addDays(today(), -1) : '';
+    if (day === y) return 'Yesterday, ' + tt;
+    return (+m[3]) + ' ' + MON[+m[2] - 1] + ', ' + tt;
+  }
+  function markRead(keys) {
+    var ids = readIds(); keys.forEach(function (k) { if (ids.indexOf(k) < 0) ids.push(k); });
+    store.set('hsim.notes.readIds.' + uidKey(), JSON.stringify(ids.slice(-200))); bellDot();
+  }
+  function markAllRead() {
+    var all = notes(), max = all.reduce(function (m, n) { return n.at > m ? n.at : m; }, readTo());
+    store.set('hsim.notes.readTo.' + uidKey(), max); markRead(all.map(function (n) { return n.key; }));
+  }
+  function noteRow(n) {
+    var tone = /^(bad|good|warn|orange|blue)$/.test(n.tone || '') ? n.tone : 'grey';
+    var link = n.href || (n.page && BYKEY[n.page] ? BYKEY[n.page].file : 'home.html');
+    return '<a class="b-note' + (n.read ? '' : ' is-new') + '" href="' + esc(link) + '" data-note="' + esc(n.key) + '">' +
+      '<span class="icsq icsq--sm icsq--' + tone + '">' + ic(n.icon || 'bell') + '</span>' +
+      '<span class="b-note__t"><b>' + esc(n.title) + '</b>' + (n.sub ? '<span>' + esc(n.sub) + '</span>' : '') + '<span class="b-note__when">' + esc(whenWords(n.at)) + '</span></span>' +
+      (n.read ? '' : '<span class="b-note__dot" aria-hidden="true"></span><span class="sr-only">Unread</span>') + '</a>';
+  }
+  function bellBody() {
+    var list = notes().slice(0, 40), n = list.filter(function (x) { return !x.read; }).length, st = notifyStatus();
+    var t = today(), todays = list.filter(function (x) { return x.at.slice(0, 10) === t; }), older = list.filter(function (x) { return x.at.slice(0, 10) !== t; });
+    var head = '<div class="b-notes__bar"><span class="b-notes__count">' + (n ? n + ' new' : 'All caught up') + '</span>' +
+      (n ? '<button class="btn btn--sm btn--ghost" type="button" data-notes-all>' + ic('check') + 'Mark all read</button>' : '') + '</div>';
+    var turn = (st === 'default' || st === 'ios-install' || st === 'off') ?
+      '<div class="b-notes__turn"><span class="icsq icsq--sm icsq--blue">' + ic('bell') + '</span><span class="b-note__t"><b>Get these on this device</b><span>Even when HSIM is closed. You choose which ones.</span></span><button class="btn btn--sm btn--soft" type="button" data-notes-turnon>Turn on</button></div>' : '';
+    var grp = function (title, arr) { return arr.length ? '<section class="b-notes__g" aria-label="' + title + '"><h3 class="b-notes__h">' + title + '</h3><div class="b-notes">' + arr.map(noteRow).join('') + '</div></section>' : ''; };
+    var body = list.length ? grp('Today', todays) + grp('Earlier', older)
+      : '<div class="state-block state-block--empty"><div class="state-ic">' + ic('check', 'state-ic-svg') + '</div><p class="state-title">No notifications</p><p class="state-text">New leads, follow-ups due soon and overdue calls show up here.</p></div>';
+    return (list.length ? head : '') + turn + body;
+  }
+  function openBell() {
+    var api = H.panel({ id: 'b-bell', title: 'Notifications', body: '<div class="b-bell" data-bell-body>' + bellBody() + '</div>',
+      footer: '<a class="sheet-btn sheet-btn--ghost" href="' + href('profile.html#notifications') + '">' + ic('settings') + 'Notification settings</a>' });
+    $$('[data-open-bell]').forEach(function (b) { b.setAttribute('aria-expanded', 'true'); });
+    var done = function (e) { if (e.detail && e.detail.id !== 'b-bell') return; $$('[data-open-bell]').forEach(function (b) { b.removeAttribute('aria-expanded'); }); doc.removeEventListener('hsim:sheet-close', done); };
+    doc.addEventListener('hsim:sheet-close', done);
+    api.el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-notes-all]')) { markAllRead(); var bb = $('[data-bell-body]', api.el); bb.innerHTML = bellBody(); if (H.toast) H.toast('All notifications marked read', { type: 'info' }); var f = $('.b-note', bb) || $('[data-notes-turnon]', bb); if (f) f.focus(); return; }
+      if (e.target.closest('[data-notes-turnon]')) { api.close('action'); setTimeout(openTurnOn, 200); return; }
+      var a = e.target.closest('[data-note]'); if (a) markRead([a.getAttribute('data-note')]);
+    });
+    return api;
+  }
+  /* --- device notifications: the browser's own (Notification API + the service worker), no server push --- */
+  function isIOS() { return !!(H.install && H.install.ios) || /iPhone|iPad|iPod/.test(navigator.userAgent); }
+  function notifyStatus() {
+    var web = /^https?:$/.test(location.protocol) && (window.isSecureContext !== false);
+    if (isIOS() && !installed()) return 'ios-install';
+    if (!web || !('Notification' in window) || !('serviceWorker' in navigator)) return 'unsupported';
+    if (Notification.permission === 'granted' && store.get('hsim.notify.device', 'on') === 'off') return 'off';
+    return Notification.permission;   /* 'granted' | 'denied' | 'default' */
+  }
+  function digestWords() { var s = DATA().settings; return (s && s.reminders && s.reminders.digestWords) || '9:00 AM'; }
+  function kindsFor() {
+    var r = BASE[viewAs], k = [];
+    k.push(r === 'counsellor' ? ['user-plus', 'A new lead is given to you'] : ['user-plus', 'A new lead comes in']);
+    k.push(['timer', 'A follow-up is due in 10 minutes']);
+    k.push(['clock', 'Overdue follow-ups, once a day at ' + digestWords()]);
+    k.push(['monitor-play', 'A demo or visit starts soon']);
+    if (r !== 'counsellor') { k.push(['cap', 'An admission is done']); k.push(['import', 'An import has finished']); }
+    return k;
+  }
+  function sendTest() {
+    var title = 'HSIM CRM', body = 'Notifications are on. Reminders look like this.';
+    var opt = { body: body, icon: 'icons/icon-192.png', badge: 'icons/favicon-32.png', tag: 'hsim-test', data: { link: href('home.html') } };
+    var ok = function () { if (H.toast) H.toast('Test notification sent to this device'); return true; };
+    var fail = function () { if (H.toast) H.toast('This browser did not show the test notification', { type: 'warn' }); return false; };
+    if (notifyStatus() !== 'granted') return Promise.resolve(fail());
+    return navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (reg && reg.showNotification) return reg.showNotification(title, opt).then(ok);
+      try { new window.Notification(title, opt); return ok(); } catch (e) { return fail(); }
+    }).catch(fail);
+  }
+  function setDevice(on) { store.set('hsim.notify.device', on ? 'on' : 'off'); bellDot(); emit(doc, 'hsim:notify', { status: notifyStatus() }); }
+  function openTurnOn() {
+    var st = notifyStatus();
+    var list = '<ul class="b-kinds">' + kindsFor().map(function (k) { return '<li><span class="icsq icsq--sm icsq--blue">' + ic(k[0]) + '</span><span>' + esc(k[1]) + '</span></li>'; }).join('') + '</ul>';
+    var note = function (icon, tone, text) { return '<div class="b-notify-note b-notify-note--' + tone + '">' + ic(icon) + '<span>' + text + '</span></div>'; };
+    var body, foot;
+    if (st === 'granted') { body = note('check-circle', 'good', 'Notifications are on for this device.') + list; foot = '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Done</button><button class="sheet-btn sheet-btn--primary" type="button" data-nt="test">' + ic('bell') + 'Send a test</button>'; }
+    else if (st === 'denied') { body = note('alert', 'warn', 'This browser has blocked notifications for HSIM. Open the site settings (the icon left of the web address), allow <b>Notifications</b>, then come back here.') + list; foot = '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" data-sheet-close>Got it</button>'; }
+    else if (st === 'unsupported') { body = note('info', 'info', 'This browser cannot show notifications. Open HSIM in Chrome, Edge or Safari, or install it from its own icon.'); foot = '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" data-sheet-close>Got it</button>'; }
+    else if (st === 'ios-install') { body = note('smartphone', 'info', 'On iPhone, notifications work only in the installed app (iOS 16.4 or later). Add HSIM to your Home Screen, open it from its icon, then turn them on.') + list; foot = '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Not now</button><button class="sheet-btn sheet-btn--primary" type="button" data-nt="install">' + ic('download') + 'How to add</button>'; }
+    else if (st === 'off') { body = note('info', 'info', 'Notifications are off on this device. Turn them back on to get these:') + list; foot = '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Not now</button><button class="sheet-btn sheet-btn--primary" type="button" data-nt="on">Turn on</button>'; }
+    else { body = '<p class="b-notify-lead">HSIM can ping this device, even when the app is closed, for:</p>' + list + '<p class="b-notify-small">You can change them or turn them off any time in Profile.</p>'; foot = '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Not now</button><button class="sheet-btn sheet-btn--primary" type="button" data-nt="allow">Allow notifications</button>'; }
+    var api = H.sheet({ id: 'b-notify', title: st === 'granted' ? 'Notifications are on' : 'Turn on notifications', size: 'sm', body: '<div class="b-notify">' + body + '</div>', footer: foot });
+    api.el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-nt]'); if (!b) return;
+      var k = b.getAttribute('data-nt');
+      if (k === 'test') { sendTest(); return; }
+      if (k === 'install') { api.close('action'); setTimeout(function () { openInstall({ steps: 'ios' }); }, 200); return; }
+      if (k === 'on') { setDevice(true); api.close('action'); setTimeout(openTurnOn, 220); return; }
+      if (k === 'allow') {
+        api.setBusy(b, true);
+        var p; try { p = Notification.requestPermission(); } catch (x) { p = null; }
+        Promise.resolve(p).then(function (res) {
+          res = res || Notification.permission;
+          store.set('hsim.notify.device', 'on');
+          api.close('action');
+          emit(doc, 'hsim:notify', { status: notifyStatus() });
+          bellDot();
+          if (res === 'granted') { sendTest(); setTimeout(dropNudges, 0); }
+          else setTimeout(openTurnOn, 220);
+        });
+      }
+    });
+    return api;
+  }
+  /* push: a notification that arrives while the app is open (live BellToast) */
+  function push(n) {
+    n = Object.assign({ type: 'test', created_at: DATA().NOW || '', id: 'p' + Date.now() }, n || {});
+    var list = pushed(); list.unshift(n); tabStore.set('hsim.notes.pushed.' + uidKey(), JSON.stringify(list.slice(0, 20)));
+    bellDot();
+    var go = n.link || n.href;
+    if (H.toast) H.toast(n.title, { type: 'info', action: go ? { label: 'Open', fn: function () { markRead([noteKey(n)]); location.href = go; } } : null, duration: 6000 });
+    if (notifyStatus() === 'granted' && doc.visibilityState === 'hidden') {
+      navigator.serviceWorker.getRegistration().then(function (reg) { if (reg) reg.showNotification(n.title, { body: n.body || '', icon: 'icons/icon-192.png', tag: 'hsim-' + n.id, data: { link: go || 'home.html' } }); }).catch(function () { /* ignore */ });
+    }
+    emit(doc, 'hsim:notification', { item: n });
+    return n;
+  }
+  /* Demo: a believable notification from the shared data (the next follow-up due today in this person's scope) */
+  function simulate() {
+    var d = DATA(), p = person(), item = null;
+    try {
+      var fu = d.followups && d.followups.list ? d.followups.list('today', seesAllOf(p.id, BASE[viewAs]) ? {} : { user: p.id, withShared: true }) : [];
+      var x = fu && fu[0];
+      if (x && x.lead) item = { type: 'due_soon', title: 'Follow-up due at ' + t12((x.due_at || '').slice(11, 16)) + ': ' + x.lead.name, body: [x.lead.stage, x.lead.courseShort || x.lead.course].filter(Boolean).join(' · '), link: 'lead.html?id=' + x.lead.id };
+    } catch (e) { item = null; }
+    if (!item) item = { type: 'test', title: 'Test notification', body: 'This is how a new notification arrives while HSIM is open.', link: 'home.html' };
+    return push(item);
+  }
+  /* the one-time nudge (phone Home): a small dismissible card, never a nag */
+  function dropNudges() { $$('.b-nudge').forEach(function (n) { n.remove(); }); }
+  function nudge(host) {
+    var st = notifyStatus();
+    if (!host || !isPhone() || store.get('hsim.notify.nudge', '') === 'done' || ['default', 'ios-install'].indexOf(st) < 0 || $('.b-nudge', host)) return null;
+    var el = doc.createElement('div'); el.className = 'b-nudge'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Notifications');
+    el.innerHTML = '<span class="icsq icsq--sm icsq--blue">' + ic('bell') + '</span><span class="b-nudge__t"><b>Get reminders on this phone</b><span>Follow-ups due soon and new leads, even when HSIM is closed.</span></span>' +
+      '<button class="b-circle b-nudge__x" type="button" aria-label="Not now">' + ic('close') + '</button>' +
+      '<button class="btn btn--sm btn--soft b-nudge__on" type="button">Turn on</button>';
+    el.addEventListener('click', function (e) {
+      if (e.target.closest('.b-nudge__x')) { store.set('hsim.notify.nudge', 'done'); el.remove(); return; }
+      if (e.target.closest('.b-nudge__on')) { store.set('hsim.notify.nudge', 'done'); openTurnOn(); el.remove(); }
+    });
+    host.insertBefore(el, host.firstChild);
+    return el;
+  }
+  H.notify = {
+    status: notifyStatus, turnOn: openTurnOn, test: sendTest, push: push, simulate: simulate, nudge: nudge,
+    setDevice: setDevice, unread: unreadCount, open: openBell, markAllRead: function () { markAllRead(); }
+  };
 
-  /* ================================================================== popover menu (laptop) / sheet menu (phone) */
+  /* ================================================================== popover menu (laptop) / sheet menu (phone)
+     items: [{ label, sub, icon, tone, checked, fn }] and { heading: 'Title', sub } rows between groups. */
   var menu = null;
   function closeMenu(refocus) {
     if (!menu) return; var m = menu; menu = null;
@@ -333,34 +616,42 @@
     if (refocus !== false) try { m.opener.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
   }
   function itemHTML(it, i) {
+    if (it.heading) return '<p class="b-menu__h b-menu__h--grp" role="presentation">' + esc(it.heading) + (it.sub ? '<span>' + esc(it.sub) + '</span>' : '') + '</p>';
     var radio = it.checked != null;
-    return '<button class="b-mi' + (it.tone ? ' b-mi--' + it.tone : '') + '" type="button" role="' + (radio ? 'menuitemradio' : 'menuitem') + '"' + (radio ? ' aria-checked="' + !!it.checked + '"' : '') + ' data-mi="' + i + '">' +
+    return '<button class="b-mi' + (it.tone ? ' b-mi--' + it.tone : '') + '" type="button" role="' + (radio ? 'menuitemradio' : 'menuitem') + '"' + (radio ? ' aria-checked="' + !!it.checked + '"' : '') + (it.disabled ? ' disabled aria-disabled="true"' : '') + ' data-mi="' + i + '">' +
       '<span class="b-mi__ic">' + ic(it.icon || 'arrow-right') + '</span><span class="b-mi__t">' + esc(it.label) + (it.sub ? '<span class="b-mi__s">' + esc(it.sub) + '</span>' : '') + '</span>' +
       (radio ? '<span class="b-mi__check">' + (it.checked ? ic('check') : '') + '</span>' : '') + '</button>';
   }
-  function openMenu(opener, title, items, place) {
-    if (menu && menu.opener === opener) { closeMenu(); return; }
+  function runItem(it) { if (typeof it.fn === 'function') it.fn(); else if (it.href) location.href = it.href; }
+  function openMenu(opener, title, items, place, sheetOpts) {
+    if (menu && menu.opener === opener) { closeMenu(); return null; }
     closeMenu(false);
     if (H.tip && H.tip.hide) H.tip.hide();
     if (isPhone() || !opener) {
-      var api = H.sheet({ title: title, size: 'sm', body: '<div class="b-menu b-menu--sheet" role="menu" aria-label="' + esc(title) + '">' + items.map(itemHTML).join('') + '</div>' });
-      api.el.addEventListener('click', function (e) { var b = e.target.closest('[data-mi]'); if (!b) return; var it = items[+b.getAttribute('data-mi')]; api.close('action'); setTimeout(function () { it.fn(); }, 180); });
-      return;
+      var so = sheetOpts || {};
+      var api = H.sheet({ title: so.title || title, sub: so.sub, size: 'sm', id: so.id, body: '<div class="b-menu b-menu--sheet" role="menu" aria-label="' + esc(so.title || title) + '">' + items.map(itemHTML).join('') + '</div>' });
+      api.el.addEventListener('click', function (e) { var b = e.target.closest('[data-mi]'); if (!b || b.disabled) return; var it = items[+b.getAttribute('data-mi')]; api.close('action'); setTimeout(function () { runItem(it); }, 180); });
+      return api;
     }
     var el = doc.createElement('div'); el.className = 'b-menu b-menu--pop'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', title);
-    el.innerHTML = '<p class="b-menu__h" aria-hidden="true">' + esc(title) + '</p>' + items.map(itemHTML).join('');
+    el.innerHTML = (title ? '<p class="b-menu__h" aria-hidden="true">' + esc(title) + '</p>' : '') + items.map(itemHTML).join('');
     doc.body.appendChild(el);
-    var r = opener.getBoundingClientRect(), w = el.offsetWidth, hgt = el.offsetHeight, vw = root.clientWidth, vh = window.innerHeight;
-    var left, top;
+    var r = opener.getBoundingClientRect(), w = el.offsetWidth, vw = root.clientWidth, vh = window.innerHeight;
+    var left, top, hgt = el.offsetHeight;
     if (place === 'right') { left = r.right + 14; top = Math.min(r.bottom - hgt, vh - hgt - 12); }
+    else if (place === 'left') { left = Math.min(Math.max(12, r.left), vw - w - 12); top = r.bottom + 8; }
     else { left = Math.min(Math.max(12, r.right - w), vw - w - 12); top = r.bottom + 8; }
-    el.style.left = Math.round(Math.max(12, left)) + 'px'; el.style.top = Math.round(Math.max(12, top)) + 'px';
+    top = Math.max(12, top);
+    if (place !== 'right' && top + hgt > vh - 12) {   /* not enough room below: open above the button, or scroll inside */
+      if (r.top - 8 - hgt >= 12) top = r.top - 8 - hgt; else el.style.maxHeight = (vh - top - 12) + 'px';
+    }
+    el.style.left = Math.round(Math.max(12, left)) + 'px'; el.style.top = Math.round(top) + 'px';
     opener.setAttribute('aria-expanded', 'true');
-    var btns = $$('.b-mi', el);
+    var btns = $$('.b-mi:not([disabled])', el);
     btns.forEach(function (b) { b.tabIndex = -1; });
     var focusAt = function (i) { btns[(i + btns.length) % btns.length].focus(); };
     var sel = btns.filter(function (b) { return b.getAttribute('aria-checked') === 'true'; })[0];
-    (sel || btns[0]).focus();
+    if (btns.length) (sel || btns[0]).focus();
     el.addEventListener('keydown', function (e) {
       var i = btns.indexOf(doc.activeElement);
       if (e.key === 'ArrowDown') { e.preventDefault(); focusAt(i + 1); }
@@ -370,34 +661,86 @@
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); }
       else if (e.key === 'Tab') { closeMenu(false); }
     });
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-mi]'); if (!b) return; var it = items[+b.getAttribute('data-mi')]; closeMenu(); it.fn(); });
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-mi]'); if (!b || b.disabled) return; var it = items[+b.getAttribute('data-mi')]; closeMenu(); runItem(it); });
     var outside = function (e) { if (!el.contains(e.target) && !opener.contains(e.target)) closeMenu(false); };
     doc.addEventListener('mousedown', outside, true);
     menu = { el: el, opener: opener, outside: outside };
+    return { el: el, close: function () { closeMenu(); } };
   }
   window.addEventListener('resize', function () { closeMenu(false); });
   window.addEventListener('scroll', function () { if (menu) closeMenu(false); }, { passive: true });
 
-  /* ================================================================== Preview as (prototype only) */
-  H.setRole = function (r, o) {
-    if (ROLES.indexOf(r) < 0 || r === role) return;
-    role = r; store.set('hsim.viewAs', r);
+  /* ================================================================== the Demo control (prototype only, §00y)
+     ONE collapsed control: the "Preview as" pill on laptop, the account menu and More on phone. It holds the role
+     preview and whatever demo states the page registers with HSIM.demo.add(). Nothing of it shows in page content. */
+  var demoSecs = [];
+  function refreshViewAs() {
     var p = person();
     $$('[data-role-label]').forEach(function (e) { e.textContent = p.label; });
     $$('[data-av]').forEach(function (e) { e.textContent = p.av; });
     $$('.b-dock [data-open-account]').forEach(function (e) { e.setAttribute('aria-label', 'Account: ' + p.name + ', ' + p.label); e.setAttribute('data-tip', p.name + ' · ' + p.label); });
-    $$('.b-appbar [data-open-account]').forEach(function (e) { e.setAttribute('aria-label', 'Account: ' + p.name + ', previewing as ' + p.label); });
-    S.badge = null; setBadge(null); bellDot(); roleNote();
-    emit(doc, 'hsim:role', { role: r, person: p });
-    if (!(o && o.silent) && H.toast) H.toast('Previewing as ' + p.label + ' (' + p.name + ')', { type: 'info' });
+    $$('.b-appbar [data-open-account]').forEach(function (e) { e.setAttribute('aria-label', 'Account: ' + p.name + ', ' + p.label); });
+  }
+  H.setRole = function (r, o) {
+    if (!validAs(r) || r === viewAs) return;
+    viewAs = r; store.set('hsim.viewAs', r); tabStore.set('hsim.viewAs.tab', JSON.stringify({ as: r, dev: r }));
+    var p = person();
+    refreshViewAs();
+    S.badge = null; setBadge(null); bellDot();
+    if (leaveIfClosed()) return;
+    emit(doc, 'hsim:role', { role: BASE[r], viewAs: r, person: p });
+    if (!(o && o.silent) && H.toast) H.toast('Previewing as ' + p.name + ' (' + p.label + ')', { type: 'info' });
   };
+  function offWords(v) {
+    var off = PAGES.filter(function (p) { return !p.hidden && !p.view && !p.always && p.key !== 'calling' && !canOpen(p.key, v); }).map(function (p) { return p.label; });
+    return off;
+  }
   function roleItems() {
-    return ROLES.map(function (k) {
-      var p = person(k);
-      return { label: p.label + ' · ' + p.name, sub: k === 'owner' ? 'Every page' : k === 'admin' ? 'Every page except Team live' : 'Her own leads; no admin pages', icon: k === 'counsellor' ? 'user' : 'users', checked: k === role, fn: function () { H.setRole(k); } };
+    return viewsAs().map(function (k) {
+      var p = person(k), sub;
+      if (k === 'owner') sub = 'Every page';
+      else if (k === 'counsellor') sub = 'Her own leads and shared ones; no admin pages';
+      else { var off = offWords(k); sub = off.length ? 'Every page except ' + off.join(', ') : 'Every page'; if (k === 'giver') sub = 'Has Team live and can give it; ' + (off.length ? 'no ' + off.join(', ') : 'every page'); }
+      return { label: p.name + ' · ' + p.label, sub: sub, icon: k === 'counsellor' ? 'user' : k === 'giver' ? 'pulse' : 'users', checked: k === viewAs, fn: function () { H.setRole(k); } };
     });
   }
-  function openViewAs(opener) { openMenu(opener, 'Preview as', roleItems()); }
+  function demoItems() {
+    var items = [{ heading: 'Preview as' }].concat(roleItems());
+    demoSecs.forEach(function (s) {
+      if (!s.items || !s.items.length) return;
+      items.push({ heading: s.title || 'This page', sub: s.sub });
+      s.items.forEach(function (it) { items.push({ label: it.label, sub: it.sub, icon: it.icon || (it.checked != null ? 'layers' : 'arrow-right'), checked: it.checked, disabled: it.disabled, href: it.href, fn: it.fn }); });
+    });
+    items.push({ heading: 'Notifications', sub: 'Device notifications are new: not on the live CRM yet' });
+    items.push({ label: 'Simulate a new notification', sub: 'Arrives as it would while HSIM is open', icon: 'bell', fn: function () { simulate(); } });
+    items.push({ label: 'Turn on notifications', sub: 'The explainer staff see', icon: 'smartphone', fn: function () { openTurnOn(); } });
+    return items;
+  }
+  function openDemo(opener) {
+    var items = demoItems().slice(1);   /* the popover's own title is the first heading */
+    return openMenu(isPhone() ? null : (opener || $('.b-top [data-open-viewas]')), 'Preview as', items, '', { title: 'Demo', sub: 'Prototype only: preview as another person, or show this page’s other states.', id: 'b-demo' });
+  }
+  H.demo = {
+    /* HSIM.demo.add({ id, title, sub, items: [{ label, sub, icon, checked, href, fn, disabled }] }) → { update(section), remove() } */
+    add: function (sec) {
+      if (!sec) return null; sec = Object.assign({}, sec); sec.id = sec.id || 'sec' + (demoSecs.length + 1);
+      demoSecs = demoSecs.filter(function (s) { return s.id !== sec.id; }); demoSecs.push(sec);
+      emit(doc, 'hsim:demo', { sections: demoSecs.slice() });
+      var id = sec.id;
+      return { update: function (n) { H.demo.add(Object.assign({}, n || {}, { id: id })); }, remove: function () { H.demo.remove(id); } };
+    },
+    remove: function (id) { demoSecs = demoSecs.filter(function (s) { return s.id !== id; }); emit(doc, 'hsim:demo', { sections: demoSecs.slice() }); },
+    /* HSIM.demo.states(['loading','empty','error','offline'], { param: 'state', labels: {…}, title }) adds a "Page state"
+       section whose items reload the page with ?state=<name> (Normal removes it) */
+    states: function (names, o) {
+      o = o || {}; var param = o.param || 'state', cur = params.get(param) || '';
+      var LABEL = Object.assign({ '': 'Normal', loading: 'Loading', empty: 'Empty', error: 'Could not load', offline: 'No internet' }, o.labels || {});
+      var toHref = function (v) { var u; try { u = new Addr(location.href); } catch (e) { return '?' + param + '=' + v; } if (v) u.searchParams.set(param, v); else u.searchParams.delete(param); return u.pathname.split('/').pop() + u.search + u.hash; };
+      return H.demo.add({ id: o.id || 'state-' + param, title: o.title || 'Page state', items: [''].concat(names || ['loading', 'empty', 'error', 'offline']).map(function (v) { return { label: LABEL[v] || v, checked: cur === v, href: toHref(v) }; }) });
+    },
+    open: function () { return openDemo(); },
+    sections: function () { return demoSecs.slice(); }
+  };
 
   /* ================================================================== account menu */
   function signOut() {
@@ -408,30 +751,16 @@
   }
   function openAccount(opener) {
     var p = person();
-    var items = [{ label: 'Profile', sub: 'Name, password, sign-in', icon: 'user', fn: function () { location.href = href('profile.html'); } }];
-    if (!installed()) items.push({ label: 'Install app', sub: 'Open HSIM from its own icon', icon: 'download', fn: openInstall });
-    if (isPhone()) items.push({ label: 'Preview as: ' + p.label, sub: 'Prototype only: switch Owner / Admin / Counsellor', icon: 'eye', fn: function () { openViewAs(null); } });
+    var items = [{ label: 'Profile', sub: 'Name, password, sign-in, notifications', icon: 'user', fn: function () { location.href = href('profile.html'); } }];
+    if (!installed()) items.push({ label: 'Install app', sub: 'Open HSIM from its own icon', icon: 'download', fn: function () { location.href = href('install.html'); } });
+    if (isPhone()) items.push({ label: 'Demo · ' + p.label, sub: 'Preview as another person, or this page’s states', icon: 'eye', fn: function () { openDemo(null); } });
     items.push({ label: 'Log out', icon: 'logout', tone: 'bad', fn: signOut });
     openMenu(isPhone() ? null : opener, p.name + ' · ' + p.label, items, opener && opener.closest('.b-dock') ? 'right' : '');
   }
 
-  /* ================================================================== notifications */
-  function noteTime(at) {   /* 'YYYY-MM-DD HH:MM' → '3:50 PM' (12-hour, the owner's rule) */
-    var m = /(\d{2}):(\d{2})$/.exec(at || ''); if (!m) return '';
-    var h = +m[1]; return ((h % 12) || 12) + ':' + m[2] + ' ' + (h < 12 ? 'AM' : 'PM');
-  }
-  function openBell() {
-    var list = notes().slice(0, 30);
-    var body = list.length ? '<div class="b-notes">' + list.map(function (n) {
-      var tone = /^(bad|good|warn|orange|blue)$/.test(n.tone || '') ? n.tone : 'grey';
-      var when = noteTime(n.at), sub = [n.sub, when].filter(Boolean).join(' · ');
-      return '<a class="b-note' + (n.read ? '' : ' is-new') + '" href="' + esc(n.href || (n.page && BYKEY[n.page] ? BYKEY[n.page].file : 'home.html')) + '"><span class="icsq icsq--sm icsq--' + tone + '">' + ic(n.icon || 'bell') + '</span><span class="b-note__t"><b>' + esc(n.title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</span>' + ic('chevron-right', 'ic--sm') + '</a>';
-    }).join('') + '</div>'
-      : '<div class="state-block state-block--empty"><div class="state-ic">' + ic('check', 'state-ic-svg') + '</div><p class="state-title">No new notifications</p><p class="state-text">New leads, overdue follow-ups and admissions show up here.</p></div>';
-    H.panel({ title: 'Notifications', sub: list.length ? 'Today' : '', body: body });
-  }
-
   /* ================================================================== More: grouped sheet of every page outside the 4 main ones */
+  function moreItem(inner, cur, attrs) { return attrs.indexOf('href=') === 0 ? '<a class="b-more__item" ' + attrs + (cur ? ' aria-current="page"' : '') + '>' + inner + '</a>' : '<button class="b-more__item" type="button" ' + attrs + '>' + inner + '</button>'; }
+  function moreInner(icon, tone, title, sub, extra) { return '<span class="icsq icsq--sm' + tone + '">' + ic(icon) + '</span><span class="b-more__t"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></span>' + (extra || '') + ic('chevron-right', 'ic--sm b-more__chev'); }
   function openMore() {
     var phone = isPhone();
     var body = GROUPS.map(function (g) {
@@ -439,29 +768,27 @@
       var ps = PAGES.filter(function (p) { return p.group === g.key && !p.hidden && canOpen(p.key); });
       if (!ps.length) return '';
       return '<section class="b-more__g"><h3 class="b-more__h">' + esc(g.title) + (g.sub ? '<span>' + esc(g.sub) + '</span>' : '') + '</h3><div class="b-more__grid">' + ps.map(function (p) {
-        var cur = p.key === S.page;
         var tone = g.key === 'team' ? ' icsq--orange' : g.key === 'setup' ? ' icsq--grey' : g.key === 'you' ? ' icsq--good' : '';
-        return '<a class="b-more__item" href="' + href(p.file) + '"' + (cur ? ' aria-current="page"' : '') + '><span class="icsq icsq--sm' + tone + '">' + ic(p.icon) + '</span><span class="b-more__t"><b>' + esc(p.label) + '</b><span>' + esc(p.desc) + '</span></span>' + ic('chevron-right', 'ic--sm b-more__chev') + '</a>';
+        return moreItem(moreInner(p.icon, tone, p.label, p.desc), p.key === S.page, 'href="' + href(p.file) + '"');
       }).join('') + '</div></section>';
     }).join('');
+    var n = unreadCount();
     var acct = '<section class="b-more__g"><h3 class="b-more__h">Account</h3><div class="b-more__grid">' +
-      (installed() ? '' : '<button class="b-more__item" type="button" data-more-fn="install"><span class="icsq icsq--sm icsq--good">' + ic('download') + '</span><span class="b-more__t"><b>Install app</b><span>Open HSIM from its own icon</span></span>' + ic('chevron-right', 'ic--sm b-more__chev') + '</button>') +
-      (phone ? '<button class="b-more__item" type="button" data-more-fn="bell"><span class="icsq icsq--sm icsq--grey">' + ic('bell') + '</span><span class="b-more__t"><b>Notifications</b><span>New leads, overdue calls, admissions</span></span>' + ic('chevron-right', 'ic--sm b-more__chev') + '</button>' : '') +
-      '<button class="b-more__item" type="button" data-more-fn="logout"><span class="icsq icsq--sm icsq--bad">' + ic('logout') + '</span><span class="b-more__t"><b>Log out</b><span>' + esc(person().name) + '</span></span>' + ic('chevron-right', 'ic--sm b-more__chev') + '</button>' +
+      (phone ? moreItem(moreInner('bell', ' icsq--grey', 'Notifications', n ? n + ' new' : 'New leads, follow-ups due soon, overdue calls', n ? '<span class="b-more__count">' + n + '</span>' : ''), false, 'data-more-fn="bell"') : '') +
+      (installed() && S.page !== 'install' ? '' : moreItem(moreInner('download', ' icsq--good', BYKEY.install.label, BYKEY.install.desc), S.page === 'install', 'href="' + href('install.html') + '"')) +
+      moreItem(moreInner('eye', ' icsq--grey', 'Demo', 'Previewing as ' + person().name + ' · roles and page states'), false, 'data-more-fn="demo"') +
+      moreItem(moreInner('logout', ' icsq--bad', 'Log out', person().name), false, 'data-more-fn="logout"') +
       '</div></section>';
-    var rolebox = '<section class="b-more__role" aria-labelledby="b-more-role-h"><h3 class="b-more__h" id="b-more-role-h">Preview as<span>Prototype only</span></h3>' +
-      '<div class="seg" role="group" aria-labelledby="b-more-role-h">' + ROLES.map(function (k) { return '<button type="button" data-role="' + k + '" aria-pressed="' + (k === role) + '">' + esc(person(k).label) + '</button>'; }).join('') + '</div>' +
-      '<p>See exactly the pages each role has on live.</p></section>';
-    var api = H.sheet({ title: 'More', sub: 'Every other page you can open as ' + person().label, size: 'lg', id: 'b-more', body: '<div class="b-more">' + body + acct + rolebox + '</div>' });
+    var api = H.sheet({ title: 'More', sub: 'Every other page ' + person().first + ' can open', size: 'lg', id: 'b-more', body: '<div class="b-more">' + body + acct + '</div>' });
     $$('[data-open-more]').forEach(function (b) { b.setAttribute('aria-expanded', 'true'); });
-    var done = function () { $$('[data-open-more]').forEach(function (b) { b.removeAttribute('aria-expanded'); }); doc.removeEventListener('hsim:sheet-close', done); };
+    var done = function (e) { if (e.detail && e.detail.id !== 'b-more') return; $$('[data-open-more]').forEach(function (b) { b.removeAttribute('aria-expanded'); }); doc.removeEventListener('hsim:sheet-close', done); };
     doc.addEventListener('hsim:sheet-close', done);
     api.el.addEventListener('click', function (e) {
-      var r = e.target.closest('[data-role]'); if (r) { api.close('action'); setTimeout(function () { H.setRole(r.getAttribute('data-role')); }, 120); return; }
       var f = e.target.closest('[data-more-fn]'); if (!f) return;
       var k = f.getAttribute('data-more-fn'); api.close('action');
-      setTimeout(function () { if (k === 'install') openInstall(); else if (k === 'bell') openBell(); else if (k === 'logout') signOut(); }, 180);
+      setTimeout(function () { if (k === 'bell') openBell(); else if (k === 'demo') openDemo(null); else if (k === 'logout') signOut(); }, 180);
     });
+    return api;
   }
 
   /* ================================================================== Log call (from anywhere) */
@@ -471,11 +798,11 @@
   }
 
   /* ================================================================== command palette */
-  var pal = null;
+  var pal = null, extraItems = [];
   function palItems(q, mode) {
     q = (q || '').trim().toLowerCase(); var qd = q.replace(/\D/g, '');
-    var leads = leadsFor(role).map(function (l) {
-      return { kind: mode === 'log' ? 'Log a call for' : 'Leads', lead: l, label: l.name, sub: fmtPhone(l.phone) + (l.stage ? ' · ' + l.stage : '') + (l.course ? ' · ' + l.course : '') + (role !== 'counsellor' && l.owner ? ' · ' + l.owner : ''),
+    var leads = leadsFor().map(function (l) {
+      return { kind: mode === 'log' ? 'Log a call for' : 'Leads', lead: l, label: l.name, sub: fmtPhone(l.phone) + (l.stage ? ' · ' + l.stage : '') + (l.course ? ' · ' + l.course : '') + (BASE[viewAs] !== 'counsellor' && l.owner ? ' · ' + l.owner : ''),
         go: href('lead.html?id=' + encodeURIComponent(l.id) + (mode === 'log' ? '&log=1' : '')) };
     });
     var hit = function (x) { var hay = (x.label + ' ' + (x.sub || '') + ' ' + (x.alias || '')).toLowerCase(); return q.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; }); };
@@ -485,8 +812,9 @@
     if (canOpen('calling')) acts.push({ kind: 'Actions', icon: 'phone', label: 'Start calling', sub: 'Call your queue one after another', go: href('calling.html') });
     if (canOpen('lead-new')) acts.push({ kind: 'Actions', icon: 'user-plus', label: 'New lead', sub: 'Short form, duplicate check as you type', go: href('lead-new.html') });
     if (canOpen('lead')) acts.push({ kind: 'Actions', icon: 'note', label: 'Log call', sub: typeof H.shell.onLogCall === 'function' ? 'For the lead on this page' : 'Pick the lead, then log the call', run: logCall, keep: typeof H.shell.onLogCall !== 'function' });
-    if (!installed()) acts.push({ kind: 'Actions', icon: 'download', label: 'Install app', sub: 'Open HSIM from its own icon', run: openInstall, alias: 'pwa' });
-    acts.push({ kind: 'Actions', icon: 'eye', label: 'Preview as another role', sub: 'Prototype only: Owner, Admin or Counsellor', run: function () { openViewAs(isPhone() ? null : $('.b-top [data-open-viewas]')); } });
+    acts.push({ kind: 'Actions', icon: 'bell', label: 'Notifications', sub: (unreadCount() ? unreadCount() + ' new · ' : '') + 'New leads, follow-ups due soon, overdue calls', run: openBell, alias: 'bell alerts' });
+    if (!installed()) acts.push({ kind: 'Actions', icon: 'download', label: 'Install app', sub: 'Open HSIM from its own icon', run: function () { openInstall(); }, alias: 'pwa' });
+    acts.push({ kind: 'Actions', icon: 'eye', label: 'Demo: preview as someone else', sub: 'Owner, Admin, Counsellor, or this page’s states', run: function () { openDemo(isPhone() ? null : $('.b-top [data-open-viewas]')); }, alias: 'preview role prototype' });
     var pages = [];
     PAGES.forEach(function (p) {
       if (p.hidden || !canOpen(p.key)) return;
@@ -495,12 +823,15 @@
         pages.push({ kind: 'Pages', icon: 'chart', label: 'Reports · ' + t.label, sub: t.desc, alias: 'report tab ' + t.k, go: href('reports.html#' + t.k) });
       });
     });
+    var extra = extraItems.filter(function (x) { return !x.page || canOpen(x.page); }).map(function (x) {
+      return { kind: x.group || (S.page && BYKEY[S.page] ? BYKEY[S.page].label : 'This page'), icon: x.icon || 'arrow-right', label: x.label, sub: x.sub || x.desc || '', alias: x.alias || '', go: x.href || null, run: x.fn || null };
+    });
     if (!q) {
       var main = pages.filter(function (x) { return x.kind === 'Pages' && x.label.indexOf('Reports · ') !== 0; });
       return acts.slice(0, 3).concat(main).concat(pages.filter(function (x) { return x.kind === 'App screens'; })).concat(leads.slice(0, 4).map(function (x) { x.kind = 'Leads'; return x; }));
     }
     var starts = function (x) { return x.label.toLowerCase().indexOf(q) === 0 ? 0 : 1; };
-    return acts.filter(hit).concat(pages.filter(hit).sort(function (a, b) { return starts(a) - starts(b); })).concat(leads.filter(leadHit).slice(0, 8));
+    return acts.filter(hit).concat(extra.filter(hit)).concat(pages.filter(hit).sort(function (a, b) { return starts(a) - starts(b); })).concat(leads.filter(leadHit).slice(0, 8));
   }
   function buildPal() {
     var el = doc.createElement('div'); el.className = 'b-pal'; el.hidden = true;
@@ -565,8 +896,8 @@
         (canOpen('lead-new') && q.trim() ? '<a class="btn btn--soft btn--sm" href="' + href('lead-new.html?' + (dq.length >= 6 ? 'phone=' + encodeURIComponent(dq) : 'name=' + encodeURIComponent(q.trim()))) + '">' + ic('plus') + 'Add “' + esc(q.trim()) + '” as a new lead</a>' : '') + '</div>';
     }
     pal.list.innerHTML = html;
-    var c = $('[data-pal-count]', pal.el); if (c) c.textContent = pal.items.length ? pal.items.length + ' results' : '';
-    if (pal.items.length) palSet(0); else pal.input.removeAttribute('aria-activedescendant');
+    var n = pal.items.length, c = $('[data-pal-count]', pal.el); if (c) c.textContent = n ? n + (n === 1 ? ' result' : ' results') : '';
+    if (n) palSet(0); else pal.input.removeAttribute('aria-activedescendant');
   }
   function palSet(i, mouse) {
     var opts = $$('.b-pal__opt', pal.list); if (!opts.length) return;
@@ -583,12 +914,14 @@
     if (x.go) { location.href = x.go; return; }
     setTimeout(function () { x.run(); }, isPhone() ? 180 : 0);
   }
+  function palOpener() { return $(isPhone() ? '.b-appbar [data-open-palette]' : '.b-top [data-open-palette]'); }
   function openPal(opener, mode) {
     if (!pal) buildPal();
     if (!pal.el.hidden) { if (mode) setMode(mode); pal.input.focus(); return; }
     closeMenu(false);
     if (H.tip && H.tip.hide) H.tip.hide();
-    pal.ret = opener || doc.activeElement;
+    var ret = opener || doc.activeElement;
+    pal.ret = ret && ret !== doc.body && ret !== root ? ret : null;   /* ⌘K with nothing focused: focus goes back to the search pill */
     pal.mode = mode || ''; $('[data-pal-mode]', pal.el).hidden = !pal.mode;
     pal.input.placeholder = pal.mode === 'log' ? 'Type the lead’s name or phone…' : 'Jump to a page, lead or action…';
     pal.input.value = ''; palRender();
@@ -609,17 +942,26 @@
     if (pal.pushed && !fromPop) { pal.pushed = false; palIgnorePop++; try { history.back(); } catch (e) { palIgnorePop--; } }
     pal.pushed = false;
     $$('[data-open-palette]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
-    if (!fromRun && pal.ret && pal.ret.focus && doc.contains(pal.ret)) try { pal.ret.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    if (fromRun) return;
+    var to = pal.ret && pal.ret.focus && doc.contains(pal.ret) && pal.ret.offsetParent !== null ? pal.ret : palOpener();
+    if (to) try { to.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
   }
   window.addEventListener('popstate', function () { if (palIgnorePop) { palIgnorePop--; return; } if (pal && !pal.el.hidden) closePal(false, true); });
 
   /* ================================================================== back (phone app bar) */
   function goBack() {
+    if (S.backMore) { openMore(); return; }
     var b = S.opts.back; if (!b) return;
-    var target; try { target = new window.URL (b, location.href); } catch (e) { location.href = b; return; }
-    var ref = null; try { ref = doc.referrer ? new window.URL (doc.referrer) : null; } catch (e) { ref = null; }
+    var target; try { target = new Addr(b, location.href); } catch (e) { location.href = b; return; }
+    var ref = null; try { ref = doc.referrer ? new Addr(doc.referrer) : null; } catch (e) { ref = null; }
     if (ref && ref.origin === location.origin && ref.pathname === target.pathname && history.length > 1) history.back();
     else location.href = target.href;
+  }
+
+  /* ================================================================== page actions in the phone app bar */
+  function setActions(list) {
+    S.actions = Array.isArray(list) ? list.slice() : [];
+    var slot = $('[data-appacts]'); if (slot) slot.innerHTML = actionsHTML();
   }
 
   /* ================================================================== global wiring */
@@ -628,10 +970,12 @@
     if (!t.closest) return;
     if ((el = t.closest('[data-open-palette]'))) { e.preventDefault(); openPal(el); return; }
     if ((el = t.closest('[data-open-more]'))) { e.preventDefault(); openMore(); return; }
-    if ((el = t.closest('[data-open-viewas]'))) { e.preventDefault(); openViewAs(el); return; }
+    if ((el = t.closest('[data-open-viewas]'))) { e.preventDefault(); openDemo(el); return; }
     if ((el = t.closest('[data-open-account]'))) { e.preventDefault(); openAccount(el); return; }
     if ((el = t.closest('[data-open-bell]'))) { e.preventDefault(); openBell(); return; }
     if ((el = t.closest('[data-back]'))) { e.preventDefault(); goBack(); return; }
+    if ((el = t.closest('[data-appact]'))) { e.preventDefault(); var a = S.actions[+el.getAttribute('data-appact')]; if (a && typeof (a.fn || a.onClick) === 'function') (a.fn || a.onClick)(el); return; }
+    if ((el = t.closest('[data-turn-on-notifications]'))) { e.preventDefault(); openTurnOn(); return; }
     if ((el = t.closest('[data-log-call]')) && !el.hasAttribute('data-sheet')) { e.preventDefault(); logCall(); return; }
   });
   doc.addEventListener('keydown', function (e) {
@@ -641,17 +985,25 @@
     if (e.key === '/') { e.preventDefault(); openPal(doc.activeElement); }
   });
   function overlayOpen() { return !!(pal && !pal.el.hidden) || !!menu || !!(H.sheetsOpen && H.sheetsOpen() > 0); }
-  doc.addEventListener('hsim:bp', function () { closeMenu(false); });
+  doc.addEventListener('hsim:bp', function () { closeMenu(false); watchTitle(); });
 
   /* ================================================================== public API */
   H.shell = {
-    __v: 'b1',
+    __v: 'b2',
     pages: PAGES, views: VIEWS, reportTabs: REPORT_TABS, kbd: KBD,
     page: function () { return S.page; },
     setBadge: function (k, n) { if (k !== 'followups') return; S.badge = n; setBadge(n); },
     openMore: openMore, openPalette: function (mode) { openPal(null, mode); }, closePalette: function () { closePal(); },
     openBell: openBell, openAccount: function () { openAccount($(isPhone() ? '.b-appbar [data-open-account]' : '.b-dock [data-open-account]')); },
-    openViewAs: function () { openViewAs(isPhone() ? null : $('.b-top [data-open-viewas]')); },
+    openViewAs: function () { return openDemo(isPhone() ? null : $('.b-top [data-open-viewas]')); },
+    openDemo: function () { return openDemo(isPhone() ? null : $('.b-top [data-open-viewas]')); },
+    /* HSIM.shell.menu(opener, title, items) → glass popover under the opener on laptop, a sheet on phone */
+    menu: function (opener, title, items, place) { return openMenu(opener, title, items || [], place || ''); },
+    /* HSIM.shell.addItems([{ label, sub, href, fn, icon, alias, group }]) → palette entries for this page (shown when searching) */
+    addItems: function (list) { (Array.isArray(list) ? list : [list]).forEach(function (x) { if (x && x.label) extraItems.push(x); }); },
+    setActions: setActions,
+    setTitle: function (t) { var at = $('[data-apptitle]'); if (at) { at.textContent = t; at.title = t; } if (!S.opts.keepDocTitle) doc.title = t + ' · HSIM CRM'; },
+    refreshTitle: watchTitle,
     logCall: logCall,
     onLogCall: null,               /* a page with a current lead sets this to open its own Log call sheet */
     overlayOpen: overlayOpen,

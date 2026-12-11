@@ -36,6 +36,7 @@
   --chart-1: #1777FF;
   --chart-2: #FF8A3D;
   --chart-3: #16C75E;
+  --chart-2-line: #C2550F;     /* --chart-2 for thin lines (2px sparklines): 3:1 on white, where #FF8A3D is not */
 
   /* Shape */
   --r-card: 24px;
@@ -77,6 +78,7 @@
   --glass-bg: rgba(255, 255, 255, .62);
   --glass-bg-strong: rgba(255, 255, 255, .78);
   --glass-bg-solid: rgba(255, 255, 255, .94);       /* fallback: no backdrop-filter, or reduced transparency */
+  --glass-bg-sheet: rgba(255, 255, 255, .92);       /* sheets, dialogs, panels: frosted, but nothing behind can tint their rows */
   --glass-border: rgba(255, 255, 255, .72);         /* 1px top-light edge */
   --glass-hairline: rgba(15, 23, 42, .06);          /* outer hairline so the edge reads on white too */
   --glass-blur: 20px;                               /* never more than 24px */
