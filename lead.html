@@ -216,15 +216,18 @@
   .ld-qa .is-more { display: contents; }
 
   /* ---------- next follow-up */
-  .ld-fu { padding: 16px; border-radius: var(--r-tile); background: var(--tile); }
-  .ld-fu + .ld-fu { margin-top: 10px; }
-  .ld-fu__top { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
-  .ld-fu__due { font-weight: 600; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
-  .ld-fu__due .ic { width: 16px; height: 16px; flex: none; }
-  .ld-fu__due.is-late { color: var(--bad); }
-  .ld-fu__why { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
-  .ld-fu__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .ld-fu__more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .ld-lgrp > .lbl { display: flex; width: fit-content; margin-bottom: 2px; }   /* a heading never touches its box */
+  .ld-lgrp > .textarea { margin-top: 8px; }
+  .ld-nowfu { margin-bottom: 10px; padding: 12px 14px; border-radius: 14px; background: var(--amber-50); box-shadow: inset 0 0 0 1px var(--amber-100); }
+  .ld-nowfu__t { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--amber-ink); }
+  .ld-nowfu__t .ic { flex: none; width: 17px; height: 17px; margin-top: 1px; }
+  .ld-nowfu__t.is-late { color: var(--bad); }
+  .ld-nowfu:has(.is-late) { background: var(--rose-50); box-shadow: inset 0 0 0 1px var(--rose-100); }
+  .ld-nowfu__w { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+  .ld-nowfu__a { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .ld-nowfu__a .ld-fu-done .ic { color: var(--good); }
+  .ld-nowfu__a .is-sure { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .ld-nowfu__n { margin: 0 0 8px; font-size: 14px; color: var(--muted-surface); }
   .ld-empty { margin: 0; padding: 16px; border-radius: var(--r-tile); background: var(--tile); color: var(--ink-2); font-size: var(--fs-body); }
 
   /* ---------- demo class: one line plus an action; the date picker and the rules live in the sheet */
@@ -402,7 +405,7 @@
   .ld-tag { flex: none; display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border-radius: 6px; background: var(--tile); color: var(--ink-2); font: 700 12px/1 var(--font-text); letter-spacing: .04em; text-transform: uppercase; }
 
   /* the Follow-ups panel: its first row sits clear of the panel header (the shared sheet body starts 4 px under it) */
-  .sheet-body > .ld-fu:first-child, .sheet-body > .ld-group:first-child, .sheet-body > .ld-empty:first-child { margin-top: 8px; }
+  .sheet-body > .ld-group:first-child, .sheet-body > .ld-empty:first-child { margin-top: 8px; }
 
   /* "Did you call?" has three answers: on a narrow phone they wrap (the shared phone footer is one row) */
   #ld-ask .sheet-foot { flex-wrap: wrap; }
@@ -476,7 +479,6 @@
     .ld-qa .is-more[hidden] { display: none; }
     .ld-fgrid { grid-template-columns: minmax(0, 1fr); }
     .ld-two { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .ld-fu__acts .btn { flex: 1 1 auto; }
     .ld-demo__in .btn { flex: 1 1 100%; }
     .ld-savebar--sticky { bottom: calc(var(--shell-bottom) + 84px); }
     .ld-ab { display: flex; }
@@ -485,7 +487,6 @@
     .ld-tl__note { font-size: 14px; }
     .ld-cmp { display: none; }
     .ld-cmpc { display: block; margin-top: 12px; }
-    .ld-fuadd { padding-bottom: 12px; }
   }
   @media (max-width: 767.98px) and (hover: hover) { .ld-srcbtn:hover { background: transparent; color: var(--ink); } }
   /* phone: the lead's own action bar is the ONLY bar at the bottom (owner, 18 Dec: two menus on top of each other looked
@@ -653,7 +654,7 @@
   /* one fact: a chip on laptop ("Next call 1 day late"); on phone a small two-line tile (label over value), two to a row,
      so four facts take two short rows instead of four chip lines at 320-340 px */
   function fact(tone, tipText, icon, text, k, v, go) {
-    var tag = go ? 'button' : 'span', act = go ? ' type="button" data-go="' + go + '" aria-haspopup="dialog" data-lc-ok="hit area 44px via ::before"' : '';
+    var tag = go ? 'button' : 'span', act = go ? ' type="button" data-go="' + go + '"' + (go === 'next' ? '' : ' aria-haspopup="dialog"') + ' data-lc-ok="hit area 44px via ::before"' : '';
     return '<' + tag + act + ' class="ld-fact' + (go ? ' ld-fact--btn' : '') + (tone ? ' ld-fact--' + tone : '') + '"' + (tipText ? (go ? ' data-tip="' + esc(tipText) + '"' : tip(tipText)) : '') + '>' + (icon ? ic(icon) : '') +
       '<span class="ld-fact__l">' + esc(text) + '</span><span class="ld-fact__kv" aria-hidden="true"><span class="ld-fact__k">' + esc(k) + '</span><span class="ld-fact__v">' + esc(v) + '</span></span>' + (go ? ic('chevron-right', 'ld-fact__go') : '') + '</' + tag + '>';
   }
@@ -662,12 +663,12 @@
     if (L.follow_up_at) {
       /* G5: a day late is rose, due today amber (DUE), a later one blue (the next call); the words say which */
       var dd = dayDiff(L.follow_up_at, NOW), late = L.follow_up_at < NOW, due = dueLabel(L.follow_up_at);
-      out.push([dd < 0 ? 0 : dd === 0 ? 1 : 2, fact(dd < 0 ? 'bad' : dd === 0 ? 'due' : 'blue', full(L.follow_up_at), late ? 'alert' : 'clock', 'Next call ' + due, 'Next call', due, CAN_FU && 'fuall')]);
+      out.push([dd < 0 ? 0 : dd === 0 ? 1 : 2, fact(dd < 0 ? 'bad' : dd === 0 ? 'due' : 'blue', full(L.follow_up_at), late ? 'alert' : 'clock', 'Next call ' + due, 'Next call', due, CAN_FU && L.isOpen && 'next')]);
     } else {
       /* an open lead that is still chased with no next call is "No next step" (rose); a closed one, or a running demo,
          needs none (chaseRule.ts), so it stays neutral */
       var chase = L.isOpen && OPEN_END.indexOf(L.stage) < 0;
-      out.push([chase ? 0 : 2, fact(chase ? 'bad' : '', '', chase ? 'alert' : 'clock', 'No next call', 'Next call', 'None set', CAN_FU && 'fuall')]);
+      out.push([chase ? 0 : 2, fact(chase ? 'bad' : '', '', chase ? 'alert' : 'clock', 'No next call', 'Next call', 'None set', CAN_FU && L.isOpen && 'next')]);
     }
     out.push([2, L.last_contacted_at ? fact('', full(L.last_contacted_at), 'phone', 'Last contact ' + F.ago(L.last_contacted_at), 'Last contact', F.ago(L.last_contacted_at))
       : fact('', '', 'phone', 'Never contacted', 'Last contact', 'Never')]);
@@ -889,30 +890,6 @@
     if (mode === 'details') return '<details class="ld-formsd"><summary>' + ic('list') + '<span>Form answers (' + total + ')</span>' + ic('chevron-down') + '</summary><div class="ld-formsd__b">' + body.replace(/ data-more hidden/g, '') + '</div></details>';
     return '<section class="card" aria-labelledby="ld-fa-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-fa-t">Form answers</h2></div></div>' + body + more + '</section>';
   }
-  function fuStatus(f) {
-    if (f.status === 'pending') { var dd = dayDiff(f.due_at, NOW); return '<span class="badge' + (dd < 0 ? ' badge--bad' : dd === 0 ? ' tone--due' : '') + '">Pending</span>'; }   /* G5: amber only when due today, rose when late */
-    if (f.status === 'done') return '<span class="badge badge--good">Done</span>';
-    if (f.status === 'missed') return '<span class="badge badge--bad">Missed</span>';
-    if (f.status === 'cancelled' && f.done_at) return '<span class="badge">Closed</span>';
-    return '<span class="badge">Cancelled</span>';
-  }
-  function fuRow(f, acts) {
-    var late = f.status === 'pending' && f.due_at < NOW;
-    var h = '<div class="ld-fu"><div class="ld-fu__top"><span class="ld-fu__due' + (late ? ' is-late' : '') + '">' + (late ? ic('alert') : ic('clock')) + esc(full(f.due_at)) + (f.status === 'pending' ? ' · ' + esc(dueLabel(f.due_at)) : '') + '</span>' + fuStatus(f) + '</div>';
-    if (f.reason) h += '<p class="ld-fu__why">' + esc(f.reason) + '</p>';
-    if (acts && f.status === 'pending') {
-      h += '<div class="ld-fu__acts">' +
-        '<button type="button" class="btn btn--sm ld-fu-done" data-fu="done" data-id="' + f.id + '">' + ic('check') + 'Done</button>' +
-        '<button type="button" class="btn btn--sm" data-fu="resched" data-id="' + f.id + '">' + ic('calendar') + 'Reschedule</button>' +
-        chips(f).map(function (c) { return '<button type="button" class="btn btn--sm" data-fu="chip" data-id="' + f.id + '" data-at="' + c.v + '" data-tip="Reschedule to ' + esc(full(c.v)) + '">' + c.l + '</button>'; }).join('') +
-        '<button type="button" class="btn btn--sm btn--ghost" data-fu="cancel" data-id="' + f.id + '">Cancel</button></div>';
-    }
-    return h + '</div>';
-  }
-  function chips(f) {     /* reschedChips.ts: from the due date when it is ahead, else from today; the time is kept */
-    var base = f.due_at > NOW ? f.due_at : D.TODAY + ' ' + f.due_at.slice(11, 16);
-    return [{ l: '+1d', v: addDays(base, 1) }, { l: '+3d', v: addDays(base, 3) }, { l: 'Next week', v: addDays(base, 7) }];
-  }
   function shareBody(d, where) {
     var L = d.L, have = d.shares.map(function (s) { return s.user_id; });
     var people = D.users.filter(function (u) { return u.id !== L.ownerId && u.id !== ME && (u.is_active || have.indexOf(u.id) >= 0); });
@@ -1087,6 +1064,16 @@
       return '<button type="button" class="chip" data-lg="' + key + '" data-v="' + esc(v) + '" aria-pressed="' + (cur === v) + '">' + (DOT[v] ? '<span class="dot dot--' + DOT[v] + '" aria-hidden="true"></span>' : '') + esc(v) + '</button>';
     }).join('') + '</div>';
   }
+  /* the follow-up that is booked now, inside the panel (owner, 18 Dec: no separate follow-up popups). Its history is in Timeline */
+  function nowFU(d) {
+    if (!CAN_FU || !d.L.isOpen || !d.pend.length) return '';
+    return d.pend.map(function (f) {
+      var late = f.due_at < NOW;
+      return '<div class="ld-nowfu"><p class="ld-nowfu__t' + (late ? ' is-late' : '') + '">' + ic(late ? 'alert' : 'clock') + '<span>' + esc(full(f.due_at)) + ' \u00b7 ' + esc(dueLabel(f.due_at)) + '</span></p>' +
+        (f.reason ? '<p class="ld-nowfu__w">' + esc(f.reason) + '</p>' : '') +
+        '<div class="ld-nowfu__a"><button type="button" class="btn btn--sm ld-fu-done" data-fu="done">' + ic('check') + 'Done</button><button type="button" class="btn btn--sm btn--ghost" data-fu="cancel">Cancel it</button></div></div>';
+    }).join('') + '<p class="ld-nowfu__n">Or pick a new time:</p>';
+  }
   function renderLog(host, foot) {
     if (!host) return;
     var d = get(); if (!d) return; var L = d.L, r = rule(d);
@@ -1097,7 +1084,7 @@
     h += '<div class="ld-lgrp"><div class="ld-lgrp__h">' + lbl('violet', 'arrow-right', 'Next action') + phH(lastPh(L, 'last_next_action')) + '</div>' + chipGroup('action', NEXT_ACTIONS, LOG.action) + '</div>';
     var q = quick();
     h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><label class="ld-lgrp__l lbl lbl--amber" for="' + host.id + '-next"><span class="lbl__ic">' + ic('calendar') + '</span>Next follow-up' + (r.need ? '<span class="req" aria-hidden="true">*</span>' : '') + '</label>' + (r.need ? '<span class="ld-lgrp__ph">Required</span>' : '') + '</div>' +
-      '<div class="chips" role="group" aria-label="Quick times">' + q.map(function (c) { return '<button type="button" class="chip" data-lg="next" data-v="' + c.v + '" aria-pressed="' + (LOG.next === c.v) + '" data-tip="' + esc(full(c.v)) + '">' + c.l + '</button>'; }).join('') + '</div>' +
+      nowFU(d) + '<div class="chips" role="group" aria-label="Quick times">' + q.map(function (c) { return '<button type="button" class="chip" data-lg="next" data-v="' + c.v + '" aria-pressed="' + (LOG.next === c.v) + '" data-tip="' + esc(full(c.v)) + '">' + c.l + '</button>'; }).join('') + '</div>' +
       '<input class="input" type="datetime-local" id="' + host.id + '-next" data-lgin="next" min="' + MIN + '" value="' + toIn(LOG.next) + '"' + (r.missingNext ? ' aria-invalid="true"' : '') + '>' +
       (LOG.next ? '<p class="ld-lnext">Next call: <b>' + esc(F.when(LOG.next)) + '</b></p>' : '') + '</div>';
     h += '<div class="ld-two"><div class="ld-lgrp"><label class="ld-lgrp__l lbl" for="' + host.id + '-stage"><span class="lbl__ic">' + ic('flag') + '</span>Stage</label><select class="select" id="' + host.id + '-stage" data-lgin="stage">' +
@@ -1230,14 +1217,20 @@
   }
 
   /* ---------------------------------------------------------------- sheets and menus */
-  function openLog() {
+  function toNext(box) {
+    var f = box && box.querySelector('[data-lg="next"]'), g = f && f.closest('.ld-lgrp'); if (!g) return;
+    var sc = g.parentElement; while (sc && sc.scrollHeight <= sc.clientHeight + 1) sc = sc.parentElement;
+    if (sc) sc.scrollTo({ top: sc.scrollTop + g.getBoundingClientRect().top - sc.getBoundingClientRect().top - 10, behavior: 'smooth' });
+    f.focus({ preventScroll: true });
+  }
+  function openLog(at) {
     /* laptop: the panel is already in view (sticky); bring its form to the top, light it up, focus the first pick */
     if (H.isLaptop()) {
       var c = document.getElementById('ld-log'), b = document.getElementById('ld-logbody'); if (!c) return;
       var r = c.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      if (b) b.scrollTo({ top: 0, behavior: 'smooth' });
+      if (b && at !== 'next') b.scrollTo({ top: 0, behavior: 'smooth' });
       c.classList.add('is-flash'); setTimeout(function () { c.classList.remove('is-flash'); }, 900);
-      setTimeout(function () { var f = c.querySelector('[data-lg="status"]'); if (f) f.focus({ preventScroll: true }); }, 350);
+      setTimeout(function () { if (at === 'next') return toNext(b); var f = c.querySelector('[data-lg="status"]'); if (f) f.focus({ preventScroll: true }); }, 350);
       return;
     }
     if (UI.logSheet) return;
@@ -1248,6 +1241,7 @@
       onClose: function () { UI.logSheet = null; syncLogbar(); } });
     UI.logSheet = { api: api, body: api.el.querySelector('#ld-logsheet-b'), foot: api.el.querySelector('#ld-logsheet-f') };
     renderLog(UI.logSheet.body, UI.logSheet.foot);
+    if (at === 'next') setTimeout(function () { if (UI.logSheet) toNext(UI.logSheet.body); }, 320);
   }
   function openWA() {
     var d = get(), L = d.L; if (!L.phone) return;
@@ -1330,8 +1324,7 @@
   function openMore(btn) {
     var d = get(); if (!d) return; var L = d.L, a = [];
     if (H.isPhone()) a.push({ label: 'Source details', sub: 'Code, course, form, ad and SMS check', icon: 'info', fn: openSource });
-    if (CAN_FU) a.push({ label: 'Follow-ups (' + d.fus.length + ')', sub: 'Done, reschedule or cancel', icon: 'calendar', fn: function () { openFollowups(); } });
-    if (CAN_FU && L.isOpen) a.push({ label: 'Add follow-up…', icon: 'plusSq', fn: function () { openFollowups(true); } });
+    if (CAN_FU && L.isOpen) a.push({ label: d.pend.length ? 'Change the next call' : 'Set the next call', icon: 'calendar', fn: function () { openLog('next'); } });
     if (CAN_DEMO) a.push({ label: 'Book or move demo…', icon: 'clock', fn: openDemo });
     if (SEESALL) a.push({ label: 'Share with…', icon: 'share', fn: openShare });
     if (ADMIN) a.push({ label: 'Merge duplicate…', sub: 'Merge a duplicate record into this lead', icon: 'inbox', fn: openMerge });
@@ -1353,69 +1346,13 @@
     var d = get();
     H.sheet({ title: 'This may already be in the CRM', sub: plural(d.dups.length, 'similar lead'), body: '<ul class="ld-cand">' + d.dups.map(function (m) { var x = m.lead; return '<li><span class="ld-cand__t"><b>' + esc(x.name) + '</b><span>' + esc(x.code) + ' · ' + esc(MATCH[m.match] || 'possible match') + '</span></span>' + stageBadge(x.stage) + '<a class="btn btn--sm" href="lead.html?id=' + x.id + '">Open</a></li>'; }).join('') + '</ul>' });
   }
-  function openFollowups(focusAdd) {
-    var d = get(), L = d.L;
-    var rows = d.pend.concat(d.fus.filter(function (f) { return f.status !== 'pending' || !L.isOpen; }).sort(function (a, b) { return a.due_at < b.due_at ? 1 : -1; }));
-    var hist = rows.length ? rows.map(function (f) { return fuRow(f, L.isOpen); }).join('') : '<p class="ld-empty">' + (L.isOpen ? 'No follow-up set — add one below so this lead comes back to you' : 'No follow-up needed — this lead is closed') + '</p>';
-    var add = L.isOpen ? '<div class="ld-group ld-fuadd"><p class="ld-group__t">Add follow-up</p><div class="field"><label class="field__label" for="ld-fu-at">Date and time</label><input class="input" type="datetime-local" id="ld-fu-at" min="' + MIN + '"></div>' +
-      '<div class="field" style="margin-top:12px"><label class="field__label" for="ld-fu-why">Reason</label><input class="input" id="ld-fu-why" placeholder="Optional"></div></div>' : '';
-    /* opened to add one: the two fields come first, the history underneath */
-    var h = focusAdd && add ? add + '<div class="ld-group"><p class="ld-group__t">All follow-ups</p>' + (rows.length ? hist : '<p class="ld-empty">None yet</p>') + '</div>' : hist + add;
-    var api = H.panel({ title: 'Follow-ups', sub: L.name + ' · ' + plural(d.fus.length, 'follow-up'), body: h,
-      footer: L.isOpen ? '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Close</button><button class="sheet-btn sheet-btn--primary" type="button" data-fuadd disabled>+ Add follow-up</button>' : '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Close</button>' });
-    var at = api.el.querySelector('#ld-fu-at'), btn = api.el.querySelector('[data-fuadd]');
-    if (at) {
-      at.addEventListener('input', function () { btn.disabled = !at.value; });
-      if (focusAdd) setTimeout(function () { at.focus(); }, 80);
-      btn.addEventListener('click', function () {
-        var v = fromIn(at.value), why = api.el.querySelector('#ld-fu-why').value.trim(); if (!v) return;
-        api.close('saved');
-        later(function () { didYouCall('a new date', L.name, false).then(function (a) {
-          if (!a) return;
-          if (a === 'none') { var res = D.mutate.addFollowup(ID, { at: v, reason: why || null, by: ME }); render(); if (!offlineToast()) H.toast(res.ok ? 'Follow-up set' : res.error, res.ok ? undefined : { type: 'error' }); return; }
-          D.mutate.logCall(ID, { status: a === 'picked' ? 'Connected' : 'Not Picked', next: v, reason: why || undefined, by: ME }); render(); if (!offlineToast()) H.toast('Call logged — next call ' + full(v));
-        }); });
-      });
+  function fuAction(k, b) {
+    if (k === 'done') { D.mutate.markDone(ID, { by: ME }); render(); if (!offlineToast()) H.toast('Follow-up done'); return; }
+    if (!b.hasAttribute('data-sure')) {          /* asks in the button itself, not in a popup */
+      b.setAttribute('data-sure', ''); b.classList.add('is-sure'); b.textContent = 'Sure? Cancel it';
+      setTimeout(function () { if (b.isConnected) { b.removeAttribute('data-sure'); b.classList.remove('is-sure'); b.textContent = 'Cancel it'; } }, 4000); return;
     }
-  }
-  function moveFU(f, at) {
-    var d = get();
-    didYouCall('a new date', d.L.name, false).then(function (a) {
-      if (!a) return;
-      if (a === 'none') {
-        D.mutate.snooze(ID, at, { by: ME });
-        render(); if (!offlineToast()) H.toast('Follow-up rescheduled'); return;
-      }
-      D.mutate.logCall(ID, { status: a === 'picked' ? 'Connected' : 'Not Picked', next: at, by: ME });
-      render(); if (!offlineToast()) H.toast('Call logged — next call ' + full(at));
-    });
-  }
-  function fuById(id) { var d = get(); return d.fus.filter(function (f) { return String(f.id) === String(id); })[0]; }
-  function fuAction(k, id, at) {
-    var f = fuById(id); if (!f) return;
-    if (k === 'done') {
-      D.mutate.markDone(ID, { by: ME });
-      render(); if (!offlineToast()) H.toast('Follow-up done'); return;
-    }
-    if (k === 'chip') return moveFU(f, at);
-    if (k === 'cancel') {
-      H.confirm({ title: 'Cancel follow-up?', text: 'This follow-up will be cancelled. The lead itself is not affected, and you can add a new one straight after.', ok: 'Yes, cancel it', cancel: 'Keep it', danger: true }).then(function (y) {
-        if (!y) return;
-        asMe('note', function () { return D.mutate.cancelFollowup(ID, ''); });
-        render(); H.toast('Follow-up cancelled');
-      });
-      return;
-    }
-    if (k === 'resched') {
-      var api = H.sheet({ title: 'Reschedule follow-up', size: 'sm', body: '<div class="field"><label class="field__label" for="ld-rs-at">New date &amp; time</label><input class="input" type="datetime-local" id="ld-rs-at" min="' + MIN + '" value="' + toIn(f.due_at) + '"></div>' +
-        '<div class="chips" style="margin-top:12px">' + chips(f).map(function (c) { return '<button type="button" class="chip" data-rs="' + c.v + '" data-tip="' + esc(full(c.v)) + '">' + c.l + '</button>'; }).join('') + '</div>',
-        footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-rsave>Save</button>' });
-      var inp = api.el.querySelector('#ld-rs-at');
-      api.el.addEventListener('click', function (e) {
-        var c = e.target.closest('[data-rs]'); if (c) { inp.value = toIn(c.getAttribute('data-rs')); api.el.querySelectorAll('[data-rs]').forEach(function (x) { x.setAttribute('aria-pressed', x === c); }); return; }
-        if (e.target.closest('[data-rsave]')) { var v = fromIn(inp.value); if (!v) { inp.setAttribute('aria-invalid', 'true'); inp.focus(); return; } api.close('saved'); later(function () { moveFU(f, v); }); }
-      });
-    }
+    asMe('note', function () { return D.mutate.cancelFollowup(ID, ''); }); render(); if (!offlineToast()) H.toast('Follow-up cancelled');
   }
   function openDemo() {
     var L = get().L;
@@ -1572,11 +1509,7 @@
       else LOG[k] = LOG[k] === v ? '' : v;
       LOG.justLogged = false; LOG.notice = null; relog(); return;
     }
-    var fu = e.target.closest('[data-fu]'); if (fu) {
-      var act = fu.getAttribute('data-fu'), fid = fu.getAttribute('data-id'), fat = fu.getAttribute('data-at'), run = function () { fuAction(act, fid, fat); };
-      if (fu.closest('.sheet-root')) { H.closeSheet(); later(run); } else run();
-      return;
-    }
+    var fu = e.target.closest('[data-fu]'); if (fu) { fuAction(fu.getAttribute('data-fu'), fu); return; }
     var g = e.target.closest('[data-go]'); if (!g) return;
     var go = g.getAttribute('data-go');
     if (go === 'call') { setTimeout(openLog, 250); return; }     /* the tel: link dials; the Log call sheet is open when the call ends */
@@ -1587,8 +1520,7 @@
     else if (go === 'more') openMore(g);
     else if (go === 'source') openSource();
     else if (go === 'dups') openDups();
-    else if (go === 'fuall') openFollowups(false);
-    else if (go === 'fuadd') openFollowups(true);
+    else if (go === 'next') openLog('next');
     else if (go === 'demo') openDemo();
     else if (go === 'share') openShare();
     else if (go === 'logsave') saveLog();
