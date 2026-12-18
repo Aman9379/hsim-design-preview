@@ -712,7 +712,7 @@
     h += '</div>';
     /* laptop (>= 1024): the daily action has a fixed home at the right, sticky, Save always in view */
     h += '<aside class="ld-side" id="ld-side" aria-label="Update lead">';
-    h += '<section class="card wash--calls ld-log" id="ld-log" aria-labelledby="ld-log-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-log-t">Update lead</h2><p class="card__sub">What was said, where it goes next — saved together</p></div></div><div class="ld-logbody" id="ld-logbody"></div><div class="ld-logfoot" id="ld-logfoot"></div></section>';
+    h += '<section class="card wash--calls ld-log" id="ld-log" aria-labelledby="ld-log-t"><div class="card__head"><span class="icsq icsq--sm icsq--teal" aria-hidden="true">' + ic('note') + '</span><div class="card__titles"><h2 class="card__title" id="ld-log-t">Update lead</h2><p class="card__sub">What was said, where it goes next — saved together</p></div></div><div class="ld-logbody" id="ld-logbody"></div><div class="ld-logfoot" id="ld-logfoot"></div></section>';
     h += '</aside></div>';
     /* tablet and phone "Desktop site" (768-1023): the same form, one tap away from a sticky bar */
     h += '<div class="ld-logbar glass-bar" id="ld-logbar" role="region" aria-label="Update lead"></div>';
@@ -893,7 +893,7 @@
     }).join('');
     var more = total > 3 ? '<button type="button" class="btn btn--sm btn--ghost only-phone" data-go="formsall" style="margin-top:12px">Show all ' + total + ' answers</button>' : '';
     if (mode === 'details') return '<details class="ld-formsd"><summary>' + ic('list') + '<span>Form answers (' + total + ')</span>' + ic('chevron-down') + '</summary><div class="ld-formsd__b">' + body.replace(/ data-more hidden/g, '') + '</div></details>';
-    return '<section class="card" aria-labelledby="ld-fa-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-fa-t">Form answers</h2></div></div>' + body + more + '</section>';
+    return '<section class="card wash--violet" aria-labelledby="ld-fa-t"><div class="card__head"><span class="icsq icsq--sm icsq--violet" aria-hidden="true">' + ic('list') + '</span><div class="card__titles"><h2 class="card__title" id="ld-fa-t">Form answers</h2></div></div>' + body + more + '</section>';
   }
   function shareBody(d, where) {
     var L = d.L, have = d.shares.map(function (s) { return s.user_id; });
@@ -964,7 +964,7 @@
   }
   function timelineHTML(d) {
     var acts = d.acts, shown = UI.tlAll ? acts : acts.slice(0, 10);
-    var h = '<section class="card" aria-labelledby="ld-tl-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-tl-t">Timeline</h2><p class="card__sub">Newest first · ' + plural(acts.length, 'entry', 'entries') + '</p></div></div>';
+    var h = '<section class="card wash--blue" aria-labelledby="ld-tl-t"><div class="card__head"><span class="icsq icsq--sm icsq--blue" aria-hidden="true">' + ic('history') + '</span><div class="card__titles"><h2 class="card__title" id="ld-tl-t">Timeline</h2><p class="card__sub">Newest first · ' + plural(acts.length, 'entry', 'entries') + '</p></div></div>';
     if (!acts.length) h += '<p class="ld-empty">No activity yet</p>';
     else {
       h += '<ol class="ld-tl">' + tlItems(shown) + '</ol>';
@@ -999,7 +999,7 @@
   function detailsHTML(d) {
     var L = d.L;
     var users = D.users.filter(function (u) { return u.is_active; });
-    var h = '<section class="card" aria-labelledby="ld-dt-t" id="ld-details"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-dt-t">Details</h2><p class="card__sub">Nothing here is saved until you press Save</p></div></div>';
+    var h = '<section class="card wash--teal" aria-labelledby="ld-dt-t" id="ld-details"><div class="card__head"><span class="icsq icsq--sm icsq--teal" aria-hidden="true">' + ic('edit') + '</span><div class="card__titles"><h2 class="card__title" id="ld-dt-t">Details</h2><p class="card__sub">Nothing here is saved until you press Save</p></div></div>';
     h += saveBar('top');
     h += '<div class="ld-group"><p class="ld-group__t">Pipeline</p><div class="ld-fgrid">';
     if (L.lost_reason && L.stage !== 'Lost') h += '<div class="field"><span class="field__label">Lost reason</span><div class="ld-ro">' + esc(L.lost_reason) + '</div></div>';
@@ -1063,10 +1063,9 @@
   }
   function lbl(tone, icon, text) { return '<span class="ld-lgrp__l lbl lbl--' + tone + '"><span class="lbl__ic">' + ic(icon) + '</span>' + esc(text) + '</span>'; }
   /* what an answer means, as a small dot: green = good, amber = try again, red = bad */
-  var DOT = { 'Connected': 'good', 'Not Picked': 'warn', 'Busy': 'warn', 'Switched Off': 'warn', 'Wrong Number': 'bad', 'Interested - Callback': 'good', 'Rescheduled': 'info', 'Still Deciding': 'warn', 'Not Interested': 'bad', 'Unreachable': 'bad' };
   function chipGroup(key, list, cur) {
     return '<div class="chips" role="group" aria-label="' + esc(key) + '">' + list.map(function (v) {
-      return '<button type="button" class="chip" data-lg="' + key + '" data-v="' + esc(v) + '" aria-pressed="' + (cur === v) + '">' + (DOT[v] ? '<span class="dot dot--' + DOT[v] + '" aria-hidden="true"></span>' : '') + esc(v) + '</button>';
+      return '<button type="button" class="chip" data-lg="' + key + '" data-v="' + esc(v) + '" aria-pressed="' + (cur === v) + '">' + H.callDot(v) + esc(v) + '</button>';
     }).join('') + '</div>';
   }
   /* the follow-up that is booked now, inside the panel (owner, 18 Dec: no separate follow-up popups). Its history is in Timeline */

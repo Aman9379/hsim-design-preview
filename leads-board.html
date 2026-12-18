@@ -389,9 +389,9 @@
       return [e.platform || 'No platform', e.form_name].filter(Boolean).join(' · ') + ' — ' + longDate(e.touched_at) + (e.merged_lead_id ? ' (merged ' + fmt.code(e.merged_lead_id) + ')' : '');
     })).join('\n');
   }
-  /* look A: a lane's head is washed only for the three stages with a meaning (data.js stage tones) */
+  /* every lane's head is washed: calls and talks blue, visits teal, demos violet, Admission green, Lost rose */
   var LANE_WASH = { blue: ' wash--leads', good: ' wash--admissions', bad: ' wash--lost' };
-  function laneWash(st) { return LANE_WASH[st.tone || ''] || ''; }
+  function laneWash(st) { return LANE_WASH[st.tone || ''] || (/^Visit/.test(st.name) ? ' wash--teal' : /^Demo/.test(st.name) ? ' wash--violet' : ' wash--blue'); }
   function stageBadge(st, tag) {
     var cls = st.tone === 'blue' ? 'badge--blue' : st.tone ? 'badge--' + st.tone : 'lb-stage--plain';
     return '<' + (tag || 'span') + ' class="badge lb-stage ' + cls + '" title="' + esc(st.name) + '">' + esc(st.name) + '</' + (tag || 'span') + '>';

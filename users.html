@@ -50,9 +50,10 @@
   @media (hover: hover) { .us-badgebtn:hover { box-shadow: inset 0 0 0 1px currentColor; } }
 
   /* ---------------- laptop list: rich rows */
-  .us-list { padding: 8px 0; }
+  .us-list { padding: 0 0 8px; overflow: hidden; }
+  .us-list thead { background: linear-gradient(180deg, var(--blue-100), var(--blue-50)); }
   .us-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
-  .us-table th { text-align: left; font: 600 13px/1.2 var(--font-text); color: var(--muted); padding: 14px 12px 10px; }
+  .us-table th { text-align: left; font: 600 13px/1.2 var(--font-text); color: var(--heading); padding: 14px 12px 10px; }
   .us-table td { padding: 12px; vertical-align: middle; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
   .us-table th:first-child, .us-table td:first-child { padding-left: var(--pad-card); }
   .us-table th:last-child, .us-table td:last-child { padding-right: var(--pad-card); }
@@ -361,8 +362,9 @@
         <ul class="us-pitems" id="us-people"></ul>
       </section>
 
-      <section class="card us-trash" id="us-trash" aria-labelledby="us-trash-t">
+      <section class="card us-trash wash--rose" id="us-trash" aria-labelledby="us-trash-t">
         <div class="card__head">
+          <span class="icsq icsq--sm icsq--bad" aria-hidden="true"><i data-i="trash"></i></span>
           <div class="card__titles">
             <h2 class="card__title" id="us-trash-t">Trash</h2>
             <p class="card__sub">Removed staff. Their history stays on the leads they worked — you can put them back.</p>

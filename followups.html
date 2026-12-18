@@ -955,7 +955,7 @@
     var ctx = f ? 'Due ' + (f.col === 'overdue' ? dateTimeLong(f.x.due_at) + ' · ' + dueText('overdue', f.x) : f.col === 'today' ? 'today, ' + F.time(f.x.due_at) : dateTimeLong(f.x.due_at)) + ' · ' + (l.last_call_status ? 'Last: ' + l.last_call_status + (l.last_call_at ? ', ' + midWhen(l.last_call_at) : '') : 'No call yet')
       : 'Came in ' + F.time(l.created_at) + ' · ' + (l.sourceLabel || l.source || '') + ' · No call yet';
     var retry = D.retry ? D.retry(l) : null;
-    var chip = function (group, val) { return '<button class="chip" type="button" aria-pressed="false" data-g="' + group + '" data-v="' + esc(val) + '">' + esc(val) + '</button>'; };
+    var chip = function (group, val) { return '<button class="chip" type="button" aria-pressed="false" data-g="' + group + '" data-v="' + esc(val) + '">' + H.callDot(val) + esc(val) + '</button>'; };
     var body =
       '<div class="fu-ctx">' + (hasPhone(l) ? '<span>' + esc(F.phone(phoneOf(l))) + '</span><span aria-hidden="true">·</span>' : '<span>No phone</span><span aria-hidden="true">·</span>') + '<span>' + esc(l.stage) + '</span><span aria-hidden="true">·</span><a href="lead.html?id=' + l.id + '">Open lead</a></div>' +
       '<p class="fu-line">' + esc(ctx) + '</p>' +

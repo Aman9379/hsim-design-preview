@@ -175,7 +175,7 @@
     .lf-phonebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -6px 0 12px; }
     .lf-phonebar .lf-upd { white-space: normal; font-size: 14px; }
     .lf-phonebar .btn--icon .ic { width: 20px; height: 20px; color: var(--ink-2); }
-    .lf-crow { min-height: 64px; padding: 10px 0; }
+    .lf-crow { gap: 10px; min-height: 64px; padding: 10px 0; }
     .lf-crow__s { font-size: 14px; }
     .lf-crow .lf-pill { min-width: 0; }
     .lf-note a { white-space: normal; }
@@ -246,7 +246,7 @@
   <div id="lf-body" data-state-host data-skeleton="list" data-error-title="Couldn't load the live feed" data-error-text="The feed did not answer. No lead is lost: they keep arriving and show here once it loads.">
     <div class="lf-rail" id="lf-rail">
       <section class="card card--lit lf-conncard" aria-labelledby="lf-conn-h" id="lf-conn-wrap"></section>
-      <section class="card card--glass lf-today" aria-labelledby="lf-today-h" id="lf-today"></section>
+      <section class="card card--glass lf-today wash--blue" aria-labelledby="lf-today-h" id="lf-today"></section>
     </div>
     <section class="card lf-stream wash--leads" aria-labelledby="lf-stream-h" id="lf-stream"></section>
   </div>
@@ -279,6 +279,7 @@
   /* n = row name, d = what it covers, t = the details sheet title (n and d in one, never 'Landing · Landing pages') */
   var CONN = { facebook: { n: 'Facebook', d: 'Both pages', t: 'Facebook · both pages', i: 'megaphone' }, sheet: { n: 'Sheet', d: 'Website form', t: 'Sheet · website form', i: 'list' }, landing: { n: 'Landing', d: 'Landing pages', t: 'Landing pages', i: 'globe' } };
   var PAGE_CITY = { 1: 'Karnal', 2: 'Chandigarh' };
+  var TONES = { facebook: 'blue', sheet: 'violet', website: 'violet', whatsapp: 'green', landing: 'teal' };   /* phone tiles */
   var DOTS = { facebook: 'lf-c1', sheet: 'lf-c2', whatsapp: 'lf-c3', landing: 'lf-c4', test: 'lf-c5', website: 'lf-c2', csv: 'lf-c5', api: 'lf-c5' };
   var STREAM_SUB_FULL = 'Every channel — Facebook, website form, WhatsApp form, API, test and CSV imports. Auto-refreshes every 10 seconds';
   var TODAY_TIP = 'Every delivery from a connected channel today, failed ones included. Leads typed in by hand are not counted here.';
@@ -492,7 +493,7 @@
   function renderConns() {
     var wrap = document.getElementById('lf-conn-wrap'), list = sources();
     healthWash(wrap, list);
-    var head = '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="lf-conn-h">Source connections</h2><p class="card__sub">Health of Facebook / Sheet ingestion</p></div></div>';
+    var head = '<div class="card__head"><span class="icsq icsq--sm icsq--teal" aria-hidden="true">' + H.icon('link') + '</span><div class="card__titles"><h2 class="card__title" id="lf-conn-h">Source connections</h2><p class="card__sub">Health of Facebook / Sheet ingestion</p></div></div>';
     if (!list.length) {
       setHtml(wrap, head + stateBlock('settings', 'No sources configured', 'Connect Facebook or Sheet in Settings', ''));
       return;
@@ -531,12 +532,12 @@
     var el = document.getElementById('lf-today'), c = counts();
     /* arrivals, not leads: a failed delivery made no lead, so it is said once here and marked on its channel.
        The 'typed in by hand' rule is in the (i), not a second sentence under the title. */
-    var head = '<div class="card__head"><div class="card__titles"><div class="lf-titlerow"><h2 class="card__title" id="lf-today-h">Today</h2>' +
+    var head = '<div class="card__head"><span class="icsq icsq--sm icsq--violet" aria-hidden="true">' + H.icon('chart') + '</span><div class="card__titles"><div class="lf-titlerow"><h2 class="card__title" id="lf-today-h">Today</h2>' +
         '<span class="lf-tipw" data-lc-ok="' + esc(TIP_OK) + '">' + H.tip.button(TODAY_TIP, 'About these figures') + '</span></div>' +
       (c.total ? '<p class="card__sub">' + F.num(c.total) + ' ' + F.plural(c.total, 'arrival') + ' from connected channels' + (c.failed ? ' · <span class="lf-nw">' + F.num(c.failed) + ' failed</span>' : '') + '</p>' : '') + '</div></div>';
     if (!c.today.length) { setHtml(el, head + '<p class="lf-today__empty">No leads have arrived from a connected channel today</p>'); return; }
     var figs = c.today.map(function (x) {
-      return '<li class="lf-fig"><span class="lf-fig__l"><span class="lf-dot ' + (DOTS[x.source] || 'lf-c5') + '" aria-hidden="true"></span>' + esc(x.label) + '</span>' +
+      return '<li class="lf-fig' + (H.isPhone() ? ' tone--' + (TONES[x.source] || 'blue') : '') + '"><span class="lf-fig__l"><span class="lf-dot ' + (DOTS[x.source] || 'lf-c5') + '" aria-hidden="true"></span>' + esc(x.label) + '</span>' +
         '<span class="lf-fig__nrow"><b class="lf-fig__n">' + F.num(x.count) + '</b>' + (x.failed ? '<span class="lf-fig__f">' + F.num(x.failed) + ' failed</span>' : '') + '</span></li>';
     }).join('') + '<li class="lf-fig lf-fig--hour tone--leads"><span class="lf-fig__l">Last hour</span><span class="lf-fig__nrow"><b class="lf-fig__n">' + F.num(c.last_hour) + '</b></span></li>';
     /* one part per channel; its failed share is hatched red, so the line does not claim a lead that never came */
@@ -606,7 +607,7 @@
     var subWords = S.failedOnly ? 'Only failed ' + (S.source ? srcLabel(S.source) + ' ' : '') + 'deliveries' : S.source ? 'Only ' + srcLabel(S.source) + ' events' : 'Every channel';
     /* the (i) sits on the title line, so it never drifts when the filter words wrap. Phone: when filtered, the Source row
        under the title already says it, so the words are not repeated; the row has its own one-tap clear */
-    var head = '<div class="card__head"><div class="card__titles"><div class="lf-titlerow"><h2 class="card__title" id="lf-stream-h">Incoming stream</h2>' +
+    var head = '<div class="card__head"><span class="icsq icsq--sm icsq--blue" aria-hidden="true">' + H.icon('inbox') + '</span><div class="card__titles"><div class="lf-titlerow"><h2 class="card__title" id="lf-stream-h">Incoming stream</h2>' +
         '<span class="lf-tipw" data-lc-ok="' + esc(TIP_OK) + '">' + H.tip.button(STREAM_SUB_FULL, 'About this stream') + '</span></div>' +
       '<p class="card__sub' + (filtered ? ' hide-phone' : '') + '">' + esc(subWords) + '</p></div>' +
       '<div class="card__actions hide-phone">' +

@@ -69,7 +69,7 @@
   .ins-pane__h { font: 500 18px/1.3 var(--font-title); color: var(--heading); }
   .ins-pane__lead { margin-top: 6px; font-size: var(--fs-body); line-height: 1.5; color: var(--muted); }
   .ins-steps { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: ins; }
-  .ins-steps > li { counter-increment: ins; display: flex; align-items: flex-start; gap: 12px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  .ins-steps > li { counter-increment: ins; display: flex; align-items: flex-start; gap: 16px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
   .ins-steps > li::before { content: counter(ins); flex: none; width: 28px; height: 28px; margin-top: -2px; border-radius: 50%; display: grid; place-items: center;
     background: var(--brand-tint); color: var(--brand-text); font: 600 14px/1 var(--font-title); }
   .ins-steps b { color: var(--ink); font-weight: 600; }
@@ -298,7 +298,7 @@
   <div class="ins-grid">
     <div class="ins-side">
     <section class="card wash--info ins-dev" aria-labelledby="ins-dev-t">
-      <div class="card__head"><div class="card__titles"><h2 class="card__title" id="ins-dev-t">How to install</h2><p class="card__sub">Pick the device. Three steps.</p></div></div>
+      <div class="card__head"><span class="icsq icsq--sm icsq--blue" aria-hidden="true"><i data-i="download"></i></span><div class="card__titles"><h2 class="card__title" id="ins-dev-t">How to install</h2><p class="card__sub">Pick the device. Three steps.</p></div></div>
       <div class="seg seg--block" role="tablist" aria-label="Device" id="ins-seg">
         <button type="button" role="tab" id="ins-tab-laptop" data-dev="laptop" aria-controls="ins-pane-laptop">Laptop</button>
         <button type="button" role="tab" id="ins-tab-android" data-dev="android" aria-controls="ins-pane-android">Android</button>
@@ -530,8 +530,10 @@
       '<li>' + ic('wifi') + '<span>Check Wi-Fi or mobile data is on.</span></li>' +
       '<li>' + ic('check') + '<span>Calls already logged are saved in this browser and send by themselves.</span></li></ul></div>';
   }
+  var LOOK = { inst: ['smartphone', 'blue'], where: ['map-pin', 'teal'], find: ['map-pin', 'teal'], update: ['refresh', 'violet'], keeps: ['lock', 'green'], alerts: ['bell', 'amber'], offline: ['wifi-off', 'amber'] };
   function card(id, title, sub, body) {
-    return '<section class="card" data-blk="' + id + '" aria-labelledby="ins-' + id + '-t"><div class="card__head">' +
+    var k = LOOK[id] || ['info', 'blue'];
+    return '<section class="card wash--' + k[1] + '" data-blk="' + id + '" aria-labelledby="ins-' + id + '-t"><div class="card__head"><span class="icsq icsq--sm icsq--' + (k[1] === 'green' ? 'good' : k[1] === 'amber' ? 'warn' : k[1]) + '" aria-hidden="true">' + ic(k[0]) + '</span>' +
       '<div class="card__titles"><h2 class="card__title" id="ins-' + id + '-t">' + title + '</h2><p class="card__sub">' + sub + '</p></div></div>' + body + '</section>';
   }
   var BLOCKS = [

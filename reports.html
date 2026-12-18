@@ -32,7 +32,9 @@
 .rp-h2 { font: 500 19px/1.25 var(--font-title); letter-spacing: -.01em; color: var(--heading); }
 .rp-sub { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .rp-head { display: flex; align-items: flex-start; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 16px; }
-.rp-head__t { flex: 1 1 320px; min-width: 0; }
+.rp-head__t { flex: 1 1 280px; min-width: 0; }
+.rp-ladder { background: linear-gradient(180deg, var(--blue-50), rgba(255, 255, 255, .6)); }
+@media (max-width: 767.98px) { .rp-head { column-gap: 12px; align-items: center; } .rp-head > .icsq { align-self: flex-start; } .rp-head__t { flex: 1 1 calc(100% - 60px); } }   /* the icon beside the title; the switches under both */
 .rp-head__a { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rp-note { font-size: 14px; line-height: 1.5; color: var(--muted); margin-top: 12px; }
 .rp-note b, .rp-note strong { color: var(--ink-2); font-weight: 600; }
@@ -1176,8 +1178,8 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       { k: 'leads', rule: 'leads', l: 'Leads', n: T.leads, p: TP && TP.leads, c: 'var(--brand)', t: 'leads', s: sp(function (t) { return t.leads; }), list: { kind: 'leads', label: 'Leads' } },
       { k: 'calls', rule: 'calls', l: 'Calls', n: T.calls, p: TP && TP.calls, c: 'var(--teal-700)', t: 'calls', s: sp(function (t) { return t.calls; }), list: { kind: 'calls', label: 'Calls' },
         sub: T.connected ? '<button class="rp-a" type="button" data-l="' + L({ kind: 'connected', label: 'Connected calls' }) + '">' + num(T.connected) + ' connected</button>' : '0 connected' },
-      { k: 'fuDone', rule: 'fuDone', l: 'Follow-ups done', n: T.fuDone, p: TP && TP.fuDone, c: 'var(--brand)', s: sp(function (t) { return t.fuDone; }), list: { kind: 'fuDone', label: 'Follow-ups done' } },
-      { k: 'fuSet', rule: 'fuSet', l: 'Follow-ups set', n: T.fuSet, p: TP && TP.fuSet, c: 'var(--brand)', s: sp(function (t) { return t.fuSet; }), list: { kind: 'fuSet', label: 'Follow-ups set' } },
+      { k: 'fuDone', rule: 'fuDone', l: 'Follow-ups done', n: T.fuDone, p: TP && TP.fuDone, c: 'var(--good)', t: 'green', s: sp(function (t) { return t.fuDone; }), list: { kind: 'fuDone', label: 'Follow-ups done' } },
+      { k: 'fuSet', rule: 'fuSet', l: 'Follow-ups set', n: T.fuSet, p: TP && TP.fuSet, c: 'var(--violet-600)', t: 'violet', s: sp(function (t) { return t.fuSet; }), list: { kind: 'fuSet', label: 'Follow-ups set' } },
       { k: 'fuDue', rule: 'fuDue', l: 'Follow-ups due', n: T.fuDue, p: TP && TP.fuDue, c: 'var(--amber-700)', t: 'due', s: sp(function (t) { return t.fuDue; }), list: { kind: 'fuDue', label: 'Follow-ups due' },
         sub: T.fuDue ? '<span class="rp-u">of these,</span> ' + unit(subLink(cleared, 'done', { kind: 'fuDue', label: 'Follow-ups due · done', part: 'done' }), true) + ' ' + unit(subLink(open, 'open', { kind: 'fuDue', label: 'Follow-ups due · open', part: 'open' }), true) + ' ' + unit(subLink(other, 'other', { kind: 'fuDue', label: 'Follow-ups due · other', part: 'other' })) : '' },
       { k: 'lost', rule: 'lost', l: 'Lost', n: T.lost, p: TP && TP.lost, c: 'var(--bad)', t: 'lost', s: sp(function (t) { return t.lost; }), list: { kind: 'lost', label: 'Lost' } },
@@ -1203,7 +1205,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       var said = [eo ? num(eo) + ' overdue' : '', et ? num(et) + ' due today' : ''].filter(Boolean).join(' and ');
       if (said) scope += '<p class="rp-scope rp-scope--also">' + ic('info', 'ic--sm') + '<span>' + esc('Right now your Follow-ups page and Home also show ' + said + ' on your leads or leads shared with you but assigned to someone else. Reports counts those for that person, not for you.') + '</span></p>';
     }
-    return '<section class="card" aria-labelledby="rp-ov-h"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2" id="rp-ov-h">In these dates</h2><p class="rp-sub">' + esc(rl(R)) + (TP ? ' · change ' + esc(cmpWords(R)) : '') + (H.isPhone() ? '' : ' · tap a label to see how it is counted, a number for its list') + '</p></div></div>' +
+    return '<section class="card wash--blue" aria-labelledby="rp-ov-h"><div class="rp-head"><span class="icsq icsq--sm icsq--blue" aria-hidden="true">' + ic('calendar') + '</span><div class="rp-head__t"><h2 class="rp-h2" id="rp-ov-h">In these dates</h2><p class="rp-sub">' + esc(rl(R)) + (TP ? ' · change ' + esc(cmpWords(R)) : '') + (H.isPhone() ? '' : ' · tap a label to see how it is counted, a number for its list') + '</p></div></div>' +
       '<div class="rp-tiles">' + tilesH + '</div>' +
       '<div class="rp-stagehead"><h3 class="rp-h3">Reached for the first time</h3><button class="rp-i" type="button" data-act="rule" data-k="reached" aria-label="Reached for the first time: how it is counted">' + ic('info') + '</button><small>A lead that jumps ahead counts the stages it skipped.</small></div>' +
       '<div class="rp-ladder">' + lad + '</div>' + scope + '</section>';
@@ -1229,14 +1231,14 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     return ga - gb || (a.userId || 0) - (b.userId || 0);
   }
   function wbpHtml(R, f) {
-    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Work by person</h2>';
+    var head = '<div class="rp-head"><span class="icsq icsq--sm icsq--teal" aria-hidden="true">' + ic('users') + '</span><div class="rp-head__t"><h2 class="rp-h2">Work by person</h2>';
     var busy = function (r) { return r.calls || r.fuDue || r.fuDone || r.fuSet || r.lost || r.admissions || LADDER.some(function (s) { return r.reached[s.name]; }); };
     var rows = team(R, f).filter(function (r) { var u = r.userId === null ? null : D.user(r.userId); return (u && u.role === 'counsellor') || busy(r); }).sort(personOrder);
     /* one person's report (a counsellor, or any Staff pick): the tiles are her row, cell for cell, so no table (live soloLine) */
     var people = rows.filter(function (r) { return r.userId !== null; });
     if (SCOPED || (people.length === 1 && rows.length === 1)) {
       var own = SCOPED || (people[0] && people[0].userId === U.id), nm = people[0] ? people[0].name : U.name;
-      return '<section class="card" id="rp-wbp">' + head + '<p class="rp-sub">' + esc(own ? 'These are your own figures — the tiles on Overview. Tap one for its list.' : 'These are ' + possessive(nm) + ' own figures — the tiles on Overview. Tap one for its list.') + '</p></div>' +
+      return '<section class="card wash--teal" id="rp-wbp">' + head + '<p class="rp-sub">' + esc(own ? 'These are your own figures — the tiles on Overview. Tap one for its list.' : 'These are ' + possessive(nm) + ' own figures — the tiles on Overview. Tap one for its list.') + '</p></div>' +
         '<div class="rp-head__a"><button class="btn btn--sm" type="button" data-act="tab" data-v="overview">Open Overview</button></div></div></section>';
     }
     var P = prevR(R), prev = S.cmp === '1' ? team(P, f) : null;
@@ -1291,7 +1293,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
         rows.map(function (r) { var p = pv(r); return '<tr><td>' + nameCell(r) + '</td>' + cols.map(function (c) { return '<td>' + c.f(r, p) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     }
     var legend = V.wbp === 'work' && !rowsView ? '<div class="rp-legend" aria-label="Follow-ups due bar">' + '<span>Follow-ups due:</span>' + DUE.filter(function (d) { return rows.some(function (r) { return r.dueSplit && r.dueSplit[d.k]; }); }).map(function (d) { return '<span><i style="background:' + d.c + '"></i>' + esc(D.lookups.dueParts.filter(function (x) { return x.key === d.k; })[0].words) + '</span>'; }).join('') + '</div>' : '';
-    return '<section class="card" id="rp-wbp">' + head + body + legend + '</section>';
+    return '<section class="card wash--teal" id="rp-wbp">' + head + body + legend + '</section>';
   }
   function personSheet(i) {
     var x = WBP.rows[i]; if (!x) return;
@@ -1383,7 +1385,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       var parts = [sv ? pl(sv, 'visit') : '', sd ? pl(sd, 'demo') : ''].filter(Boolean);
       if (parts.length) notes.push('Your list also shows ' + parts.join(' and ') + ' still waiting on leads shared with you, which this card counts for their owner.');
     }
-    return '<section class="card wash--overdue" id="rp-att"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Needs attention now</h2><p class="rp-sub">Overdue and no next step: right now, any date · Visits and demos: booked in these dates</p></div></div>' + body +
+    return '<section class="card wash--overdue" id="rp-att"><div class="rp-head"><span class="icsq icsq--sm icsq--bad" aria-hidden="true">' + ic('alert') + '</span><div class="rp-head__t"><h2 class="rp-h2">Needs attention now</h2><p class="rp-sub">Overdue and no next step: right now, any date · Visits and demos: booked in these dates</p></div></div>' + body +
       (notes.length ? '<p class="rp-note">' + esc(notes.join(' ')) + '</p>' : '') + '</section>';
   }
   function fuMatch(x, f) {
@@ -1412,7 +1414,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   var SPEED_ROWS = [];
   function speedHtml(R, f) {
     var d = speedData(R, f); SPEED_ROWS = [];
-    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">How fast new leads were first called</h2><p class="rp-sub">Leads that came in ' + esc(cameWords(R)) + ', by lead owner · ' + (touchBars() ? 'tap a bar for its parts' : 'tap a part of a bar for its leads') + '</p></div><div class="rp-head__a">' + segH('speedMode', V.speedMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div></div>';
+    var head = '<div class="rp-head"><span class="icsq icsq--sm icsq--warn" aria-hidden="true">' + ic('timer') + '</span><div class="rp-head__t"><h2 class="rp-h2">How fast new leads were first called</h2><p class="rp-sub">Leads that came in ' + esc(cameWords(R)) + ', by lead owner · ' + (touchBars() ? 'tap a bar for its parts' : 'tap a part of a bar for its leads') + '</p></div><div class="rp-head__a">' + segH('speedMode', V.speedMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div></div>';
     if (!d.rows.length) return '<section class="card">' + head + emptyBox(R.key === 'today' ? 'No lead came in today.' : 'No lead came in ' + cameWords(R) + '.') + '</section>';
     var notCalled = sum(d.rows, function (r) { return r.not.length; });
     var body;
@@ -1443,7 +1445,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     if (d.left) notes.push(pl(d.left, 'lead') + ' left out: their first call was logged before they arrived (a merge or an import).');
     var nc = '';
     if (notCalled) { CUSTOM.notcalled = [].concat.apply([], d.rows.map(function (r) { return r.not; })); nc = '<p class="rp-foot"><button class="rp-a" type="button" data-l="' + L({ custom: 'notcalled', label: 'Not called yet' }) + '">' + pl(notCalled, 'lead') + ' not called yet</button></p>'; }
-    return '<section class="card" id="rp-speed">' + head + body + nc + (notes.length ? '<p class="rp-note">' + esc(notes.join(' ')) + '</p>' : '') + '</section>';
+    return '<section class="card wash--amber" id="rp-speed">' + head + body + nc + (notes.length ? '<p class="rp-note">' + esc(notes.join(' ')) + '</p>' : '') + '</section>';
   }
 
   function groupWeeks(days) {
@@ -1459,7 +1461,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   function wbdHtml(R, f) {
     var days = dayTiles(R, f), weekly = R.days > 45, pts = weekly ? groupWeeks(days) : days.map(function (d) { return { date: d.date, to: d.date, t: d.t }; });
     var title = weekly ? 'Work by week' : 'Work by day';
-    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">' + title + '</h2><p class="rp-sub">' + esc(rl(R)) + (weekly ? ' · each bar is a week, Monday to Sunday, cut to these dates' : '') + ' · tap a ' + (weekly ? 'week' : 'day') + ' for its figures</p></div><div class="rp-head__a">' +
+    var head = '<div class="rp-head"><span class="icsq icsq--sm icsq--teal" aria-hidden="true">' + ic('calendar') + '</span><div class="rp-head__t"><h2 class="rp-h2">' + title + '</h2><p class="rp-sub">' + esc(rl(R)) + (weekly ? ' · each bar is a week, Monday to Sunday, cut to these dates' : '') + ' · tap a ' + (weekly ? 'week' : 'day') + ' for its figures</p></div><div class="rp-head__a">' +
       segH('wbd', V.wbd, [['calls', 'Calls'], ['fu', 'Follow-ups']], 'Calls or follow-ups') + segH('wbdMode', V.wbdMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div></div>';
     var anyWork = pts.some(function (p) { return p.t.calls || p.t.fuDue || p.t.fuDone || p.t.fuSet; });
     if (!anyWork) return '<section class="card wash--calls" id="rp-wbd">' + head + emptyBox('Nothing was logged ' + inWords(R) + '.') + '</section>';
@@ -1562,7 +1564,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var rows = D.reports.funnel(R, f).filter(function (r) { return r.key !== 'leads'; });
     var owners = D.reports.sources('owner', R, f).rows.filter(function (r) { return r.leads > 0; });
     var view = V.fun === 'owner' && owners.length >= 2 ? 'owner' : 'team';
-    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Stages reached in these dates</h2><p class="rp-sub">Leads whose stage moved ' + esc(inWords(R)) + ', whenever the lead came in — each row is its tile on Overview; a lead that jumped ahead counts for the stages it skipped</p></div><div class="rp-head__a">' +
+    var head = '<div class="rp-head"><span class="icsq icsq--sm icsq--blue" aria-hidden="true">' + ic('funnel') + '</span><div class="rp-head__t"><h2 class="rp-h2">Stages reached in these dates</h2><p class="rp-sub">Leads whose stage moved ' + esc(inWords(R)) + ', whenever the lead came in — each row is its tile on Overview; a lead that jumped ahead counts for the stages it skipped</p></div><div class="rp-head__a">' +
       (owners.length >= 2 ? segH('fun', view, [['team', 'Team'], ['owner', 'By owner']], 'Team or by owner') : '') + (view === 'team' ? segH('funMode', V.funMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') : '') + '</div></div>';
     var total = sum(rows, function (r) { return r.n; });
     var body;
@@ -1597,12 +1599,12 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     if (md(demos) != null) foot.push('Half of the leads that had a demo had it within ' + md(demos) + ' days of coming in');
     if (md(adm) != null) foot.push('half of those admitted were admitted within ' + md(adm) + ' days');
     var footH = foot.length ? '<p class="rp-note rp-viewrow" style="gap:0 2px">' + '<span>' + esc(foot.join(' · ').replace(/^h/, 'H')) + '</span><button class="rp-i" type="button" data-act="rule" data-k="funnel_time" aria-label="Time to a demo and to an admission: how it is counted">' + ic('info') + '</button></p>' : '';
-    return '<div class="rp-fun"><section class="card" id="rp-funnel">' + head + body + footH + '</section>' + lostHtml(R, f) + '</div>';
+    return '<div class="rp-fun"><section class="card wash--blue" id="rp-funnel">' + head + body + footH + '</section>' + lostHtml(R, f) + '</div>';
   }
   function shareWord(x) { return x >= 0.6 ? 'Most' : x >= 0.4 ? 'About half' : 'Fewer than half'; }
   function lostHtml(R, f) {
     var Lr = D.reports.lostReasons(R, f), by = V.lost;
-    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Why leads were lost</h2><p class="rp-sub">The leads in the Lost tile: marked Lost ' + esc(inWords(R)) + ' and still Lost, on their owner</p></div><div class="rp-head__a">' + segH('lost', by, [['reason', H.isPhone() ? 'Reason' : 'By reason'], ['stage', H.isPhone() ? 'Stage lost from' : 'By stage lost from']], 'Lost by reason or stage') +
+    var head = '<div class="rp-head"><span class="icsq icsq--sm icsq--bad" aria-hidden="true">' + ic('x-circle') + '</span><div class="rp-head__t"><h2 class="rp-h2">Why leads were lost</h2><p class="rp-sub">The leads in the Lost tile: marked Lost ' + esc(inWords(R)) + ' and still Lost, on their owner</p></div><div class="rp-head__a">' + segH('lost', by, [['reason', H.isPhone() ? 'Reason' : 'By reason'], ['stage', H.isPhone() ? 'Stage lost from' : 'By stage lost from']], 'Lost by reason or stage') +
       (H.isPhone() ? '' : segH('lostMode', V.lostMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table')) + '</div></div>';
     if (!Lr.total) return '<section class="card wash--lost" id="rp-lost">' + head + emptyBox('No lead was marked Lost ' + inWords(R) + ' and is still Lost.') + '</section>';
     var keyOf = by === 'reason' ? function (l) { return l.lost_reason || 'No reason'; } : function (l) { return l.lostFrom; };
@@ -1744,7 +1746,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     take = topP.length > 1 && count[topP[0]] === count[topP[1]] ? 'No one platform brought the most leads: the top is shared.' : topP[0] + ' brought the most leads: ' + count[topP[0]] + ' of ' + leads.length + '.';
     /* live quietOthersLine: what grey All others holds, then the platforms gone quiet with the day of their last lead */
     var folded = Object.keys(count).filter(function (p) { return !PLAT_COL[p]; });
-    var othersLine = folded.concat(quietOthers.map(function (q) { return q[0] + ' last lead ' + q[1]; }));
+    var othersLine = folded.concat(quietOthers.map(function (q) { return q[0] + ' (last lead ' + q[1] + ')'; }));
     return head + body + '<p class="rp-take">' + esc(take) + '</p>' +
       (othersLine.length ? '<p class="rp-note">' + esc('In All others: ' + othersLine.join(' · ')) + '</p>' : '') + (weekly ? '<p class="rp-note">Each row is a week, Monday to Sunday, cut to these dates.</p>' : '');
   }
@@ -1907,7 +1909,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var vb = V.viewby;
     var vbHead = '<div class="rp-sec__h"><div class="rp-ttl"><h3>View by</h3><button class="rp-i" type="button" data-act="vbinfo" aria-label="View by: how the columns count">' + ic('info') + '</button></div>' + segH('viewby', vb, [['platform', 'Platform'], ['campaign', 'Campaign'], ['ad', 'Ad'], ['tier', 'Tier']], 'View by') + '<span class="rp-grow"></span>' +
       '<button class="btn btn--sm" type="button" data-act="vbcsv">' + ic('download', 'ic--sm') + 'Download CSV</button>' + (narrow() ? '' : '<button class="btn btn--icon btn--ghost" type="button" data-act="dens" data-k="vbDens" aria-label="Row spacing" data-tip="Row spacing">' + ic('list') + '</button>') + '</div>';
-    return '<section class="card" id="rp-sources"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Where leads come from, and what they cost</h2><p class="rp-sub">Leads that came in ' + esc(rl(R)) + ', by the first platform they came from' + (H.isPhone() ? '' : ' · stage columns count the moves in ' + esc(rl(R)) + ' · tap a part or a number for its leads') + '</p></div></div>' +
+    return '<section class="card wash--violet" id="rp-sources"><div class="rp-head"><span class="icsq icsq--sm icsq--violet" aria-hidden="true">' + ic('pie') + '</span><div class="rp-head__t"><h2 class="rp-h2">Where leads come from, and what they cost</h2><p class="rp-sub">Leads that came in ' + esc(rl(R)) + ', by the first platform they came from' + (H.isPhone() ? '' : ' · stage columns count the moves in ' + esc(rl(R)) + ' · tap a part or a number for its leads') + '</p></div></div>' +
       platformDaysHtml(R, f) + moneyHtml(R, f) + accountNotesHtml(R) +
       '<div class="rp-sec">' + vbHead + viewByHtml(R, f, vb, false) + '</div>' +
       '<div class="rp-sec">' + callsBySourceHtml(R, f) + '</div></section>';
@@ -1926,7 +1928,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var rows = courseRows(R, f).slice();
     if (V.crsSort === 'conv') rows.sort(function (a, b) { return (b.leads ? b.arrivalsAdmitted / b.leads : -1) - (a.leads ? a.arrivalsAdmitted / a.leads : -1) || b.leads - a.leads; });
     var canLeads = !(S.stage || S.outcome || S.call), many = rows.length > 1;
-    var head = '<div class="rp-head"><div class="rp-head__t"><div class="rp-ttl"><h2 class="rp-h2">Courses: demand and admissions</h2>' + (many ? '<button class="rp-i" type="button" data-act="vbinfo" aria-label="Courses: how the figures count">' + ic('info') + '</button>' : '') + '</div>' + (rows.length ? '<p class="rp-sub">Leads that came in ' + esc(cameWords(R)) + ', by the course they asked about · stage columns count the moves in ' + esc(rl(R)) + (canLeads && many ? ' · tap a course name to open it in Leads' : '') + '</p>' : '') + '</div>' +
+    var head = '<div class="rp-head"><span class="icsq icsq--sm icsq--good" aria-hidden="true">' + ic('cap') + '</span><div class="rp-head__t"><div class="rp-ttl"><h2 class="rp-h2">Courses: demand and admissions</h2>' + (many ? '<button class="rp-i" type="button" data-act="vbinfo" aria-label="Courses: how the figures count">' + ic('info') + '</button>' : '') + '</div>' + (rows.length ? '<p class="rp-sub">Leads that came in ' + esc(cameWords(R)) + ', by the course they asked about' + (H.isPhone() ? '' : ' · stage columns count the moves in ' + esc(rl(R)) + (canLeads && many ? ' · tap a course name to open it in Leads' : '')) + '</p>' : '') + '</div>' +
       (many ? '<div class="rp-head__a">' + segH('crsSort', V.crsSort, [['leads', 'Leads'], ['conv', 'Conversion']], 'Sort courses by') + segH('crsMode', V.crsMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div>' : '') + '</div>';
     if (!rows.length) return '<section class="card wash--admissions" id="rp-courses">' + head + emptyBox('No leads came in and no stage moved ' + inWords(R) + '.') + '</section>';
     /* one course is the Leads tile and the stage tiles again: said, not drawn (live) */

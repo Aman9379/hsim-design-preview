@@ -33,7 +33,7 @@
 /* card heads */
 .h-head2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; min-width: 0; }
 .h-head2__t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.h-head2__t h2 { display: flex; align-items: center; gap: 8px; font: 500 18px/1.3 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
+.h-head2__t h2 { display: flex; align-items: center; gap: 8px; font: 500 18px/1.3 var(--font-title); letter-spacing: -.01em; color: var(--heading); }
 .h-head2__t p { font-size: 13px; color: var(--muted); line-height: 1.4; }
 .h-head2__a { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 0 1 auto; min-width: 0; max-width: 100%; flex-wrap: wrap; margin-left: auto; }   /* wrapped under the title, it stays on the right */
 .h-chip { min-width: 26px; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--tile); color: var(--ink-2); display: inline-grid; place-items: center; font: 700 13px/1 var(--font-text); font-variant-numeric: tabular-nums; }
@@ -592,6 +592,7 @@ a.h-tf:active { background: var(--tone-fill-hover, var(--tile-hover-solid)); }
   .h-head2__t h2 .h-chip { flex: none; }
   .h-head2__t p { flex: 1 1 100%; order: 3; }
   .h-head2__a { flex: none; margin-left: auto; flex-wrap: nowrap; }
+  .h-fu .h-head2__a { display: none; }   /* the card's last row and the Follow-ups tab open the full list */
   .h-lapw { display: none; }
   .h-phw { display: inline; }
   /* Next follow-up: the open-lead button keeps the top-right corner; the label and the due chip wrap beside it */
@@ -801,8 +802,11 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     var size = 100, stroke = 10, r = (size - stroke) / 2, c = 2 * Math.PI * r, f = total ? Math.min(1, done / total) : 0;
     return '<svg viewBox="0 0 ' + size + ' ' + size + '" aria-hidden="true"><circle cx="50" cy="50" r="' + r + '" fill="none" stroke="var(--chart-1)" stroke-width="' + stroke + '" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '"/></svg>';
   }
+  var HEAD_LOOK = { 'Right now': ['zap', 'warn'], 'In these dates': ['calendar', 'blue'], 'Today’s follow-ups': ['followups', 'warn'], 'Up next': ['followups', 'warn'], 'My day': ['target', 'teal'], 'Team live': ['pulse', 'teal'], 'Hot leads': ['star', 'violet'],
+    'Leads trend': ['trend-up', 'blue'], 'Funnel': ['funnel', 'violet'], 'Source mix': ['pie', 'teal'], 'Team leaderboard': ['cap', 'good'], 'Recent activity': ['history', 'blue'] };
+  function headIc(title) { var k = HEAD_LOOK[title]; return k ? '<span class="icsq icsq--sm icsq--' + k[1] + '" aria-hidden="true">' + ic(k[0]) + '</span>' : ''; }
   function head2(title, sub, chip, actions, id) {
-    return '<div class="h-head2"><div class="h-head2__t"><h2' + (id ? ' id="' + id + '"' : '') + '>' + esc(title) + (chip != null ? '<span class="h-chip">' + esc(chip) + '</span>' : '') + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' + (actions ? '<div class="h-head2__a">' + actions + '</div>' : '') + '</div>';
+    return '<div class="h-head2">' + headIc(title) + '<div class="h-head2__t"><h2' + (id ? ' id="' + id + '"' : '') + '>' + esc(title) + (chip != null ? '<span class="h-chip">' + esc(chip) + '</span>' : '') + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' + (actions ? '<div class="h-head2__a">' + actions + '</div>' : '') + '</div>';
   }
   function empty(icon, tone, title, text) {
     return '<div class="h-empty"><span class="icsq' + (tone ? ' icsq--' + tone : '') + '" aria-hidden="true">' + ic(icon) + '</span><b>' + esc(title) + '</b>' + (text ? '<span>' + esc(text) + '</span>' : '') + '</div>';
@@ -881,19 +885,19 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   function datesCard(M) {
     /* phone: one Dates button (the laptop's is in the page head) */
     var chips = '<div class="h-ph h-phrange"><button class="btn" type="button" data-range-open aria-haspopup="dialog" aria-label="Dates: ' + esc(M.R.label) + '. Change dates">' + ic('calendar') + '<span>' + esc(M.R.label) + '</span>' + ic('chevron-down') + '</button></div>';
-    var head = '<div class="h-head2"><div class="h-head2__t"><h2 id="h-dates-h"><span>In these dates<span class="h-lapw"> · ' + esc(M.R.words) + '</span></span></h2></div></div>';
+    var head = '<div class="h-head2">' + headIc('In these dates') + '<div class="h-head2__t"><h2 id="h-dates-h"><span>In these dates<span class="h-lapw"> · ' + esc(M.R.words) + '</span></span></h2></div></div>';
     /* the first row's second card: the lit glass look with no live blur (G3 budget: Right now holds the blur) */
     if (M.tooWide) return '<section class="card card--lit h-dates" data-seg="numbers" data-po="20" aria-labelledby="h-dates-h">' + head + chips + wideNote() + '</section>';
     var m = M.m, vs = spanWords(M.PR), ser = m.series;
     var figs = [
       { l: 'Leads', tile: 'leads', n: F.num(m.leads), d: deltaChip(m.leads, m.leadsP, vs), note: '', sp: spark(ser.map(function (x) { return x.leads; })), href: link(P.leads, 'closed=all&from=' + M.R.from + '&to=' + M.R.to), tip: 'Open these leads' },
       { l: 'Admissions', tile: 'admissions', n: F.num(m.cur.admissions), d: deltaChip(m.cur.admissions, m.prv.admissions, vs), note: '', sp: spark(ser.map(function (x) { return x.admissions; })), href: link(P.leads, 'view=admissions&from=' + M.R.from + '&to=' + M.R.to), tip: 'Open these admissions' },
-      { l: 'Conversion', tile: '', n: m.conv.toFixed(1) + '<small>%</small>', d: deltaChip(m.conv, m.convP, vs, true), note: m.leads ? m.won + ' of ' + m.leads + ' that came in' : '', sp: '' }
+      { l: 'Conversion', tile: 'violet', n: m.conv.toFixed(1) + '<small>%</small>', d: deltaChip(m.conv, m.convP, vs, true), note: m.leads ? m.won + ' of ' + m.leads + ' that came in' : '', sp: '' }
     ];
     var html = figs.map(function (x) {
       var inner = '<span class="h-fig__top"><span class="h-fig__l">' + esc(x.l) + '</span>' + (x.href ? '<span class="h-go" aria-hidden="true">' + ic('arrow-up') + '</span>' : '') + '</span>' +
         '<span class="h-fig__n">' + x.n + '</span>' + x.d + '<span class="h-fig__note">' + esc(x.note) + '</span>' + x.sp;
-      var cls = 'h-fig' + (x.tile ? ' tone--' + x.tile : '');   /* Conversion is a neutral stat: untoned */
+      var cls = 'h-fig' + (x.tile ? ' tone--' + x.tile : '');
       return x.href ? '<a class="' + cls + '" href="' + x.href + '" aria-label="' + esc(x.l + ' ' + x.n.replace(/<[^>]+>/g, '') + '. ' + x.tip) + '">' + inner + '</a>' : '<div class="' + cls + '">' + inner + '</div>';
     }).join('');
     return '<section class="card card--lit h-dates" data-seg="numbers" data-po="20" aria-labelledby="h-dates-h">' + head + chips + '<div class="h-figs">' + html + '</div></section>';
@@ -1118,10 +1122,10 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   function chartCards(M) {
     var c = {};
     if (M.tooWide) return c;
-    c.trend = '<section class="card h-cell h-cell--md h-lap h-trendcard" data-card="trend" aria-labelledby="h-tr-h">' + head2('Leads trend', esc(M.R.words), null, '', 'h-tr-h') + trendBody(M) + '</section>';
-    c.funnel = '<section class="card h-cell h-cell--md h-lap h-barcard" data-card="funnel" aria-labelledby="h-fn-h">' + head2('Funnel', 'Leads that came in, ' + esc(M.R.words) + ' — where they stand now', null, '', 'h-fn-h') + funnelBody(M) + '</section>';
-    c.sources = '<section class="card h-cell h-cell--md h-lap h-barcard" data-card="sources" aria-labelledby="h-sm-h">' + head2('Source mix', 'By platform, ' + esc(M.R.words) + ' — solid = leads, light = admissions of these leads', null, '', 'h-sm-h') + sourcesBody(M) + '</section>';
-    if (M.m.board.length || M.w.isAdmin) c.leaderboard = '<section class="card h-cell h-cell--lg h-lap h-lbcard" data-card="leaderboard" aria-labelledby="h-lb-h">' + head2('Team leaderboard', 'Leads that came in, ' + esc(M.R.words) + ' — and how many of them are admissions now', null, '', 'h-lb-h') + boardBody(M) + '</section>';
+    c.trend = '<section class="card h-cell h-cell--md h-lap h-trendcard wash--blue" data-card="trend" aria-labelledby="h-tr-h">' + head2('Leads trend', esc(M.R.words), null, '', 'h-tr-h') + trendBody(M) + '</section>';
+    c.funnel = '<section class="card h-cell h-cell--md h-lap h-barcard wash--violet" data-card="funnel" aria-labelledby="h-fn-h">' + head2('Funnel', 'Leads that came in, ' + esc(M.R.words) + ' — where they stand now', null, '', 'h-fn-h') + funnelBody(M) + '</section>';
+    c.sources = '<section class="card h-cell h-cell--md h-lap h-barcard wash--teal" data-card="sources" aria-labelledby="h-sm-h">' + head2('Source mix', 'By platform, ' + esc(M.R.words) + ' — solid = leads, light = admissions of these leads', null, '', 'h-sm-h') + sourcesBody(M) + '</section>';
+    if (M.m.board.length || M.w.isAdmin) c.leaderboard = '<section class="card h-cell h-cell--lg h-lap h-lbcard wash--green" data-card="leaderboard" aria-labelledby="h-lb-h">' + head2('Team leaderboard', 'Leads that came in, ' + esc(M.R.words) + ' — and how many of them are admissions now', null, '', 'h-lb-h') + boardBody(M) + '</section>';
     return c;
   }
 
@@ -1171,7 +1175,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     if (w.role !== 'counsellor') out += myDayStrip(M);
     var top = '<div class="h-top">' + nowCard(M) + datesCard(M) + '</div>';
     var cards = chartCards(M);
-    cards.activity = '<section class="card h-cell h-cell--lg h-actcard h-lap" data-card="activity" aria-labelledby="h-ac-h">' + head2('Recent activity', actSub(M), null, actLink(M), 'h-ac-h') + activityBody(M) +
+    cards.activity = '<section class="card h-cell h-cell--lg h-actcard h-lap wash--blue" data-card="activity" aria-labelledby="h-ac-h">' + head2('Recent activity', actSub(M), null, actLink(M), 'h-ac-h') + activityBody(M) +
       (M.acts.length > 6 ? '<p class="h-actmore"><button class="h-link" type="button" data-numsheet="activity" aria-haspopup="dialog">Show all ' + M.acts.length + ic('chevron-right') + '</button></p>' : '') + '</section>';
     if (w.isAdmin) cards.health = '<section class="card h-cell h-cell--full h-lap" data-card="health" aria-label="Live health">' + healthBody(M) + '</section>';
     if (w.role === 'counsellor') {
@@ -1424,7 +1428,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     var due = it ? (late ? 'Overdue · due ' + dayWords(it.due_at) + ' · ' + plural(Math.max(1, it.overdueDays || 1), 'day late', 'days late') : 'Due today, ' + F.time(it.due_at)) : '';
     var ctx = l.last_call_status ? 'Last call: ' + l.last_call_status + (l.last_call_at ? ', ' + F.when(l.last_call_at) : '') : 'No call yet';
     var retry = D.retry(l);
-    var chip = function (group, val) { return '<button class="chip" type="button" aria-pressed="false" data-g="' + group + '" data-v="' + esc(val) + '">' + esc(val) + '</button>'; };
+    var chip = function (group, val) { return '<button class="chip" type="button" aria-pressed="false" data-g="' + group + '" data-v="' + esc(val) + '">' + H.callDot(val) + esc(val) + '</button>'; };
     var body =
       '<div class="h-lgctx"><span>' + esc(F.phone(l.phone)) + '</span><span class="h-lgstage"><span class="sr-only">Stage: </span>' + esc(l.stage) + '</span><a href="' + leadHref(l.id) + '">Open lead' + ic('chevron-right') + '</a></div>' +
       '<p class="h-line">' + esc(ctx) + '</p>' +

@@ -340,7 +340,7 @@
 
     <div class="imp" id="imp-body"></div>
 
-    <section class="card" id="imp-history" aria-labelledby="imp-hist-t"></section>
+    <section class="card wash--violet" id="imp-history" aria-labelledby="imp-hist-t"></section>
   </div>
   <input type="file" id="imp-file" accept=".csv" hidden>
 </main>
@@ -966,8 +966,11 @@
     return '<div class="imp-note imp-note--' + kind + '" role="' + (kind === 'error' ? 'alert' : 'status') + '">' + ic(icon) +
       '<div class="imp-note__list">' + items.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div></div>';
   }
+  var HEAD_LOOK = { 'imp-check-t': ['alert', 'warn'], 'imp-mapped-t': ['link', 'blue'], 'imp-ign-t': ['minus', 'grey'], 'imp-prev-t': ['eye', 'teal'], 'imp-run-t': ['refresh', 'blue'], 'imp-ready-t': ['import', 'blue'],
+    'imp-done-t': ['check-circle', 'good'], 'imp-err-t': ['alert', 'bad'], 'imp-warn-t': ['info', 'warn'], 'imp-hist-t': ['history', 'violet'] };
   function cardHead(title, sub, actions, id, cls) {
-    return '<div class="card__head' + (cls ? ' ' + cls : '') + '"><div class="card__titles"><h2 class="card__title"' + (id ? ' id="' + id + '"' : '') + '>' + title + '</h2>' +
+    var k = HEAD_LOOK[id];
+    return '<div class="card__head' + (cls ? ' ' + cls : '') + '">' + (k ? '<span class="icsq icsq--sm icsq--' + k[1] + '" aria-hidden="true">' + H.icon(k[0]) + '</span>' : '') + '<div class="card__titles"><h2 class="card__title"' + (id ? ' id="' + id + '"' : '') + '>' + title + '</h2>' +
       (sub ? '<p class="card__sub">' + sub + '</p>' : '') + '</div>' + (actions ? '<div class="card__actions">' + actions + '</div>' : '') + '</div>';
   }
   function sampleText(c) { return c.samples.length ? c.samples.join(' · ') : '—'; }
@@ -1084,7 +1087,7 @@
     if (S.sug.notices.length) out.push(note('info', S.sug.notices.map(esc)));
 
     if (b.check.length) {
-      out.push('<section class="card" aria-labelledby="imp-check-t">' + cardHead(b.check.length === 1 ? 'Check this column' : 'Check these ' + n(b.check.length) + ' columns',
+      out.push('<section class="card wash--amber" aria-labelledby="imp-check-t">' + cardHead(b.check.length === 1 ? 'Check this column' : 'Check these ' + n(b.check.length) + ' columns',
         'The CRM was not sure about these', '', 'imp-check-t') +
         '<div class="imp-decs">' + b.check.map(decCard).join('') + '</div></section>');
     }
@@ -1097,7 +1100,7 @@
         '<span class="imp-navrow__s" data-full="' + esc(b.ignored.map(function (c) { return c.header; }).join(', ')) + '">' + esc(b.ignored.map(function (c) { return c.header; }).join(', ')) + '</span></span>' + ic('chevron-right') + '</button>';
       if (rowsHtml) out.push('<section class="card card--tight" aria-label="Settled columns"><div class="imp-navrows">' + rowsHtml + '</div></section>');
     } else {
-      if (b.mapped.length) out.push('<section class="card" aria-labelledby="imp-mapped-t">' + cardHead('Mapped (' + n(b.mapped.length) + ')', 'Each CSV column and the CRM field it fills', '', 'imp-mapped-t') + colRows(b.mapped, false, 'Mapped columns') + '</section>');
+      if (b.mapped.length) out.push('<section class="card wash--blue" aria-labelledby="imp-mapped-t">' + cardHead('Mapped (' + n(b.mapped.length) + ')', 'Each CSV column and the CRM field it fills', '', 'imp-mapped-t') + colRows(b.mapped, false, 'Mapped columns') + '</section>');
       if (b.ignored.length) out.push('<section class="card" aria-labelledby="imp-ign-t">' + cardHead('Ignored (' + n(b.ignored.length) + ')', 'Nothing from these columns is saved anywhere. Pick a field if any of them should be', '', 'imp-ign-t') + colRows(b.ignored, true, 'Ignored columns') + '</section>');
     }
 
@@ -1180,7 +1183,7 @@
         sub = 'First 5 rows · ' + n(cols.length) + ' of ' + n(fields.length) + ' fields';
       } else act = '<button class="btn btn--sm" type="button" data-prev-all="1" data-prev-full data-fk="prevall" hidden>Full values</button>';   /* shown only when a cell is cut */
     }
-    return '<section class="card" id="imp-prev" aria-labelledby="imp-prev-t">' + cardHead('Preview', sub, act, 'imp-prev-t') + body + '</section>';
+    return '<section class="card wash--teal" id="imp-prev" aria-labelledby="imp-prev-t">' + cardHead('Preview', sub, act, 'imp-prev-t') + body + '</section>';
   }
   /* after render, and whenever the table or its card changes size (web fonts arriving, a resize): a table wider than its
      card drops to the six key fields, then to five, four, three, so nothing hides off the right edge; "Full values" shows
@@ -1255,10 +1258,10 @@
       '<div class="tiles tiles--4">' +
         /* tones by meaning (look A): new leads in = good, failed rows = error, each only when there are any; duplicates
            and rows with warnings are plain counts (amber is DUE only) */
-        '<div class="tile' + (r.inserted ? ' tone--good' : '') + '"><span class="tile__label">Inserted</span><span class="tile__num imp-tile-num">' + n(r.inserted) + '</span></div>' +
-        '<div class="tile"><span class="tile__label">Duplicates</span><span class="tile__num imp-tile-num">' + n(r.duplicates) + '</span></div>' +
-        '<div class="tile' + (r.failed ? ' tone--bad' : '') + '"><span class="tile__label">Failed</span><span class="tile__num imp-tile-num">' + n(r.failed) + '</span></div>' +
-        '<div class="tile"><span class="tile__label">With warnings</span><span class="tile__num imp-tile-num">' + n(wr) + '</span></div>' +
+        '<div class="tile tile--ic tone--good"><span class="icsq icsq--sm" aria-hidden="true">' + H.icon('check-circle') + '</span><span class="tile__label">Inserted</span><span class="tile__num imp-tile-num">' + n(r.inserted) + '</span></div>' +
+        '<div class="tile tile--ic tone--blue"><span class="icsq icsq--sm" aria-hidden="true">' + H.icon('copy') + '</span><span class="tile__label">Duplicates</span><span class="tile__num imp-tile-num">' + n(r.duplicates) + '</span></div>' +
+        '<div class="tile tile--ic tone--bad"><span class="icsq icsq--sm" aria-hidden="true">' + H.icon('x-circle') + '</span><span class="tile__label">Failed</span><span class="tile__num imp-tile-num">' + n(r.failed) + '</span></div>' +
+        '<div class="tile tile--ic tone--amber"><span class="icsq icsq--sm" aria-hidden="true">' + H.icon('alert') + '</span><span class="tile__label">With warnings</span><span class="tile__num imp-tile-num">' + n(wr) + '</span></div>' +
       '</div>' +
       '<div class="card__foot btns imp-actions"><button class="btn btn--primary" type="button" data-added data-fk="view"' + (r.inserted ? '' : ' disabled') + '>' + ic('users') + 'View leads</button>' +
       '<button class="btn" type="button" data-reset data-fk="new">' + ic('plus') + 'New import</button></div></section>');
@@ -1270,7 +1273,7 @@
             r.errors.map(function (e) { return '<tr><td class="sr">' + e.sheet_row + '</td><td class="is-wrap">' + esc(e.message) + '</td></tr>'; }).join('') + '</tbody></table></div>') + '</section>');
     }
     if (r.warnings.length) {
-      cards.push('<section class="card" aria-labelledby="imp-warn-t">' + cardHead('Imported with warnings', 'These leads WERE saved, but a value in the file did not match anything in the CRM — check them so a whole column doesn\'t quietly end up empty', '', 'imp-warn-t') +
+      cards.push('<section class="card wash--amber" aria-labelledby="imp-warn-t">' + cardHead('Imported with warnings', 'These leads WERE saved, but a value in the file did not match anything in the CRM — check them so a whole column doesn\'t quietly end up empty', '', 'imp-warn-t') +
         (phone ? '<div class="imp-list" data-loadmore="10">' + r.warnings.map(function (w) {
             return '<div class="imp-li"><span class="imp-li__t">Sheet row ' + w.sheet_row + ' · ' + esc(FIELD_LABELS[w.field]) + '</span><span class="imp-li__s">' + esc(w.value) + '</span><span class="imp-li__b">' + esc(w.message) + '</span></div>';
           }).join('') + '</div>'

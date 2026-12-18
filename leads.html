@@ -91,7 +91,9 @@
   .lv-wrap.is-scroll .lt tbody tr.is-sel td:last-child { background: var(--brand-tint); }
   @media (hover: hover) { .lv-wrap.is-scroll .lt tbody tr:hover td:last-child { background: linear-gradient(var(--row-hover), var(--row-hover)), var(--surface-static-solid); } .lv-wrap.is-scroll .lt tbody tr.is-sel:hover td:last-child { background: var(--brand-tint-2); } }
   table.lt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; color: var(--ink-2); }
-  .lt th { text-align: left; padding: 16px 8px 12px; border-bottom: 1px solid var(--line); font: 500 13px/1.3 var(--font-text); color: var(--muted); white-space: nowrap; background: transparent; }   /* part of the glass card, not a white band */
+  .lt th { text-align: left; padding: 16px 8px 12px; border-bottom: 1px solid var(--line); font: 600 13px/1.3 var(--font-text); color: var(--heading); white-space: nowrap; background: transparent; }
+  .lt thead { background: linear-gradient(180deg, var(--blue-100), var(--blue-50)); }   /* the list's heads sit on one blue band */
+  .lv-wrap.is-scroll .lt thead th:last-child { background: var(--blue-100); }
   .lt td { padding: 12px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
   .lt tbody tr:last-child td { border-bottom: 0; }
   .lt th:first-child, .lt td:first-child { padding-left: 16px; width: 28px; }
@@ -320,10 +322,6 @@
   .dm-filter { margin-bottom: 16px; }
   .dm-filter .lv-sel { max-width: 240px; }
   .dm-tiles { margin-bottom: 10px; }
-  .dm-tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n ic" "l l"; gap: 2px 10px; align-items: center; }
-  .dm-tile .tile__num { grid-area: n; margin: 0; padding: 0; }
-  .dm-tile .tile__label { grid-area: l; font-weight: 600; }
-  .dm-tile__ic { grid-area: ic; }
   .dm-link { display: inline-flex; margin: 0 0 18px; }
   .dm-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
   /* tablet and compact laptop: two columns, not one long stack — Running now and Recently completed on the left, the longer
@@ -1366,7 +1364,7 @@
     var staffSel = isAdmin() ? '<div class="dm-filter">' + selHtml(DEF.staff) + '</div>' : '';
     /* tones by meaning (G5): booked demos waiting to start are the next step (blue, as "Next call"); Running, Completed and
        the Demo → Admission rate (a conversion) have no status meaning, so they stay neutral */
-    var tile = function (tone, icon, label, num) { return '<div class="tile dm-tile tone--' + tone + '"><span class="icsq icsq--sm dm-tile__ic">' + ic(icon) + '</span><span class="tile__num">' + num + '</span><span class="tile__label">' + label + '</span></div>'; };
+    var tile = function (tone, icon, label, num) { return '<div class="tile tile--ic tone--' + tone + '"><span class="icsq icsq--sm">' + ic(icon) + '</span><span class="tile__num">' + num + '</span><span class="tile__label">' + label + '</span></div>'; };
     var tiles = '<div class="tiles tiles--4 dm-tiles">' +
       tile('info', 'calendar', 'Upcoming demos', d.upcoming.length) +
       tile('calls', 'monitor-play', 'Running now', d.running.length) +
@@ -1578,7 +1576,7 @@
     var lastStatus = l.last_call_status ? 'Last: ' + l.last_call_status : (called ? '—' : 'Not Initiated');
     var lastOutcome = l.last_outcome ? 'Last: ' + l.last_outcome : (called ? '—' : 'Not Initiated');
     var retry = l.isOpen ? D.retry(l) : null;
-    var chip = function (g, v) { return '<button class="chip" type="button" aria-pressed="false" data-g="' + g + '" data-v="' + esc(v) + '">' + esc(v) + '</button>'; };
+    var chip = function (g, v) { return '<button class="chip" type="button" aria-pressed="false" data-g="' + g + '" data-v="' + esc(v) + '">' + H.callDot(v) + esc(v) + '</button>'; };
     var body = '<div class="lg-form">' +
       '<div class="lg-ctx"><span class="tabnum">' + esc(phoneText(l.phone)) + '</span><span aria-hidden="true">·</span><span>' + esc(l.stage) + '</span><span aria-hidden="true">·</span><a href="lead.html?id=' + l.id + '">Open lead</a></div>' +
       (l.isOpen && retry ? '<div class="lg-noans"><button class="sheet-btn" type="button" data-noans title="Log a missed call for ' + esc(l.name) + ' and book the next try for ' + esc(dayWords(retry.at)) + '">' + ic('clock') + 'No answer</button><p>Books the next try for ' + esc(dayWords(retry.at)) + '</p></div>' +

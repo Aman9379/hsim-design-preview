@@ -322,6 +322,9 @@
   };
   /* the ten stages as glass buttons for every "Move stage" popup: HSIM.stageButtons({ now: 'Follow-up' }) marks the passed
      ones and the one the lead is on; { off: { Lost: 'why' } } greys one out. Press = [data-pick]. Looks: core.css .stagebtn */
+  /* the small colour mark on a call status or an outcome, the same on every form */
+  var CALL_DOT = { 'Connected': 'good', 'Not Picked': 'warn', 'Busy': 'warn', 'Switched Off': 'warn', 'Wrong Number': 'bad', 'Interested - Callback': 'good', 'Rescheduled': 'info', 'Still Deciding': 'warn', 'Not Interested': 'bad', 'Unreachable': 'bad' };
+  H.callDot = function (v) { return CALL_DOT[v] ? '<span class="dot dot--' + CALL_DOT[v] + '" aria-hidden="true"></span>' : ''; };
   H.stageButtons = function (o) {
     o = o || {}; var D = window.HSIM_DATA, e = H.esc, st = D.lookups.stages, cur = o.now ? D.stageIndex(o.now) : -1, closed = !!o.now && D.isClosedStage(o.now);
     return '<div class="stagebtns" role="group" aria-label="Move to stage">' + st.map(function (s, i) {

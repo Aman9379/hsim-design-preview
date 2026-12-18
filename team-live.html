@@ -81,7 +81,7 @@
   .tl-list__head { display: flex; align-items: center; gap: 12px; padding: 20px 24px 14px; }
   .tl-list__head .card__title { flex: 1; min-width: 0; }
   .tl-th, .tl-row { display: grid; gap: 16px; padding: 0 24px; align-items: start; }
-  .tl-th { padding-top: 10px; padding-bottom: 10px; background: var(--tile); font-size: var(--fs-label); font-weight: 600; color: var(--muted); align-items: center; }
+  .tl-th { padding-top: 12px; padding-bottom: 12px; background: linear-gradient(180deg, var(--blue-100), var(--blue-50)); font-size: var(--fs-label); font-weight: 600; color: var(--heading); align-items: center; }
   .tl-row { padding-top: 14px; padding-bottom: 14px; border-top: 1px solid var(--line); transition: background var(--dur) ease; font-size: var(--fs-body); color: var(--ink-2); }
   @media (hover: hover) { .tl-row:hover { background: var(--row-hover); } }
   .tl-row > * { min-width: 0; }
@@ -821,7 +821,7 @@ if (!TL_HANDOFF) HSIM.mountShell({ active: 'more', page: 'team', title: 'Team li
       '</div>';
   }
   function totalsHTML(tots) {
-    var head = '<div class="tl-list__head"><div class="card__title">Totals<p class="card__sub">Each person over the whole range</p></div></div>';
+    var head = '<div class="tl-list__head"><span class="icsq icsq--sm icsq--blue" aria-hidden="true">' + ic('chart') + '</span><div class="card__title">Totals<p class="card__sub">Each person over the whole range</p></div></div>';
     var th = '<div class="tl-th tl-cols-tot" role="row"><span role="columnheader">Name</span><span role="columnheader" class="tl-r">Days</span><span role="columnheader" class="tl-r">Active</span><span role="columnheader" class="tl-r">Idle</span><span role="columnheader" class="tl-r">Outside CRM' + tipBtn(OUTSIDE_TIP, 'Outside CRM') + '</span></div>';
     var rows = '<div class="tl-rows">' + tots.map(function (t) {
       return '<div class="tl-row tl-cols-tot" role="row"><span class="tl-name" title="' + esc(personWords(t.name, t.is_active)) + '">' + esc(personWords(t.name, t.is_active)) + '</span>' +
@@ -834,7 +834,7 @@ if (!TL_HANDOFF) HSIM.mountShell({ active: 'more', page: 'team', title: 'Team li
     return '<section class="card tl-list is-cardsonphone wash--calls" aria-label="Totals">' + head + th + rows + lines + '</section>';
   }
   function byDayHTML(rows, lead) {
-    var head = '<div class="tl-list__head"><div class="card__title">By day<p class="card__sub">Newest day first</p></div><span class="tl-n">' + rows.length + '</span></div>';
+    var head = '<div class="tl-list__head"><span class="icsq icsq--sm icsq--teal" aria-hidden="true">' + ic('calendar') + '</span><div class="card__title">By day<p class="card__sub">Newest day first</p></div><span class="tl-n">' + rows.length + '</span></div>';
     var th = '<div class="tl-th tl-cols-day" role="row"><span role="columnheader">Name</span><span role="columnheader" class="tl-seen">First seen – Last seen</span>' +
       '<span role="columnheader" class="tl-r">Active</span><span role="columnheader" class="tl-r">Idle</span>' +
       '<span role="columnheader" class="tl-r">Outside CRM' + tipBtn(OUTSIDE_TIP, 'Outside CRM') + '</span>' +
@@ -869,7 +869,7 @@ if (!TL_HANDOFF) HSIM.mountShell({ active: 'more', page: 'team', title: 'Team li
         figLine(x.a, x.i, x.o) + '</div>';
     }).join('') + '</div>';
     var more = rows.length > dayPage ? '<div class="tl-list__foot tl-dcards-foot"><button class="btn btn--block" type="button" id="tl-daymore">Load more · ' + (rows.length - dayPage) + ' more</button></div>' : '';
-    return '<section class="card tl-list is-cardsonphone' + (lead ? ' wash--calls' : '') + '" aria-label="By day">' + head + th + '<div class="tl-rows">' + html + '</div>' + cards + more + '</section>';
+    return '<section class="card tl-list is-cardsonphone wash--calls" aria-label="By day">' + head + th + '<div class="tl-rows">' + html + '</div>' + cards + more + '</section>';
   }
   function renderTime() {
     var body = $('#tl-time-body'), r = rangeOf(), prob = rangeProblem(r), html = '';
@@ -974,7 +974,7 @@ if (!TL_HANDOFF) HSIM.mountShell({ active: 'more', page: 'team', title: 'Team li
   function grantCell(a) { return '<div class="tl-swcell">' + swHTML(a, 'grant') + (a.grant && !a.team ? '<span class="tl-swnote">Works only while Team live is on</span>' : '') + '</div>'; }
   function renderAccess() {
     var body = $('#tl-access-body'), owner = editorIsOwner(), cols = 'tl-cols-acc' + (owner ? '' : ' is-giver');
-    var head = '<div class="tl-list__head"><div class="card__title">Who can open Team live<p class="card__sub tl-acc-sub">Every active admin. Each switch saves at once.</p></div></div>';
+    var head = '<div class="tl-list__head"><span class="icsq icsq--sm icsq--violet" aria-hidden="true">' + ic('lock') + '</span><div class="card__title">Who can open Team live<p class="card__sub tl-acc-sub">Every active admin. Each switch saves at once.</p></div></div>';
     var th = '<div class="tl-th tl-acc-th ' + cols + '" role="row"><span role="columnheader">Admin</span><span role="columnheader">Team live</span>' + (owner ? '<span role="columnheader">Can give to others</span>' : '') + '</div>';
     var rows = '<div class="tl-acc-rows">' + admins.map(function (a) {
       return '<div class="tl-row ' + cols + '" role="row">' + nameHTML(a) + teamCell(a, '') + (owner ? grantCell(a) : '') + '</div>';
@@ -985,7 +985,7 @@ if (!TL_HANDOFF) HSIM.mountShell({ active: 'more', page: 'team', title: 'Team li
         '<div class="tl-acard__sw"><span>Team live</span>' + swHTML(a, 'team') + '</div>' + (lock ? '<span class="tl-swnote" id="tl-lock-' + a.id + '-c">' + FULL_TEAM_TAKE_TIP + '</span>' : '') +
         (owner ? '<div class="tl-acard__sw"><span>Can give to others</span>' + swHTML(a, 'grant') + '</div>' + (a.grant && !a.team ? '<span class="tl-swnote">Works only while Team live is on</span>' : '') : '') + '</div>';
     }).join('') + '</div>';
-    body.innerHTML = (admins.length ? '<section class="card tl-list" aria-label="Admins">' + head + th + rows + cards + '</section>'
+    body.innerHTML = (admins.length ? '<section class="card tl-list wash--violet" aria-label="Admins">' + head + th + rows + cards + '</section>'
       : '<div class="card"><div class="state-block state-block--empty" role="status"><div class="state-ic">' + H.partsIcon('inbox', 'state-ic-svg') + '</div><h2 class="state-title">No active admins</h2><p class="state-text">Team live can be given to admins only. Make somebody an Admin on the Users page first.</p></div></div>');
     /* the giver locked on a Full access row: the note id is per layout, so point each switch at its own */
     $$('.tl-acc-cards input[aria-describedby]', body).forEach(function (i) { i.setAttribute('aria-describedby', i.getAttribute('aria-describedby') + '-c'); });

@@ -964,3 +964,16 @@ main h1:not([class]), main h2:not([class]), main h3:not([class]) { color: var(--
 @media (prefers-reduced-motion: reduce) { .stagebtn { transition: none; } }
 /* a blue pill on the blue glass of a first card: white with a blue edge, or it disappears */
 :is(.card--glass, .card--lit) .badge--blue { background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--blue-200); }
+
+/* ------------------------------------------------------------------ one card language on every page (owner, 18 Dec: "sabhi pages ui ux update")
+   a titled card = a small colour chip with an icon + the title, its head washed in that colour;
+   a figure = .tile--ic, the number at the left, its icon at the right, the label under it, in a tone;
+   a full-width list = its column heads on one blue band; a table inside a padded card = blue heads over a blue line */
+:is(.card__head, .rp-head, .h-head2, .tl-list__head) > .icsq { flex: none; }
+.tile--ic { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n ic" "l l"; gap: 2px 10px; align-items: center; }
+.tile--ic > .tile__num { grid-area: n; margin: 0; padding: 0; }
+.tile--ic > .tile__label { grid-area: l; font-weight: 600; }
+.tile--ic > .icsq { grid-area: ic; }
+@media (max-width: 767.98px) { .tile--money { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ic" "n" "l"; gap: 6px; align-content: start; } }   /* an amount needs the whole width on a phone: the icon goes above it, as on Home */
+.headband { background: linear-gradient(180deg, var(--blue-100), var(--blue-50)); color: var(--heading); }
+.card :is(.table, .rp-t, .as-table) thead th { color: var(--heading); font-weight: 600; border-bottom: 2px solid var(--blue-200); }

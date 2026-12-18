@@ -505,7 +505,7 @@
 
   function chipsHTML(key, list, labelId) {
     return '<div class="chips" role="group" aria-labelledby="' + labelId + '">' + list.map(function (v) {
-      return '<button class="chip" type="button" data-set="' + key + '" data-v="' + esc(v) + '" aria-pressed="false">' + esc(v) + '</button>';
+      return '<button class="chip" type="button" data-set="' + key + '" data-v="' + esc(v) + '" aria-pressed="false">' + H.callDot(v) + esc(v) + '</button>';
     }).join('') + '</div>';
   }
   function quickTimes() {
@@ -546,7 +546,7 @@
   }
   function formCardInner(l) {
     /* the lead's name and stage are on the card beside / above: the title alone (no repeated line) */
-    return '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="cq-form-t">Log this call<span class="sr-only">' + esc(' for ' + shown(l)) + '</span></h2></div></div>' +
+    return '<div class="card__head"><span class="icsq icsq--sm icsq--teal" aria-hidden="true">' + ic('phone') + '</span><div class="card__titles"><h2 class="card__title" id="cq-form-t">Log this call<span class="sr-only">' + esc(' for ' + shown(l)) + '</span></h2></div></div>' +
       '<div class="cq-fields">' + fieldsHTML(l, 'cqf') + '</div>' +
       '<div class="cq-act"><div class="cq-lines" data-lines></div>' +
       '<div class="cq-actions"><p class="cq-either">Either one deals the next card</p><div class="cq-btns"><button class="btn" type="button" data-act="note" disabled>Save note</button><button class="btn btn--primary" type="button" data-act="log" disabled>Save call</button></div></div></div>';

@@ -823,7 +823,7 @@
     if (days > 1 && !tooLong) tabs.push(['day', 'By day']);
     tabs.push(['camp', phone ? 'Campaigns' : 'Campaign and ad']);
     if (!tabs.some(function (t) { return t[0] === S.btab; })) S.btab = tabs[0][0];
-    html += '<section class="card" aria-label="Where it went"><div class="card__head" style="margin-bottom:16px"><div class="seg' + (phone ? ' seg--block as-bseg' : '') + '" role="tablist" aria-label="Break down" id="as-bseg">' + tabs.map(function (t) {
+    html += '<section class="card wash--blue" aria-label="Where it went"><div class="card__head" style="margin-bottom:16px"><div class="seg' + (phone ? ' seg--block as-bseg' : '') + '" role="tablist" aria-label="Break down" id="as-bseg">' + tabs.map(function (t) {
       return '<button type="button" role="tab" id="as-bt-' + t[0] + '" aria-controls="as-bp" data-btab="' + t[0] + '" aria-selected="' + (S.btab === t[0]) + '" tabindex="' + (S.btab === t[0] ? 0 : -1) + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
       '<div id="as-bp" role="tabpanel" aria-labelledby="as-bt-' + S.btab + '">' + (tooLong ? '<p class="as-grey">Pick 400 days or fewer to see the breakdown.</p>' : breakdown(fig, phone)) + '</div></section>';
 
@@ -831,8 +831,10 @@
       tip('Meta can revise the last 28 days, so a past day may change a little. A new account’s older days are read from Facebook a few months at a time; until then they read ₹0.', 'About these figures') + '</span></span></p>';
     host.innerHTML = html;
   }
+  var TILE_LOOK = { 'Karnal': ['map-pin', 'blue'], 'Chandigarh': ['map-pin', 'teal'], 'Page not known': ['help', 'amber'], 'Not split': ['layers', 'violet'] };
   function tile(label, amt, t) {
-    return '<div class="tile"><span class="tile__label">' + esc(label) + (t ? tip(t, 'About ' + label) : '') + '</span><span class="tile__num">' + inr(amt) + '</span></div>';
+    var k = TILE_LOOK[label];
+    return '<div class="tile tile--ic tile--money tone--' + k[1] + '"><span class="icsq icsq--sm" aria-hidden="true">' + ic(k[0]) + '</span><span class="tile__label">' + esc(label) + (t ? tip(t, 'About ' + label) : '') + '</span><span class="tile__num">' + inr(amt) + '</span></div>';
   }
   function breakdown(fig, phone) {
     var r = fig.r, to = r.to > TODAY ? TODAY : r.to, f = filtered();
@@ -1083,7 +1085,7 @@
       var typed = rows.filter(function (r) { return r.src === 'manual'; }).length;
       sub = (typed ? typed + ' typed by hand · m' : 'M') + 'ost on ' + most;
     }
-    var h = '<section class="card" aria-labelledby="as-rec-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="as-rec-t">' + title + '</h2>' + (sub ? '<p class="card__sub">' + esc(sub) + '</p>' : '') + '</div>' +
+    var h = '<section class="card wash--blue" aria-labelledby="as-rec-t"><div class="card__head"><span class="icsq icsq--sm icsq--blue" aria-hidden="true">' + ic('rupee') + '</span><div class="card__titles"><h2 class="card__title" id="as-rec-t">' + title + '</h2>' + (sub ? '<p class="card__sub">' + esc(sub) + '</p>' : '') + '</div>' +
       (phone ? '' : '<div class="card__actions"><button class="btn btn--soft btn--sm" type="button" data-add>' + ic('plus', 'ic--sm') + '<span>Add by hand</span></button></div>') + '</div>';
     if (STATE === 'loading') {
       h += '<div aria-busy="true" aria-label="Loading">' + [1, 2, 3].map(function () { return '<div class="as-skel"></div>'; }).join('') + '</div>';
@@ -1150,7 +1152,7 @@
   }
   /* phone: its own card after the list */
   function byAcctCard() {
-    return '<section class="card" aria-labelledby="as-ba-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="as-ba-t">By ad account</h2><p class="card__sub">Each account’s share of the month</p></div></div>' +
+    return '<section class="card" aria-labelledby="as-ba-t"><div class="card__head"><span class="icsq icsq--sm icsq--teal" aria-hidden="true">' + ic('layers') + '</span><div class="card__titles"><h2 class="card__title" id="as-ba-t">By ad account</h2><p class="card__sub">Each account’s share of the month</p></div></div>' +
       '<ul class="as-list">' + byAcctItems().map(function (x) { return '<li class="as-li"><div class="as-li__main"><div class="as-li__title">' + esc(x.name) + '</div><div class="as-li__sub">' + esc(x.sub) + '</div></div><div class="as-li__amt">' + inr(x.amt) + '</div></li>'; }).join('') + '</ul></section>';
   }
   /* laptop and tablet: under the month's tiles, right below the Total it splits */
@@ -1328,9 +1330,9 @@
     }
     /* the month's totals: the first-row SHORT card (about 250 px on a laptop), so the one live glass card (G3) */
     h += '<section class="card card--glass" aria-label="' + esc(monthWords(ym)) + ' totals"><div class="tiles as-mtiles">' +
-      '<div class="tile"><span class="tile__label">Total spend, ' + esc(monthWords(ym)) + '</span><span class="tile__num">' + (loading ? '—' : inr(t.total)) + '</span></div>' +
-      '<div class="tile"><span class="tile__label">From Facebook</span><span class="tile__num">' + (loading ? '—' : inr(t.fb)) + '</span></div>' +
-      '<div class="tile"><span class="tile__label">Entries</span><span class="tile__num">' + (loading ? '—' : t.n) + '</span></div></div>' +
+      '<div class="tile tile--ic tile--money tone--blue"><span class="icsq icsq--sm" aria-hidden="true">' + ic('rupee') + '</span><span class="tile__label">Total spend, ' + esc(monthWords(ym)) + '</span><span class="tile__num">' + (loading ? '—' : inr(t.total)) + '</span></div>' +
+      '<div class="tile tile--ic tile--money tone--teal"><span class="icsq icsq--sm" aria-hidden="true">' + ic('megaphone') + '</span><span class="tile__label">From Facebook</span><span class="tile__num">' + (loading ? '—' : inr(t.fb)) + '</span></div>' +
+      '<div class="tile tile--ic tile--money tone--violet"><span class="icsq icsq--sm" aria-hidden="true">' + ic('list') + '</span><span class="tile__label">Entries</span><span class="tile__num">' + (loading ? '—' : t.n) + '</span></div></div>' +
       (!phone && split ? byAcctSplit() : '') + '</section>';
     var main = S.noacct ? noAcctCard(phone) : recordedCard(phone);
     /* the May double warning (money may count twice) comes right after the month's figures, above the work, at every width */

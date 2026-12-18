@@ -90,6 +90,7 @@
 
   /* ---------- the list card */
   .al-card { padding: 6px 0 4px; }
+  @media (min-width: 900px) { .al-card { padding-top: 0; } .al-cols { border-radius: var(--r-card) var(--r-card) 0 0; background: linear-gradient(180deg, var(--blue-100), var(--blue-50)); } }
   .al-cols { display: none; }
   .al-group + .al-group { border-top: 1px solid var(--line); }
   /* day heading: one text flow ("Today · Fri 11 Dec · 117 events", even dots); a hairline only while it is stuck */
@@ -145,7 +146,7 @@
     /* Who fits an avatar + a name (about 120 px) and What a verb chip + lead name (about 250 px); everything else goes to
        Detail, so a typical note stays on one line at 1280 */
     .al-cols, .al-row { grid-template-columns: 96px minmax(120px, 150px) minmax(200px, 260px) minmax(260px, 1fr); column-gap: 20px; }
-    .al-cols { display: grid; padding: 10px var(--pad-card) 8px; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
+    .al-cols { display: grid; padding: 14px var(--pad-card) 12px; font-size: 13px; font-weight: 600; color: var(--heading); border-bottom: 1px solid var(--line); }
     .al-row { grid-template-areas: 'when who what detail'; align-items: center; padding-top: 10px; padding-bottom: 10px; min-height: 56px; }
     .al-ic, .al-meta { display: none; }
     .al-when { grid-area: when; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
