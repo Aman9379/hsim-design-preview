@@ -1219,7 +1219,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     $$('.row-swact--wa').forEach(function (b) { var svg = b.querySelector('svg'); if (svg && !b._ic) { b._ic = true; svg.insertAdjacentHTML('beforebegin', ic('whatsapp', 'row-ic')); svg.parentNode.removeChild(svg); } });
     if (S.calling && $('#h-hero') && +$('#h-hero').getAttribute('data-id') === S.calling) tickClock();
     H.shell.onLogCall = (S.M.w.role === 'counsellor' && S.M.today[0]) ? function () { logSheet(S.M.today[0].lead); } : null;
-    if (H.shell.setBadge) H.shell.setBadge('followups', S.M.owed);
+    if (H.shell.setBadge) H.shell.setBadge('followups', null);
     nudgeShow();
     segApply();
   }
@@ -1286,10 +1286,12 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   function saved(msg) { stopCall(); render(); var n = $('#h-name'); if (n) try { n.focus({ preventScroll: true }); } catch (e) { /* ignore */ } H.toast(msg); }
 
   /* "Did you call?" (live components/CalledPrompt): Picked up / Not picked up / Didn't call */
+  /* a question about a lead opens in its row on this page; with no row in sight it falls back to the sheet */
+  function askHost(id) { return $$('.row[data-id="' + id + '"]').filter(function (r) { return r.getClientRects().length; })[0] || null; }
   function askCalled(o) {
     var blocked = o.callBlocked, answered = false;
-    var api = H.sheet({
-      title: 'Did you call?', size: 'sm', onClose: function () { if (!answered && o.onCancel) setTimeout(o.onCancel, 30); },
+    var api = H.inlineAsk(o.host || function () { return askHost(o.id); }, {
+      hide: o.hide, title: 'Did you call?', onClose: function () { if (!answered && o.onCancel) setTimeout(o.onCancel, 30); },
       body: '<p class="h-line" style="color:var(--ink-2);font-size:15px">You\'re saving ' + esc(o.saving) + ' for ' + esc(o.name) + '.</p>' +
         (blocked ? '<p class="h-line h-line--warn">Pick the next follow-up first to save this as a call.</p>' : '') +
         '<div class="h-stack2">' +
@@ -1307,7 +1309,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   }
   /* Reschedule chips and Save: Didn't call = a plain reschedule, a call answer = a call row with the new date */
   function dateWithCall(l, at) {
-    askCalled({ name: l.name, saving: 'a new date', onAnswer: function (status) {
+    askCalled({ id: l.id, name: l.name, saving: 'a new date', onAnswer: function (status) {
       if (offline()) { H.toast(KEPT, { type: 'info' }); return; }
       var by = S.M.w.id;
       if (!status) { if (!err(mut(function () { return D.mutate.snooze(l.id, at, { by: by }); }))) saved('Follow-up rescheduled'); return; }
@@ -1318,14 +1320,13 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   /* Done (the row ✓ and swipe right): the press is done at once, then What's next? and Did you call? — as on Follow-ups */
   function doDone(l) {
     if (offline()) { H.toast(KEPT, { type: 'info' }); return; }
-    H.toast('Done');
     openNextStep(D.lead(l.id));
   }
   function openNextStep(l) {
     var settled = false, nm = l.name, by = S.M.w.id;
     var commit = function (fn) { if (settled) return; settled = true; fn(); };
     var presets = [['Tomorrow', 1], ['+3 days', 3], ['+1 week', 7], ['+1 month', 30]];
-    var api = H.sheet({
+    var api = H.inlineAsk(function () { return askHost(l.id); }, {
       title: 'What\'s next?',
       body: '<p class="h-line" style="color:var(--ink-2);font-size:15px">Done with <b>' + esc(nm) + '</b>. When should this lead be contacted again?</p>' +
         '<div class="h-nextgrid">' + presets.map(function (p) { var at = U.addDays(TODAY, p[1]) + ' 10:00'; return '<button class="chip" type="button" data-next="' + at + '" title="' + esc(dayWords(at)) + '">' + p[0] + '</button>'; }).join('') + '</div>' +
@@ -1334,17 +1335,17 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
         '<p class="h-line h-line--err" data-nserr role="alert" hidden></p><button class="sheet-btn sheet-btn--primary" type="button" data-setfu>Set follow-up</button></div>' +
         '<button class="sheet-btn sheet-btn--ghost sheet-btn--block" type="button" data-nofu>No further follow-up needed</button>',
       footer: '<button class="sheet-btn" type="button" data-sheet-close>Decide later</button>',
-      onClose: function () { commit(function () { if (!err(mut(function () { return D.mutate.markDone(l.id, { by: by }); }))) render(); }); }
+      onClose: function () { commit(function () { if (!err(mut(function () { return D.mutate.markDone(l.id, { by: by }); }))) saved('Done'); }); }
     });
     var pickDate = function (at) {
       settled = true; api.close('picked');
       setTimeout(function () {
-        askCalled({ name: nm, saving: 'a new date', onAnswer: function (status) {
+        askCalled({ id: l.id, name: nm, saving: 'a new date', onAnswer: function (status) {
           var r = mut(status ? function () { return D.mutate.logCall(l.id, { status: status, next: at, by: by }); } : function () { return D.mutate.markDone(l.id, { next: at, by: by }); });
           if (!err(r)) saved(status ? logToast('call', false, null, status === 'Connected') : 'Next follow-up set');
         }, onCancel: function () {
           /* closing "Did you call?" without an answer still ends the Done that was pressed */
-          if (!err(mut(function () { return D.mutate.markDone(l.id, { by: by }); }))) render();
+          if (!err(mut(function () { return D.mutate.markDone(l.id, { by: by }); }))) saved('Done');
         } });
       }, 40);
     };
@@ -1368,7 +1369,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     var l = it.lead, base = it.due_at, t = base.slice(11, 16);
     var from = base.slice(0, 10) > TODAY ? base.slice(0, 10) : TODAY;
     var chips = [['+1d', 1], ['+3d', 3], ['Next week', 7]].map(function (c) { var at = U.addDays(from, c[1]) + ' ' + t; return '<button class="chip" type="button" data-at="' + at + '">' + esc(c[0]) + ' · ' + esc(F.when(at)) + '</button>'; }).join('');
-    var api = H.sheet({ title: 'Reschedule — ' + l.name, sub: 'Due ' + F.when(it.due_at), size: 'sm',
+    var api = H.inlineAsk(function () { return askHost(l.id); }, { title: 'Move ' + l.name,
       body: '<div class="h-sheetsec"><span class="h-lab">Move it</span><div class="h-chips">' + chips + '</div></div>' +
         '<div class="h-sheetsec"><label for="h-rs-at">New date &amp; time</label><input class="input" id="h-rs-at" type="datetime-local" min="' + toLocal(U.addMin(NOW, 1)) + '" value="' + toLocal(U.addDays(TODAY, 1) + ' ' + t) + '"><p class="h-line h-line--err" id="h-rs-err" role="alert" hidden style="margin-top:8px"></p></div>',
       footer: '<div class="h-sheetfoot"><button class="sheet-btn sheet-btn--ghost h-cancelbtn" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-rs-save>Save</button></div>' });
@@ -1531,15 +1532,15 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
       if (e.target.closest('[data-savenote]')) {
         var d2 = derive(); if (!d2.canNote) { whyNotNote(d2); return; }
         var snap = { status: st.status, outcome: st.outcome, next: st.next, stage: d2.moved, lost: st.lost, note: st.note.trim(), noteDropsDate: d2.noteDropsDate };
-        api.close('saved');
-        if (st.status) { saveNote(snap); return; }
+        if (st.status) { api.close('saved'); saveNote(snap); return; }
         var saving = snap.note && snap.next ? 'a note and a new date' : snap.note ? 'a note' : 'a new date';
-        setTimeout(function () {
-          askCalled({ name: l.name, saving: saving, callBlocked: d2.needsDate, onAnswer: function (status) {
+        (function () {
+          askCalled({ host: api.body, hide: [api.el.querySelector('.sheet-foot')], name: l.name, saving: saving, callBlocked: d2.needsDate, onAnswer: function (status) {
+            api.close('saved');
             if (status) saveCall({ status: status, outcome: snap.outcome, next: snap.next, stage: snap.stage, lost: snap.lost, note: snap.note });
             else saveNote(snap);
           } });
-        }, 40);
+        })();
       }
     });
     q('#h-lg-stage').addEventListener('change', function (e) { st.stage = e.target.value; if (st.stage !== 'Lost') { st.lost = ''; q('#h-lg-lost').value = ''; } clearErrs(); paint(); });
@@ -1752,7 +1753,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   /* poll every 60 s while the tab is visible (live: refetchInterval 60 s, paused when hidden) */
   function sig(M) { return JSON.stringify([M.owed, M.today.map(function (x) { return x.lead.id + x.due_at; }), M.hotN, M.noNext, M.m && [M.m.leads, M.m.cur.admissions, M.m.won], M.acts.map(function (a) { return a.id; }), M.live.map(function (u) { return u.words.label; })]); }
   setInterval(function () {
-    if (doc.hidden || (H.sheetsOpen && H.sheetsOpen())) return;
+    if (doc.hidden || (H.sheetsOpen && H.sheetsOpen()) || (H.askOpen && H.askOpen())) return;
     if (sig(model()) !== sig(S.M)) render();          /* re-draw only when a figure moved, so focus and hover stay put */
   }, 60000);
 

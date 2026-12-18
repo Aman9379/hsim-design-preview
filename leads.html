@@ -1558,7 +1558,7 @@
   }
   /* "Did you call?" (live components/CalledPrompt), asked by Save note when no call status was picked */
   function askCalled(o) {
-    var api = H.sheet({ title: 'Did you call?', size: 'sm',
+    var api = H.inlineAsk(o.host, { hide: o.hide, title: 'Did you call?',
       body: '<p class="lg-line" style="color:var(--ink-2);font-size:15px">You’re saving ' + esc(o.saving) + ' for ' + esc(o.name) + '.</p>' +
         (o.callBlocked ? '<p class="lg-line lg-line--warn" style="margin-top:8px">Pick the next follow-up first to save this as a call.</p>' : '') +
         '<div class="lg-stack">' +
@@ -1673,15 +1673,15 @@
           return stop('[data-noteerr]', 'Write a note or pick the next follow-up to save a note.', '#lg-note');
         }
         var snap = { status: st.status, outcome: st.outcome, next: st.next, stage: d2.moved, lost: st.lost, note: st.note.trim(), noteDropsDate: d2.noteDropsDate };
-        api.close('saved');
-        if (st.status) { saveNote(snap); return; }
+        if (st.status) { api.close('saved'); saveNote(snap); return; }
         var saving = snap.note && snap.next ? 'a note and a new date' : snap.note ? 'a note' : 'a new date';
-        setTimeout(function () {
-          askCalled({ name: l.name, saving: saving, callBlocked: d2.needsDate, onAnswer: function (status) {
+        (function () {
+          askCalled({ host: api.body, hide: [api.el.querySelector('.sheet-foot')], name: l.name, saving: saving, callBlocked: d2.needsDate, onAnswer: function (status) {
+            api.close('saved');
             if (status) saveCall({ status: status, outcome: snap.outcome, next: snap.next, stage: snap.stage, lost: snap.lost, note: snap.note });
             else saveNote(snap);
           } });
-        }, 40);
+        })();
       }
     });
     q('#lg-stage').addEventListener('change', function (e) {

@@ -129,6 +129,8 @@
   .fu-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; padding-top: 14px; border-top: 1px solid var(--line); }
   .fu-facts dt { font-size: 13px; color: var(--muted-surface); }
   .fu-facts dd { margin: 1px 0 0; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+  .fu-card.is-asking { display: block; padding: 16px; background: var(--card); box-shadow: 0 0 0 1.5px var(--brand-btn); }
+  .fu-plist .fu-list > .fu-row.is-asking { padding: 16px; overflow: visible; }
   .fu-focus__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 
   /* ---------- states inside a column / tab */
@@ -164,15 +166,14 @@
     .fu-phone { display: block; }
     .fu-owed { min-height: 30px; font-size: 14px; }
     .b-head__sub { display: none; } /* phone leads with the list; the owed chip gives the gist */
-    /* phone head = ONE line: the owed count and the counsellor chip. The app bar already says "Follow-ups", so the big
-       title stays for screen readers only, off-screen (as Call queue and Board do; the shell then keeps its small title) */
+    /* phone head: the title with the owed count under it, the counsellor chip at its right */
     .fu-head { margin-bottom: 12px; }
-    .fu-head .b-head__title { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
     .fu-head .b-head__tools { display: none; }
-    .fu-titlerow { gap: 8px 10px; flex-wrap: nowrap; }
-    .fu-owed { flex: none; }
+    .fu-titlerow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; }
+    .fu-owed { grid-column: 1; justify-self: start; min-height: 0; padding: 0; background: none; line-height: 1.4; }
+    .fu-owed.is-zero { background: none; }
     /* the chip gives way before the line breaks: its name ellipsises (the sheet it opens names everyone in full) */
-    .fu-pwho { display: flex; flex: 0 1 auto; margin-left: auto; min-width: 0; max-width: 100%; }
+    .fu-pwho { display: flex; grid-column: 2; grid-row: 1 / span 2; justify-self: end; min-width: 0; max-width: 100%; }
     .fu-who { min-width: 0; }
   }
   @media (max-width: 319.98px) { .fu-who > .ic:first-child { display: none; } }
@@ -353,7 +354,6 @@
     if (h === 'error-ni') colState.notInitiated = 'error';
   })();
 
-  var held = {};      /* lead ids whose Done was pressed: off the board while "What's next?" is open */
   var clashed = {};   /* ?clash=1 refuses each card once */
   var phoneTab = null;
   var assigned = '';
@@ -408,7 +408,7 @@
   function lists(v, withFilter) {
     var o = scopeOpts(v, withFilter), out = {};
     COLS.forEach(function (c) {
-      out[c.key] = D.followups.list(c.key, o).filter(function (x) { return !held[x.lead.id]; });
+      out[c.key] = D.followups.list(c.key, o);
     });
     return out;
   }
@@ -472,7 +472,7 @@
     var due = ni ? 'Came in at ' + F.time(x.created_at) : c.key === 'today' ? 'Due today at ' + F.time(x.due_at) : c.key === 'overdue' ? dueText('overdue', x) + ' \u00b7 ' + dateTimeLong(x.due_at) : dateTimeLong(x.due_at);
     var facts = [['Course', l.course], ['Source', l.sourceLabel || l.source], ['City', l.city], ['Counsellor', l.owner || 'Unassigned'],
       ['Last contact', l.last_contacted_at ? F.when(l.last_contacted_at) : 'Not yet'], ['No answer', l.missed_calls ? plural(l.missed_calls, 'try', 'tries') : '']].filter(function (f) { return f[1]; });
-    return '<section class="card fu-focus" aria-label="' + esc(nm) + '" data-focus="' + c.key + '">' +
+    return '<section class="card fu-focus" aria-label="' + esc(nm) + '" data-focus="' + c.key + '" data-lead="' + id + '">' +
       '<div class="fu-focus__top"><span class="fu-focus__due">' + ic(c.key === 'overdue' ? 'alert' : ni ? 'user-plus' : 'clock') + esc(due) + '</span><span class="fu-focus__pos">' + (i + 1) + ' of ' + n + '</span>' +
         '<button class="fu-nav" type="button" data-a="prev" data-col="' + c.key + '" aria-label="Previous lead"' + (i ? '' : ' disabled') + '>' + ic('chevron-up') + '</button>' +
         '<button class="fu-nav" type="button" data-a="next" data-col="' + c.key + '" aria-label="Next lead"' + (i < n - 1 ? '' : ' disabled') + '>' + ic('chevron-down') + '</button></div>' +
@@ -530,7 +530,7 @@
     owedEl.classList.toggle('is-zero', owed === 0);
     /* the dock / tab badge follows the same rule for the viewer's whole scope (no staff filter) */
     var all = lists(v, false);
-    var badge = (colState.overdue === 'empty' ? 0 : all.overdue.length) + (colState.today === 'empty' ? 0 : all.today.length);
+    var badge = colState.today === 'empty' ? 0 : all.today.length;   /* the menu shows Due today only */
     if (H.shell && H.shell.setBadge) H.shell.setBadge('followups', badge);
 
     if (!phoneTab) phoneTab = HASH2KEY[(location.hash || '').slice(1).toLowerCase()] || 'today';
@@ -607,6 +607,7 @@
   }
   /* press a row, or Previous / Next on the big card */
   function pick(key, id, step) {
+    var n0 = L[key].length; H.leaveAsk(); if (step && L[key].length !== n0) return;   /* Done was pressed: the next lead is already there */
     var items = L[key].slice(0, CAP), at = pickedAt[key] || 0;
     if (step) at = Math.max(0, Math.min(items.length - 1, at + step)); else items.forEach(function (x, i) { if (x.lead.id === +id) at = i; });
     picked[key] = items[at].lead.id; pickedAt[key] = at; anchor = null;
@@ -690,6 +691,7 @@
   }
   /* both strips wrap (2 + 2 on a phone, one row on a tablet), so every tab is always in view: no sideways scrolling to keep up */
   function selectTab(key, focus) {
+    H.leaveAsk();
     phoneTab = key;
     var hash = BYKEY[key].hash;
     qsa('#fu-ptabs [role=tab], #fu-btabs [role=tab]').forEach(function (t) {
@@ -738,11 +740,22 @@
     return movedTo ? saved + ' — moved to ' + movedTo + (closed ? ', follow-up closed' : '') : closed ? saved + ' — follow-up closed' : saved;
   }
 
+  /* where a question about this lead opens: the big card (picked first, if another lead is in it), or the lead's own card
+     in the list when there is no big card (tablet, phone) */
+  function askHost(id) {
+    if (H.isPhone()) return qs('#fu-ppanels .fu-ppanel:not([hidden]) .fu-row[data-lead="' + id + '"]');
+    var col = qs('#fu-board .fu-col:not([hidden])'); if (!col) return null;
+    if (!PANE_MQ.matches) return qs('.fu-card[data-lead="' + id + '"]', col);
+    var big = qs('.fu-focus', col); if (!big) return null;
+    if (big.getAttribute('data-lead') !== String(id)) { if (!qs('.fu-card[data-lead="' + id + '"]', col)) return null; pick(big.getAttribute('data-focus'), id); big = qs('#fu-board .fu-col:not([hidden]) .fu-focus'); }
+    return big && qs('.fu-focus__in', big);
+  }
+  function ask(id, o) { return H.inlineAsk(function () { return askHost(id); }, o); }
   /* "Did you call?" (components/CalledPrompt): Picked up / Not picked up / Didn't call */
   function askCalled(o) {
     var blocked = o.callBlocked, answered = false;
-    var api = H.sheet({
-      title: 'Did you call?', size: 'sm', onClose: function () { if (!answered && o.onCancel) setTimeout(o.onCancel, 30); },
+    var api = H.inlineAsk(o.host || function () { return askHost(o.id); }, {
+      hide: o.hide, title: 'Did you call?', onClose: function () { if (!answered && o.onCancel) setTimeout(o.onCancel, 30); },
       body: '<p class="fu-line" style="color:var(--ink-2);font-size:15px">You\'re saving ' + esc(o.saving) + ' for ' + esc(o.name) + '.</p>' +
         (blocked ? '<p class="fu-line fu-line--warn">Pick the next follow-up first to save this as a call.</p>' : '') +
         '<div class="fu-stack">' +
@@ -762,7 +775,7 @@
   /* chips and Reschedule Save: Didn't call = a plain reschedule, a call answer = a call row with the new date */
   /* why: undefined keeps the follow-up's reason (the chips), '' clears it, text replaces it (the Reschedule dialog, live rescheduleMut) */
   function dateWithCall(l, at, why) {
-    askCalled({ name: l.name, saving: 'a new date', onAnswer: function (status) {
+    askCalled({ id: l.id, name: l.name, saving: 'a new date', onAnswer: function (status) {
       if (offline()) { H.toast(KEPT, { type: 'info' }); return; }
       var by = viewer().id;
       if (!status) { if (!err(D.mutate.snooze(l.id, at, { reason: why, by: by }))) H.toast('Follow-up rescheduled'); return; }
@@ -775,18 +788,17 @@
     var l = leadOf(id); if (!l) return;
     if (refused(l)) return;
     if (offline()) { H.toast(KEPT, { type: 'info' }); return; }
-    held[l.id] = true; render();
-    /* no toast here: on phone it would sit over the sheet's last choice. Every way out of "What's next?" confirms itself. */
+    /* the lead stays in its card until "What's next?" is answered; every way out of it, leaving included, marks it done */
     openNextStep(l);
   }
   /* What's next? (NextStepModal): the press is already done; the board is told how it ended */
   function openNextStep(l) {
     var settled = false, nm = l.name;
-    var commit = function (fn) { if (settled) return; settled = true; delete held[l.id]; fn(); };
+    var commit = function (fn) { if (settled) return; settled = true; fn(); };
     var t = U.addDays(TODAY, 1);
     var presets = [['Tomorrow', 1], ['+3 days', 3], ['+1 week', 7], ['+1 month', 30]];
     var minLocal = toLocal(U.addMin(NOW, 1));
-    var api = H.sheet({
+    var api = ask(l.id, {
       title: 'What\'s next?',
       body: '<p class="fu-line" style="color:var(--ink-2);font-size:15px">Done with <b>' + esc(nm) + '</b>. When should this lead be contacted again?</p>' +
         '<div class="fu-nextgrid">' + presets.map(function (p) { var at = U.addDays(TODAY, p[1]) + ' 10:00'; return '<button class="chip" type="button" data-next="' + at + '" title="' + esc(dayWords(at)) + '">' + p[0] + '</button>'; }).join('') + '</div>' +
@@ -800,13 +812,12 @@
     var pickDate = function (at) {
       settled = true; api.close('picked');
       setTimeout(function () {
-        askCalled({ name: nm, saving: 'a new date', onAnswer: function (status) {
-          delete held[l.id];
+        askCalled({ id: l.id, name: nm, saving: 'a new date', onAnswer: function (status) {
           var r = status ? D.mutate.logCall(l.id, { status: status, next: at, by: viewer().id }) : D.mutate.markDone(l.id, { next: at, by: viewer().id });
           if (!err(r)) H.toast(status ? logToast('call', false, null, status === 'Connected') : 'Next follow-up set');
         }, onCancel: function () {
           /* closing "Did you call?" without an answer still ends the Done that was pressed */
-          delete held[l.id]; if (!err(D.mutate.markDone(l.id, { by: viewer().id }))) { render(); H.toast('Done'); }
+          if (!err(D.mutate.markDone(l.id, { by: viewer().id }))) { render(); H.toast('Done'); }
         } });
       }, 40);
     };
@@ -831,12 +842,14 @@
     /* opens on the current time while it is still ahead; a time already gone opens on the next day at the same clock time,
        so Save never starts out refused (live pre-fills the old time and then refuses it) */
     var start = f.x.due_at > NOW ? f.x.due_at : chipAt(f.x.due_at, 1);
-    var api = H.sheet({
-      title: 'Reschedule ' + l.name, size: 'sm',
-      body: '<div class="field"><label class="field__label" for="fu-rs-at">New date &amp; time</label><input class="input" id="fu-rs-at" type="datetime-local" value="' + toLocal(start) + '" min="' + toLocal(U.addMin(NOW, 1)) + '"><p class="fu-line fu-line--err" data-rserr hidden></p></div>' +
+    var api = ask(l.id, {
+      title: 'Move ' + l.name,
+      body: '<div class="fu-resched">' + CHIPS.map(function (c) { var at = chipAt(f.x.due_at, c.days); return '<button class="chip" type="button" data-at="' + at + '" data-tip="' + esc(dateTimeLong(at)) + '">' + c.label + '</button>'; }).join('') + '</div>' +
+        '<div class="field"><label class="field__label" for="fu-rs-at">New date &amp; time</label><input class="input" id="fu-rs-at" type="datetime-local" value="' + toLocal(start) + '" min="' + toLocal(U.addMin(NOW, 1)) + '"><p class="fu-line fu-line--err" data-rserr hidden></p></div>' +
         '<div class="field"><label class="field__label" for="fu-rs-why">Reason (optional)</label><input class="input" id="fu-rs-why" type="text" placeholder="Why is this being rescheduled?" value="' + esc(f.x.reason || '') + '"></div>',
       footer: '<div class="fu-sheetfoot"><button class="sheet-btn sheet-btn--ghost fu-cancelbtn" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-save>Save</button></div>'
     });
+    api.el.addEventListener('click', function (e) { var c = e.target.closest('[data-at]'); if (!c) return; api.close('chip'); setTimeout(function () { dateWithCall(l, c.getAttribute('data-at')); }, 40); });
     qs('[data-save]', api.el).addEventListener('click', function () {
       var at = fromLocal(qs('#fu-rs-at', api.el).value), er = qs('[data-rserr]', api.el);
       if (!at) { er.textContent = 'Choose a new time'; er.hidden = false; return; }
@@ -848,8 +861,10 @@
 
   function doCancel(id) {
     var l = leadOf(id); if (!l) return;
-    H.confirm({ title: 'Cancel follow-up?', text: 'The follow-up for ' + l.name + ' will be cancelled. The lead itself is not affected.', ok: 'Yes, cancel it', cancel: 'Cancel', danger: true }).then(function (yes) {
-      if (!yes) return;
+    var api = ask(l.id, { title: 'Cancel this follow-up?', body: '<p class="fu-line" style="color:var(--ink-2);font-size:15px">The follow-up for ' + esc(l.name) + ' will be cancelled. The lead itself is not affected.</p>',
+      footer: '<button class="sheet-btn" type="button" data-sheet-close>Keep it</button><button class="sheet-btn sheet-btn--danger" type="button" data-yes>Yes, cancel it</button>' });
+    qs('[data-yes]', api.el).addEventListener('click', function () {
+      api.close('yes');
       if (refused(l)) return;
       if (offline()) { H.toast(KEPT, { type: 'info' }); return; }
       if (!err(D.mutate.cancelFollowup(l.id, ''))) H.toast('Follow-up cancelled');
@@ -881,14 +896,6 @@
   }
 
   /* phone: the ⋯ action sheet and the swipe actions */
-  function snoozeSheet(id) {
-    var f = fuOf(id); if (!f) return; var l = f.x.lead;
-    H.actionSheet({
-      title: 'Reschedule ' + l.name, sub: f.col === 'overdue' ? 'Due ' + dateTimeLong(f.x.due_at) + ' · ' + dueText('overdue', f.x) : 'Due ' + (f.col === 'today' ? 'today, ' : '') + dueText(f.col, f.x),
-      actions: CHIPS.map(function (c) { var at = chipAt(f.x.due_at, c.days); return { label: c.label, sub: dateTimeLong(at), icon: 'clock', tone: 'warn', fn: function () { dateWithCall(l, at); } }; })
-        .concat([{ label: 'Pick date & time…', sub: 'Any day and time', icon: 'clock', fn: function () { openResched(id); } }])
-    });
-  }
   /* compact = the laptop card's ⋯ (a popover beside the button), which leaves out what the card already shows (Log, Done) */
   function moreSheet(id, ni, compact, anchor) {
     var l = leadOf(id); if (!l) return;
@@ -898,7 +905,7 @@
     /* phone: the same +1d / +3d / Next week the laptop card shows, then any date (snoozeSheet); the laptop popover goes
        straight to the date form, because its card already carries the quick chips */
     if (!ni) acts.push(compact ? { label: 'Reschedule…', sub: 'Pick a date and time', icon: 'clock', tone: 'warn', fn: function () { openResched(id); } }
-      : { label: 'Reschedule…', sub: '+1d, +3d, next week or any date', icon: 'clock', tone: 'warn', fn: function () { snoozeSheet(id); } });
+      : { label: 'Reschedule…', sub: '+1d, +3d, next week or any date', icon: 'clock', tone: 'warn', fn: function () { openResched(id); } });
     acts.push({ label: 'Open lead', icon: 'arrowR', href: 'lead.html?id=' + id });
     if (!ni) acts.push({ label: 'Cancel follow-up', icon: 'x', tone: 'bad', fn: function () { doCancel(id); } });
     H.actionSheet({ title: l.name, sub: hasPhone(l) ? F.phone(phoneOf(l)) : 'No phone', actions: acts, anchor: compact ? anchor : null });
@@ -907,7 +914,7 @@
     var id = row.getAttribute('data-lead');
     noteAnchor(qs('.row-main', row));
     if (!H.store.get(HINT, '')) { H.store.set(HINT, '1'); qsa('.fu-hint').forEach(function (h) { h.remove(); }); }
-    if (act === 'done') doDone(id); else if (act === 'snooze') snoozeSheet(id);
+    if (act === 'done') doDone(id); else if (act === 'snooze') openResched(id);
   }
   function whoSheet() {
     var cur = assigned;
@@ -1040,13 +1047,13 @@
         var snap = { status: st.status, outcome: st.outcome, next: st.next, stage: d2.moved, lost: st.lost, note: st.note.trim(), noteDropsDate: d2.noteDropsDate };
         if (st.status) { api.close('saved'); saveNote(snap); return; }
         var saving = snap.note && snap.next ? 'a note and a new date' : snap.note ? 'a note' : 'a new date';
-        api.close('saved');
-        setTimeout(function () {
-          askCalled({ name: l.name, saving: saving, callBlocked: d2.needsDate, onAnswer: function (status) {
+        (function () {
+          askCalled({ host: api.body, hide: [api.el.querySelector('.sheet-foot')], name: l.name, saving: saving, callBlocked: d2.needsDate, onAnswer: function (status) {
+            api.close('saved');
             if (status) saveCall({ status: status, outcome: snap.outcome, next: snap.next, stage: snap.stage, lost: snap.lost, note: snap.note });
             else saveNote(snap);
           } });
-        }, 40);
+        })();
       }
     });
     $('#fu-lg-stage').addEventListener('change', function (e) { st.stage = e.target.value; if (st.stage !== 'Lost') { st.lost = ''; $('#fu-lg-lost').value = ''; } paint(); });

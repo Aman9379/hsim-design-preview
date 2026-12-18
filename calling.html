@@ -756,8 +756,9 @@
   function askCalled(l, base, blocked, send) {
     var n = base.note !== '', d = base.next !== '';
     var saving = n && d ? 'a note and a new date' : d ? 'a new date' : 'a note';
-    var api = H.sheet({
-      title: 'Did you call?', size: 'sm',
+    /* in the form itself: the phone's sheet, or the laptop's card */
+    var inSheet = !!logSheet, api = H.inlineAsk(inSheet ? logSheet.body : formRoot, {
+      hide: inSheet ? [logSheet.el.querySelector('.sheet-foot')] : [], title: 'Did you call?',
       body: '<div class="cq-called"><p>' + esc("You're saving " + saving + ' for ' + shown(l) + '.') + '</p>' +
         (blocked ? '<p class="cq-amber">' + esc(W.callNeedsDate) + '</p>' : '') +
         '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" data-ans="picked_up"' + (blocked ? ' disabled' : '') + '>Picked up</button>' +

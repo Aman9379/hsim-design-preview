@@ -1140,10 +1140,11 @@
 
   /* ---------------------------------------------------------------- saving (one save for the whole log) */
   function offlineToast() { if (navigator.onLine === false) { H.toast('No signal — saved in this browser, it will send itself', { type: 'info' }); return true; } return false; }
-  function didYouCall(what, name, needNext) {
+  /* asked inside the form it belongs to: at = { host, hide } */
+  function didYouCall(what, name, needNext, at) {
     return new Promise(function (resolve) {
       var done = false;
-      var api = H.sheet({ title: 'Did you call?', size: 'sm', id: 'ld-ask',
+      var api = H.inlineAsk(at && at.host, { hide: at && at.hide, title: 'Did you call?', size: 'sm', id: 'ld-ask',
         body: '<p style="margin:0">You\'re saving ' + esc(what) + ' for ' + esc(name) + '.</p>' + (needNext ? '<p class="ld-hint" style="color:var(--bad);font-weight:600">Pick the next follow-up first to save this as a call.</p>' : ''),
         footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-ans="none">Didn\'t call</button><button class="sheet-btn" type="button" data-ans="not"' + (needNext ? ' disabled' : '') + '>Not picked up</button><button class="sheet-btn sheet-btn--primary" type="button" data-ans="picked"' + (needNext ? ' disabled' : '') + ' autofocus>Picked up</button>',
         onClose: function () { if (!done) resolve(null); } });
@@ -1212,7 +1213,8 @@
     if (!r.isCall && (LOG.note.trim() || LOG.next)) {
       var what = LOG.note.trim() && LOG.next ? 'a note and a new date' : LOG.note.trim() ? 'a note' : 'a new date';
       var needNext = OPEN_END.indexOf(r.after) < 0 && !D.isClosedStage(r.after) && !LOG.next;
-      didYouCall(what, d.L.name, needNext).then(function (a) {
+      var sh = UI.logSheet && UI.logSheet.api, at = sh ? { host: sh.body, hide: [sh.el.querySelector('.sheet-foot')] } : { host: document.getElementById('ld-logbody'), hide: [document.getElementById('ld-logfoot')] };
+      didYouCall(what, d.L.name, needNext, at).then(function (a) {
         if (!a) return;
         later(function () { if (a === 'picked') doSave('call:Connected'); else if (a === 'not') doSave('call:Not Picked'); else doSave('note'); });
       });
@@ -1314,13 +1316,14 @@
       if (k === 'next') { S.next = b.getAttribute('data-v'); return step2(); }
       if (k === 'save') {
         if (S.stage === 'Lost') { api.close('saved'); applyStage('Lost', { lost: S.lost }); resetLog(get().L); LOG._id = ID; render(); if (!offlineToast()) H.toast('Changes saved'); return; }
-        api.close('saved');
-        later(function () { didYouCall('a new date', L.name, false).then(function (a) {
+        didYouCall('a new date', L.name, false, { host: api.body, hide: [api.el.querySelector('.sheet-foot')] }).then(function (a) {
           if (!a) return;
+          api.close('saved'); later(function () {
           if (a === 'none') { applyStage(S.stage, { next: S.next }); resetLog(get().L); LOG._id = ID; render(); if (!offlineToast()) H.toast('Changes saved'); return; }
           D.mutate.logCall(ID, { status: a === 'picked' ? 'Connected' : 'Not Picked', next: S.next, stage: S.stage, by: ME });
           resetLog(get().L); LOG._id = ID; LOG.justLogged = true; render(); if (!offlineToast()) H.toast('Call logged');
-        }); });
+          });
+        });
       }
     });
     api.el.addEventListener('change', function (e) { if (e.target.id === 'ld-stg-next') { S.next = fromIn(e.target.value); step2(); } });

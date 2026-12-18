@@ -187,6 +187,7 @@
     stack.splice(i, 1); markTop();
     var el = entry.el;
     el.classList.remove('is-open');
+    if (asking && el.contains(asking.el)) asking = null;   /* a question inside a sheet goes with the sheet */
     if (!stack.length) root.classList.remove('sheet-lock');
     var w = waitPush.indexOf(entry); if (w >= 0) waitPush.splice(w, 1);
     if (entry.unwatch) entry.unwatch();
@@ -284,6 +285,41 @@
     var r = el.getBoundingClientRect(); if (r.bottom <= 0 || r.top >= window.innerHeight) return null;
     return el;
   }
+  /* A question inside the card it is about, instead of a popup (owner, 18 Dec: "popup ki jagah card ke andar hi").
+     Takes the options of H.sheet (title, body, footer, onClose) and gives the same api (el, close), so a page only swaps
+     the call. While it is open the host's own content steps aside (.is-asking), and so do the elements in o.hide.
+     One at a time: H.leaveAsk() closes the open one with 'leave' (its onClose then does what closing the popup did).
+     No host on screen: it falls back to the sheet, so a question is never lost. */
+  var asking = null;
+  H.askOpen = function () { return !!asking; };
+  H.leaveAsk = function () { if (asking) asking.close('leave'); };
+  H.inlineAsk = function (host, o) {
+    H.leaveAsk();                                           /* may redraw the list, so a host given as a function is looked up after it */
+    if (typeof host === 'function') host = host();
+    if (!host || !host.isConnected || !host.getClientRects().length) return H.sheet(o);
+    var el = doc.createElement('section'), tid = 'hsim-ask-' + (++uid), ret = doc.activeElement, hide = (o.hide || []).filter(Boolean);
+    el.className = 'inask'; el.tabIndex = -1; el.setAttribute('role', 'group'); el.setAttribute('aria-labelledby', tid);
+    el.innerHTML = '<div class="inask__head"><h3 class="inask__t" id="' + tid + '">' + esc(o.title || '') + '</h3><button class="inask__x" type="button" data-sheet-close aria-label="Close">' + ic('x') + '</button></div><div class="inask__b"></div>';
+    var b = toNode(o.body); if (b) qs('.inask__b', el).appendChild(b);
+    var f = toNode(o.footer); if (f) { var ft = doc.createElement('div'); ft.className = 'inask__f'; ft.appendChild(f); el.appendChild(ft); }
+    var api = { el: el, body: qs('.inask__b', el), host: host, close: function (why) {
+      if (asking !== api) return;
+      asking = null; el.remove(); host.classList.remove('is-asking'); hide.forEach(function (h) { h.classList.remove('is-asked-away'); });
+      if (ret && ret.isConnected && ret.getClientRects().length) ret.focus({ preventScroll: true });
+      if (o.onClose) o.onClose(why || 'close');
+    } };
+    /* the page's own delegated clicks, the sheet's data-sheet-close and the row swipe must not see what happens in here.
+       The page adds its listeners to api.el after this call, and same-element listeners still run. */
+    ['click', 'pointerdown', 'touchstart', 'mousedown'].forEach(function (t) {
+      el.addEventListener(t, function (e) { e.stopPropagation(); if (t === 'click' && e.target.closest('[data-sheet-close]')) api.close('close'); }, { passive: true });
+    });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); api.close('close'); } });
+    host.appendChild(el); host.classList.add('is-asking'); hide.forEach(function (h) { h.classList.add('is-asked-away'); });
+    asking = api; if (H.hydrate) H.hydrate(el);
+    var first = isPhone() ? el : qs('[autofocus]', el) || qs('.inask__b ' + FOCUSABLE, el) || qs('.inask__f ' + FOCUSABLE, el) || el;
+    first.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' });
+    return api;
+  };
   /* the ten stages as glass buttons for every "Move stage" popup: HSIM.stageButtons({ now: 'Follow-up' }) marks the passed
      ones and the one the lead is on; { off: { Lost: 'why' } } greys one out. Press = [data-pick]. Looks: core.css .stagebtn */
   H.stageButtons = function (o) {

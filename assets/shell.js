@@ -121,7 +121,7 @@
   var DOCK = [
     { key: 'home', label: 'Home', icon: 'home' },
     { key: 'followups', label: 'Follow-ups', icon: 'followups', badge: true },
-    { key: 'leads', label: 'Leads', icon: 'users' },
+    { key: 'leads', label: 'Leads', icon: 'users', badge: true },
     { key: 'reports', label: 'Reports', icon: 'chart' }
   ];
   var DESTS = { home: 1, followups: 1, leads: 1, reports: 1, more: 1, call: 1 };
@@ -157,6 +157,15 @@
       try { var c = d.followups.counts(seesAllOf(id, base) ? {} : { user: id, withShared: true }); if (c && c.owed != null) return c.owed; } catch (e) { /* fall through */ }
     }
     return fallback;
+  }
+  /* the two counts in the menu (owner, 18 Dec), in the person's own scope: Follow-ups = due today, Leads = leads in the
+     New stage */
+  function menuCounts(id, base) {
+    var d = DATA(), out = { due: null, fresh: null };
+    if (id == null) return out;
+    try { out.due = d.followups.counts(seesAllOf(id, base) ? {} : { user: id, withShared: true }).today; } catch (e) { /* no data on this page */ }
+    try { out.fresh = d.visibleTo(id).filter(function (l) { return l.stage === 'New'; }).length; } catch (e) { /* same */ }
+    return out;
   }
   function person(v) {
     v = v || viewAs; if (!BASE[v]) v = 'owner';
@@ -235,7 +244,7 @@
     return '<nav class="b-dock" aria-label="Main">' +
       '<div class="b-dock__group">' + DOCK.map(function (d) {
         return '<a class="b-dock__btn" href="' + href(BYKEY[d.key].file) + '" data-dest="' + d.key + '" aria-label="' + esc(d.label) + '" data-tip="' + esc(d.label) + '" data-tip-pos="right">' +
-          ic(d.icon) + (d.badge ? '<span class="b-badge" data-badge="followups" hidden></span>' : '') + '</a>';
+          ic(d.icon) + (d.badge ? '<span class="b-badge" data-badge="' + d.key + '" hidden></span>' : '') + '</a>';
       }).join('') +
       '<span class="b-dock__sep" aria-hidden="true"></span>' +
       '<button class="b-dock__btn" type="button" data-open-more data-dest="more" aria-haspopup="dialog" aria-label="More pages" data-tip="More pages" data-tip-pos="right">' + ic('grid') + '</button>' +
@@ -271,7 +280,7 @@
       '</header>';
   }
   function tabbarHTML() {
-    var t = function (k, label) { return '<a class="b-tab" href="' + href(BYKEY[k].file) + '" data-dest="' + k + '"><span class="b-tab__ic">' + ic(BYKEY[k].icon) + (k === 'followups' ? '<span class="b-badge" data-badge="followups" hidden></span>' : '') + '</span><span class="b-tab__l">' + label + '</span></a>'; };
+    var t = function (k, label) { return '<a class="b-tab" href="' + href(BYKEY[k].file) + '" data-dest="' + k + '"><span class="b-tab__ic">' + ic(BYKEY[k].icon) + (k === 'followups' || k === 'leads' ? '<span class="b-badge" data-badge="' + k + '" hidden></span>' : '') + '</span><span class="b-tab__l">' + label + '</span></a>'; };
     return '<nav class="b-tabbar" aria-label="Main">' + t('home', 'Home') + t('followups', 'Follow-ups') +
       '<a class="b-tab b-tab--call" href="' + href('calling.html') + '" data-dest="call" data-start-calling aria-haspopup="dialog" aria-label="Call: pick a queue"><span class="b-tab__fab">' + ic('phone') + '</span><span class="b-tab__l" aria-hidden="true">Call</span></a>' +
       t('leads', 'Leads') +
@@ -384,7 +393,7 @@
     arrivedNote();
     scheduleArrival();
     if (S.page === 'home' && isPhone()) { var hd = $('.b-view .b-head'); if (hd && hd.parentNode) nudge(hd.parentNode, hd.nextElementSibling); }
-    if (typeof DATA().onChange === 'function') DATA().onChange(function () { if (S.badge == null) setBadge(null); bellDot(); });
+    if (typeof DATA().onChange === 'function') DATA().onChange(function () { setBadge(null); bellDot(); });
     emit(doc, 'hsim:shell', { active: S.dest, page: S.page });
     if (doc.readyState === 'complete') setTimeout(defaultStates, 0); else window.addEventListener('load', function () { setTimeout(defaultStates, 0); });
     var op = params.get('open');
@@ -464,11 +473,14 @@
 
   /* ================================================================== badge */
   function setBadge(n) {
-    if (n == null) n = S.badge != null ? S.badge : person().owed;
-    $$('[data-badge="followups"]').forEach(function (b) { b.textContent = n > 99 ? '99+' : (n || ''); b.hidden = !n; });
-    $$('[data-dest="followups"]').forEach(function (a) {
-      var label = 'Follow-ups' + (n ? ', ' + n + ' due' : '');
-      a.setAttribute('aria-label', label); if (a.hasAttribute('data-tip')) a.setAttribute('data-tip', label);
+    var p = person(), c = menuCounts(p.id, p.role), due = n != null ? n : S.badge != null ? S.badge : c.due;
+    [['followups', 'Follow-ups', due, ' due today'], ['leads', 'Leads', c.fresh, ' new']].forEach(function (x) {
+      var k = x[0], v = x[2];
+      $$('[data-badge="' + k + '"]').forEach(function (b) { b.textContent = v > 99 ? '99+' : (v || ''); b.hidden = !v; });
+      $$('[data-dest="' + k + '"]').forEach(function (a) {
+        var label = x[1] + (v ? ', ' + v + x[3] : '');
+        a.setAttribute('aria-label', label); if (a.hasAttribute('data-tip')) a.setAttribute('data-tip', label);
+      });
     });
   }
 

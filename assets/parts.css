@@ -486,3 +486,23 @@ html.is-standalone .sheet-install, html.is-standalone [data-install] { display: 
   /* a page with a sticky action bar: toasts sit above it */
   html:has(.row-actionbar) { --toast-offset: 72px; }
 }
+
+/* ------------------------------------------------------------------ a question inside a card (parts.js H.inlineAsk) */
+.is-asking > :not(.inask), .is-asked-away { display: none !important; }
+.inask { display: flex; flex-direction: column; gap: 14px; min-width: 0; width: 100%; color: var(--ink); animation: hsim-ask .18s ease both; }
+.inask:focus { outline: none; }
+.inask__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.inask__t { margin: 0; font: 600 19px/1.3 var(--font-title); color: var(--heading); }
+.inask__x { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: -4px -4px -4px 0; padding: 0; border: 0; border-radius: 50%; background: var(--tile-solid); color: var(--ink-2); cursor: pointer; }
+.inask__x svg { width: 18px; height: 18px; }
+@media (hover: hover) { .inask__x:hover { background: var(--tile-hover-solid); color: var(--ink); } }
+.inask__x:focus-visible { outline: none; box-shadow: var(--ring); }
+.inask__b { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.inask__b > p { margin: 0; }
+.inask__f { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.inask__f > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; width: 100%; }
+@keyframes hsim-ask { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 767.98px) { .inask__x { width: 44px; height: 44px; } .inask__f .sheet-btn { flex: 1 1 auto; } }
+@media (prefers-reduced-motion: reduce) { .inask { animation: none; } }
+/* a whole list row turning into the question */
+.row.is-asking { display: block; padding: 16px; touch-action: auto; }
