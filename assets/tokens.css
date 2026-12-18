@@ -33,6 +33,7 @@
 
   /* ---------------------------------------------------------------- ink (text) */
   --ink: #111827;              /* main text: 17:1 on white, >= 12:1 on any surface or field */
+  --avatar-fill: radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0) 55%), linear-gradient(150deg, #3D8CFF, #126EF0 55%, #0B55BF);   /* a lead's big initials, white letters */
   --heading: #0A3A80;          /* every heading: page title, card and sheet titles (owner, 18 Dec: a heading needs its own colour) */
   --ink-2: #374151;            /* secondary headings/body: 10:1 on white, >= 6:1 on the deepest field */
   --muted: #4F5867;            /* labels and hints on SURFACES (static/glass cards, white controls): 7:1 on white,

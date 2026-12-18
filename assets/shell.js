@@ -1178,7 +1178,7 @@
     var acts = [];
     if (canOpen('calling')) acts.push({ kind: 'Actions', icon: 'phone', label: 'Start calling', sub: 'Today’s follow-ups or hot leads, one after another', run: function () { openCallChooser(null); }, alias: 'call queue dialer' });
     if (canOpen('lead-new')) acts.push({ kind: 'Actions', icon: 'user-plus', label: 'New lead', sub: 'Short form, duplicate check as you type', go: href('lead-new.html') });
-    if (canOpen('lead')) acts.push({ kind: 'Actions', icon: 'note', label: 'Log call', sub: typeof H.shell.onLogCall === 'function' ? 'For the lead on this page' : 'Pick the lead, then log the call', run: logCall, keep: typeof H.shell.onLogCall !== 'function' });
+    if (canOpen('lead')) acts.push({ kind: 'Actions', icon: 'note', label: 'Update lead', sub: typeof H.shell.onLogCall === 'function' ? 'For the lead on this page' : 'Pick the lead, then log the call', run: logCall, keep: typeof H.shell.onLogCall !== 'function' });
     acts.push({ kind: 'Actions', icon: 'bell', label: 'Notifications', sub: (unreadCount() ? unreadCount() + ' new · ' : '') + 'New leads, follow-ups due soon, overdue calls', run: openBell, alias: 'bell alerts' });
     if (!installed()) acts.push({ kind: 'Actions', icon: 'download', label: 'Install app', sub: 'Open HSIM from its own icon', run: function () { openInstall(); }, alias: 'pwa' });
     acts.push({ kind: 'Actions', icon: 'eye', label: 'Preview as someone else', sub: 'Prototype only: Owner, Admin, Counsellor, or this page’s states', run: function () { openDemo(isPhone() ? null : $('.b-top [data-open-viewas]')); }, alias: 'demo preview role prototype states' });
@@ -1219,7 +1219,7 @@
       '<div class="b-pal__panel" role="dialog" aria-modal="true" aria-label="Jump to a page, lead or action">' +
         '<div class="b-pal__bar"><button class="b-circle b-pal__back" type="button" data-pal-close aria-label="Close search">' + ic('arrow-left') + '</button>' +
           '<span class="b-pal__ic" aria-hidden="true">' + ic('search') + '</span>' +
-          '<span class="b-pal__mode" data-pal-mode hidden>Log call<button type="button" data-pal-unmode aria-label="Back to everything">' + ic('close') + '</button></span>' +
+          '<span class="b-pal__mode" data-pal-mode hidden>Update lead<button type="button" data-pal-unmode aria-label="Back to everything">' + ic('close') + '</button></span>' +
           '<input class="b-pal__input" type="text" role="combobox" aria-expanded="true" aria-controls="b-pal-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Jump to a page, lead or action">' +
           '<button class="b-pal__esc" type="button" data-pal-close aria-label="Close">Esc</button></div>' +
         '<div class="b-pal__list" id="b-pal-list" role="listbox" aria-label="Results"></div>' +

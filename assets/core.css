@@ -962,3 +962,5 @@ main h1:not([class]), main h2:not([class]), main h3:not([class]) { color: var(--
 .stagebtn[aria-disabled='true'] { --edge: linear-gradient(180deg, #FFFFFF, #D6DEEA); --body: linear-gradient(180deg, #F7F9FC, #E9EEF6); background-color: #E9EEF6; color: var(--muted-surface); box-shadow: none; cursor: not-allowed; }
 @media (max-width: 359.98px) { .stagebtns { gap: 8px; } .stagebtn { padding: 6px 8px; gap: 6px; } }
 @media (prefers-reduced-motion: reduce) { .stagebtn { transition: none; } }
+/* a blue pill on the blue glass of a first card: white with a blue edge, or it disappears */
+:is(.card--glass, .card--lit) .badge--blue { background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--blue-200); }

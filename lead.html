@@ -39,12 +39,13 @@
      look with no live blur (the system's kill switch); the shared rules already drop it below 1181 and on touch. */
   @media (max-width: 1365.98px), (max-height: 759.98px) { .ld-hero { --surface-filter: none; } }
   .ld-hero__grid { display: grid; grid-template-columns: 48px minmax(0, 1fr) var(--ld-aside); grid-template-areas: "av id right" "av facts facts"; gap: 0 16px; align-items: start; }
-  .ld-av { grid-area: av; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(150deg, var(--blue-50, var(--brand-tint)), var(--blue-100, var(--brand-tint))); color: var(--brand-text); font: 600 18px/1 var(--font-title);
+  .ld-av { grid-area: av; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--avatar-fill); background-color: var(--brand-btn); color: #fff; font: 600 18px/1 var(--font-title);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8), 0 1px 2px rgba(16, 42, 94, .08), 0 8px 18px -10px rgba(23, 119, 255, .5); }   /* stands off the hero's blue wash */
   .ld-id { grid-area: id; min-width: 0; }
   .ld-right { grid-area: right; min-width: 0; }
   .ld-acts { display: flex; gap: 8px; justify-content: flex-end; }
-  .ld-acts > .btn:not(.btn--icon) { flex: 1 1 auto; padding: 0 14px; }
+  .ld-acts > .btn:not(.btn--icon) { flex: 1 1 auto; padding: 0 11px; font-size: 14px; }
+  .ld-callbtn .ic { color: var(--brand-text); }
   .ld-factsbox { grid-area: facts; min-width: 0; padding-top: 12px; }
   .ld-tail { display: none; min-width: 0; }
   /* the two rare things, Source and Shared with, are one line each under the actions. contain: a long Source summary never
@@ -84,14 +85,17 @@
   .ld-linkbtn:focus-visible { outline: none; box-shadow: var(--ring); }
   .ld-name { margin: 0; min-width: 0; font-family: var(--font-title); font-weight: 500; font-size: 28px; line-height: 1.15; letter-spacing: -.015em; color: var(--heading); overflow-wrap: anywhere; }
   .ld-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .ld-stagebtn { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px 0 12px; border-radius: var(--r-pill); border: 1px solid transparent; font: 600 13px/1 var(--font-text); cursor: pointer; background: var(--tile); color: var(--ink-2); transition: box-shadow var(--dur) ease, border-color var(--dur) ease; }
-  .ld-stagebtn::before { content: ''; position: absolute; inset: -8px -4px; } /* 44 px tap area */
-  .ld-stagebtn .ic { width: 15px; height: 15px; }
-  @media (hover: hover) { .ld-stagebtn:hover { border-color: currentColor; } }
+  .ld-stagebtn { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 7px 0 14px; border: 1.5px solid transparent; border-radius: var(--r-pill); cursor: pointer; font: 700 14px/1 var(--font-text); color: var(--blue-900);
+    background: linear-gradient(180deg, #FFFFFF 0%, #F0F6FF 48%, #DEEAFD 100%) padding-box, linear-gradient(180deg, #DCE9FF, #8FB6F5) border-box; background-color: #E6F0FF; box-shadow: 0 1px 2px rgba(16, 42, 94, .14), 0 8px 14px -8px rgba(16, 42, 94, .45); transition: filter var(--dur) ease; }
+  .ld-stagebtn::before { content: ''; position: absolute; inset: -6px -4px; } /* 44 px tap area */
+  .ld-stagebtn__ic { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-btn); color: #fff; }
+  .ld-stagebtn__ic .ic { width: 12px; height: 12px; stroke-width: 3; }
+  .ld-stagebtn.ld-tone-good { color: var(--green-ink); background: linear-gradient(180deg, #F1FBF5, #DDF4E6 50%, #C6EBD5) padding-box, linear-gradient(180deg, #CDEEDB, #6FC294) border-box; background-color: #DDF4E6; }
+  .ld-stagebtn.ld-tone-good .ld-stagebtn__ic { background: var(--good); }
+  .ld-stagebtn.ld-tone-bad { color: #9A1F1F; background: linear-gradient(180deg, #FFF4F4, #FEE3E4 50%, #FBCFD1) padding-box, linear-gradient(180deg, #FBD5D7, #E58A8E) border-box; background-color: #FEE3E4; }
+  .ld-stagebtn.ld-tone-bad .ld-stagebtn__ic { background: var(--bad); }
+  @media (hover: hover) { .ld-stagebtn:hover { filter: brightness(.96) saturate(1.2); } }
   .ld-stagebtn:focus-visible { outline: none; box-shadow: var(--ring); }
-  .ld-tone-blue { background: var(--brand-tint); color: var(--brand-text); }
-  .ld-tone-good { background: var(--good-tint); color: var(--good); }
-  .ld-tone-bad { background: var(--bad-tint); color: var(--bad); }
   .ld-meta { display: flex; flex-wrap: wrap; gap: 2px 17px; margin-top: 6px; color: var(--ink-2); font-size: var(--fs-body); }
   .ld-meta__created { display: none; }   /* >= 1440 only; below it the code's tip and the Source sheet carry it */
   @media (min-width: 1440px) { .ld-meta > .ld-meta__created { display: inline; } }
@@ -115,7 +119,7 @@
   @media (hover: hover) { .ld-fact--btn:hover { box-shadow: 0 0 0 1.5px currentColor; } }
   .ld-fact--btn:focus-visible { outline: none; box-shadow: var(--ring); }
   .ld-fact--warn { background: var(--warn-tint); color: var(--warn); }
-  .ld-fact--blue { background: var(--brand-tint); color: var(--brand-text); }
+  .ld-fact--blue { background: #FFFFFF; box-shadow: inset 0 0 0 1px var(--blue-200); color: var(--brand-text); }
   /* "Not picking up — try WhatsApp": a warning chip at the end of the facts row; it opens the WhatsApp picker */
   .ld-nudge { position: relative; border: 0; cursor: pointer; font-family: var(--font-text); transition: box-shadow var(--dur) ease; }
   .ld-nudge::before { content: ''; position: absolute; inset: -7px -2px; }   /* 44 px tap area */
@@ -497,6 +501,7 @@
      parts: keep them INLINE inside their one label ("Call Riya" is one line of text) and show exactly one of long / short */
   #ld-ab .ld-ab-name, #ld-ab .ld-ab-long { display: inline; }
   #ld-ab .ld-ab-short { display: none; }
+  #ld-ab .row-ab-btn--primary { flex-grow: 1.3; }   /* "Update lead" keeps air on both sides at 333 */
   @media (max-width: 339.98px) { #ld-ab .ld-ab-name, #ld-ab .ld-ab-long { display: none; } #ld-ab .ld-ab-short { display: inline; } }
   @media (prefers-reduced-motion: reduce) { .ld-sk { animation: none; } .ld-log { transition: none; } }
 </style>
@@ -621,7 +626,7 @@
   function toneCls(stage) { var t = D.stageTone(stage); return t ? 'ld-tone-' + t : ''; }
   function stageBadge(stage, btn) {
     if (!btn) return '<span class="badge ' + toneCls(stage).replace('ld-tone-', 'badge--') + '">' + esc(stage) + '</span>';
-    return '<button type="button" class="ld-stagebtn ' + toneCls(stage) + '" data-go="stage" data-lc-ok="hit area 44px via ::before" aria-label="Stage ' + esc(stage) + '. Change stage" data-tip="Change stage">' + esc(stage) + ic('chevron-down') + '</button>';
+    return '<button type="button" class="ld-stagebtn ' + toneCls(stage) + '" data-go="stage" data-lc-ok="hit area 44px via ::before" aria-label="Stage ' + esc(stage) + '. Change stage" data-tip="Change stage">' + esc(stage) + '<span class="ld-stagebtn__ic">' + ic('chevron-down') + '</span></button>';
   }
   function scoreBadge(L) {
     var band = L.score_band === 'hot' ? 'Hot' : L.score_band === 'warm' ? 'Warm' : 'Cold';
@@ -731,7 +736,7 @@
     /* the header keeps only ⋯ at this width: the bar is where WhatsApp, Call and Log call live (no second copy on screen) */
     var call = L.phone ? '<button type="button" class="btn btn--wa" data-go="wa" aria-label="WhatsApp" data-tip="WhatsApp">' + ic('whatsapp') + '<span class="ld-logbar__wl">WhatsApp</span></button><a class="btn" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone') + 'Call</a>'
       : '<button type="button" class="btn" disabled data-tip="No phone number">' + ic('phone') + 'Call</button>';
-    el.innerHTML = '<p class="ld-logbar__t"><b>Update lead</b>' + sub + '</p>' + call + '<button type="button" class="btn btn--primary" data-go="log">' + ic('note') + (dirty ? 'Finish log' : 'Log call') + '</button>';
+    el.innerHTML = '<p class="ld-logbar__t"><b>Update lead</b>' + sub + '</p>' + call + '<button type="button" class="btn btn--primary" data-go="log">' + ic('note') + (dirty ? 'Finish update' : 'Update lead') + '</button>';
   }
   /* the meta separators sit before each item; one that starts a new line drops its dot */
   function metaWrap() {
@@ -823,9 +828,9 @@
       (L.re_enquiry_count > 0 ? '<span class="badge badge--blue">x' + (L.re_enquiry_count + 1) + ' enquiry</span>' : '');
     var acts = '';
     if (L.phone) acts += '<button type="button" class="btn btn--wa" data-go="wa" aria-label="WhatsApp" data-tip="WhatsApp">' + ic('whatsapp') + '<span class="ld-wa-l">WhatsApp</span></button>';
-    acts += L.phone ? '<a class="btn btn--primary" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone') + 'Call</a>'
-      : '<button type="button" class="btn btn--primary" disabled data-tip="No phone number">' + ic('phone') + 'Call</button>';
-    acts += '<button type="button" class="btn" data-go="log">' + ic('note') + 'Log call</button>';
+    acts += L.phone ? '<a class="btn ld-callbtn" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone') + 'Call</a>'
+      : '<button type="button" class="btn" disabled data-tip="No phone number">' + ic('phone') + 'Call</button>';
+    acts += '<button type="button" class="btn btn--primary" data-go="log">' + ic('note') + 'Update lead</button>';
     acts += '<button type="button" class="btn btn--icon" data-go="more" aria-haspopup="menu" aria-label="More actions" data-tip="More actions">' + ic('dots') + '</button>';
     var over = '<span' + tip('Created ' + full(L.created_at)) + '>' + esc(L.code) + '</span><span class="ld-over__i hide-phone">' + (L.assigned_name ? 'Owner ' + esc(L.assigned_name) : 'Unassigned') + '</span>';
     if (SEESALL) over += '<span class="ld-over__i ld-over__share"><span' + tip(shareNames(d)) + '>Shared with ' + esc(shareWord(d)) + '</span><button type="button" class="ld-linkbtn" data-go="share" data-lc-ok="hit area 40px via ::before" aria-haspopup="dialog" aria-label="Change who this lead is shared with">Change</button></span>';
@@ -1237,7 +1242,7 @@
     var d = get(); if (!d) return;
     /* phone: a full-height bottom sheet; tablet / Desktop site: the right side panel */
     var phone = H.isPhone(), forms = formsHTML(d.forms, 'details');
-    var api = (phone ? H.sheet : H.panel)({ title: phone ? 'Log call' : 'Update lead', sub: d.L.name + (d.L.phone ? ' · ' + F.phone(d.L.phone) : ''), size: phone ? 'full' : '', body: (forms ? '<div id="ld-lsforms">' + forms + '</div>' : '') + '<div id="ld-logsheet-b"></div>', footer: '<div id="ld-logsheet-f" style="width:100%"></div>',
+    var api = (phone ? H.sheet : H.panel)({ title: 'Update lead', sub: d.L.name + (d.L.phone ? ' · ' + F.phone(d.L.phone) : ''), size: phone ? 'full' : '', body: (forms ? '<div id="ld-lsforms">' + forms + '</div>' : '') + '<div id="ld-logsheet-b"></div>', footer: '<div id="ld-logsheet-f" style="width:100%"></div>',
       onClose: function () { UI.logSheet = null; syncLogbar(); } });
     UI.logSheet = { api: api, body: api.el.querySelector('#ld-logsheet-b'), foot: api.el.querySelector('#ld-logsheet-f') };
     renderLog(UI.logSheet.body, UI.logSheet.foot);
@@ -1475,7 +1480,7 @@
     var L = d.L;
     abEl.innerHTML = (L.phone ? '<a class="row-ab-btn row-ab-btn--call" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone', 'row-ic') + '<span>Call<span class="ld-ab-name"> ' + esc(L.first || '') + '</span></span></a>' : '<button type="button" class="row-ab-btn" disabled>' + ic('phone', 'row-ic') + '<span>No phone</span></button>') +
       (L.phone ? '<button type="button" class="row-ab-btn row-ab-btn--wa" data-go="wa">' + ic('whatsapp', 'row-ic') + '<span>WhatsApp</span></button>' : '') +
-      '<button type="button" class="row-ab-btn row-ab-btn--primary" data-go="log">' + ic('note', 'row-ic') + '<span>Log call</span></button>' +
+      '<button type="button" class="row-ab-btn row-ab-btn--primary" data-go="log">' + ic('note', 'row-ic') + '<span>Update lead</span></button>' +
       '<button type="button" class="row-ab-btn" data-go="stage">' + ic('arrow-right', 'row-ic') + '<span><span class="ld-ab-long">' + (L.isOpen ? 'Next stage' : 'Move stage') + '</span><span class="ld-ab-short">Stage</span></span></button>';
     abEl.hidden = false;
     document.documentElement.classList.add('ld-hasab');

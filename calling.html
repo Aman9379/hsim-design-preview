@@ -291,7 +291,7 @@
   var DEMO_INITIATED = 'Demo Initiated';
   var W = {
     callNeedsValue: 'Pick a call status to log a call',
-    noteDrops: 'Save note will not record the call status or outcome you picked — only Log call does.',
+    noteDrops: 'Save note will not record the call status or outcome you picked — only Save call does.',
     noteAsks: "Save note will ask if you called: Picked up or Not picked up records the outcome you picked, Didn't call drops it.",
     noteNeedsDate: 'Save note will not record the outcome you picked unless the next call is picked above — then Picked up or Not picked up records it.',
     callNeedsDate: 'Pick the next follow-up first to save this as a call.',
@@ -300,9 +300,9 @@
     missTitle: 'Calls logged with no answer since the last one that connected — a connected call resets it to zero',
     demoDropped: 'Saved — the next call was not set: a lead in a running demo is chased by the demo alerts. Set one when the demo ends.'
   };
-  function logCallNeedsDate(s) { return 'Log call needs the next call picked here, even with one booked — ' + s + ' is still being chased. Save note does not.'; }
-  function moveNeedsNextCall(s) { return 'Log call and Save note both need the next call picked here — ' + s + ' is still being chased.'; }
-  function moveTitle(n, from, to) { return 'Log call or Save note will move ' + n + ' from ' + from + ' to ' + to + '.'; }
+  function logCallNeedsDate(s) { return 'Save call needs the next call picked here, even with one booked — ' + s + ' is still being chased. Save note does not.'; }
+  function moveNeedsNextCall(s) { return 'Save call and Save note both need the next call picked here — ' + s + ' is still being chased.'; }
+  function moveTitle(n, from, to) { return 'Save call or Save note will move ' + n + ' from ' + from + ' to ' + to + '.'; }
   function keptLine() { return 'No signal — saved in this browser, it will send itself'; }
 
   /* ---------------------------------------------------------------- helpers */
@@ -549,7 +549,7 @@
     return '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="cq-form-t">Log this call<span class="sr-only">' + esc(' for ' + shown(l)) + '</span></h2></div></div>' +
       '<div class="cq-fields">' + fieldsHTML(l, 'cqf') + '</div>' +
       '<div class="cq-act"><div class="cq-lines" data-lines></div>' +
-      '<div class="cq-actions"><p class="cq-either">Either one deals the next card</p><div class="cq-btns"><button class="btn" type="button" data-act="note" disabled>Save note</button><button class="btn btn--primary" type="button" data-act="log" disabled>Log call</button></div></div></div>';
+      '<div class="cq-actions"><p class="cq-either">Either one deals the next card</p><div class="cq-btns"><button class="btn" type="button" data-act="note" disabled>Save note</button><button class="btn btn--primary" type="button" data-act="log" disabled>Save call</button></div></div></div>';
   }
 
   /* ---------------------------------------------------------------- the rule (CallQueue.tsx 389-394, chaseRule.ts) */
@@ -816,7 +816,7 @@
     bar.className = 'row-actionbar'; bar.id = 'cq-bar'; bar.setAttribute('aria-label', 'Call actions');
     bar.innerHTML = (l.phone ? '<a class="row-ab-btn row-ab-btn--call" href="' + esc(FM.tel(l.phone)) + '" aria-label="' + esc('Call ' + shown(l)) + '">' + ic('phone', 'row-ic') + '<span>Call</span></a>' +
       '<button class="row-ab-btn row-ab-btn--wa" type="button" data-act="wa" aria-haspopup="dialog" aria-label="' + esc('Message ' + shown(l) + ' on WhatsApp') + '">' + ic('whatsapp', 'row-ic') + '<span>WhatsApp</span></button>' : '') +
-      '<button class="row-ab-btn row-ab-btn--primary" type="button" data-act="logsheet" aria-haspopup="dialog">' + ic('note', 'row-ic') + '<span>Log call</span></button>';
+      '<button class="row-ab-btn row-ab-btn--primary" type="button" data-act="logsheet" aria-haspopup="dialog">' + ic('note', 'row-ic') + '<span>Update lead</span></button>';
     var main = document.querySelector('main');
     main.appendChild(bar);
     H.actionbar(bar);
@@ -830,9 +830,9 @@
     var l = cur(); if (!l || !F) return;
     if (logSheet) return;
     logSheet = H.sheet({
-      title: 'Log call', sub: shown(l) + ' · ' + l.stage, size: 'lg',
+      title: 'Update lead', sub: shown(l) + ' · ' + l.stage, size: 'lg',
       body: '<div class="cq-fields">' + fieldsHTML(l, 'cqs') + '</div><p class="cq-noans__line">Either one deals the next card</p>',
-      footer: '<div class="cq-lines" data-lines></div><button class="sheet-btn" type="button" data-act="note" disabled>Save note</button><button class="sheet-btn sheet-btn--primary" type="button" data-act="log" disabled>Log call</button>',
+      footer: '<div class="cq-lines" data-lines></div><button class="sheet-btn" type="button" data-act="note" disabled>Save note</button><button class="sheet-btn sheet-btn--primary" type="button" data-act="log" disabled>Save call</button>',
       onClose: function (why) { logSheet = null; formRoot = null; if (why !== 'saved') askDiscard(); }
     });
     logSheet.el.classList.add('cq-sheet');
