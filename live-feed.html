@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,160 +18,218 @@
 <script src="assets/app.js"></script>
 <style>
   /* Live Feed (live: web/src/pages/LiveFeed.tsx). Page-only styles; tokens and parts come from the shared system.
-     Laptop: connection cards side by side, the Today figures joined by one line, then the Incoming Stream card.
-     Phone: one connections card with rows that open sheets, a sideways Today strip, event cards with Load more. */
+     Laptop (>= 1024): the Incoming stream (the daily job) has the main column; a right rail holds Source connections
+     (one card, one row per connection) and Today. The rail stays in view while the stream scrolls, when it fits the screen.
+     Tablet / phone "Desktop site" (768-1023): Source connections and Today side by side, the stream full width under them.
+     Phone: the same connections card, Today as a two-column grid of tiles, then the stream as event cards with Load more. */
   .lf-upd { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+  .lf-upd.is-busy { color: var(--ink); font-weight: 500; }
   .lf-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 4px var(--good-tint); flex: none; }
-  html.is-offline .lf-pulse { background: var(--muted); box-shadow: 0 0 0 4px var(--tile); }
+  html.is-offline .lf-pulse, .lf-upd.is-stale .lf-pulse { background: var(--muted); box-shadow: 0 0 0 4px var(--tile); }
   .lf-tools { gap: 10px; }
   .lf-tools .lf-upd { margin-right: 6px; }
+  /* the three buttons stay together: when the head is narrow (tablet, Desktop site) the Updated line goes above them, never one button alone */
+  .lf-btns { display: inline-flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
 
-  .lf-block { margin-bottom: 20px; }
-  .lf-sec { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 12px; }
-  .lf-sec__t { font: 500 19px/1.25 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
-  .lf-sec__s { font-size: 13.5px; color: var(--muted); }
+  /* ------------------------------------------------------------------ page layout */
+  #lf-body { display: flex; flex-direction: column; gap: var(--gap); }
+  .lf-rail { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+  .lf-stream { scroll-margin-top: calc(var(--appbar-h, 56px) + 12px); }
+  /* tablet / Desktop site: the two small cards side by side, so the stream starts on the first screen */
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .lf-rail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  }
+  /* laptop: stream | rail. The shared offline banner and loading/error block span both columns (they are children of the state host) */
+  @media (min-width: 1024px) {
+    #lf-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 380px); grid-auto-flow: row dense; align-items: start; }
+    #lf-body > .lf-stream { grid-column: 1; scroll-margin-top: calc(var(--top-h, 76px) + 28px); }
+    #lf-body > .lf-rail { grid-column: 2; }
+    #lf-body > .state-slot, #lf-body > .state-banner { grid-column: 1 / -1; }
+    .lf-rail.is-sticky { position: sticky; top: var(--lf-stick, 104px); }
+  }
+  .lf-titlerow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .lf-tipw { display: inline-flex; flex: none; }
+  .lf-empty { padding: 20px 12px 8px; box-shadow: none; border-radius: 0; background: none; }
 
-
-  /* connections: laptop cards */
-  /* the three cards end on one line: they stretch to the tallest, and the Last success foot sits at the bottom */
-  .lf-conns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: stretch; }
-  @media (max-width: 1023.98px) { .lf-conns { grid-template-columns: minmax(0, 1fr); } }
-  .lf-conn { display: flex; flex-direction: column; gap: 12px; }
-  .lf-conn__top { display: flex; align-items: center; gap: 12px; }
-  .lf-conn__id { flex: 1; min-width: 0; }
-  .lf-conn__name { font: 500 18px/1.25 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
-  .lf-conn__desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
-  .lf-conn__msg { font-size: 14px; line-height: 1.45; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .lf-conn__msg.is-bad { color: var(--bad); }
-  .lf-conn__foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
-  .lf-conn__link { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; margin: -6px -10px; border: 0; border-radius: 999px; background: none; font: inherit; font-weight: 600; color: var(--brand-text); cursor: pointer; white-space: nowrap;
-    transition: background var(--dur) ease, color var(--dur) ease; }
+  /* ------------------------------------------------------------------ Source connections: one card, one row per connection.
+     The name is a stretched button (the whole row opens the details: message, exact last success, its rows, its settings);
+     'See failed rows' is its own button above it, so no control sits inside another. */
+  .lf-crows { list-style: none; margin: 0; padding: 0; }
+  .lf-ci + .lf-ci { border-top: 1px solid var(--line); }
+  .lf-crow { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-radius: 12px; }
+  .lf-crow__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  /* the health pill sits on the name line, so the lines under it get the whole width ('Last success 20 min ago' stays one line at 320) */
+  .lf-crow__top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; min-height: 26px; }
+  .lf-crow__n { min-width: 0; padding: 0; border: 0; background: none; font: 600 15px/1.3 var(--font-text); color: var(--ink); text-align: left; cursor: pointer; overflow-wrap: anywhere; transition: color var(--dur) ease; }
+  .lf-crow__n.stretch::after { border-radius: 12px; }
+  .lf-crow__s { margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+  .lf-crow__m { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .lf-crow__m.is-bad { color: var(--bad); }
+  .lf-crow__cue { color: var(--brand-text); font-weight: 600; }
+  .lf-crow > .ic { flex: none; width: 18px; height: 18px; color: var(--muted); transition: color var(--dur) ease; }
+  @media (hover: hover) { .lf-crow:hover .lf-crow__n { color: var(--brand-text); } .lf-crow:hover > .ic { color: var(--ink); } }
+  .lf-crow:active > .ic { color: var(--ink); }
+  .lf-crow__acts { margin: 2px 0 0; }
+  .lf-conn__link { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; margin: -4px -10px; border: 0; border-radius: 999px; background: none;
+    font: inherit; font-size: 13.5px; font-weight: 600; color: var(--brand-text); cursor: pointer; white-space: nowrap; transition: background var(--dur) ease, color var(--dur) ease; }
   @media (hover: hover) { .lf-conn__link:hover { background: var(--brand-tint); color: var(--brand-text-hover); } }
-  .lf-when { cursor: default; text-decoration: underline dotted var(--line-2); text-underline-offset: 3px; }
   .lf-icsq { width: 40px; height: 40px; border-radius: 12px; }
   .lf-icsq .ic { width: 18px; height: 18px; }
   .lf-pill { min-width: 64px; justify-content: center; }
-  .lf-pill--grey { background: var(--tile); color: var(--ink-2); }
-
-  .lf-note { display: flex; align-items: flex-start; gap: 10px; margin-top: 12px; font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); }
-  .lf-note .ic { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--muted); }
-  .lf-note a { color: var(--brand-text); font-weight: 600; border-radius: 6px; white-space: nowrap; }
+  /* the instant-delivery note belongs to Facebook: it sits right under the Facebook row */
+  /* an info note (look A: info = blue): the soft blue pastel with a lit edge, never a grey well on the health wash */
+  .lf-note { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--blue-50); box-shadow: inset 0 0 0 1px var(--blue-100); font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); }
+  .lf-note .ic { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--blue-ink); }
+  .lf-note > span { min-width: 0; max-width: 110ch; }
+  .lf-note a { color: var(--brand-text); font-weight: 600; border-radius: 6px; }
   .lf-note a:hover { color: var(--brand-text-hover); text-decoration: underline; text-underline-offset: 3px; }
 
-  /* connections: phone card rows */
-  .lf-crows { list-style: none; margin: 0; padding: 0; }
-  .lf-crow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 0; border: 0; background: none; text-align: left; color: var(--ink); font: inherit; cursor: pointer; border-radius: 12px; }
-  .lf-crows > li + li { border-top: 1px solid var(--line); }
-  .lf-crow__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .lf-crow__n { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
-  .lf-crow__s { font-size: 14px; line-height: 1.35; color: var(--muted); }
-  .lf-crow__m { font-size: 14px; line-height: 1.4; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .lf-crow__m.is-bad { color: var(--bad); }
-  .lf-crow > .ic { flex: none; width: 18px; height: 18px; color: var(--muted); }
-  @media (hover: hover) { .lf-crow:hover .lf-crow__n { color: var(--brand-text); } .lf-crow:hover > .ic { color: var(--ink); } }
-  .lf-conncard .card__foot .lf-note { margin-top: 0; }
-  .sheet-action:disabled { cursor: default; opacity: .55; background: none; }
+  /* connection details sheet */
   .lf-sheetmsg { font-size: 15px; line-height: 1.5; color: var(--ink-2); }
   .lf-sheetmsg.is-bad { color: var(--bad); }
   .lf-sheetdl { margin-top: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; font-size: 14px; }
   .lf-sheetdl dt { color: var(--muted); }
   .lf-sheetdl dd { margin: 0; color: var(--ink); font-weight: 500; }
+  .lf-nw { white-space: nowrap; }
   .lf-sheetacts { margin: 20px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
   .lf-sheetacts .sheet-action { margin: 0 -14px; width: calc(100% + 28px); min-height: 56px; }   /* icons line up with the text above; the hover fill keeps its own inset */
   .lf-sheetacts .lf-act--fail .sheet-action__ic { background: var(--bad-tint); color: var(--bad); }
 
-  /* Today: laptop figures joined by one line; phone sideways strip of tiles */
-  .lf-figs.strip { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; gap: 0; }
-  .lf-fig { min-width: 0; padding: 0 20px; display: flex; flex-direction: column; gap: 8px; }
-  .lf-fig:first-child { padding-left: 0; }
-  .lf-fig + .lf-fig { border-left: 1px solid var(--line); }
-  .lf-fig__l { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lf-fig__n { font: 600 36px/1 var(--font-title); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+  /* ------------------------------------------------------------------ Today: the line, then one figure per channel (a legend);
+     phone: a two-column grid of tiles (every figure in view, nothing to swipe) */
+  .lf-figs { list-style: none; margin: 0; padding: 0; }
+  .lf-fig { min-width: 0; }
+  .lf-fig__l { display: flex; align-items: flex-start; gap: 8px; min-width: 0; font-size: 14px; line-height: 1.3; font-weight: 500; color: var(--ink-2); overflow-wrap: break-word; }
+  .lf-fig__l .lf-dot { margin-top: calc((1.3em - 10px) / 2); }
+  .lf-fig__nrow { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .lf-fig__n { font: 600 20px/1.2 var(--font-title); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); }
   .lf-fig--hour .lf-fig__n { color: var(--brand-text); }
+  .lf-fig__f { font-size: 13px; font-weight: 500; color: var(--bad); white-space: nowrap; }
   .lf-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--muted); }
   .lf-c1 { background: var(--chart-1); color: var(--chart-1); } .lf-c2 { background: var(--chart-2); color: var(--chart-2); }
   .lf-c3 { background: var(--chart-3); color: var(--chart-3); } .lf-c4 { background: var(--ink-2); color: var(--ink-2); } .lf-c5 { background: var(--muted); color: var(--muted); }
-  .lf-line { position: relative; width: calc(100% * (var(--n, 4) - 1) / var(--n, 4) - 20px); margin-top: 22px; height: 10px; border-radius: 999px; display: flex; background: repeating-linear-gradient(135deg, #E1E4EA 0 4px, #F1F3F6 4px 8px); }
+  .lf-line { position: relative; display: flex; height: 10px; margin: 0 0 10px; border-radius: 999px; background: repeating-linear-gradient(135deg, var(--line-solid) 0 4px, var(--tile-solid) 4px 8px); }
   .lf-line span { position: relative; height: 100%; }
   .lf-line span:first-child { border-radius: 999px 0 0 999px; }
   .lf-line span:last-child { border-radius: 0 999px 999px 0; }
   .lf-line span:only-child { border-radius: 999px; }
-  .lf-line span + span::before { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: #fff; }
+  .lf-line span + span::before { content: ''; position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--card); }
   .lf-line span.lf-failpart { background: repeating-linear-gradient(135deg, var(--bad) 0 3px, var(--bad-tint) 3px 6px); }
-  .lf-fig__f { font-size: 13px; font-weight: 500; color: var(--bad); white-space: nowrap; }
-  .lf-fig__nrow { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-  .lf-today__empty { font-size: 14px; color: var(--muted); }
+  .lf-today__empty { margin: 0; font-size: 14px; color: var(--muted); }
+  @media (min-width: 768px) {
+    .lf-fig { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
+    .lf-fig__nrow { flex: none; flex-direction: row-reverse; gap: 10px; }   /* '1 failed' left of its figure, the figures in one right-aligned column */
+    .lf-fig--hour { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+  }
 
-  /* Incoming Stream */
+  /* ------------------------------------------------------------------ Incoming stream */
   .lf-stream .card__head { align-items: flex-start; }
-  .lf-stream .card__title .lf-filt { color: var(--brand-text); }
-  .lf-sub { display: inline-flex; align-items: center; gap: 4px; }
   .lf-src { gap: 8px; }
   .lf-src .ic { width: 16px; height: 16px; }
-  .lf-clear { width: 40px; min-width: 40px; }
-  .lf-list { list-style: none; margin: 0; padding: 0; }
-  .lf-ev { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; grid-template-areas: 'badge main act'; gap: 4px 16px; align-items: start; padding: 14px 0; border-top: 1px solid var(--line); }
+  .lf-list { list-style: none; margin: 0; padding: 0; container: lf-list / inline-size; }
+  /* laptop / tablet row: status | name + time, then phone, channel, page, error | action. Every row is two lines
+     unless its chips truly need a third; the time sits on the name line (no lone time on a line of its own) */
+  .lf-ev { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; grid-template-areas: 'badge main act'; column-gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
   .lf-ev:first-child { border-top: 0; padding-top: 4px; }
-  .lf-ev__badge { grid-area: badge; padding-top: 1px; }
+  .lf-ev__badge { grid-area: badge; align-self: start; padding-top: 1px; }
   .lf-ev__badge .badge { min-width: 96px; justify-content: center; }
   /* Processed is the normal case: a quiet dot and word, so the Failed / Duplicate / Merged pills stand out */
-  .lf-ok { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding-left: 4px; font-size: 13px; color: var(--muted); }
+  .lf-ok { display: inline-flex; align-items: center; gap: 8px; min-height: 26px; padding-left: 4px; font-size: 13px; color: var(--muted); }
   .lf-ok::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex: none; }
   .lf-retried { color: var(--ink-2); font-weight: 500; }
-  .lf-ev__time { grid-area: time; }
-  .lf-ev__main { grid-area: main; min-width: 0; }
-  .lf-ev__act { grid-area: act; align-self: center; display: flex; justify-content: flex-end; }
-  .lf-ev__sum { font-weight: 600; font-size: 15px; line-height: 1.4; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lf-ph { color: var(--ink-2); font-weight: 500; }
-  .lf-ev__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; font-size: 13px; color: var(--muted); min-width: 0; }
+  .lf-ev__main { grid-area: main; min-width: 0; }
+  .lf-ev__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; min-width: 0; }
+  .lf-ev__sum { margin: 0; min-width: 0; font-weight: 600; font-size: 15px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+  .lf-ev__time { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .lf-ev__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 0; font-size: 13px; color: var(--muted); min-width: 0; }
   .lf-ev__meta .badge { min-height: 22px; font-size: 12px; padding: 0 8px; }
-  .lf-err { color: var(--bad); font-weight: 500; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lf-ev__meta:empty { display: none; }   /* counsellor: a channel row with no chip or phone left on this line */
+  .lf-err { color: var(--bad); font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
   .lf-tnum { font-variant-numeric: tabular-nums; }
+  .lf-ev__act { grid-area: act; display: flex; justify-content: flex-end; }
   .lf-go { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; color: var(--brand-text); font-weight: 600; font-size: 14px; white-space: nowrap;
     transition: background var(--dur) ease, color var(--dur) ease; }
   @media (hover: hover) { .lf-go:hover { background: var(--brand-tint); color: var(--brand-text-hover); } }
   .lf-go .ic { width: 16px; height: 16px; }
-  .lf-call { flex: none; }
-  .lf-stream .lf-empty { padding: 28px 12px 12px; box-shadow: none; border-radius: 0; }
+  /* a wide stream (1920 laptop): one line per event, in columns, so the action is not 900 px away from the name */
+  @container lf-list (min-width: 1000px) {
+    .lf-ev { grid-template-columns: 104px minmax(0, 1fr) minmax(0, 1.6fr) 184px 200px; grid-template-areas: 'badge sum meta time act'; }
+    .lf-ev__main, .lf-ev__head { display: contents; }
+    .lf-ev__badge { align-self: center; padding-top: 0; }
+    .lf-ev__sum { grid-area: sum; }
+    .lf-ev__meta { grid-area: meta; margin: 0; }
+    .lf-ev__time { grid-area: time; }
+    .lf-go { white-space: normal; text-align: right; }
+  }
 
-  /* phone */
+  /* touch at tablet / Desktop site width: every control a 44 px target (the phone block below does the same under 768) */
+  @media (pointer: coarse) {
+    .lf-go { min-height: 44px; }
+    .lf-ev__act .btn { min-height: 44px; }
+    .lf-conn__link { min-height: 44px; margin-block: -10px; }
+    .lf-note a { display: inline-flex; align-items: center; min-height: 44px; }
+  }
+
+  /* ------------------------------------------------------------------ phone */
   @media (max-width: 767.98px) {
-    .lf-block { margin-bottom: 12px; }
     .lf-phonebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -6px 0 12px; }
     .lf-phonebar .lf-upd { white-space: normal; font-size: 14px; }
     .lf-phonebar .btn--icon .ic { width: 20px; height: 20px; color: var(--ink-2); }
-    .lf-phonebar .lf-upd.is-busy { color: var(--ink); font-weight: 500; }
-    .lf-figs.strip { display: flex; margin: 0 calc(-1 * var(--pad-card)); padding: 2px var(--pad-card) 4px; overflow-x: auto; gap: 10px; }
-    .lf-fig, .lf-fig:first-child { flex: none; width: auto; min-width: 132px; padding: 12px 14px; border-radius: var(--r-tile); background: var(--tile); gap: 10px; }
-    .lf-fig + .lf-fig { border-left: 0; }
-    .lf-fig__n { font-size: 28px; }
-    .lf-srcrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 14px; margin-bottom: 8px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-    .lf-srcrow__l { color: var(--muted); font-size: 14px; }
-    .lf-srcrow { padding-top: 8px; padding-bottom: 8px; }
+    .lf-crow { min-height: 64px; padding: 10px 0; }
+    .lf-crow__s { font-size: 14px; }
+    .lf-crow .lf-pill { min-width: 0; }
+    .lf-note a { white-space: normal; }
+    /* Today tiles */
+    .lf-figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .lf-figs .lf-dot { display: none; }   /* the dots are the line chart's legend, and a phone has no chart */
+    /* look A tile recipe: untoned = the lit-white neutral tile (a channel count has no status meaning); Last hour carries
+       tone--leads (fresh arrivals = leads, blue), so its tile is the blue pastel */
+    .lf-fig { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: var(--r-tile); background: var(--tone-fill); box-shadow: var(--tone-edge); }
+    .lf-fig__nrow { flex-wrap: wrap; }
+    .lf-fig__n { font-size: 28px; line-height: 1; }
+    /* an odd last tile (Last hour after an even number of channels) takes the whole row, as one line: label left, figure right */
+    .lf-fig--hour:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+    /* source filter row + a one-tap clear when filtered */
+    .lf-srcbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .lf-srcrow { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
     .lf-srcrow__v { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }   /* wraps, never cut: 'Landing page · Failed only' */
     .lf-srcrow > .ic { width: 18px; height: 18px; color: var(--muted); flex: none; }
-    .lf-srcrow:active { background: var(--tile); }
-    .lf-ev { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'badge time' 'main main' 'act act'; gap: 8px 10px; padding: 16px 0; }
-    .lf-ev:first-child { padding-top: 8px; }
+    .lf-srcrow > .ic.lf-srcrow__ic { color: var(--ink-2); }   /* the filter icon, as on the laptop Source pill (the word 'Source:' cost a line at 320) */
+    .lf-srcrow:active { background: var(--tile-solid); }
+    /* event card: status · time / name (opens the lead) + Call / phone, channel, page, error / Merged into or Retry */
+    .lf-ev { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'badge time' 'main main' 'act act'; column-gap: 10px; padding: 12px 0; }
+    .lf-ev:first-child { padding-top: 4px; }
+    .lf-ev__badge { align-self: center; padding-top: 0; }
     .lf-ev__badge .badge { min-width: 0; }
-    .lf-ev__time { align-self: center; justify-self: end; font-size: 13px; color: var(--muted); text-align: right; }
-    .lf-ev__sum { white-space: normal; overflow-wrap: anywhere; font-size: 16px; line-height: 1.4; }
+    .lf-ev > .lf-ev__time { grid-area: time; justify-self: end; text-align: right; white-space: normal; }
+    .lf-ev__head { flex-wrap: nowrap; align-items: center; gap: 8px; margin-top: 2px; }
+    .lf-ev__name { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 4px; border-radius: 10px; color: var(--ink); }
+    .lf-ev__name .ic { flex: none; width: 18px; height: 18px; color: var(--muted); }
+    .lf-ev__name:active .ic { color: var(--ink); }
+    .lf-ev__head > .lf-ev__sum { flex: 1; min-height: 44px; display: flex; align-items: center; }   /* a row with no lead to open (failed, merged): the name, Call still at the right */
+    .lf-ev__sum { font-size: 16px; line-height: 1.35; }
+    .lf-ev__meta { margin-top: 0; }
     .lf-ok { min-height: 26px; padding-left: 2px; font-size: 14px; }
     .lf-ev__meta .badge { min-height: 26px; font-size: 13px; }
-    .lf-err { white-space: normal; overflow-wrap: anywhere; flex-basis: 100%; font-size: 14px; }
-    /* phone action row: the lead link on the left, Call (its own 44 px button, never a link inside the wrapped text) on the right */
-    .lf-ev__act { justify-content: space-between; align-items: center; gap: 12px; }
-    .lf-ev__act .btn { min-height: 44px; }
-    .lf-ev__act > .btn:only-child { width: 100%; }
-    /* a compact text link, not a tinted slab: only Retry (a real action) keeps the full-width button */
+    .lf-err { flex-basis: 100%; font-size: 14px; }
+    .lf-call { flex: none; }
+    .lf-ev__act { justify-content: flex-start; margin-top: 8px; }
+    .lf-ev__act > .btn:only-child { width: 100%; min-height: 44px; }
     .lf-go { min-height: 44px; padding: 0; border-radius: 8px; font-size: 15px; white-space: normal; }
-    .lf-crow .lf-pill { min-width: 0; }
+    .lf-note a { display: inline-flex; align-items: center; min-height: 44px; }
   }
-  /* narrow phones: the whole row is the button, so the chevron goes and 'Last success 20 min ago' keeps one line */
+  /* narrow phones keep the chevron (the row opens the details), only smaller */
   @media (max-width: 379.98px) {
-    .lf-crow > .ic { display: none; }
+    .lf-crow { gap: 10px; }
+    .lf-crow > .ic { width: 16px; height: 16px; }
   }
-  @media (hover: hover) and (max-width: 767.98px) { .lf-srcrow:hover { background: var(--tile); } }
+  @media (hover: hover) and (max-width: 767.98px) {
+    .lf-srcrow:hover { background: var(--tile-solid); }
+    .lf-ev__name { transition: color var(--dur) ease; }
+    .lf-ev__name:hover, .lf-ev__name:hover .lf-ev__sum { color: var(--brand-text); }
+    .lf-ev__name:hover .ic { color: var(--brand-text); }
+  }
 </style>
 </head>
 <body>
@@ -185,10 +243,12 @@
   </header>
   <div class="lf-phonebar only-phone" id="lf-phonebar"></div>
 
-  <div id="lf-body" data-state-host data-skeleton="tiles" data-error-title="Couldn't load the live feed" data-error-text="The feed did not answer. No lead is lost: they keep arriving and show here once it loads.">
-    <section class="lf-block" aria-labelledby="lf-conn-h" id="lf-conn-wrap"></section>
-    <section class="card lf-block lf-today" aria-labelledby="lf-today-h" id="lf-today"></section>
-    <section class="card lf-stream" aria-labelledby="lf-stream-h" id="lf-stream"></section>
+  <div id="lf-body" data-state-host data-skeleton="list" data-error-title="Couldn't load the live feed" data-error-text="The feed did not answer. No lead is lost: they keep arriving and show here once it loads.">
+    <div class="lf-rail" id="lf-rail">
+      <section class="card card--lit lf-conncard" aria-labelledby="lf-conn-h" id="lf-conn-wrap"></section>
+      <section class="card card--glass lf-today" aria-labelledby="lf-today-h" id="lf-today"></section>
+    </div>
+    <section class="card lf-stream wash--leads" aria-labelledby="lf-stream-h" id="lf-stream"></section>
   </div>
 </main>
 
@@ -205,20 +265,24 @@
 
   /* ------------------------------------------------------------------ live words */
   /* source filter options, same order as live (LiveFeed.tsx:61-70) */
+  /* i = the channel's own icon in the picker (the same icons as the connection rows), so each option is told apart at a glance */
   var SOURCES = [
-    { v: 'facebook', l: 'Facebook' }, { v: 'sheet', l: 'Website form (Sheet)' }, { v: 'landing', l: 'Landing page' },
-    { v: 'whatsapp', l: 'WhatsApp form' }, { v: 'website', l: 'Website' }, { v: 'csv', l: 'CSV import' }, { v: 'api', l: 'API' }, { v: 'test', l: 'Test' }
+    { v: 'facebook', l: 'Facebook', i: 'megaphone' }, { v: 'sheet', l: 'Website form (Sheet)', i: 'list' }, { v: 'landing', l: 'Landing page', i: 'globe' },
+    { v: 'whatsapp', l: 'WhatsApp form', i: 'whatsapp' }, { v: 'website', l: 'Website', i: 'monitor' }, { v: 'csv', l: 'CSV import', i: 'import' }, { v: 'api', l: 'API', i: 'link' }, { v: 'test', l: 'Test', i: 'flag' }
   ];
   /* summary channel labels (ingestionService.js SOURCE_LABEL) */
   var CHANNEL = { facebook: 'Facebook Lead Ads', sheet: 'Website form', website: 'Website form', landing: 'Landing page', test: 'Test lead', api: 'API', whatsapp: 'WhatsApp', csv: 'CSV import' };
   /* meta-line source badge words (components/ui/Badge.tsx) */
   var SRC_BADGE = { facebook: 'Facebook', sheet: 'Website', website: 'Website', landing: 'Landing', whatsapp: 'WhatsApp form', csv: 'CSV', api: 'API', test: 'Test', manual: 'Manual' };
-  var HEALTH = { ok: { w: 'OK', c: 'badge--good' }, stale: { w: 'Stale', c: 'badge--warn' }, error: { w: 'Error', c: 'badge--bad' }, never: { w: 'Never', c: 'lf-pill--grey' }, off: { w: 'Off', c: 'badge--warn' } };
-  var EV = { received: { w: 'Received', c: 'badge--blue' }, processed: { w: 'Processed', c: 'badge--good' }, duplicate: { w: 'Duplicate', c: 'badge--warn' }, failed: { w: 'Failed', c: 'badge--bad' } };
-  var CONN = { facebook: { n: 'Facebook', d: 'Both pages', i: 'megaphone' }, sheet: { n: 'Sheet', d: 'Website form', i: 'list' }, landing: { n: 'Landing', d: 'Landing pages', i: 'globe' } };
+  var HEALTH = { ok: { w: 'OK', c: 'badge--good' }, stale: { w: 'Stale', c: 'badge--warn' }, error: { w: 'Error', c: 'badge--bad' }, never: { w: 'Never', c: '' }, off: { w: 'Off', c: 'badge--warn' } };
+  var EV = { received: { w: 'Received', c: 'badge--blue' }, processed: { w: 'Processed', c: 'badge--good' }, duplicate: { w: 'Duplicate', c: '' }, failed: { w: 'Failed', c: 'badge--bad' } };
+  /* n = row name, d = what it covers, t = the details sheet title (n and d in one, never 'Landing · Landing pages') */
+  var CONN = { facebook: { n: 'Facebook', d: 'Both pages', t: 'Facebook · both pages', i: 'megaphone' }, sheet: { n: 'Sheet', d: 'Website form', t: 'Sheet · website form', i: 'list' }, landing: { n: 'Landing', d: 'Landing pages', t: 'Landing pages', i: 'globe' } };
   var PAGE_CITY = { 1: 'Karnal', 2: 'Chandigarh' };
   var DOTS = { facebook: 'lf-c1', sheet: 'lf-c2', whatsapp: 'lf-c3', landing: 'lf-c4', test: 'lf-c5', website: 'lf-c2', csv: 'lf-c5', api: 'lf-c5' };
   var STREAM_SUB_FULL = 'Every channel — Facebook, website form, WhatsApp form, API, test and CSV imports. Auto-refreshes every 10 seconds';
+  var TODAY_TIP = 'Every delivery from a connected channel today, failed ones included. Leads typed in by hand are not counted here.';
+  var TIP_OK = '(i) button: 22 px drawn, its hit area is 44 px through the shared .tip::before';
   /* where each connection is set up (settings.html section / card aliases) */
   var CONN_SETTINGS = { facebook: 'settings.html#facebook', sheet: 'settings.html#website', landing: 'settings.html#landing' };
   var TEST_NAMES = ['Aarav Bhardwaj', 'Ishita Malhotra', 'Kunal Dua', 'Sakshi Rawat'];
@@ -329,28 +393,33 @@
     if (scoped()) return CHANNEL[e.source] || e.source;              /* counsellor: the channel only (liveFeedService.js:65) */
     return e.name || 'Unknown';
   }
-  /* phone: Call is its own 44 px button in the action row (a link inside the wrapped summary could not be 44 px without covering the lines around it) */
-  function callHtml(e) {
-    if (scoped() || !e.phone) return '';
-    return link(F.tel(e.phone), 'btn lf-call', H.icon('phone') + '<span>Call</span>', ' aria-label="Call ' + esc(e.name || 'this number') + ', ' + esc(F.phone(e.phone)) + '"');
-  }
 
   /* ------------------------------------------------------------------ head tools (laptop) and phone bar */
-  function updatedText() { return online() ? 'Updated ' + F.time(D.NOW) + ' · every 10 s' : 'Offline · paused'; }
+  /* the status line never says "Updated" while the page shows its loading or error block */
+  function pageState() { return H.state && H.state.current ? H.state.current() : ''; }
+  function updatedText() {
+    var st = pageState();
+    if (st === 'loading') return 'Loading…';
+    if (st === 'error') return 'Not updated';
+    return online() ? 'Updated ' + F.time(D.NOW) + ' · every 10 s' : 'Offline · paused';
+  }
+  function stale() { var st = pageState(); return st === 'loading' || st === 'error'; }
   function renderTools() {
     var admin = isAdmin(), sm = sheetMode();
-    var h = '<span class="lf-upd" id="lf-upd"><span class="lf-pulse" aria-hidden="true"></span><span data-lf-updated>' + esc(updatedText()) + '</span></span>';
+    /* both widths say what is running: the laptop sync button only spins (the shared .btn.is-loading hides its label), so the
+       status line names the sync, and the other sync button is greyed for that reason */
+    var busy = S.syncing, txt = busy ? 'Syncing ' + SYNC_NAME[busy] + '…' : updatedText();
+    var h = '<span class="lf-upd' + (busy ? ' is-busy' : stale() ? ' is-stale' : '') + '" id="lf-upd" role="status"' + (busy ? ' aria-busy="true"' : '') + '><span class="lf-pulse" aria-hidden="true"></span><span data-lf-updated>' + esc(txt) + '</span></span>';
     if (admin) {
-      h += syncBtn('facebook', 'Sync Facebook');
+      h += '<span class="lf-btns">' + syncBtn('facebook', 'Sync Facebook');
       if (sm !== 'webhook') h += syncBtn('sheet', 'Sync Sheet');
       /* a plain button, as on live (LiveFeed.tsx:920): one action does not need a ⋯ menu */
-      h += '<button class="btn" type="button" id="lf-test" data-test-lead data-tip="' + esc(TEST_NOTE) + '" data-online-only' + (online() ? '' : ' disabled') + '>' + H.icon('plus-square') + '<span>Send Test Lead</span></button>';
+      h += '<button class="btn" type="button" id="lf-test" data-test-lead data-tip="' + esc(TEST_NOTE) + '" data-online-only' + (online() ? '' : ' disabled') + '>' + H.icon('plus-square') + '<span>Send Test Lead</span></button></span>';
     }
     setHtml(document.getElementById('lf-tools'), h);
-    /* phone: the bar says when a sync is running (the laptop buttons spin; they are hidden on phone) */
-    var busy = S.syncing, txt = busy ? 'Syncing ' + SYNC_NAME[busy] + '…' : online() ? 'Updated ' + F.time(D.NOW) + ' · refreshes every 10 s' : 'Offline · paused';
+    /* phone: the same words in the bar under the title (the laptop buttons are hidden on phone; Sync lives in the ⋯) */
     setHtml(document.getElementById('lf-phonebar'),
-      '<span class="lf-upd' + (busy ? ' is-busy' : '') + '" role="status"' + (busy ? ' aria-busy="true"' : '') + '><span class="lf-pulse" aria-hidden="true"></span><span data-lf-updated>' + esc(txt) + '</span></span>' +
+      '<span class="lf-upd' + (busy ? ' is-busy' : stale() ? ' is-stale' : '') + '" role="status"' + (busy ? ' aria-busy="true"' : '') + '><span class="lf-pulse" aria-hidden="true"></span><span data-lf-updated>' + esc(txt) + '</span></span>' +
       '<button class="btn btn--icon btn--ghost' + (busy ? ' is-loading' : '') + '" type="button" id="lf-refresh" aria-label="' + (busy ? 'Sync running' : 'Refresh the feed') + '"' + (busy ? ' aria-busy="true" disabled' : ' data-tip="Refresh"') + '>' + H.icon('refresh') + '</button>');
     /* phone app bar ⋯ (owner/admin): a shell action, so it sits where every page's actions sit */
     var want = isAdmin() ? 1 : 0;
@@ -386,49 +455,53 @@
   }
 
   /* ------------------------------------------------------------------ connections */
-  function healthPill(st) { var m = HEALTH[st] || HEALTH.never; return '<span class="badge badge--dot lf-pill ' + m.c + '">' + m.w + '</span>'; }
-  function lastLine(s, tip) {
-    if (!s.last_success_at) return 'No successful sync yet';
-    return 'Last success ' + (tip ? '<span class="lf-when" tabindex="0" data-tip="' + esc(F.when(s.last_success_at)) + '">' + esc(F.ago(s.last_success_at)) + '</span>' : esc(F.ago(s.last_success_at)));
+  function healthPill(st) { var m = HEALTH[st] || HEALTH.never; return '<span class="badge badge--dot lf-pill' + (m.c ? ' ' + m.c : '') + '">' + m.w + '</span>'; }
+  function lastLine(s) {
+    return s.last_success_at ? 'Last success ' + esc(F.ago(s.last_success_at)) : 'No successful sync yet';
   }
   function noteHtml() {
     if (!isAdmin() || !INSTANT) return '';
     return '<p class="lf-note">' + H.icon('info') + '<span>' + esc(INSTANT) + ' is not sending these leads the moment they are submitted — they are being picked up by the 5-minute sync instead, which is why they arrive several at a time. Nothing is lost. ' +
-      link(CONN_SETTINGS.facebook, '', 'Turn on instant delivery in Settings →') + '</span></p>';
+      link(CONN_SETTINGS.facebook, '', 'Turn on instant delivery in Settings&nbsp;→') + '</span></p>';
+  }
+  /* one row per connection, the same markup at every width (LiveFeed.tsx:369-412 shows the message on its own line).
+     The name is a stretched button: the whole row opens the details (message, exact last success, its rows, its settings).
+     An error row with failed deliveries also says so: on phone as a brand-coloured cue in the message, on wider screens as
+     its own 'See failed rows' button (one click, as before). The Facebook note sits under the Facebook row. */
+  function connRow(s) {
+    var c = CONN[s.source], bad = s.status === 'error', nFail = bad ? failedOf(s.source) : 0;
+    var failWords = nFail ? F.num(nFail) + ' failed ' + F.plural(nFail, 'delivery', 'deliveries') : '';
+    var sq = 'icsq icsq--sm lf-icsq' + (bad ? ' icsq--bad' : s.status === 'stale' || s.status === 'off' ? ' icsq--warn' : '');
+    var label = c.n + ' (' + c.d + '), ' + (HEALTH[s.status] || HEALTH.never).w + (failWords ? ', ' + failWords : '') + '. Show details';
+    var cue = failWords ? '<span class="lf-crow__cue only-phone">' + (s.message ? ' · ' : '') + '<span class="lf-nw">' + failWords + '</span></span>' : '';
+    var msg = s.message ? '<p class="lf-crow__m' + (bad ? ' is-bad' : '') + '">' + esc(s.message) + cue + '</p>' : (cue ? '<p class="lf-crow__m only-phone">' + cue + '</p>' : '');
+    return '<li class="lf-ci"><div class="lf-crow">' +
+      '<span class="' + sq + '">' + H.icon(c.i) + '</span>' +
+      '<div class="lf-crow__t"><div class="lf-crow__top"><button class="lf-crow__n stretch" type="button" data-conn="' + s.source + '" aria-haspopup="dialog" aria-label="' + esc(label) + '">' + esc(c.n) + '</button>' + healthPill(s.status) + '</div>' +
+        msg + '<p class="lf-crow__s">' + lastLine(s) + '</p>' +
+        (nFail ? '<p class="lf-crow__acts hide-phone"><button class="lf-conn__link" type="button" data-see-failed="' + s.source + '">See failed rows</button></p>' : '') +
+      '</div>' + H.icon('chevron-right') + '</div>' +
+      (s.source === 'facebook' ? noteHtml() : '') + '</li>';
+  }
+  /* the card head says the health at a glance (look A wash, by meaning): rose when any connection is in error, green
+     when every one is OK; Stale / Off / Never leave it plain (amber means DUE only) */
+  function healthWash(wrap, list) {
+    var err = list.some(function (s) { return s.status === 'error'; }), ok = list.length && list.every(function (s) { return s.status === 'ok'; });
+    wrap.classList.toggle('wash--bad', err); wrap.classList.toggle('wash--good', !err && !!ok);
   }
   function renderConns() {
     var wrap = document.getElementById('lf-conn-wrap'), list = sources();
-    var head = '<div class="lf-sec hide-phone"><h2 class="lf-sec__t" id="lf-conn-h">Source connections</h2><p class="lf-sec__s">Health of Facebook / Sheet ingestion</p></div>';
+    healthWash(wrap, list);
+    var head = '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="lf-conn-h">Source connections</h2><p class="card__sub">Health of Facebook / Sheet ingestion</p></div></div>';
     if (!list.length) {
       setHtml(wrap, head + stateBlock('settings', 'No sources configured', 'Connect Facebook or Sheet in Settings', ''));
       return;
     }
-    var cards = list.map(function (s) {
-      var c = CONN[s.source];
-      return '<article class="card lf-conn">' +
-        '<div class="lf-conn__top"><span class="icsq lf-icsq' + (s.status === 'error' ? ' icsq--bad' : s.status === 'stale' || s.status === 'off' ? ' icsq--warn' : '') + '">' + H.icon(c.i) + '</span>' +
-        '<div class="lf-conn__id"><h3 class="lf-conn__name">' + esc(c.n) + '</h3><p class="lf-conn__desc">' + esc(c.d) + '</p></div>' + healthPill(s.status) + '</div>' +
-        (s.message ? '<p class="lf-conn__msg' + (s.status === 'error' ? ' is-bad' : '') + '" title="' + esc(s.message) + '">' + esc(s.message) + '</p>' : '') +
-        '<div class="lf-conn__foot"><span>' + lastLine(s, true) + '</span>' +
-          (s.status === 'error' && failedOf(s.source) ? '<button class="lf-conn__link" type="button" data-see-failed="' + s.source + '">See failed rows</button>' : '') + '</div></article>';
-    }).join('');
-    var rows = list.map(function (s) {
-      var c = CONN[s.source];
-      return '<li><button class="lf-crow" type="button" data-conn="' + s.source + '" aria-label="' + esc(c.n + ', ' + (HEALTH[s.status] || HEALTH.never).w + '. Show details') + '">' +
-        '<span class="icsq icsq--sm lf-icsq' + (s.status === 'error' ? ' icsq--bad' : s.status === 'stale' || s.status === 'off' ? ' icsq--warn' : '') + '">' + H.icon(c.i) + '</span>' +
-        '<span class="lf-crow__t"><span class="lf-crow__n">' + esc(c.n) + '</span>' +
-          (s.message ? '<span class="lf-crow__m' + (s.status === 'error' ? ' is-bad' : '') + '">' + esc(s.message) + '</span>' : '') +   /* phone: the message gets its own line (LiveFeed.tsx:369-412) */
-          '<span class="lf-crow__s">' + lastLine(s, false) + '</span></span>' +
-        healthPill(s.status) + H.icon('chevron-right') + '</button></li>';
-    }).join('');
-    var note = noteHtml();
-    setHtml(wrap, head + '<div class="lf-conns hide-phone">' + cards + '</div>' + (note ? '<div class="hide-phone">' + note + '</div>' : '') +
-      '<div class="card lf-conncard only-phone"><div class="card__head"><div class="card__titles"><h2 class="card__title">Source connections</h2><p class="card__sub">Health of Facebook / Sheet ingestion</p></div></div>' +
-      '<ul class="lf-crows">' + rows + '</ul>' + (note ? '<div class="card__foot">' + note + '</div>' : '') + '</div>');
+    setHtml(wrap, head + '<ul class="lf-crows">' + list.map(connRow).join('') + '</ul>');
   }
   /* failed rows of a source in the latest 50 (what the stream can show) */
   function failedOf(src) { return allEvents().slice(0, 50).filter(function (e) { return e.source === src && e.status === 'failed'; }).length; }
-  /* phone: a connection row opens its details and the two ways on: its rows in the stream, and its settings (owner/admin) */
+  /* a connection row opens its details and the two ways on: its rows in the stream, and its settings (owner/admin) */
   function openConn(src) {
     var s = sources().filter(function (x) { return x.source === src; })[0]; if (!s) return;
     var c = CONN[src], nFail = failedOf(src);
@@ -438,12 +511,13 @@
     if (isAdmin()) acts.push({ k: 'settings', ic: 'settings', t: 'Open settings', sub: 'Where ' + c.n + ' is connected' });
     var body = (s.message ? '<p class="lf-sheetmsg' + (s.status === 'error' ? ' is-bad' : '') + '">' + esc(s.message) + '</p>' : '') +
       '<dl class="lf-sheetdl"><dt>Status</dt><dd>' + healthPill(s.status) + '</dd>' +
-      '<dt>Last success</dt><dd>' + (s.last_success_at ? esc(F.when(s.last_success_at)) + ' · ' + esc(F.ago(s.last_success_at)) : 'No successful sync yet') + '</dd></dl>' +
+      /* the relative part never breaks inside ('2 days' / 'ago') */
+      '<dt>Last success</dt><dd>' + (s.last_success_at ? esc(F.when(s.last_success_at)) + ' · <span class="lf-nw">' + esc(F.ago(s.last_success_at)) + '</span>' : 'No successful sync yet') + '</dd></dl>' +
       '<ul class="sheet-actions lf-sheetacts" role="list">' + acts.map(function (a) {
         var inner = '<span class="sheet-action__ic">' + H.icon(a.ic) + '</span><span>' + esc(a.t) + '<span class="sheet-action__sub">' + esc(a.sub) + '</span></span>';
         return '<li>' + (a.k === 'settings' ? '<a class="sheet-action" href="' + esc(CONN_SETTINGS[src]) + '">' + inner + '</a>' : '<button class="sheet-action' + (a.k === 'failed' ? ' lf-act--fail' : '') + '" type="button" data-conn-act="' + a.k + '">' + inner + '</button>') + '</li>';
       }).join('') + '</ul>';
-    var api = H.sheet({ title: c.n + ' · ' + c.d, body: body, size: 'sm',
+    var api = H.sheet({ title: c.t, body: body, size: 'sm',
       footer: '<button class="sheet-btn sheet-btn--block" type="button" data-sheet-close>Close</button>' });
     api.el.addEventListener('click', function (ev) {
       var b = ev.target.closest('[data-conn-act]'); if (!b) return;
@@ -455,14 +529,16 @@
   /* ------------------------------------------------------------------ Today */
   function renderToday() {
     var el = document.getElementById('lf-today'), c = counts();
-    /* arrivals, not leads: a failed delivery made no lead, so it is said once here and marked on its channel */
-    var head = '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="lf-today-h">Today</h2>' +
-      (c.total ? '<p class="card__sub">' + F.num(c.total) + ' ' + F.plural(c.total, 'arrival') + ' from connected channels' + (c.failed ? ' (' + F.num(c.failed) + ' failed)' : '') + '. Leads typed in by hand are not counted here.</p>' : '') + '</div></div>';
+    /* arrivals, not leads: a failed delivery made no lead, so it is said once here and marked on its channel.
+       The 'typed in by hand' rule is in the (i), not a second sentence under the title. */
+    var head = '<div class="card__head"><div class="card__titles"><div class="lf-titlerow"><h2 class="card__title" id="lf-today-h">Today</h2>' +
+        '<span class="lf-tipw" data-lc-ok="' + esc(TIP_OK) + '">' + H.tip.button(TODAY_TIP, 'About these figures') + '</span></div>' +
+      (c.total ? '<p class="card__sub">' + F.num(c.total) + ' ' + F.plural(c.total, 'arrival') + ' from connected channels' + (c.failed ? ' · <span class="lf-nw">' + F.num(c.failed) + ' failed</span>' : '') + '</p>' : '') + '</div></div>';
     if (!c.today.length) { setHtml(el, head + '<p class="lf-today__empty">No leads have arrived from a connected channel today</p>'); return; }
     var figs = c.today.map(function (x) {
-      return '<div class="lf-fig"><span class="lf-fig__l" title="' + esc(x.label) + '"><span class="lf-dot ' + (DOTS[x.source] || 'lf-c5') + '" aria-hidden="true"></span>' + esc(x.label) + '</span>' +
-        '<span class="lf-fig__nrow"><b class="lf-fig__n">' + F.num(x.count) + '</b>' + (x.failed ? '<span class="lf-fig__f">' + F.num(x.failed) + ' failed</span>' : '') + '</span></div>';
-    }).join('') + '<div class="lf-fig lf-fig--hour"><span class="lf-fig__l">Last hour</span><span class="lf-fig__nrow"><b class="lf-fig__n">' + F.num(c.last_hour) + '</b></span></div>';
+      return '<li class="lf-fig"><span class="lf-fig__l"><span class="lf-dot ' + (DOTS[x.source] || 'lf-c5') + '" aria-hidden="true"></span>' + esc(x.label) + '</span>' +
+        '<span class="lf-fig__nrow"><b class="lf-fig__n">' + F.num(x.count) + '</b>' + (x.failed ? '<span class="lf-fig__f">' + F.num(x.failed) + ' failed</span>' : '') + '</span></li>';
+    }).join('') + '<li class="lf-fig lf-fig--hour tone--leads"><span class="lf-fig__l">Last hour</span><span class="lf-fig__nrow"><b class="lf-fig__n">' + F.num(c.last_hour) + '</b></span></li>';
     /* one part per channel; its failed share is hatched red, so the line does not claim a lead that never came */
     var pct = function (n) { return (n / c.total * 100).toFixed(2) + '%'; };
     var line = c.today.map(function (x) {
@@ -471,56 +547,74 @@
       if (x.failed) h += '<span class="lf-failpart" style="width:' + pct(x.failed) + '"></span>';
       return h;
     }).join('');
-    /* the line shares the figures' column count, so it can end where the Last hour column starts */
-    setHtml(el, head + '<div class="strip lf-figs" style="--n:' + (c.today.length + 1) + '">' + figs + '</div>' +
-      '<div class="lf-line hide-phone" style="--n:' + (c.today.length + 1) + '" role="img" aria-label="' + esc(c.today.map(function (x) { return x.label + ' ' + x.count + (x.failed ? ' (' + x.failed + ' failed)' : ''); }).join(', ')) + '">' + line + '</div>');
+    /* wider screens: the line, then its legend (one figure per channel, Last hour under a hairline); phone: tiles */
+    setHtml(el, head + '<div class="lf-line hide-phone" role="img" aria-label="' + esc(c.today.map(function (x) { return x.label + ' ' + x.count + (x.failed ? ' (' + x.failed + ' failed)' : ''); }).join(', ')) + '">' + line + '</div>' +
+      '<ul class="lf-figs">' + figs + '</ul>');
   }
 
   /* ------------------------------------------------------------------ Incoming Stream */
   function stateBlock(icon, title, text, btn) {
     return '<div class="state-block lf-empty" role="status"><div class="state-ic">' + H.icon(icon, 'state-ic-svg') + '</div><h3 class="state-title">' + esc(title) + '</h3><p class="state-text">' + esc(text) + '</p>' + (btn || '') + '</div>';
   }
-  function actionHtml(e) {
+  /* the row's action. Phone: a row with a lead has none (its name line is the link); Merged into and Retry stay */
+  function actionHtml(e, dial) {
     if (e.merged_into) {
       var mn = scoped() ? 'lead #' + e.merged_into.lead_id : (e.merged_into.lead_name || 'lead #' + e.merged_into.lead_id);
       return link(leadHref(e.merged_into.lead_id), 'lf-go', 'Merged into ' + esc(mn) + ' →', ' data-tip="No new lead was created — this enquiry was matched to lead #' + e.merged_into.lead_id + ', already in the CRM"');
     }
-    if (e.lead_id) return link(leadHref(e.lead_id), 'lf-go', 'Open lead →', ' aria-label="Open lead ' + esc(scoped() ? '#' + e.lead_id : (e.lead_name || '#' + e.lead_id)) + '"');
+    if (e.lead_id) return dial ? '' : link(leadHref(e.lead_id), 'lf-go', 'Open lead →', ' aria-label="Open lead ' + esc(scoped() ? '#' + e.lead_id : (e.lead_name || '#' + e.lead_id)) + '"');
     if (isAdmin() && e.status === 'failed') {
       return '<button class="btn btn--sm" type="button" data-retry="' + e.id + '" data-online-only' + (online() ? '' : ' disabled') + ' data-tip="Feed this enquiry through ingestion again — safe to press twice, it is matched on its source id">' + H.icon('refresh') + '<span>Retry</span></button>';
     }
     return '';
   }
+  /* the time in words at every width ('20 min ago · 3:50 PM', or the date for older rows): nothing hides behind a hover tip */
+  function timeText(e) { return F.whenDay(e.received_at) === 'Today' ? F.ago(e.received_at) + ' · ' + F.time(e.received_at) : F.when(e.received_at); }
+  /* phone: Call is a 44 px icon button on the name line */
+  function callHtml(e) {
+    if (scoped() || !e.phone) return '';
+    return link(F.tel(e.phone), 'btn btn--icon lf-call', H.icon('phone'), ' aria-label="Call ' + esc(e.name || 'this number') + ', ' + esc(F.phone(e.phone)) + '" data-tip="Call"');
+  }
   function rowHtml(e, dial) {
-    var st = e.merged_into ? { w: 'Merged', c: 'badge--warn' } : (EV[e.status] || EV.received);
-    var full = F.when(e.received_at), ago = F.ago(e.received_at);
-    var page = e.source === 'facebook' && e.fb_page_slot ? '<span class="badge badge--outline">' + esc(PAGE_CITY[e.fb_page_slot]) + '</span>' : '';
-    var act = actionHtml(e) + (dial ? callHtml(e) : ''), sum = summary(e);
+    var st = e.merged_into ? { w: 'Merged', c: 'badge--blue' } : (EV[e.status] || EV.received);
     /* processed is the usual case: a quiet dot, so Failed / Duplicate / Merged stand out */
-    var stHtml = !e.merged_into && e.status === 'processed' ? '<span class="lf-ok">Processed</span>' : '<span class="badge ' + st.c + '">' + st.w + '</span>';
+    var stHtml = !e.merged_into && e.status === 'processed' ? '<span class="lf-ok">Processed</span>' : '<span class="badge' + (st.c ? ' ' + st.c : '') + '">' + st.w + '</span>';
+    var sum = summary(e), when = '<span class="lf-ev__time lf-tnum">' + esc(timeText(e)) + '</span>';
+    var page = e.source === 'facebook' && e.fb_page_slot ? '<span class="badge badge--outline">' + esc(PAGE_CITY[e.fb_page_slot]) + '</span>' : '';
     var ph = !scoped() && e.phone ? '<span class="lf-ph lf-tnum">' + esc(F.phone(e.phone)) + '</span>' : '';
     var chip = scoped() ? '' : '<span class="badge">' + esc(SRC_BADGE[e.source] || e.source) + '</span>';   /* counsellor: the title is already the channel */
     var tried = S.retried[e.id] ? '<span class="lf-retried">Tried again ' + esc(F.time(S.retried[e.id])) + '</span>' : '';
-    return '<li class="lf-ev" data-ev="' + e.id + '">' +
-      '<div class="lf-ev__badge">' + stHtml + '</div>' +
-      (dial ? '<span class="lf-ev__time lf-tnum">' + esc(F.whenDay(e.received_at) === 'Today' ? ago + ' · ' + F.time(e.received_at) : full) + '</span>' : '') +
-      '<div class="lf-ev__main"><p class="lf-ev__sum"' + (dial ? '' : ' title="' + esc(sum) + '"') + '>' + esc(sum) + '</p>' +
-        '<p class="lf-ev__meta">' + ph + chip + page +
-        (dial ? '' : '<span class="lf-when lf-tnum" data-tip="' + esc(full) + '">' + esc(ago) + '</span>') + tried +
-        (e.status === 'failed' && e.error ? '<span class="lf-err"' + (dial ? '' : ' title="' + esc(e.error) + '"') + '>' + esc(e.error) + '</span>' : '') + '</p></div>' +
-      (act ? '<div class="lf-ev__act">' + act + '</div>' : '') + '</li>';
+    var err = e.status === 'failed' && e.error ? '<span class="lf-err">' + esc(e.error) + '</span>' : '';
+    var meta = '<p class="lf-ev__meta">' + ph + chip + page + tried + err + '</p>';
+    var act = actionHtml(e, dial), head, out = '<li class="lf-ev" data-ev="' + e.id + '"><div class="lf-ev__badge">' + stHtml + '</div>';
+    if (dial) {
+      /* phone card: status · time / name (opens the lead) + Call / phone, channel, page, error / Merged into or Retry */
+      var to = !e.merged_into && e.lead_id ? e.lead_id : null;
+      var name = to ? link(leadHref(to), 'lf-ev__name', '<span class="lf-ev__sum">' + esc(sum) + '</span>' + H.icon('chevron-right'), ' aria-label="Open lead ' + esc(scoped() ? '#' + to : (e.lead_name || sum)) + '"')
+        : '<p class="lf-ev__sum">' + esc(sum) + '</p>';
+      head = '<div class="lf-ev__head">' + name + callHtml(e) + '</div>';
+      out += when;
+    } else {
+      /* laptop / tablet: the time follows the name on its line; the action sits on the right */
+      head = '<div class="lf-ev__head"><p class="lf-ev__sum">' + esc(sum) + '</p>' + when + '</div>';
+    }
+    return out + '<div class="lf-ev__main">' + head + meta + '</div>' + (act ? '<div class="lf-ev__act">' + act + '</div>' : '') + '</li>';
   }
   function renderStream() {
     var el = document.getElementById('lf-stream'), list = events(), dial = phone(), admin = isAdmin();
     var filtered = !!S.source || S.failedOnly, lab = filterLabel();
     var subWords = S.failedOnly ? 'Only failed ' + (S.source ? srcLabel(S.source) + ' ' : '') + 'deliveries' : S.source ? 'Only ' + srcLabel(S.source) + ' events' : 'Every channel';
-    var head = '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="lf-stream-h">Incoming stream' + (filtered ? '<span class="lf-filt"> · ' + esc(lab) + '</span>' : '') + '</h2>' +
-      '<p class="card__sub lf-sub">' + esc(subWords) + ' ' + H.tip.button(STREAM_SUB_FULL, 'About this stream') + '</p></div>' +
+    /* the (i) sits on the title line, so it never drifts when the filter words wrap. Phone: when filtered, the Source row
+       under the title already says it, so the words are not repeated; the row has its own one-tap clear */
+    var head = '<div class="card__head"><div class="card__titles"><div class="lf-titlerow"><h2 class="card__title" id="lf-stream-h">Incoming stream</h2>' +
+        '<span class="lf-tipw" data-lc-ok="' + esc(TIP_OK) + '">' + H.tip.button(STREAM_SUB_FULL, 'About this stream') + '</span></div>' +
+      '<p class="card__sub' + (filtered ? ' hide-phone' : '') + '">' + esc(subWords) + '</p></div>' +
       '<div class="card__actions hide-phone">' +
-        '<button class="pill lf-src' + (filtered ? ' is-selected' : '') + '" type="button" id="lf-src" aria-haspopup="dialog" aria-label="Source: ' + esc(lab) + '. Change">' + H.icon('filter') + '<span>' + esc(lab) + '</span>' + H.icon('chevron-down') + '</button>' +
+        '<button class="pill lf-src' + (filtered ? ' is-selected' : '') + '" type="button" id="lf-src" aria-haspopup="menu" aria-label="Source: ' + esc(lab) + '. Change">' + H.icon('filter') + '<span>' + esc(lab) + '</span>' + H.icon('chevron-down') + '</button>' +
         (filtered ? '<button class="btn btn--icon lf-clear" type="button" data-clear-source aria-label="Show every event" data-tip="Show every event">' + H.icon('close') + '</button>' : '') +
       '</div></div>' +
-      '<button class="lf-srcrow only-phone" type="button" id="lf-srcrow" aria-haspopup="dialog" aria-label="Source: ' + esc(lab) + '. Change"><span class="lf-srcrow__l">Source:</span><span class="lf-srcrow__v">' + esc(lab) + '</span>' + H.icon('chevron-right') + '</button>';
+      '<div class="lf-srcbar only-phone"><button class="lf-srcrow" type="button" id="lf-srcrow" aria-haspopup="menu" aria-label="Source: ' + esc(lab) + '. Change">' + H.icon('filter', 'lf-srcrow__ic') + '<span class="lf-srcrow__v">' + esc(lab) + '</span>' + H.icon('chevron-right') + '</button>' +
+        (filtered ? '<button class="btn btn--icon lf-clear" type="button" data-clear-source aria-label="Show every event">' + H.icon('close') + '</button>' : '') + '</div>';
     var body;
     if (!list.length) {
       if (S.failedOnly) body = stateBlock('check-circle', 'No failed deliveries', (S.source ? 'Nothing from ' + srcLabel(S.source) + ' failed' : 'Nothing failed') + ' in the latest 50 events', '<button class="sheet-btn" type="button" data-clear-source>Show every event</button>');
@@ -566,7 +660,29 @@
   }
 
   function render() {
-    renderTools(); renderConns(); renderToday(); renderStream();
+    renderTools(); renderConns(); renderToday(); renderStream(); fitRail();
+  }
+
+  /* ------------------------------------------------------------------ laptop rail
+     The DOM order follows what the eye sees (stream first on laptop, the connections first below 1024), so Tab and a screen
+     reader read the page in the order it is shown. The rail stays in view while the stream scrolls only when all of it fits
+     under the top bar; a taller rail just scrolls with the page, so nothing in it is ever out of reach. */
+  function placeRail() {
+    var body = document.getElementById('lf-body'), rail = document.getElementById('lf-rail'), st = document.getElementById('lf-stream');
+    if (!body || !rail || !st) return;
+    if (H.isLaptop()) { if (rail.compareDocumentPosition(st) & Node.DOCUMENT_POSITION_FOLLOWING) body.insertBefore(st, rail); }
+    else if (st.compareDocumentPosition(rail) & Node.DOCUMENT_POSITION_FOLLOWING) body.insertBefore(rail, st);
+    fitRail();
+  }
+  function fitRail() {
+    var rail = document.getElementById('lf-rail'); if (!rail) return;
+    var on = false;
+    if (H.isLaptop()) {
+      var bar = document.querySelector('.b-top'), top = Math.round((bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0) + 16);
+      rail.style.setProperty('--lf-stick', top + 'px');
+      on = rail.offsetHeight + top + 16 <= window.innerHeight;
+    }
+    rail.classList.toggle('is-sticky', on);
   }
 
   /* ------------------------------------------------------------------ actions */
@@ -581,21 +697,20 @@
     } catch (x) { /* ignore */ }
     renderStream();
     var st = document.getElementById('lf-stream');
-    if (reveal && st) st.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    /* scroll only when the stream's title is out of view (on laptop it usually sits right beside the rail already) */
+    var stTop = st ? st.getBoundingClientRect().top : 0, minTop = parseFloat(getComputedStyle(st || document.body).scrollMarginTop) || 0;
+    if (reveal && st && (stTop < minTop - 1 || stTop > window.innerHeight - 160)) st.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     var focusEl = document.getElementById(phone() ? 'lf-srcrow' : 'lf-src'); if (focusEl) focusEl.focus({ preventScroll: true });
   }
   function setSource(v) { setFilter(v, false); }
-  function openSourcePicker() {
-    var opts = [{ v: '', l: 'All sources' }].concat(SOURCES);
-    var body = '<ul class="sheet-actions" role="list">' + opts.map(function (o) {
-      var on = o.v === S.source && !S.failedOnly;
-      return '<li><button class="sheet-action" type="button" data-src="' + o.v + '" aria-pressed="' + on + '"><span class="sheet-action__ic">' + H.icon(on ? 'check' : (o.v ? 'live' : 'layers')) + '</span><span>' + esc(o.l) + '</span></button></li>';
-    }).join('') + '</ul>';
-    var api = H.sheet({ title: 'Show events from', body: body, size: 'sm' });
-    api.el.addEventListener('click', function (ev) {
-      var b = ev.target.closest('[data-src]'); if (!b) return;
-      var v = b.getAttribute('data-src'); api.close('action'); setTimeout(function () { setSource(v); }, 10);
-    });
+  /* the shared menu: an anchored popover under the Source pill on tablet and laptop, a bottom sheet on the phone.
+     Each channel shows its own icon; only the chosen one is ticked. With 'Failed only' on, its channel says so. */
+  function openSourcePicker(opener) {
+    var opts = [{ v: '', l: 'All sources', i: 'layers' }].concat(SOURCES);
+    H.shell.menu(opener, 'Show events from', opts.map(function (o) {
+      var cur = o.v === S.source;
+      return { label: o.l, icon: o.i, checked: cur && !S.failedOnly, sub: cur && S.failedOnly ? 'Now failed only · pick to see all' : undefined, fn: function () { setSource(o.v); } };
+    }));
   }
   /* a test lead is a real lead: it is handed to the other pages of this tab through sessionStorage 'hsim.added'
      (data.js replays it, as lead-new.html does), tagged so this page can rebuild its Test rows after a reload */
@@ -627,6 +742,13 @@
     S.empty = false;
     render();
     H.toast('Test lead created (lead #' + r.lead.id + ')');
+  }
+  /* the test lead's warning ('creates a real lead, sends the alerts') is a hover tip on laptop and the sub line in the phone ⋯ sheet;
+     a touch screen at tablet / Desktop site width cannot hover, so it asks first */
+  function askTest() {
+    if (!online()) return;
+    if (!window.matchMedia('(hover: none)').matches) { sendTest(); return; }
+    H.confirm({ title: 'Send a test lead?', text: TEST_NOTE + '.', ok: 'Send test lead' }).then(function (yes) { if (yes) sendTest(); });
   }
   function todayOf(src) { return D.feed.events({ source: src, day: D.TODAY }).filter(function (e) { return e.status !== 'failed'; }).length; }
   function runSync(src) {
@@ -660,7 +782,7 @@
     }, 900);
   }
   function refresh(done) {
-    renderStream(); renderToday(); renderConns();               /* each one is a no-op when nothing changed */
+    renderStream(); renderToday(); renderConns(); fitRail();    /* each one is a no-op when nothing changed */
     if (done) setTimeout(done, 500);
   }
 
@@ -669,9 +791,9 @@
     var t = ev.target; if (!t.closest) return; var b;
     if ((b = t.closest('[data-sync]'))) { runSync(b.getAttribute('data-sync')); return; }
     if ((b = t.closest('[data-see-failed]'))) { setFilter(b.getAttribute('data-see-failed'), true, true); return; }
-    if ((b = t.closest('#lf-src, #lf-srcrow'))) { openSourcePicker(); return; }
+    if ((b = t.closest('#lf-src, #lf-srcrow'))) { openSourcePicker(b); return; }
     if ((b = t.closest('[data-clear-source]'))) { setSource(''); return; }
-    if ((b = t.closest('[data-test-lead]'))) { sendTest(); return; }
+    if ((b = t.closest('[data-test-lead]'))) { askTest(); return; }
     if ((b = t.closest('[data-retry]'))) { retry(b.getAttribute('data-retry'), b); return; }
     if ((b = t.closest('[data-conn]'))) { openConn(b.getAttribute('data-conn')); return; }
     if ((b = t.closest('#lf-loadmore'))) {
@@ -679,10 +801,15 @@
       var rows = document.querySelectorAll('#lf-list > .lf-ev'); if (rows[from]) { var f = rows[from].querySelector('a,button'); if (f) f.focus(); }
       return;
     }
-    if ((b = t.closest('#lf-refresh'))) { b.setAttribute('aria-busy', 'true'); refresh(function () { b.removeAttribute('aria-busy'); }); }
+    if ((b = t.closest('#lf-refresh'))) { b.setAttribute('aria-busy', 'true'); refresh(function () { b.removeAttribute('aria-busy'); }); return; }
+    /* the shared error block's Retry clears the state after 700 ms: the status line follows it */
+    if (t.closest('[data-state-retry]')) setTimeout(renderTools, 760);
   });
   document.addEventListener('hsim:role', function () { registerDemo(); render(); });
-  document.addEventListener('hsim:bp', function () { S.shown = 20; renderStream(); });
+  document.addEventListener('hsim:bp', function () { S.shown = 20; placeRail(); renderStream(); fitRail(); });
+  var fitQueued = false;
+  window.addEventListener('resize', function () { if (fitQueued) return; fitQueued = true; requestAnimationFrame(function () { fitQueued = false; fitRail(); }); });
+  window.addEventListener('load', fitRail);
   window.addEventListener('online', function () { setTimeout(render, 30); });
   window.addEventListener('offline', function () { setTimeout(render, 30); });
   if (D.onChange) D.onChange(function () { refresh(); });
@@ -692,6 +819,7 @@
 
   restoreTests();
   registerDemo();
+  placeRail();
   render();
   if (H.pullToRefresh) H.pullToRefresh(document.getElementById('lf-body'), function (done) { refresh(done); });
   /* ?state=empty is this page's own empty (connections stay; no events): undo the shared block that parts.js puts up on load */

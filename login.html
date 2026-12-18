@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -25,22 +25,22 @@
 <script src="assets/parts.js"></script>
 <script src="assets/data.js"></script>
 <style>
-/* login.html (direction B): page-only layout. Colours, type and radii come from tokens.css + core.css.
-   Laptop (>= 1024): two parts, a glass HSIM brand side with a short line and a soft product glimpse built from HSIM_DATA (the page's one glass hero surface)
-   and a solid white sign-in side. Tablet: one white card. Phone: no card, the form is the screen (full-screen app sign-in).
+/* login.html (direction B, look A "Aurora glass"): page-only layout. Colours, type and radii come from tokens.css + core.css.
+   Laptop (>= 1024): two parts on the aurora, an HSIM brand side with a short line and a soft product glimpse built from
+   HSIM_DATA, and the sign-in side; both are LIT glass (the glass look, no live blur: each is half the screen, past the
+   blur budget). Tablet: one lit glass card. Phone: no card, the form is the screen, straight on the aurora.
    Prototype-only controls live in ONE collapsed "Demo" pill (brief §00y): popover on laptop/tablet, bottom sheet on phone. */
-.lg-body { min-height: 100vh; min-height: 100dvh; background: var(--canvas); }
-.lg-glow { position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(620px 460px at 100% 0%, var(--glow-blue), rgba(23, 119, 255, 0) 70%),
-    radial-gradient(560px 420px at 0% 0%, var(--glow-orange), rgba(255, 138, 61, 0) 70%),
-    radial-gradient(620px 320px at 50% 100%, var(--glow-green), rgba(22, 199, 94, 0) 70%); }
+/* G11: the page sits on the app's own AURORA (core.css body::before; html carries --canvas), so the body stays clear.
+   Text set straight on it (the phone form, the tablet foot) takes the darker canvas shades (body.on-canvas); the lit
+   glass parts take the glass shades below. */
+.lg-body { min-height: 100vh; min-height: 100dvh; background: transparent; }
+@media (min-width: 768px) { .lg-box, .lg-pane { --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); --brand-text-hover: var(--glass-brand-text-hover); } }   /* lit glass: the darker glass shades */
 .lg { position: relative; z-index: 1; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
   padding: calc(var(--safe-t) + 32px) 24px calc(var(--safe-b) + 32px); }
 
 /* the H mark: the same gradient tile as the shell's .b-logo__mark (shell.css), scaled */
 .lg-mark { flex: none; width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; color: #fff;
-  background-color: var(--brand-btn); background-image: linear-gradient(145deg, #3D8CFF, var(--brand-btn) 55%, #0B55BF);
+  background-color: var(--brand-btn); background-image: linear-gradient(145deg, #3D8CFF, var(--brand-btn) 55%, var(--brand-btn-active));
   font: 700 23px/1 var(--font-title); letter-spacing: -.02em;
   box-shadow: 0 6px 16px rgba(23, 119, 255, .28), inset 0 1px 0 rgba(255, 255, 255, .25); }
 
@@ -49,7 +49,7 @@
 
 /* ---- sign-in side */
 .lg-pane { width: min(460px, 100%); display: flex; flex-direction: column; gap: 16px; }
-.lg-box { display: flex; flex-direction: column; gap: 24px; padding: 36px; border-radius: var(--r-card); background: var(--card); box-shadow: var(--shadow-card); }
+.lg-box { display: flex; flex-direction: column; gap: 24px; padding: 36px; border-radius: var(--r-card); background: var(--surface-bg); box-shadow: var(--surface-edge-glass), var(--surface-hairline), var(--shadow-glass); }   /* G11: the lit glass look on the aurora (no live blur) */
 .lg-head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0; }
 .lg-head .lg-mark { margin-bottom: 16px; }
 .lg-head__name { font-family: var(--font-title); font-size: 26px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; color: var(--ink); }
@@ -65,24 +65,26 @@
 .lg-input { min-height: 48px; font-size: 15px; }
 .lg-pw { display: flex; align-items: center; min-height: 48px; padding-right: 2px; border: 1px solid var(--line-2); border-radius: var(--r-ctl);
   background: var(--card); transition: background var(--dur) ease; }
-@media (hover: hover) { .lg-pw:hover { border-color: #AEB5C0; } }
+@media (hover: hover) { .lg-pw:hover { border-color: #8C95A3; background-color: #FCFCFD; } }   /* = core.css .input:hover, so the two fields hover alike; .is-disabled below keeps its fill */
 /* one focus indicator, as core.css .input: the brand border and the glow (no extra outline on top) */
 /* the ring eases in on focus and goes at once on blur (the base rule has no border/shadow transition) */
 .lg-pw:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(23,119,255,.18);
   transition: border-color var(--dur) ease, box-shadow var(--dur) ease, background var(--dur) ease; }
 .lg-pw:has(.lg-pw__input:focus-visible) { box-shadow: 0 0 0 3px rgba(23,119,255,.28); }
-.lg-pw.is-disabled { background: #EEF0F3; }
+.lg-pw.is-disabled { background: var(--disabled-bg); }
 .lg-pw__input { flex: 1 1 auto; min-width: 0; height: 46px; padding: 0 12px; border: 0; background: transparent; color: var(--ink);
   font-size: 15px; border-radius: var(--r-ctl); }
 .lg-pw__input:focus, .lg-pw__input:focus-visible { outline: none; }
 .lg-pw__input:disabled { color: var(--muted); cursor: not-allowed; }
 .lg-eye { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; padding: 0;
   background: transparent; color: var(--ink-2); cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
-@media (hover: hover) { .lg-eye:hover { background: var(--tile-hover); color: var(--ink); } }
+@media (hover: hover) { .lg-eye:hover { background: var(--tile-hover-solid); color: var(--ink); } }
 .lg-eye:focus-visible { outline: 2px solid var(--brand-text); outline-offset: -2px; }
 .lg-eye:disabled { color: var(--muted); cursor: not-allowed; background: transparent; }
 
-.lg-err { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--bad); }
+/* the error line sits on the aurora (phone) or on see-through lit glass: --bad #C42B2B is only 3.6:1 on the aurora's deepest
+   blue, so it takes the darker rose (5.1:1 there); still the error red, and the alert icon and the words carry it too */
+.lg-err { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--rose-800); }
 .lg-err .ic { flex: none; margin-top: 1px; }
 .lg-notice { font-size: 14px; line-height: 1.45; color: var(--muted); }
 .lg-btn { min-height: 48px; }
@@ -98,18 +100,22 @@
 .lg-codefield { display: flex; flex-direction: column; gap: 8px; }
 .lg-remember { min-height: 44px; align-self: flex-start; font-size: 14px; padding-right: 4px; }
 .lg-actions { display: flex; flex-direction: column; gap: 8px; }
+/* Resend and Back: real (outlined) secondary buttons, so the spacing reads even; stacked on the phone, one row from 768 */
+.lg-actions__sub { display: flex; flex-direction: column; gap: 8px; }
 
-.lg-foot { text-align: center; font-size: 13px; color: var(--muted); }
+.lg-foot { text-align: center; font-size: 13px; color: var(--muted-canvas); }   /* G2: it sits straight on the aurora */
 
 /* ---- Demo: one quiet collapsed pill (prototype only), dashed like the shell's "Preview as" */
-.lg-demo { position: fixed; z-index: 40; left: 24px; bottom: calc(var(--safe-b) + 24px);
+.lg-demo { position: fixed; z-index: 40; left: 24px; bottom: calc(var(--safe-b) + 24px);   /* g9-ok: a fixed CONTROL pill, solid white like every control */
   display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 12px; border: 1px dashed #8C95A3; border-radius: var(--r-pill);
   background: var(--card); color: var(--ink-2); font: 600 13px/1 var(--font-text); cursor: pointer; white-space: nowrap;
   transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease; }
 .lg-demo .ic { width: 16px; height: 16px; }
-@media (hover: hover) { .lg-demo:hover { background: var(--tile); border-color: var(--ink-2); border-style: solid; color: var(--ink); } }
-.lg-demo[aria-expanded='true'] { background: var(--tile); border-style: solid; border-color: var(--ink-2); color: var(--ink); }
-@media (hover: hover) { .lg-demo[aria-expanded='true']:hover { background: var(--tile-hover); border-color: var(--ink); } }
+.lg-demo::before { content: ''; position: absolute; inset: -2px 0; } /* 44 px tap area round the 40 px pill (data-lc-ok) */
+/* G9: a white pill's hover/pressed fills are the SOLID twins (a translucent fill would make it see-through) */
+@media (hover: hover) { .lg-demo:hover { background: var(--tile-solid); border-color: var(--ink-2); border-style: solid; color: var(--ink); } }
+.lg-demo[aria-expanded='true'] { background: var(--tile-solid); border-style: solid; border-color: var(--ink-2); color: var(--ink); }
+@media (hover: hover) { .lg-demo[aria-expanded='true']:hover { background: var(--tile-hover-solid); border-color: var(--ink); } }
 
 /* laptop / tablet popover: glass, like the shell's menus */
 .lg-pop { position: fixed; z-index: 41; left: 24px; bottom: calc(var(--safe-b) + 24px + 40px + 8px); width: 320px; max-height: calc(100dvh - 120px); overflow-y: auto;
@@ -118,10 +124,10 @@
   border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow), var(--shadow-pop);
   --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); animation: lg-pop .14s var(--ease); }
 .lg-pop[hidden] { display: none; }
+/* a scroll cue when the popover has more below (class set by JS while it overflows and is not scrolled to the end) */
+.lg-pop.is-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
 .lg-pop:focus, .lg-pop:focus-visible { outline: none; } /* a tabindex=-1 container: its controls carry the rings */
 @keyframes lg-pop { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: none; } }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lg-pop { background: var(--glass-bg-solid); } }
-@media (prefers-reduced-transparency: reduce) { .lg-pop { background: var(--glass-bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (prefers-reduced-motion: reduce) { .lg-pop { animation: none; } }
 .lg-pop__title { font: 600 16px/1.3 var(--font-title); color: var(--ink); }
 
@@ -129,15 +135,43 @@
 .lg-dm { display: flex; flex-direction: column; gap: 14px; }
 .sheet-body .lg-dm { margin-top: 0; }
 .lg-dm .select { min-height: 44px; background-color: var(--card); }
+/* the labels are short enough for a 300 px phone; this only guards a future longer one (an ellipsis, never a cut word) */
+.lg-dm .select { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lg-dm__fill { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 44 px touch targets at every width: tablets and "Desktop site" phones open the popover with a finger too */
+.lg-dm__fill .chip, .lg-dm__forget { min-height: 44px; }
 .lg-dm__hint { font-size: 13px; line-height: 1.5; color: var(--muted); }
 .lg-dm__hint b { color: var(--ink-2); font-weight: 600; }
 .lg-dm__forget { align-self: flex-start; }
 .lg-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+/* the rare part (who each login opens as) folds behind one line */
+.lg-dm__who { margin-top: -6px; }
+.lg-dm__who > summary { display: flex; align-items: center; gap: 6px; min-height: 44px; list-style: none; cursor: pointer; border-radius: 10px;
+  font-size: 14px; font-weight: 600; color: var(--brand-text); }
+.lg-dm__who > summary::-webkit-details-marker { display: none; }
+.lg-dm__who > summary .ic { width: 16px; height: 16px; transition: transform var(--dur) ease; }
+.lg-dm__who[open] > summary .ic { transform: rotate(180deg); }
+.lg-dm__who > summary:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+@media (hover: hover) { .lg-dm__who > summary:hover { color: var(--ink); } }
+.lg-dm__who > .lg-dm__hint { margin-top: 2px; }
 
-/* ---- tablet: one white card, centred */
+/* ---- tablet and "Desktop site" phones (768-1023): one white card, a little wider, with phone-size text (a Desktop-site
+   phone shows 980 CSS px on a ~412 px screen), held near the top so the code step never moves the form; Demo top-right */
 @media (min-width: 768px) and (max-width: 1023.98px) {
-  .lg-pane { gap: 20px; }
+  .lg { place-items: start center; padding-top: calc(var(--safe-t) + clamp(88px, 12vh, 180px)); }
+  .lg-pane { width: min(540px, 100%); gap: 20px; }
+  .lg-box { padding: 40px; }
+  .lg-input, .lg-pw__input { font-size: 16px; }
+  .lg .field__label { font-size: 14px; }
+  .lg-head__step { font-size: 16px; }
+  .lg-sent, .lg-forgot, .lg-notice, .lg-err, .lg-remember { font-size: 15px; }
+  .lg-demo { position: absolute; left: auto; right: 24px; top: calc(var(--safe-t) + 24px); bottom: auto; }
+  .lg-pop { left: auto; right: 24px; top: calc(var(--safe-t) + 24px + 40px + 8px); bottom: auto;
+    max-height: calc(100dvh - var(--safe-t) - 96px); }
+}
+/* tablet and laptop: Resend and Back side by side under the main button */
+@media (min-width: 768px) {
+  .lg-actions__sub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* ---- laptop: two parts, full width */
@@ -145,16 +179,13 @@
   /* one screen tall: the row is the viewport (never less than the code step needs), so the glimpse fits it and never grows the page */
   .lg { grid-template-columns: minmax(0, 1.15fr) minmax(460px, 1fr); grid-template-rows: minmax(0, 1fr); place-items: stretch; gap: 20px;
     height: 100vh; height: 100dvh; min-height: 640px; padding: calc(var(--safe-t) + 20px) 20px calc(var(--safe-b) + 20px); }
-  .lg-glow { background:
-      radial-gradient(520px 420px at 14% 18%, rgba(23, 119, 255, .20), rgba(23, 119, 255, 0) 70%),
-      radial-gradient(460px 380px at 46% 86%, rgba(255, 138, 61, .14), rgba(255, 138, 61, 0) 70%),
-      radial-gradient(420px 360px at 4% 92%, rgba(22, 199, 94, .10), rgba(22, 199, 94, 0) 70%),
-      radial-gradient(620px 460px at 100% 0%, var(--glow-blue), rgba(23, 119, 255, 0) 70%); }
 
-  .lg-hero { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: 36px 40px 92px; /* the bottom keeps the glimpse clear of the Demo pill */
-    border-radius: 28px; background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
-    border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow);
-    --muted: var(--glass-muted); }
+  /* the brand side: the see-through GLASS LOOK over the aurora (tint, white edge, highlight) but no live blur: it is
+     half the screen, past the laptop blur budget (G3) */
+  .lg-hero { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: 36px 40px 68px; /* the bottom (+ the glimpse's own 24 px) keeps the glimpse clear of the Demo pill */
+    border-radius: 28px; background: var(--surface-bg); border: 0;
+    box-shadow: var(--surface-edge-glass), var(--surface-hairline), var(--shadow-glass);   /* the same lit recipe as .lg-pane (core .card--lit): one material */
+    --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); --brand-text-hover: var(--glass-brand-text-hover); }
   .lg-hero__brand { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; }
   .lg-hero__name { font: 600 26px/1.1 var(--font-title); letter-spacing: -.02em; color: var(--ink); }
   .lg-hero__sub { margin-top: 4px; font-size: 14px; color: var(--muted); }
@@ -162,56 +193,118 @@
   .lg-hero__title { font: 600 32px/1.15 var(--font-title); letter-spacing: -.025em; color: var(--ink); text-wrap: balance; }
   .lg-hero__lede { font-size: 15px; line-height: 1.55; color: var(--muted); text-wrap: pretty; }
 
-  .lg-pane { width: auto; min-width: 0; display: grid; place-items: center; padding: 48px; border-radius: 28px; background: var(--card); box-shadow: var(--shadow-card); }
+  /* the form is held at one height (not centred), so "Sign in" -> "Check your email" or an error line never moves the heading;
+     the height is about where the taller code step would sit centred, never less than the 48 px side padding.
+     Lit glass, as the brand side (no live blur) */
+  .lg-pane { width: auto; min-width: 0; display: grid; place-items: start center; padding: 48px; border-radius: 28px;
+    background: var(--surface-bg); box-shadow: var(--surface-edge-glass), var(--surface-hairline), var(--shadow-glass);
+    padding-top: clamp(48px, calc(50vh - 236px), 260px); padding-top: clamp(48px, calc(50dvh - 236px), 260px); }
   .lg-box { width: min(400px, 100%); padding: 0; border-radius: 0; background: none; box-shadow: none; gap: 28px; }
   .lg-head { align-items: flex-start; text-align: left; }
   .lg-head .lg-mark, .lg-head__name { display: none; }
   .lg-head__step { margin-top: 0; font: 600 30px/1.15 var(--font-title); letter-spacing: -.02em; color: var(--ink); }
   .lg-pane .lg-foot { display: none; }
+  /* the form's head is left-aligned here, so its last line is too (one left edge for the whole form) */
+  .lg-forgot { text-align: left; text-wrap: pretty; }
 
-  /* the Demo pill sits in the brand side's bottom-left corner, clear of the form */
-  .lg-demo { left: 52px; bottom: calc(var(--safe-b) + 48px); }
-  .lg-pop { left: 52px; bottom: calc(var(--safe-b) + 48px + 40px + 8px); }
+  /* the Demo pill sits in the brand side's bottom-left corner, clear of the form, on the brand side's content edge
+     (20 px page padding + 40 px brand-side padding). It is anchored to the PAGE (at least 640 px tall), not to the window:
+     on a short window (a 1366x560 laptop at 125-150 % scaling) a fixed pill would sit on the glimpse; this way it is always
+     in the brand side's bottom padding, which the glimpse keeps free. The popover stays a fixed layer over the page and
+     placePop() puts it just above the pill (these values are only its first frame) */
+  .lg-demo { position: absolute; left: 60px; bottom: auto;
+    top: calc(max(100vh, 640px) - var(--safe-b) - 88px); top: calc(max(100dvh, 640px) - var(--safe-b) - 88px); }
+  .lg-pop { left: 60px; bottom: calc(var(--safe-b) + 48px + 40px + 8px); }
+
+  /* the brand side is the container the glimpse sizes to (two columns when it is wide, see @container below) */
+  .lg-hero { container: lg-hero / inline-size; }
 }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .lg-hero { background: var(--glass-bg-solid); } }
-@media (prefers-reduced-transparency: reduce) { .lg-hero { background: var(--glass-bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
 /* ---- the product glimpse (laptop only, decorative, aria-hidden): the owner's Home "Right now" and "Today's follow-ups",
-   built from HSIM_DATA with Home's own rules, so its numbers are the ones Home shows. Solid white cards on the glass side
-   (content stays solid, §00x); the bottom fades out above the Demo pill. */
-.gl { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; margin-top: 32px; display: flex; flex-direction: column; gap: 14px;
-  overflow: hidden; pointer-events: none; user-select: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 72px), rgba(0,0,0,0) 100%); mask-image: linear-gradient(180deg, #000 calc(100% - 72px), rgba(0,0,0,0) 100%); }
-.gl[hidden] { display: none; }
-.gl-card { flex: none; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 20px; background: var(--card);
-  box-shadow: 0 12px 32px rgba(15, 23, 42, .08), 0 1px 2px rgba(15, 23, 42, .05); }
+   built from HSIM_DATA with Home's own rules, so its numbers are the ones Home shows. Static surface cards (no blur: no
+   glass on glass) on the lit brand side, with Home's toned tiles and, as Home, the due wash on Today's follow-ups. It fills the room above the Demo pill and never shows a half row: fitGlimpse() drops the
+   follow-up rows that do not fit whole (the count chip keeps the full number), and the whole list when fewer than two fit. */
+/* the padding (cancelled by the negative margin) is room for the cards' soft shadows, which the clip would otherwise cut
+   into hard-edged grey bands at the sides; the cards still line up with the brand side's text edge */
+.gl { position: relative; flex: 1 1 auto; min-height: 0; margin: 12px -24px 0; padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 14px;
+  overflow: hidden; pointer-events: none; user-select: none; }
+.gl[hidden], .gl-card[hidden], .gl-row[hidden] { display: none; }
+.gl-card { flex: none; display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 20px;
+  --card-surface: var(--surface-bg-static); background: var(--card-surface);   /* the static card recipe; a wash--* paints its head over --card-surface */
+  box-shadow: var(--surface-edge), var(--surface-hairline), var(--shadow-card); }   /* its own white fill: the template adds .on-surface (G2) */
 .gl-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .gl-head__t { font: 600 16px/1.3 var(--font-title); color: var(--ink); letter-spacing: -.01em; }
 .gl-head__n { min-width: 24px; height: 22px; padding: 0 7px; border-radius: var(--r-pill); display: inline-grid; place-items: center;
   background: var(--tile); color: var(--ink-2); font: 600 12px/1 var(--font-text); font-variant-numeric: tabular-nums; }
+/* "Right now" tiles, three across: the icon and the number share the first line, then the label, then the small line
+   (each label stays on one line from a ~560 px brand side up; narrower, see the @container rule below) */
 .gl-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.gl-tile { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 14px; background: var(--tile); }
-.gl-tile .icsq { margin-bottom: 8px; }
+.gl-tile { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; row-gap: 2px;
+  padding: 12px 14px; border-radius: 14px; background: var(--tone-fill, var(--tile-solid)); box-shadow: var(--tone-edge, none); }   /* Home's tile recipe: tone--due / --hot / --overdue */
+.gl-tile__l, .gl-tile__s { grid-column: 1 / -1; }
+.gl-tile__l { margin-top: 8px; }
 .gl-tile__n { font: 600 28px/1.05 var(--font-title); color: var(--ink); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .gl-tile__l { font-size: 13px; line-height: 1.35; font-weight: 600; color: var(--ink-2); }
-.gl-tile__s { min-height: 17px; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
-.gl-tile.is-warn .gl-tile__n { color: var(--warn); }
+.gl-tile__s { min-height: 17px; font-size: 12.5px; line-height: 1.35; color: var(--tone-mu, var(--muted)); }   /* numbers stay ink, as Home: the tile and its icon carry the tone */
+/* a narrow brand side (1024 to ~1150 px windows): three across would break "Hot, callable now" and "7 overdue, 8 today"
+   mid-phrase, so each tile is one row: icon, then the label over its small line, then the number on the right */
+@container lg-hero (max-width: 559.98px) {
+  .gl-card { padding: 16px; gap: 12px; }
+  .gl-rows { margin: 0 -16px; }
+  .gl-row { padding: 8px 16px; }
+  .gl-tiles { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .gl-tile { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 0; padding: 9px 14px 9px 10px; }
+  .gl-tile .icsq { grid-column: 1; grid-row: 1 / span 2; }
+  .gl-tile__l { grid-column: 2; grid-row: 1; margin: 0; align-self: end; }
+  .gl-tile__s { grid-column: 2; grid-row: 2; min-height: 0; align-self: start; }
+  .gl-tile__s:empty { display: none; }
+  .gl-tile:has(.gl-tile__s:empty) .gl-tile__l { grid-row: 1 / span 2; align-self: center; }
+  .gl-tile__n { grid-column: 3; grid-row: 1 / span 2; font-size: 24px; }
+}
 .gl-rows { display: flex; flex-direction: column; margin: 0 -18px; }
 .gl-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 18px; border-top: 1px solid var(--line); }
 .gl-av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-tint); color: var(--brand-text);
-  font: 600 13px/1 var(--font-title); }
-.gl-row:nth-child(3n+2) .gl-av { background: #FFF1E8; color: #B4470C; }
-.gl-row:nth-child(3n+3) .gl-av { background: var(--good-tint); color: var(--good); }
+  font: 600 13px/1 var(--font-title); }   /* one blue for every row, as Home's .row-avatar (colour by meaning: green is admissions only) */
 .gl-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .gl-txt b { font-size: 14px; line-height: 1.3; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gl-txt span { font-size: 12.5px; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gl-time { flex: none; font-size: 13px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* a wide brand side (big screens, ~1630 px and up): "Right now" and "Today's follow-ups" side by side, so a follow-up row
+   is never a 900 px line with the time far from the name; the tiles become rows (icon, then number, label, line) */
+/* both cards end on one line (the tiles share out the height of the list beside them) */
+@container lg-hero (min-width: 760px) {
+  .gl { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.7fr); align-items: stretch; align-content: start; gap: 16px; }
+  .gl-tiles { flex: 1 1 auto; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
+  .gl-tile { grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 2px; padding: 14px; align-content: center; }
+  .gl-tile .icsq { grid-row: span 3; }
+  .gl-tile__n, .gl-tile__l, .gl-tile__s { grid-column: 2; }
+  .gl-tile__l { margin-top: 0; }
+  .gl-tile__s:empty { display: none; } /* a tile with no second line centres its number and label on the icon */
+}
+/* a short window (a 1366x768 or 1280x800 laptop, or less): the brand side's head moves up a little, so "Right now" and at
+   least two of today's follow-ups fit; a wide but short brand side uses the one-row tiles of the narrow side */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .lg-hero { padding-top: 28px; }
+  .lg-hero__pitch { margin-top: 24px; }
+  .lg-hero__title { font-size: 28px; }
+  .gl { margin-top: 4px; }
+  /* on a narrow brand side the one-line pitch takes two lines; the glimpse below shows what it says, so it gives way */
+  @container lg-hero (max-width: 559.98px) { .lg-hero__lede { display: none; } }
+  @container lg-hero (min-width: 760px) {
+    .gl-tile { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 0; padding: 9px 14px 9px 10px; }
+    .gl-tile .icsq { grid-column: 1; grid-row: 1 / span 2; }
+    .gl-tile__l { grid-column: 2; grid-row: 1; align-self: end; }
+    .gl-tile__s { grid-column: 2; grid-row: 2; min-height: 0; align-self: start; }
+    .gl-tile:has(.gl-tile__s:empty) .gl-tile__l { grid-row: 1 / span 2; align-self: center; }
+    .gl-tile__n { grid-column: 3; grid-row: 1 / span 2; font-size: 24px; }
+  }
+}
 
 /* ---- phone: no card frame, the form is the screen; logo on top; 16 px gutters; 48 px inputs; safe areas */
 @media (max-width: 767.98px) {
-  .lg-body { background: var(--card); }
-  .lg { display: block; padding: calc(var(--safe-t) + 64px) 16px calc(var(--safe-b) + 20px); }
-  .lg-pane { width: 100%; min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 84px); gap: 24px; }
+  .lg { display: block; padding: calc(var(--safe-t) + 64px) max(16px, env(safe-area-inset-right, 0px)) calc(var(--safe-b) + 20px) max(16px, env(safe-area-inset-left, 0px)); }
+  /* a wide phone (landscape, a foldable's inner screen) keeps a form-width column, not 700 px fields */
+  .lg-pane { width: 100%; max-width: 460px; margin-inline: auto; min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - 84px); gap: 24px; }
   .lg-box { padding: 0; border-radius: 0; background: none; box-shadow: none; gap: 24px; }
   .lg-mark { width: 60px; height: 60px; border-radius: 19px; font-size: 28px; }
   .lg-head .lg-mark { margin-bottom: 18px; }
@@ -220,16 +313,39 @@
   .lg-pane .lg-foot { margin-top: auto; padding-top: 8px; }
   /* Demo pill: a small quiet pill in the top-right corner below the status bar, away from the form and the keyboard */
   .lg-demo { left: auto; right: 16px; top: calc(var(--safe-t) + 12px); bottom: auto; min-height: 34px; padding: 0 12px 0 10px; }
-  .lg-demo::before { content: ''; position: absolute; inset: -5px -4px; } /* 44 px tap area */
-  .lg-dm__fill .chip, .lg-dm__forget { min-height: 44px; }
+  /* absolute, not fixed: it scrolls away with the top of the page, so it never sits over the form on a short phone */
+  .lg-demo { position: absolute; }
+  .lg-demo { right: max(16px, env(safe-area-inset-right, 0px)); }
+  .lg-demo::before { inset: -5px -4px; } /* 44 px tap area round the 34 px pill */
   .lg-dm__hint { font-size: 14px; }
+}
+/* a phone on its side (360-480 px tall): a smaller head, so the fields start higher */
+@media (max-width: 767.98px) and (max-height: 480px) {
+  .lg { padding-top: calc(var(--safe-t) + 56px); }
+  .lg-mark { width: 44px; height: 44px; border-radius: 14px; font-size: 20px; }
+  .lg-head .lg-mark { margin-bottom: 10px; }
+  .lg-head__name { font-size: 22px; }
+}
+/* ... and when it is wide enough, the head sits beside the form, so the email, the password and Sign in fit one screen */
+@media (min-width: 600px) and (max-width: 767.98px) and (max-height: 480px) {
+  .lg-pane { max-width: 680px; }
+  .lg-box { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); column-gap: 40px; row-gap: 24px; align-items: start; }
+  .lg-head { grid-column: 1; grid-row: 1 / span 3; padding-top: 6px; }
+  .lg-box > :not(.lg-head) { grid-column: 2; }
+  .lg-forgot { text-align: left; text-wrap: pretty; }   /* one left edge for the form column */
+}
+/* G10: in forced colours the lit panels lose their fill and shadow, so they keep a CanvasText edge, as core's cards do
+   (the popover has a real border already, which the system keeps) */
+@media (forced-colors: active) {
+  .gl-card, .gl-tile { outline: 1px solid CanvasText; outline-offset: -1px; }
+  @media (min-width: 768px) and (max-width: 1023.98px) { .lg-box { outline: 1px solid CanvasText; outline-offset: -1px; } }
+  @media (min-width: 1024px) { .lg-hero, .lg-pane { outline: 1px solid CanvasText; outline-offset: -1px; } }
 }
 </style>
 </head>
-<body class="lg-body">
-<div class="lg-glow" aria-hidden="true"></div>
+<body class="lg-body on-canvas">
 <main class="lg" id="main">
-  <!-- brand side (laptop): the page's one glass hero surface -->
+  <!-- brand side (laptop): a lit glass surface (no live blur) -->
   <aside class="lg-hero" aria-label="HSIM CRM">
     <div class="lg-hero__brand">
       <span class="lg-mark" aria-hidden="true">H</span>
@@ -292,8 +408,10 @@
         <label class="check lg-remember"><input type="checkbox" data-remember> Remember this device for 30 days</label>
         <div class="lg-actions">
           <button class="btn btn--primary btn--block lg-btn" type="submit" data-verify><span>Verify and sign in</span></button>
-          <button class="btn btn--ghost btn--block lg-btn" type="button" data-resend disabled><span data-resend-label>Resend code in 60s</span></button>
-          <button class="btn btn--ghost btn--block lg-btn" type="button" data-back><span>Back</span></button>
+          <div class="lg-actions__sub">
+            <button class="btn btn--block lg-btn" type="button" data-resend disabled><span data-resend-label>Resend code in 60s</span></button>
+            <button class="btn btn--block lg-btn" type="button" data-back><span>Back</span></button>
+          </div>
         </div>
       </form>
     </div>
@@ -302,7 +420,7 @@
 </main>
 
 <!-- prototype-only: ONE collapsed control (brief §00y). Opens a popover (laptop/tablet) or a bottom sheet (phone). -->
-<button class="lg-demo" type="button" data-demo aria-haspopup="dialog" aria-expanded="false"><i data-i="layers"></i><span>Demo</span></button>
+<button class="lg-demo" type="button" data-demo aria-haspopup="dialog" aria-expanded="false" data-lc-ok="hit area 44px via ::before"><i data-i="layers"></i><span>Demo</span></button>
 <div class="lg-pop" id="lg-pop" role="dialog" aria-labelledby="lg-pop-t" tabindex="-1" hidden>
   <p class="lg-pop__title" id="lg-pop-t">Demo</p>
 </div>
@@ -347,28 +465,30 @@
     inactive: 'This account is no longer active',
     resent: 'A new code is on its way. The previous one no longer works.'
   };
+  /* the labels stay short (about 24 characters): the closed select shows one on a 300 px phone, where it has ~208 px at
+     16 px; the optgroup names carry the context (Sign in / Code step) */
   var STATES = [
     ['Sign in', [
       ['signin', 'Sign in (also after Log out)'],
       ['wrong', 'Wrong email or password'],
-      ['locked', 'Too many tries for this account'],
-      ['ratelimit', 'Too many tries from this browser'],
-      ['pw-code-many', 'Too many code tries (at sign-in)'],
-      ['mailfail', 'Code email could not be sent'],
+      ['locked', 'Too many tries (account)'],
+      ['ratelimit', 'Too many tries (browser)'],
+      ['pw-code-many', 'Too many code tries'],
+      ['mailfail', 'Code email not sent'],
       ['generic', 'Something went wrong']]],
     ['Server cannot be reached', [
       ['waiting', 'Still signed in as a person'],
       ['waiting-anon', 'Still signed in (no name)']]],
     ['Code step', [
-      ['code', 'Code step (resend counting down)'],
-      ['code-ready', 'Code step (resend ready)'],
+      ['code', 'Code step, resend waiting'],
+      ['code-ready', 'Code step, resend ready'],
       ['resent', 'New code sent'],
-      ['resend-fail', 'New code could not be sent'],
+      ['resend-fail', 'New code not sent'],
       ['code-wrong', 'Wrong or expired code'],
       ['code-expired', 'Code expired'],
       ['attempt-expired', 'Sign-in attempt expired'],
       ['code-many', 'Too many code tries'],
-      ['code-ratelimit', 'Too many tries from this browser'],
+      ['code-ratelimit', 'Too many tries (browser)'],
       ['inactive', 'Account no longer active']]]
   ];
   var VALID = {}; STATES.forEach(function (g) { g[1].forEach(function (o) { VALID[o[0]] = true; }); });
@@ -547,27 +667,53 @@
       var hours = (D.settings && D.settings.reminders && D.settings.reminders.untouchedHours) || 24;
       var time = F.time || function (at) { return String(at || '').slice(11, 16); };
       var tiles = [
-        { n: owed, l: 'Owed now', s: owed ? overdue.length + ' overdue, ' + today.length + ' today' : '', icon: 'followups', tone: owed ? 'warn' : 'good', warn: owed > 0 },
-        { n: hotN, l: 'Hot, callable now', s: hotOpen > hotN ? 'of ' + hotOpen + ' hot' : '', icon: 'star', tone: 'orange' },
-        { n: noNext, l: 'No next step >' + hours + 'h', s: '', icon: 'clock', tone: noNext ? 'warn' : 'grey', warn: noNext > 0 }
+        { n: owed, l: 'Owed now', s: owed ? overdue.length + ' overdue, ' + today.length + ' today' : '', icon: 'followups', tone: owed ? 'warn' : 'good', tile: owed ? 'due' : 'good' },
+        { n: hotN, l: 'Hot, callable now', s: hotOpen > hotN ? 'of ' + hotOpen + ' hot' : '', icon: 'star', tone: 'violet', tile: 'hot' },
+        { n: noNext, l: 'No next step', s: 'open, ' + hours + 'h+ old', icon: 'clock', tone: noNext ? 'warn' : 'grey', tile: noNext ? 'overdue' : '' }
       ];
-      var rows = today.slice(0, 6).map(function (it) {
+      var rows = today.slice(0, 8).map(function (it) {   /* fitGlimpse() drops the ones that do not fit */
         var l = it.lead || {};
         return '<div class="gl-row"><span class="gl-av">' + esc(l.initials || '') + '</span>' +
           '<span class="gl-txt"><b>' + esc(l.name || '') + '</b><span>' + esc([l.course, it.assignedName].filter(Boolean).join(' · ')) + '</span></span>' +
           '<span class="gl-time">' + esc(time(it.due_at)) + '</span></div>';
       }).join('');
       host.innerHTML =
-        '<div class="gl-card"><div class="gl-head"><span class="gl-head__t">Right now</span></div><div class="gl-tiles">' + tiles.map(function (t) {
-          return '<div class="gl-tile' + (t.warn ? ' is-warn' : '') + '"><span class="icsq icsq--sm icsq--' + t.tone + '">' + icon(t.icon) + '</span>' +
+        '<div class="gl-card on-surface"><div class="gl-head"><span class="gl-head__t">Right now</span></div><div class="gl-tiles">' + tiles.map(function (t) {
+          return '<div class="gl-tile' + (t.tile ? ' tone--' + t.tile : '') + '"><span class="icsq icsq--sm icsq--' + t.tone + '">' + icon(t.icon) + '</span>' +
             '<span class="gl-tile__n">' + t.n + '</span><span class="gl-tile__l">' + esc(t.l) + '</span><span class="gl-tile__s">' + esc(t.s) + '</span></div>';
         }).join('') + '</div></div>' +
-        (rows ? '<div class="gl-card"><div class="gl-head"><span class="gl-head__t">Today’s follow-ups</span><span class="gl-head__n">' + today.length + '</span></div>' +
+        (rows ? '<div class="gl-card on-surface wash--due"><div class="gl-head"><span class="gl-head__t">Today’s follow-ups</span><span class="gl-head__n">' + today.length + '</span></div>' +
           '<div class="gl-rows">' + rows + '</div></div>' : '');
       host.hidden = false;
     } catch (e) { host.hidden = true; host.innerHTML = ''; }
   }
+  /* the glimpse shows only whole things: follow-up rows that do not fit whole are dropped from the end, the list goes
+     when fewer than two rows fit, and only then "Right now" if even it does not fit, so "Right now" is always the card
+     that stays. It also never reaches the Demo pill (kept 16 px clear of it). */
+  function fitGlimpse() {
+    var host = $('[data-glimpse]');
+    if (!host || host.hidden) return;
+    var cards = host.querySelectorAll('.gl-card'), all = host.querySelectorAll('.gl-card, .gl-row');
+    for (var i = 0; i < all.length; i++) all[i].hidden = false;
+    if (!host.offsetParent) return;   /* the brand side is not shown (below 1024 px) */
+    var limit = host.clientHeight - (parseFloat(getComputedStyle(host).paddingBottom) || 0);   /* the shadow room is not room for a row */
+    var pill = $('[data-demo]'), pr = pill && pill.getBoundingClientRect(), hr = host.getBoundingClientRect();
+    if (pr && pr.height && pr.top > hr.top) limit = Math.min(limit, pr.top - hr.top - 16);
+    var bottom = function (el) { return el.offsetTop + el.offsetHeight; };   /* .gl is positioned: offsets are from its padding edge */
+    var tiles = cards[0], list = cards[1];
+    if (list) {
+      var rows = [].slice.call(list.querySelectorAll('.gl-row'));
+      while (rows.length && bottom(list) > limit) rows.pop().hidden = true;
+      if (rows.length < 2) list.hidden = true;
+    }
+    if (tiles && bottom(tiles) > limit) tiles.hidden = true;
+  }
   glimpse();
+  fitGlimpse();
+  var fitTimer = null;   /* a short timer, not requestAnimationFrame: a tab in the background gets no frames */
+  window.addEventListener('resize', function () { clearTimeout(fitTimer); fitTimer = setTimeout(fitGlimpse, 60); });
+  /* the title font can land after the first fit and change the heights */
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitGlimpse);
 
   /* ---- states (?state= deep links and the Demo control) */
   function samplePerson() { return personas.owner || users[0]; }
@@ -625,8 +771,9 @@
     box.innerHTML =
       '<div class="field"><label class="lg-label" for="lg-state">Show a state</label><select class="select" id="lg-state" data-state>' + opts + '</select></div>' +
       '<div class="field"><span class="lg-label" id="lg-fill-l">Fill a team login</span><div class="lg-dm__fill" role="group" aria-labelledby="lg-fill-l" data-fill></div></div>' +
-      '<p class="lg-dm__hint">Any active email from Users signs in with any password except <b>' + WRONG_PW + '</b>, e.g. <b>' + esc(owner.email) + '</b>. Code <b>000000</b> is the wrong code; any other 6 digits signs in.</p>' +
-      '<p class="lg-dm__hint">The app opens as that person: ' + previewNames() + '. Any other team email opens as the one with the same role.</p>' +
+      '<p class="lg-dm__hint">Any active team email + any password except <b>' + WRONG_PW + '</b>. Code <b>000000</b> is wrong; any other 6 digits signs in.</p>' +
+      '<details class="lg-dm__who" data-who><summary>Who each login opens as' + icon('chevron-down') + '</summary>' +
+        '<p class="lg-dm__hint">The app opens as that person: ' + previewNames() + '. Any other team email opens as the one with the same role.</p></details>' +
       (Object.keys(trusted()).length ? '<button class="btn btn--sm lg-dm__forget" type="button" data-forget>Forget remembered devices</button>' : '');
     var fill = $('[data-fill]', box);
     PREVIEW.forEach(function (r) {
@@ -647,6 +794,7 @@
       if (isPhone()) closeDemo(false);
       applyState(v); saveState(v);
     });
+    $('[data-who]', box).addEventListener('toggle', popCue);
     var fg = $('[data-forget]', box);
     if (fg) fg.addEventListener('click', function () {
       try { localStorage.removeItem(TRUST_KEY); } catch (x) { /* ignore */ }
@@ -664,7 +812,7 @@
     }
     var old = $('.lg-dm', pop); if (old) old.remove();
     pop.appendChild(demoBody());
-    pop.hidden = false;
+    pop.hidden = false; pop.scrollTop = 0; placePop();
     /* focus the popover itself (not the select), so Tab walks its controls in order and Esc closes it */
     try { pop.focus({ preventScroll: true }); } catch (e) { pop.focus(); }
   }
@@ -682,6 +830,25 @@
     pop.hidden = true;
     if (refocus) demoBtn.focus();
   }
+  /* the popover's scroll cue: a soft fade at the bottom edge while there is more below (a short laptop window) */
+  function popCue() { pop.classList.toggle('is-more', !pop.hidden && pop.scrollTop + pop.clientHeight < pop.scrollHeight - 2); }
+  pop.addEventListener('scroll', popCue, { passive: true });
+  /* the popover is a fixed layer anchored to the pill: above it when the pill is low (laptop, bottom-left), below it when it
+     is high (tablet, top-right); it follows the pill when a short window scrolls, and keeps 24 px from the window edge */
+  function placePop() {
+    if (pop.hidden) return;
+    var r = demoBtn.getBoundingClientRect(), vh = window.innerHeight;
+    if (r.top > vh / 2) {
+      pop.style.top = 'auto'; pop.style.bottom = Math.round(vh - r.top + 8) + 'px';
+      pop.style.maxHeight = Math.max(200, Math.round(r.top - 8 - 24)) + 'px';
+    } else {
+      pop.style.bottom = 'auto'; pop.style.top = Math.round(r.bottom + 8) + 'px';
+      pop.style.maxHeight = Math.max(200, Math.round(vh - r.bottom - 8 - 24)) + 'px';
+    }
+    popCue();
+  }
+  window.addEventListener('resize', placePop);
+  window.addEventListener('scroll', placePop, { passive: true });
   demoBtn.addEventListener('click', function () {
     if (demoBtn.getAttribute('aria-expanded') === 'true') closeDemo(true); else openDemo();
   });

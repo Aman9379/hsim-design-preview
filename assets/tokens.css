@@ -1,99 +1,254 @@
-/* HSIM CRM new design: TOKENS (SHELL + SYSTEM owner, app-11dec). 11 Dec 2026, direction B "Focus workspace".
-   One web app, the same files for laptop and phone. Every colour pair used for text meets WCAG AA (4.5:1).
-   Fonts come from assets/fonts/fonts.css only: --font-title (Figtree) and --font-text (IBM Plex Sans).
-   Breakpoints (use these numbers in media queries): phone < 768px, tablet 768px-1023px, laptop >= 1024px. */
+/* HSIM CRM new design: TOKENS (SHELL + SYSTEM owner). Direction B "Focus workspace".
+   12 Dec 2026, LOOK A "AURORA GLASS", final system (the owner picked look A; agreed changes G1-G13).
+   - A fixed aurora backdrop with a few soft but DISTINCT colour fields (HSIM blue, sky, a hint of peach) placed behind
+     the page head and the first row of cards (core.css paints it on body::before; never animated, never scrolled).
+   - Glass is a BUDGET (G3): live backdrop blur only on chrome (dock, scrolled top bar, phone bars, .glass-bar page
+     bars), sheets, menus, popovers, the Cmd K palette, and the SHORT first-row cards a page opts in with .card--glass
+     (laptop >= 1181px with a mouse only; the blur sits on the card's ::before and FADES out on scroll / under a menu,
+     so nothing jumps, and the card itself never traps a fixed overlay). Every other card is the STATIC translucent
+     surface (tint + white edge + soft shadow, no live blur).
+   - Tones by meaning (G5): six ramps; .tone--* SETS --tone-* custom properties, .tile/.icsq/.badge/.wash PAINT them.
+   - Contrast (G2): every text colour pair is AA (4.5:1, 3:1 large) measured on the RENDERED background (worst pixel).
+     Text set straight on the aurora uses --muted-canvas / --brand-text-canvas (>= 5.5:1 on the deepest field).
+   One web app, the same files for laptop and phone. Fonts: assets/fonts/fonts.css (--font-title Figtree, --font-text
+   IBM Plex Sans). Breakpoints: phone < 768px, tablet 768px-1023px, laptop >= 1024px.
+   Every 11 Dec / look-A token name is kept (pages use them); new names are additive. */
+
+/* ------------------------------------------------------------------ registered properties (must not leak, G6)
+   A wash colour and a card's own surface are set per element and never inherited, so a card nested inside a washed
+   card cannot pick up the wash (or the parent's glass surface). */
+@property --wash { syntax: '<color>'; inherits: false; initial-value: transparent; }
+@property --card-surface { syntax: '*'; inherits: false; }
+
 :root {
-  /* Brand: HSIM blue */
+  /* ---------------------------------------------------------------- brand: HSIM blue */
   --brand: #1777FF;            /* charts, icons, big accents (not small text on white) */
   --brand-btn: #126EF0;        /* fill behind white text: 4.7:1 */
   --brand-btn-hover: #0E62D9;  /* 5.6:1 */
   --brand-btn-active: #0B55BF;
-  --brand-text-hover: #0B4FB3; /* link hover, 6.2:1 on tint-2 */
-  --brand-text: #0F5FD6;       /* small links/text on white, canvas or tint: >= 5:1 */
+  --brand-text: #0F5FD6;       /* small links/text on white and STATIC surfaces: >= 5:1 */
+  --brand-text-hover: #0B4FB3;
   --brand-tint: #E8F1FF;       /* soft blue fill (selected rows, info) */
-  --brand-tint-2: #DCEAFF;     /* stronger tint, hover on tint (brand-text on it 4.75:1) */
+  --brand-tint-2: #DCEAFF;     /* stronger tint, hover on tint */
 
-  /* Ink and surfaces */
-  --ink: #111827;              /* main text, 17:1 on white */
-  --ink-2: #374151;            /* secondary headings/body, 10:1 */
-  --muted: #5F6672;            /* labels and hints, 5.8:1 on white, 5.2:1 on canvas */
-  --canvas: #F3F4F6;           /* page behind cards */
-  --frame: #E9EBEE;            /* outer frame / app chrome */
-  --card: #FFFFFF;
-  --tile: #F5F6F8;             /* tiles inside cards */
-  --tile-hover: #EDEFF2;
-  --line: #E6E8EC;             /* hairlines */
-  --line-2: #D5D9E0;           /* stronger borders (inputs, secondary buttons) */
-  --black: #111827;            /* selected pill fill */
+  /* ---------------------------------------------------------------- ink (text) */
+  --ink: #111827;              /* main text: 17:1 on white, >= 12:1 on any surface or field */
+  --ink-2: #374151;            /* secondary headings/body: 10:1 on white, >= 6:1 on the deepest field */
+  --muted: #4F5867;            /* labels and hints on SURFACES (static/glass cards, white controls): 7:1 on white,
+                                  >= 5:1 on a first-row glass card over the deepest field */
+  --muted-surface: #4F5867;    /* the value every surface and control resets --muted to (.on-surface, core.css), so
+                                  the canvas value never leaks into a white box */
+  --muted-canvas: #3D4554;     /* G2: text set STRAIGHT on the aurora (date line, crumbs, page sub-lines, group labels,
+                                  empty states): >= 5.5:1 at the worst measured point, the deepest field INSIDE a card's
+                                  drop shadow (#A9C7F2, 5.6:1); 6.1:1 on the open field. shell.css sets it as --muted on .b-main */
+  --brand-text-canvas: #073E94;      /* a link set straight on the aurora: 5.7:1 at the same worst point */
+  --brand-text-canvas-hover: #052F70;
+  --brand-text-surface: #0F5FD6;     /* the values cards reset --brand-text / -hover to (core.css) */
+  --brand-text-hover-surface: #0B4FB3;
+  --canvas: #EEF3FB;           /* the page colour UNDER the aurora (also any opaque "page-coloured" strip) */
+  --card: #FFFFFF;             /* SOLID white: controls (buttons, pills, chips, inputs, phone list rows). Cards use --surface-*. */
+  --disabled-bg: #EEF0F3;      /* a disabled control's slab (muted text on it is 7:1) */
+  --skel-a: #EEF0F3;           /* skeleton block */
+  --skel-b: #F6F7F9;           /* skeleton shimmer highlight */
+  --scrim: rgba(16, 28, 56, .30);   /* behind every sheet, dialog, panel and the palette */
+
+  /* ---------------------------------------------------------------- wells and lines (G9)
+     Translucent versions tint with what is under them: use them ONLY on light surfaces.
+     The -solid twins are opaque: use them on anything dark/black, for sticky heads, and as the HOVER/ACTIVE of a
+     white control (a translucent hover makes a white control see-through). */
+  --frame: rgba(16, 42, 94, .07);        --frame-solid: #EBEFF5;        /* segmented-control track, grouped wells */
+  --tile: rgba(16, 42, 94, .05);         --tile-solid: #F2F5FA;         /* untoned wells (counts, small tags) */
+  --tile-hover: rgba(16, 42, 94, .085);  --tile-hover-solid: #E9EEF5;   /* hover/pressed of a well or white control */
+  --line: rgba(16, 42, 94, .10);         --line-solid: #E3E8F0;         /* hairlines */
+  --line-2: #CDD4DF;           /* stronger borders (inputs, secondary buttons): opaque on purpose */
+  --black: #111827;            /* selected pill fill (black = selected, always) */
   --black-hover: #1F2937;
 
-  /* Status (text colour / soft fill). Text colours are AA on white and on their own tint. */
-  --good: #0B7A3B;  --good-tint: #E6F6EC;
-  --bad:  #C42B2B;  --bad-tint:  #FDECEC;
-  --warn: #935400;  --warn-tint: #FFF3DD;
+  /* ---------------------------------------------------------------- status (text colour / soft fill), AA on white,
+     on their own tint and on every surface */
+  --good: #0B7A3B;  --good-tint: #E3F6EA;
+  --bad:  #C42B2B;  --bad-tint:  #FDE9EA;
+  --warn: #935400;  --warn-tint: #FFF1D6;
 
-  /* Charts */
+  /* ---------------------------------------------------------------- charts (real charts keep their series colours) */
   --chart-1: #1777FF;
   --chart-2: #FF8A3D;
   --chart-3: #16C75E;
-  --chart-2-line: #C2550F;     /* --chart-2 for thin lines (2px sparklines): 3:1 on white, where #FF8A3D is not */
+  --chart-2-line: #C2550F;     /* --chart-2 for thin lines (2px): 3:1 on white */
+  --spark-neutral: #6B7587;    /* an UNTONED tile's sparkline (G7): neutral slate, 4.6:1 on white, so it never reads as
+                                  blue = leads; a toned tile's sparkline is its --tone-700 */
 
-  /* Shape */
+  /* ---------------------------------------------------------------- TONE RAMPS by meaning (G5)
+     ONE colour per meaning, everywhere:
+       blue   = leads, info, next call             green  = admissions, good, done
+       amber  = DUE (owed now, due today, follow-ups due)
+       rose   = overdue, late, lost, error, "No next step"
+       violet = HOT only (Hot score, Hot chip, Hot leads)          teal = calls, team activity
+     Untoned (neutral) = everything with no status meaning (Conversion, money, Follow-ups done/set, Warm score,
+     a lead's stage, a call status other than Connected / Wrong number). .tone--none resets an inherited tone.
+     Steps: 50/100 pastel fills, 200/300 washes and rings, 500/600 chip gradient top, 700 chip bottom + sparklines,
+     800 = -ink (coloured text on the pastels, AA), 900 deepest, -mu muted text on the pastels (>= 5.5:1 on -100).
+     Use them through .tone--* (core.css), never raw in a page unless the page paints a tone the same way. */
+  --blue-50: #EEF5FF;  --blue-100: #DAE8FF;  --blue-200: #BDD6FF;  --blue-300: #93BDFF;  --blue-500: #3F8BFF;
+  --blue-600: #1777FF; --blue-700: #0B5BD3;  --blue-800: #0B4FB3;  --blue-900: #0A3A80;  --blue-ink: #0B4FB3;  --blue-mu: #44526B;
+  --green-50: #ECF9F1; --green-100: #D3F1DF; --green-200: #A8E3C1; --green-300: #6FCF98; --green-500: #1FA85B;
+  --green-600: #138A47; --green-700: #0B7A3B; --green-800: #0A6B34; --green-900: #064424; --green-ink: #0A6B34; --green-mu: #3E5A4B;
+  --amber-50: #FFF8EA; --amber-100: #FFE7BC; --amber-200: #FFD58A; --amber-300: #FBBF4D; --amber-500: #D97706;
+  --amber-600: #B45F04; --amber-700: #A84B05; --amber-800: #8A4B00; --amber-900: #5C3100; --amber-ink: #8A4B00; --amber-mu: #5E4B33;
+  --rose-50: #FFF1F2;  --rose-100: #FFDDE1;  --rose-200: #FFBFC6;  --rose-300: #FF94A0;  --rose-500: #E5484D;
+  --rose-600: #D13438; --rose-700: #B42323;  --rose-800: #9A1F1F;  --rose-900: #5E1414;  --rose-ink: #AE2525;  --rose-mu: #62474B;
+  --violet-50: #F5F1FF; --violet-100: #E9E1FF; --violet-200: #D6C8FF; --violet-300: #B8A0FF; --violet-500: #8B5CF6;
+  --violet-600: #7444EA; --violet-700: #6237D8; --violet-800: #5530C2; --violet-900: #36207F; --violet-ink: #5530C2; --violet-mu: #4F4868;
+  --teal-50: #EAF9F9;  --teal-100: #CDEFF0;  --teal-200: #9EDFE1;  --teal-300: #5FC6CA;  --teal-500: #14A0A6;
+  --teal-600: #0E888D; --teal-700: #0C7479;  --teal-800: #0A6468;  --teal-900: #064245;  --teal-ink: #0A6468;  --teal-mu: #3E5759;
+
+  /* NEUTRAL tile (no tone): the same depth as a toned tile (lit white fill, white edge, soft lift), so an untoned tile
+     next to toned ones never looks like a dull grey well (core.css sets these as the :root --tone-fill/-edge). */
+  --tile-fill: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 60%), linear-gradient(150deg, rgba(255, 255, 255, .96), rgba(244, 247, 252, .9));
+  --tile-fill-hover: linear-gradient(150deg, #FFFFFF, #F4F7FC);
+  --tile-edge: inset 0 0 0 1px rgba(255, 255, 255, .85), 0 0 0 1px rgba(16, 42, 94, .06), 0 1px 2px rgba(16, 42, 94, .06), 0 8px 18px -10px rgba(16, 42, 94, .26);
+
+  /* ---------------------------------------------------------------- shape, focus, spacing */
   --r-card: 24px;
   --r-tile: 16px;
-  --r-ctl: 12px;               /* inputs, small buttons */
+  --r-ctl: 12px;
   --r-pill: 999px;
-
-  /* Focus ring: blue outer ring with a white gap, visible on white, canvas and blue */
-  --ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #0F5FD6;
-
-  /* Spacing scale */
+  --ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #0F5FD6;     /* blue outer ring with a white gap: visible on white, glass and blue */
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
   --sp-5: 20px; --sp-6: 24px; --sp-7: 32px; --sp-8: 48px;
 
-  /* Elevation */
-  --shadow-card: 0 1px 2px rgba(17,24,39,.04), 0 1px 3px rgba(17,24,39,.06);
-  --shadow-pop: 0 10px 30px rgba(17,24,39,.14), 0 2px 6px rgba(17,24,39,.08);
+  /* ---------------------------------------------------------------- elevation (a little blue: they sit on a blue backdrop) */
+  --shadow-card: 0 1px 2px rgba(16, 42, 94, .05), 0 6px 16px -4px rgba(16, 42, 94, .08), 0 22px 44px -14px rgba(16, 42, 94, .14);
+  --shadow-card-hover: 0 1px 2px rgba(16, 42, 94, .06), 0 10px 24px -6px rgba(16, 42, 94, .12), 0 30px 56px -16px rgba(16, 42, 94, .20);
+  --shadow-glass: 0 1px 2px rgba(16, 42, 94, .06), 0 10px 26px -8px rgba(16, 42, 94, .16), 0 34px 64px -22px rgba(23, 80, 180, .30);
+  --shadow-ctl: 0 1px 2px rgba(16, 42, 94, .06), 0 2px 6px -2px rgba(16, 42, 94, .08);   /* white pills/buttons on glass */
+  --shadow-pop: 0 12px 32px rgba(16, 42, 94, .16), 0 2px 6px rgba(16, 42, 94, .08);
+  --shadow-brand: 0 8px 18px -8px rgba(18, 110, 240, .65);   /* under a blue primary button */
 
-  /* Layout */
-  --top-h: 76px;               /* laptop/tablet top bar (direction B: logo, jump pill, Preview as, bell, Start calling) */
+  /* ---------------------------------------------------------------- layout, motion, layers */
+  --top-h: 76px;               /* laptop/tablet top bar */
   --bar-h: 64px;               /* phone bottom tab bar (plus safe area) */
   --appbar-h: 56px;            /* phone app bar */
-  --tap: 44px;                 /* minimum touch target */
+  --tap: 44px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-
-  /* Motion */
   --ease: cubic-bezier(.2,.7,.2,1);
   --dur: 160ms;
-
-  /* Layers */
   --z-bar: 40; --z-sheet: 60; --z-toast: 80; --z-tip: 90;
 
-  /* GLASS (brief §00x): floating chrome only (dock, top bar once content scrolls under it, Cmd K palette, More,
-     menus/popovers, phone app bar + tab bar, sheets, sticky action bar, toasts). Content cards stay solid white.
-     --glass-bg (.62) only behind ink-coloured icons (the dock). Anything with text uses --glass-bg-strong (.78),
-     and inside it --muted / --brand-text are swapped for the darker glass shades below, so text stays AA (4.5:1)
-     even with solid black or HSIM blue behind the glass (worst case, before the blur averages it). */
+  /* ---------------------------------------------------------------- AURORA (G1): the fixed backdrop, read by core.css only.
+     A few soft but DISTINCT fields (a plateau, then a long soft fall-off), in % of the viewport so the same layout
+     frames a 333px phone and a 1920 screen: HSIM blue behind the left of the first row, sky behind its right, a hint
+     of peach top-right and bottom-left, a trace of violet (violet means HOT, so it stays a trace), a low blue field for
+     scrolled content. The page head sits ABOVE the plateaus, on the lighter fall-off. Calm for 8-hour use: no neon.
+     The deepest point (blue plateau over the wash) is about #B2D0FD, #A9C7F2 where a card's drop shadow falls on it:
+     --muted-canvas is 5.6:1 there, --ink-2 6:1. */
+  --aurora-blue: rgba(23, 119, 255, .28);
+  --aurora-sky: rgba(40, 170, 255, .28);
+  --aurora-peach: rgba(255, 158, 110, .26);
+  --aurora-violet: rgba(139, 92, 246, .07);
+  --aurora-blue-2: rgba(61, 140, 255, .16);
+  --aurora-wash: linear-gradient(180deg, #EBF2FD 0%, #EEF3FB 50%, #F3F3FA 100%);
+  /* each field fades on an eased curve (full colour to 18%, then ~.72 / .40 / .14 / 0), so no oval edge shows on tall
+     screens (a hard plateau stop made a visible ring at 980x1500) */
+
+  /* ---------------------------------------------------------------- SURFACES (cards). G3: glass is opt-in.
+     --surface-bg-static  every card by default (.card, .surface, .action, state blocks): translucent white, NO live
+                          blur. It still reads as glass by its tint (the aurora shows through ~15%), its white inner
+                          edge + top highlight and its layered shadow.
+     --surface-bg         the LIVE glass of .card--glass (short first-row cards only): more see-through, with
+     --surface-filter     blur + saturate, so the colour field behind it glows through as luminous frosted glass.
+                          .card--lit uses --surface-bg WITHOUT the filter (the same look, no blur budget).
+     --surface-solid      the fallback (no backdrop-filter, reduced transparency).
+     A page that paints its OWN card must use these (never #fff or --card on a container). */
+  --surface-bg-static: linear-gradient(180deg, rgba(255, 255, 255, .86) 0%, rgba(255, 255, 255, .80) 100%);
+  --surface-bg: radial-gradient(130% 80% at 0% 0%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 62%), linear-gradient(165deg, rgba(255, 255, 255, .62) 0%, rgba(255, 255, 255, .46) 100%);
+  --surface-solid: #F9FBFF;
+  --surface-static-solid: #F7FAFE;   /* G9: the OPAQUE twin of the static surface (how it renders over the aurora):
+                                        sticky table heads/columns and anything content scrolls under inside a card */
+  --surface-filter: blur(24px) saturate(175%);
+  --surface-edge: inset 0 0 0 1px rgba(255, 255, 255, .72), inset 0 1px 0 rgba(255, 255, 255, .95);   /* inset: box size never changes */
+  --surface-edge-glass: inset 0 0 0 1px rgba(255, 255, 255, .62), inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgba(255, 255, 255, .28), inset 0 18px 32px -24px rgba(255, 255, 255, .9);
+  --surface-hairline: 0 0 0 1px rgba(16, 42, 94, .05);   /* outer hairline so the edge reads where the glass is very light */
+  --row-hover: rgba(255, 255, 255, .72);         /* list/table row hover on a surface (a brighter frost, not grey) */
+
+  /* ---------------------------------------------------------------- WASH (G6): a faint coloured HEAD band on a card,
+     by meaning (.wash--*). The body stays the card's surface; text colours inside never change. */
+  --wash-strength: 70%;        /* how much of the tone's -100 pastel the head band starts with */
+  --wash-h: 140px;             /* where the band has faded out */
+
+  /* ---------------------------------------------------------------- GLASS for chrome, sheets, menus (brief §00x)
+     --glass-bg (.62) only behind ink icons (the dock); anything with text uses --glass-bg-strong (.76) or more, and
+     inside it --muted / --brand-text switch to the darker glass shades below. */
   --glass-bg: rgba(255, 255, 255, .62);
-  --glass-bg-strong: rgba(255, 255, 255, .78);
-  --glass-bg-solid: rgba(255, 255, 255, .94);       /* fallback: no backdrop-filter, or reduced transparency */
-  --glass-bg-sheet: rgba(255, 255, 255, .92);       /* sheets, dialogs, panels: frosted, but nothing behind can tint their rows */
-  --glass-border: rgba(255, 255, 255, .72);         /* 1px top-light edge */
-  --glass-hairline: rgba(15, 23, 42, .06);          /* outer hairline so the edge reads on white too */
-  --glass-blur: 20px;                               /* never more than 24px */
-  --glass-filter: saturate(160%) blur(var(--glass-blur));
-  --glass-shadow: 0 10px 30px rgba(15, 23, 42, .08), inset 0 1px 0 rgba(255, 255, 255, .6);
-  --glass-muted: #4A5160;                           /* --muted on glass: 5.7:1 over blue-behind, 4.8:1 over black-behind */
-  --glass-brand-text: #0B4FB3;                      /* --brand-text on glass */
+  --glass-bg-strong: rgba(255, 255, 255, .76);
+  --glass-bg-chrome: rgba(250, 252, 255, .985);     /* G8: phone app bar, tab bar, sticky page bars, action bar: text
+                                                       scrolled under them never ghosts legibly, even where the blur
+                                                       is not drawn (1.5% shows through: dark text under it is about
+                                                       1.03:1; at .97 a no-blur render still showed a faint ghost) */
+  --glass-bg-solid: rgba(255, 255, 255, .96);       /* fallback; chrome while a sheet is open */
+  --glass-bg-sheet: rgba(255, 255, 255, .88);       /* sheets, dialogs, panels */
+  --glass-border: rgba(255, 255, 255, .78);
+  --glass-hairline: rgba(16, 42, 94, .08);
+  --glass-blur: 24px;                               /* never more than 24px */
+  --glass-filter: saturate(180%) blur(var(--glass-blur));
+  --glass-shadow: 0 1px 2px rgba(16, 42, 94, .05), 0 12px 32px -6px rgba(16, 42, 94, .14), inset 0 1px 0 rgba(255, 255, 255, .85);
+  --glass-muted: #454D5C;                           /* --muted inside chrome, sheets and .card--glass/--lit: >= 6:1 */
+  --glass-brand-text: #0B4FB3;                      /* --brand-text inside chrome, sheets and .card--glass: >= 5.5:1 */
   --glass-brand-text-hover: #093F8F;
   --glass-dark: rgba(17, 24, 39, .86);              /* dark glass (toasts); white text >= 11:1 */
   --glass-dark-solid: #111827;
 
-  /* Canvas glows behind the glass: very soft, fixed, top corners only (never strong behind body text:
-     at the alphas below, --muted text on the canvas stays >= 4.5:1 everywhere the glow reaches text). */
-  --glow-blue: rgba(23, 119, 255, .14);
-  --glow-orange: rgba(255, 138, 61, .10);
-  --glow-green: rgba(22, 199, 94, .08);
+  /* Page glows: login/offline used to paint these; they now sit on the same aurora (core.css). Kept for old pages. */
+  --glow-blue: rgba(23, 119, 255, .20);
+  --glow-orange: rgba(255, 138, 61, .14);
+  --glow-green: rgba(139, 92, 246, .10);
 }
 @media (prefers-reduced-motion: reduce) { :root { --dur: 0ms; } }
+
+/* ------------------------------------------------------------------ PHONE layer budget (brief §01: <= 4 live blurs)
+   Cards never blur on a phone: .card--glass keeps its more see-through glass LOOK (edge, highlight, a faint HSIM-blue
+   tint so it still reads as glass, not white) without a live blur. The only live blurs are the app bar, the tab bar,
+   one sticky page bar and the action bar (all >= .985 opaque, G8), or an open sheet. */
+@media (max-width: 767.98px) {
+  :root {
+    --glass-bg-sheet: var(--glass-bg-chrome);    /* page text must not ghost through a sheet's foot */
+    --glass-bg-strong: var(--glass-bg-chrome);   /* G8: every text-bearing glass bar on a phone (a page's sticky or fixed
+                                                    bar, a bulk bar, a save bar) is >= .985, like the app bar */
+    --surface-bg: radial-gradient(130% 80% at 0% 0%, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 62%), linear-gradient(180deg, rgba(236, 244, 255, .76) 0%, rgba(255, 255, 255, .62) 100%);
+    --surface-filter: none;
+  }
+}
+/* Touch screens 768px and wider (tablets, Chrome Android "Desktop site" = 980 mobile): cards never blur there either;
+   the phone rule above is by width only. Chrome and sheets keep their blur. */
+@media (hover: none) and (pointer: coarse) { :root { --surface-filter: none; } }
+
+/* ------------------------------------------------------------------ G4: while a sheet or the palette is open, nothing
+   behind the scrim blurs (cards, top bar, dock, phone bars, page bars): the sheet is the one live layer.
+   The card glass also FADES OUT (no jump) on scroll and while a menu/popover is open: core.css, .card--glass::before. */
+html.sheet-lock, html.b-pal-lock { --surface-filter: none; }
+
+/* ------------------------------------------------------------------ G10 fallbacks (one place; every page loads tokens.css)
+   No backdrop-filter AND reduced transparency get the SAME designed solid look (the two blocks below are identical on
+   purpose; CSS cannot OR an @supports with an @media): solid surfaces and chrome, no blur, a calmer aurora (about a
+   third, so solid cards never sit on a saturated canvas), the solid row hover; tones, edges and shadows kept. */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :root {
+    --surface-bg: var(--surface-solid); --surface-bg-static: var(--surface-solid); --surface-static-solid: var(--surface-solid); --surface-filter: none;
+    --glass-bg: #FBFCFF; --glass-bg-strong: #FBFCFF; --glass-bg-solid: #FBFCFF; --glass-bg-sheet: #FBFCFF; --glass-bg-chrome: #FBFCFF;
+    --glass-dark: var(--glass-dark-solid); --glass-filter: none;
+    --row-hover: #F2F5FA;
+    --aurora-blue: rgba(23, 119, 255, .10); --aurora-sky: rgba(40, 170, 255, .09); --aurora-peach: rgba(255, 158, 110, .09);
+    --aurora-violet: rgba(139, 92, 246, .03); --aurora-blue-2: rgba(61, 140, 255, .06);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --surface-bg: var(--surface-solid); --surface-bg-static: var(--surface-solid); --surface-static-solid: var(--surface-solid); --surface-filter: none;
+    --glass-bg: #FBFCFF; --glass-bg-strong: #FBFCFF; --glass-bg-solid: #FBFCFF; --glass-bg-sheet: #FBFCFF; --glass-bg-chrome: #FBFCFF;
+    --glass-dark: var(--glass-dark-solid); --glass-filter: none;
+    --row-hover: #F2F5FA;
+    --aurora-blue: rgba(23, 119, 255, .10); --aurora-sky: rgba(40, 170, 255, .09); --aurora-peach: rgba(255, 158, 110, .09);
+    --aurora-violet: rgba(139, 92, 246, .03); --aurora-blue-2: rgba(61, 140, 255, .06);
+  }
+}

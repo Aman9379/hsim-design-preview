@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,8 +18,9 @@
 <script src="assets/app.js"></script>
 <style>
   /* Import leads (live: web/src/pages/Import.tsx, server/src/services/importService.js). Page-only styles.
-     One file for laptop and phone: laptop = full-width steps + tables + a floating glass bar; phone = segmented stepper,
-     one column, sheets for every "Import as" choice, card lists instead of tables, a sticky Back/Continue bar above the tabs. */
+     One file for laptop and phone: laptop (>= 1024) = full-width steps + tables + a floating glass bar (the 11-field preview
+     table from 1180); tablet / "Desktop site" (768-1023) = the same steps with lists and a card grid instead of tables;
+     phone = stacked stepper, one column, sheets for every "Import as" choice, card lists, a sticky Back/Continue bar above the tabs. */
   .imp { display: flex; flex-direction: column; gap: var(--gap); }
 
   /* stepper: a progress line, not tabs. Number circle + label, joined by a 1 px line. Only a done step is a button
@@ -47,8 +48,20 @@
 
   /* the head's count: plain text that takes you to the history, not a second button */
   .imp-countlink { min-height: 44px; padding: 0; font-size: var(--fs-body); }
+  /* steps 2 and 3: the head is the title and the count only (the one-line promise belongs to step 1), so the column
+     decisions start in the first screen */
+  html.imp-at-2 .imp-head .b-head__sub, html.imp-at-3 .imp-head .b-head__sub { display: none; }
+  html.imp-at-2 .imp-head, html.imp-at-3 .imp-head { align-items: center; }
 
-  /* step 1 */
+  /* step 1: the drop zone, and beside it (>= 1180) or under it the sample file and the two facts */
+  .imp-up { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .imp-up__side { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; min-width: 0; }
+  .imp-up__sample { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .imp-up__sample p { font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); max-width: 46ch; }
+  @media (min-width: 1180px) {
+    .imp-up { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 28px; align-items: center; }
+    .imp-up__side { gap: 18px; }
+  }
   .imp-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 260px; padding: 40px 24px; border: 2px dashed var(--line-2); border-radius: var(--r-tile);
     background: var(--tile); text-align: center; cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease; }
   .imp-drop .icsq { width: 56px; height: 56px; border-radius: 18px; }
@@ -60,7 +73,7 @@
   @media (hover: hover) { .imp-drop:hover { border-color: var(--brand); background: var(--brand-tint); } }
   .imp-drop:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 3px; }
   .imp-badfile { margin-top: 12px; }
-  .imp-facts { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  .imp-facts { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
   .imp-facts p { display: flex; gap: 8px; align-items: flex-start; }
   .imp-facts .ic { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--brand-text); }
 
@@ -76,46 +89,90 @@
   .imp-note--error > .ic { color: var(--bad); }
   .imp-grey { font-size: var(--fs-sm); color: var(--muted); }
 
-  /* step 2: summary */
+  /* step 2: summary. Phone and narrow tablet: title + Change file / the file line / the three figures.
+     From 820: [title over the file line] [figures] [Change file] in one row. */
+  .imp-sumcard { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 't c' 'f f' 's s'; align-items: center; column-gap: 12px; }
+  .imp-sumcard__t { grid-area: t; min-width: 0; overflow-wrap: anywhere; }
+  .imp-sumcard__f { grid-area: f; margin-top: 2px; overflow-wrap: anywhere; }
+  .imp-sumcard .imp-sum { grid-area: s; margin-top: 14px; }
+  .imp-change { grid-area: c; justify-self: end; }
+  @media (min-width: 820px) {
+    .imp-sumcard { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 't s c' 'f s c'; column-gap: 28px; }
+    .imp-sumcard .imp-sum { margin-top: 0; }
+  }
   .imp-sum { display: flex; align-items: center; gap: 12px 28px; flex-wrap: wrap; }
   .imp-fig { display: flex; align-items: baseline; gap: 8px; }
   .imp-fig b { font: 600 var(--fs-num-sm)/1 var(--font-title); font-variant-numeric: tabular-nums; color: var(--ink); }
   .imp-fig span { font-size: var(--fs-body); color: var(--muted); }
-  .imp-fig.is-warn b, .imp-fig.is-warn span { color: var(--warn); }
+  /* "to check": a decision prompt, so info blue like its "Needs your decision" badge (amber is DUE only, look A) */
+  .imp-fig.is-ask b, .imp-fig.is-ask span { color: var(--brand-text); }
 
   /* decision cards */
   .imp-decs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  @media (min-width: 1024px) { .imp-decs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* a lone card, or the odd one out at the end, takes the whole row instead of leaving half of it empty */
+  @media (min-width: 1024px) { .imp-decs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .imp-dec:last-child:nth-child(odd) { grid-column: 1 / -1; } }
   .imp-dec { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 16px; border-radius: var(--r-tile); background: var(--tile); }
-  .imp-dec__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
-  .imp-dec__h { min-width: 0; font: 600 16px/1.3 var(--font-text); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .imp-dec__s { font-size: var(--fs-sm); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .imp-dec__why { font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
-  .imp-dec__warn { font-size: var(--fs-sm); line-height: 1.45; color: var(--warn); }
-  .imp-dec__ctl { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
-  .imp-dec__ctl .field { flex: 1 1 200px; min-width: 0; }
+  .imp-dec__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+  /* the heading and the samples wrap (no ellipsis: a tooltip cannot be reached by touch). The heading wraps between words
+     and never shrinks below its longest word: when that word and the badge cannot share a line (large phone text), the
+     badge drops under the heading instead of the word breaking ("Alterna|te"); a single word wider than the card still breaks */
+  .imp-dec__h { flex: 1 1 0; min-width: auto; max-width: 100%; font: 600 16px/1.3 var(--font-text); color: var(--ink); overflow-wrap: break-word; }
+  .imp-dec__top .badge { flex: none; }
+  .imp-dec__s { font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .imp-dec__why { max-width: 80ch; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
+  .imp-dec__warn { max-width: 80ch; font-size: var(--fs-sm); line-height: 1.45; color: var(--warn); }
+  .imp-dec__ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  /* tablet and laptop: "Import as" sits left of its select, which stays near 300 px (not a stretched phone control),
+     with Use as / Looks right beside it */
+  .imp-dec__ctl .field { flex: 1 1 260px; max-width: 380px; flex-direction: row; align-items: center; gap: 10px; }
+  .imp-dec__ctl .field__label { flex: none; }
+  .imp-dec__ctl .field .select { flex: 1 1 auto; min-width: 0; }
+  .imp-dec__btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .imp-dec .select { background-color: #fff; }
   .imp-dec .badge:not([class*='badge--']) { background: #fff; }   /* the grey Check chip on the grey tile */
 
-  /* tables (laptop) */
+  /* tables: laptop only (>= 1024; the preview from 1180). Below that the same data is a list, so nothing hides off the right edge. */
   .imp-twrap { overflow-x: auto; margin: 0 -8px; padding: 0 8px; }
   .imp-table { table-layout: auto; }
-  /* Mapped and Ignored share one column plan, so the two stacked tables line up: CSV column | Import as | Sample | Why */
-  .imp-table--cols { table-layout: fixed; width: 100%; }
-  .imp-table--cols col.c-h { width: 20%; } .imp-table--cols col.c-f { width: 264px; } .imp-table--cols col.c-w { width: 40%; }
-  .imp-table.imp-table--cols .imp-cell { max-width: 100%; }
   .imp-table .sr-col { width: 104px; }
+  .imp-table .c-col { width: 150px; }
+  .imp-table .c-val { width: 24%; }
   .imp-table th.sr, .imp-table td.sr { text-align: left; white-space: nowrap; }
   .imp-table td { font-variant-numeric: tabular-nums; }
   .imp-table .imp-cell { display: block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .imp-table .imp-cell--strong { font-weight: 600; color: var(--ink); }
-  .imp-table .imp-cell--muted { color: var(--muted); }
   .imp-table td.is-wrap { white-space: normal; min-width: 220px; line-height: 1.45; color: var(--ink-2); }
-  .imp-table--cols td.is-wrap { min-width: 0; }
-  .imp-table .select { width: 200px; height: var(--ctl-h-sm); font-size: 14px; }
+  .imp-table td.is-val { white-space: normal; overflow-wrap: anywhere; line-height: 1.45; }
   .imp-table th.num, .imp-table td.num { text-align: right; }
+  /* the preview (tablet and laptop): every mapped field when the table fits the card (measured after render), else the six
+     key fields, with "All N fields" opening the full values as cards. A cell wraps between words (an email at its @); a long
+     free-text cell (notes, campaign, course, city) keeps 120 px and stops at two lines, its whole value one press away. */
+  .imp-table--wrap { width: 100%; }
+  .imp-table--wrap th, .imp-table--wrap td { padding-left: 8px; padding-right: 8px; }
+  .imp-table--wrap td { white-space: normal; overflow-wrap: break-word; line-height: 1.4; vertical-align: top; }
+  .imp-table--wrap td.nw { white-space: nowrap; overflow-wrap: normal; }
+  .imp-table--wrap td.is-long { min-width: 120px; }
+  .imp-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .imp-dash { color: var(--muted); }
-  .imp-maps { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .imp-prevnote { margin-top: 10px; font-size: var(--fs-sm); color: var(--muted); }
+  /* a long table pages like the lists: the first 20 rows, then "Show 50 more" */
+  .imp-table tr.is-off { display: none; }
+  .imp-more { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px; padding-top: 14px; font-size: var(--fs-sm); color: var(--muted); }
+
+  /* Mapped / Ignored (tablet and laptop): one compact row per CSV column (name + samples, then its field), two columns of rows from 1180 */
+  .imp-crows { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 40px; }
+  .imp-crow { display: flex; align-items: center; gap: 12px 16px; min-width: 0; padding: 12px 0; border-top: 1px solid var(--line); }
+  .imp-crow:first-child { border-top: 0; padding-top: 2px; }
+  .imp-crow__x { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .imp-crow__h { font: 600 15px/1.35 var(--font-text); color: var(--ink); overflow-wrap: anywhere; }
+  .imp-crow__s { font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .imp-crow__why { max-width: 72ch; margin-top: 2px; font-size: var(--fs-sm); line-height: 1.45; color: var(--ink-2); }
+  .imp-crow .select { flex: 0 0 248px; width: 248px; height: var(--ctl-h-sm); font-size: 14px; }   /* "Last name (joined to Name)" fits whole */
+  /* from 1180 always two columns of rows, even for one or two, so a select never sits a card-width away from its column name */
+  @media (min-width: 1180px) {
+    .imp-crows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .imp-crows > .imp-crow:nth-child(2) { border-top: 0; padding-top: 2px; }
+  }
 
   /* date order line */
   /* a tinted line, not a card (live FIELD_HINT / FIELD_ERROR); its text starts at the card inset like the cards around it */
@@ -125,9 +182,7 @@
 
   /* floating glass bar (step 2) */
   .imp-bar { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; border-radius: 20px;
-    background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--chrome-filter, var(--glass-filter)); backdrop-filter: var(--chrome-filter, var(--glass-filter));
-    border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline, rgba(15, 23, 42, .06)), var(--glass-shadow);
-    --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); }
+    border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow); }   /* fill + blur: .glass-bar */
   .imp-bar__hint { flex: 1; min-width: 0; font-size: var(--fs-sm); color: var(--muted); }
   .imp-bar .btn--primary { min-width: 150px; }
   html.imp-has-bar { --toast-offset: 84px; }   /* toasts float above the sticky bar, not on it */
@@ -143,15 +198,19 @@
   .imp-fail__t { font: 500 22px/1.3 var(--font-title); color: var(--ink); }
   .imp-fail__s { max-width: 620px; font-size: var(--fs-body); line-height: 1.55; color: var(--ink-2); }
   .imp-fail .btns { justify-content: center; margin-top: 6px; }
-  .imp-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: stretch; }
-  @media (min-width: 1180px) { .imp-results--2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } }
+  /* Errors, then the warnings, each full width: side by side the short Errors card left a tall empty column and squeezed
+     "What happened" into four-line rows */
+  .imp-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
   .imp-tile-num { font-variant-numeric: tabular-nums; }
 
   /* history */
   .imp-why { white-space: nowrap; }
+  /* in the table the Why? pill is no taller than a plain row; its hit area stays 44 px through ::after */
+  #imp .imp-table .imp-why { position: relative; height: 28px; min-height: 28px; margin-block: -4px; }
+  #imp .imp-table .imp-why::after { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
   .imp-hist-foot { margin-top: 12px; font-size: var(--fs-sm); color: var(--muted); }
   .imp-skel { display: flex; flex-direction: column; gap: 10px; }
-  .imp-skel span { display: block; height: 18px; border-radius: 8px; background: var(--tile); }
+  .imp-skel span { display: block; height: 18px; border-radius: 8px; background: var(--skel-a); }
 
   /* phone lists (one inset per card: rows start at the card padding) */
   .imp-list { display: flex; flex-direction: column; }
@@ -167,7 +226,7 @@
   .imp-li__fig b { font: 600 18px/1.1 var(--font-title); color: var(--ink); font-variant-numeric: tabular-nums; }
   .imp-li__fig span { font-size: 12px; color: var(--muted); }
   .imp-li__fig.is-good b { color: var(--good); } .imp-li__fig.is-warn b { color: var(--warn); } .imp-li__fig.is-bad b { color: var(--bad); }
-  .imp-li .imp-why { align-self: flex-start; margin-top: 6px; }
+  .imp-li__figs .imp-why { grid-column: 1 / -1; justify-self: start; margin-top: 2px; }
   .imp-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; font-size: 14px; line-height: 1.45; }
   .imp-kv dt { color: var(--muted); }
   .imp-kv dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
@@ -175,6 +234,12 @@
   .imp-pcard__t { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: 600 15px/1.35 var(--font-text); color: var(--ink); }
   .imp-pcard__t small { font-size: 13px; font-weight: 500; color: var(--muted); }
   .imp-pcards { display: flex; flex-direction: column; gap: 10px; }
+  @media (min-width: 768px) {
+    .imp-pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-items: start; }
+    /* tablet lists: the four figures stay together, and the Why? button is their fifth cell, not a line of its own */
+    .imp-li__figs { grid-template-columns: repeat(4, minmax(0, 96px)) auto; align-items: center; }
+    .imp-li__figs .imp-why { grid-column: auto; align-self: center; margin-top: 0; }
+  }
 
   /* phone "Import as" picker and its sheet */
   .imp-pick { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: var(--r-ctl);
@@ -207,22 +272,35 @@
   .imp-sheetcol .imp-pick { background: #fff; }
 
   @media (max-width: 767.98px) {
+    /* steps 2 and 3: the app bar already says Import, so the head is kept for screen readers only (off-screen, which the
+       shell reads as "no big title" and keeps the app bar's own); the count link is hidden there, the history card ends the page */
+    html.imp-at-2 .imp-head, html.imp-at-3 .imp-head { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; margin: 0; overflow: hidden; white-space: nowrap; }
     .imp-head .b-head__tools { width: 100%; }
-    .imp-head .b-head__tools .btn { flex: 1 1 auto; min-height: 44px; }
-    .imp-steps > li:not(:last-child)::after { margin: 0 10px; min-width: 12px; }
-    .imp-step { gap: 8px; font-size: 14px; }
+    /* stepper: the number on top, its word under it, joined by a line between the numbers; each step a third of the width,
+       so "Upload" is never cut at 300-340 px or with large text */
+    .imp-steps { align-items: flex-start; }
+    .imp-steps > li, .imp-steps > li:last-child { flex: 1 1 0; position: relative; justify-content: center; }
+    .imp-steps > li:not(:last-child)::after { position: absolute; top: 20px; left: calc(50% + 24px); right: calc(-50% + 24px); min-width: 0; margin: 0; }
+    .imp-step { flex-direction: column; justify-content: flex-start; gap: 6px; min-width: 64px; max-width: 100%; min-height: 60px; padding: 6px 0 2px; font-size: 14px; text-align: center; }
+    .imp-step__t { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
     .imp-step__c, .imp-step__long { display: none; }
     .imp-drop { min-height: 0; padding: 28px 18px; gap: 8px; }
     .imp-drop__t { font-size: 20px; }
-    .imp-sum { gap: 10px 20px; }
-    .imp-dec__ctl .btn { flex: 1 1 auto; min-height: 44px; }
-    .imp-bar { position: fixed; left: 0; right: 0; bottom: var(--shell-bottom, 0px); z-index: calc(var(--z-bar, 40) + 1); flex-wrap: wrap; gap: 8px 10px;
+    /* the three figures stay on one row down to 300 px: number over its word, a third of the card each */
+    .imp-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .imp-fig { flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+    .imp-fig span { font-size: 14px; overflow-wrap: anywhere; }
+    /* phone: the picker comes straight after the column's values, then the reason, then Use as / Leave out, so the
+       choice is in the first screen at 333 x 720 */
+    .imp-dec__ctl { display: contents; }
+    .imp-dec__ctl .field { order: 3; flex: none; max-width: none; margin-top: 2px; }
+    .imp-dec__why, .imp-dec__warn { order: 4; }
+    .imp-dec__btns { order: 5; margin-top: 2px; }
+    .imp-dec__btns .btn { flex: 1 1 auto; min-height: 44px; }
+    .imp-bar { position: fixed; left: 0; right: 0; bottom: var(--shell-bottom-clear); z-index: calc(var(--z-bar, 40) + 1); flex-wrap: wrap; gap: 8px 10px;
       padding: 10px 16px; border-radius: 0; border-width: 1px 0 0; box-shadow: 0 -6px 24px rgba(15, 23, 42, .06); }
-    html.sheet-lock .imp-bar, html.b-pal-lock .imp-bar { background: var(--glass-bg-solid); }
     .imp-bar__hint { flex: 1 1 100%; order: -1; font-size: 14px; }
-    .imp-maphead { flex-wrap: wrap; }
-    .imp-maphead .card__actions { margin-left: 0; width: 100%; }
-    .imp-maphead .card__actions .btn { width: 100%; min-height: 44px; }
+    .imp-change { min-height: 44px; margin-right: -12px; }
     .imp-bar .btn { min-height: 48px; }
     .imp-bar .btn--primary { flex: 1 1 auto; min-width: 0; }
     /* the fixed bar sits on the tab bar: the page end gets its height as clearance (set from the bar's real height) */
@@ -236,6 +314,12 @@
     .imp-why { min-height: 44px; }
   }
   @media (max-width: 339.98px) { .imp-li__figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* a touch screen at tablet / Chrome "Desktop site" widths (768-1023 and up) gets the laptop layout, so this page's
+     small laptop buttons and selects get a 44 px hit height there too (Why?, Choose another file, Read as …, sheet Close) */
+  @media (pointer: coarse) and (min-width: 768px) {
+    #imp .btn, .imp-sheetbtn { min-height: 44px; }
+    #imp .select { height: 44px; min-height: 44px; }
+  }
 </style>
 </head>
 <body>
@@ -248,7 +332,6 @@
       </div>
       <div class="b-head__tools">
         <a class="link link--muted imp-countlink" id="imp-count" href="#imp-history" hidden></a>
-        <button class="btn" type="button" id="imp-sample"></button>
       </div>
     </header>
 
@@ -272,7 +355,7 @@
   var params = new URLSearchParams(location.search);
   var FAIL = params.get('fail') === '1';               /* ?fail=1: the run fails part-way (row 24 of the example) → Resume from the next sheet row */
   var HIST_STATE = params.get('history') || '';        /* ?history=error | empty | loading | many (pads the list past 20, in memory only) */
-  var WHY_STATE = params.get('why') || '';             /* ?why=error: the Why? sheet cannot load its reasons */
+  var WHY_STATE = params.get('why') || '';             /* ?why=error: the Why? sheet cannot load its reasons; ?why=loading: still loading */
 
   /* ------------------------------------------------------------------ live vocabulary (lib/columnMatch.ts FIELD_LABELS, UI_FIELDS order) */
   var FIELD_LABELS = {
@@ -294,6 +377,12 @@
   /* ------------------------------------------------------------------ who is looking (live: canSeeAll → owner/admin; a counsellor needs the Import tick) */
   function me() { return H.person(); }
   function canSeeAll() { return H.role() !== 'counsellor'; }
+
+  /* layout by width: tables only on a laptop (>= 1024); the 11-field preview table only from 1180, where it fits without
+     sideways scroll. Below that the same data is a list or cards (tablet and Chrome "Desktop site" ~980 included). */
+  var mqWide = window.matchMedia('(min-width: 1180px)');
+  function tables() { return H.isLaptop(); }
+  function widePreview() { return mqWide.matches; }
 
   /* ------------------------------------------------------------------ history: D.imports + the runs made on this page (memory only) */
   var madeHere = [];
@@ -895,9 +984,8 @@
   function renderHead() {
     var cnt = H.qs('#imp-count'), total = HIST_STATE === 'empty' ? 0 : historyAll().length;
     /* live PageHead: the pill is left out while the count is unknown (loading, error) rather than flashing a zero */
-    cnt.hidden = HIST_STATE === 'error' || HIST_STATE === 'loading';
+    cnt.hidden = HIST_STATE === 'error' || HIST_STATE === 'loading' || (H.isPhone() && S.step > 1);   /* phone steps 2-3: the history card is at the page end */
     cnt.textContent = n(total) + ' ' + plural(total, 'import', 'imports') + ' so far';
-    H.qs('#imp-sample').innerHTML = ic('download') + 'Download sample CSV';
   }
   /* back by a done step; forward only by the buttons (live Tabs onChange refuses target >= step) */
   function renderSteps() {
@@ -908,7 +996,9 @@
       { k: 3, short: 'Import', long: '' }
     ];
     H.qs('#imp-steps').innerHTML = items.map(function (it) {
-      var cur = it.k === S.step, done = it.k < S.step, canGo = done && !running;
+      /* a finished import marks step 3 done too (a tick, not a current black 3) */
+      var finished = it.k === 3 && S.step === 3 && S.phase === 'done';
+      var cur = it.k === S.step && !finished, done = it.k < S.step || finished, canGo = done && !running && !finished;
       var inner = '<span class="imp-step__n" aria-hidden="true">' + (done ? ic('check') : it.k) + '</span>' +
         '<span class="imp-step__t">' + it.short + '<span class="imp-step__long">' + it.long + '</span>' +
         (it.count != null ? '<span class="imp-step__c"> · ' + n(it.count) + ' ' + plural(it.count, 'row', 'rows') + '</span>' : '') + '</span>';
@@ -925,16 +1015,24 @@
     var phone = H.isPhone();
     var bad = S.badFile ? '<div class="imp-badfile">' + note('error', [esc(S.badFile.title), 'In Excel or Google Sheets, use File → Download → CSV, then choose that file.']) + '</div>' : '';
     var who = canSeeAll() ? '' : '<p>' + ic('user') + '<span>Leads you import are assigned to you, whatever the Counsellor column says.</span></p>';
-    return '<section class="card" aria-labelledby="imp-up-t">' + cardHead('Upload CSV', '', '', 'imp-up-t') +
-      '<div class="imp-drop' + (S.dragging ? ' is-over' : '') + (S.badFile ? ' is-bad' : '') + '" id="imp-drop" role="button" tabindex="0" data-fk="drop" aria-describedby="imp-drop-s">' +
-        '<span class="icsq" aria-hidden="true">' + ic('upload') + '</span>' +
-        '<span class="imp-drop__t">' + (phone ? 'Choose CSV file' : 'Drop your CSV file here') + '</span>' +
-        '<span class="imp-drop__s" id="imp-drop-s">' + (phone ? '.csv only' : 'or click to choose — .csv only') + '</span>' +
-      '</div>' + bad +
-      '<div class="imp-facts">' +
-        '<p>' + ic('copy') + '<span>A row whose phone or email is already in the CRM is not added again: it is logged on that lead and counted as a duplicate.</span></p>' + who +
+    /* no card title: the stepper right above already says "Upload CSV". The sample file is offered where the file is
+       asked for and nowhere else (live Import.tsx): under the drop zone, or beside it from 1180 with the two facts. */
+    return '<section class="card wash--blue" aria-label="Upload CSV"><div class="imp-up">' +
+      '<div class="imp-up__main">' +
+        '<div class="imp-drop' + (S.dragging ? ' is-over' : '') + (S.badFile ? ' is-bad' : '') + '" id="imp-drop" role="button" tabindex="0" data-fk="drop" aria-describedby="imp-drop-s">' +
+          '<span class="icsq" aria-hidden="true">' + ic('upload') + '</span>' +
+          '<span class="imp-drop__t">' + (phone ? 'Choose CSV file' : 'Drop your CSV file here') + '</span>' +
+          '<span class="imp-drop__s" id="imp-drop-s">' + (phone ? '.csv only' : 'or click to choose — .csv only') + '</span>' +
+        '</div>' + bad +
       '</div>' +
-    '</section>';
+      '<div class="imp-up__side">' +
+        '<div class="imp-up__sample"><button class="btn" type="button" data-sample data-fk="sample">' + ic('download') + 'Download sample CSV</button>' +
+          '<p>Your stages, courses and counsellors, spelt the way the CRM reads them.</p></div>' +
+        '<div class="imp-facts">' +
+          '<p>' + ic('copy') + '<span>A row whose phone or email is already in the CRM is not added again: it is logged on that lead and counted as a duplicate.</span></p>' + who +
+        '</div>' +
+      '</div>' +
+    '</div></section>';
   }
 
   /* ------------------------------------------------------------------ step 2: map columns */
@@ -946,62 +1044,60 @@
       (v === 'skip' ? 'Leave &quot;' + esc(c.header) + '&quot; out' : '&quot;' + esc(c.header) + '&quot; looks right') + '">' + (v === 'skip' ? 'Leave out' : 'Looks right') + '</button>';
     return '<article class="imp-dec">' +
       '<div class="imp-dec__top"><h3 class="imp-dec__h" title="' + esc(c.header) + '">' + esc(c.header) + '</h3>' +
-        (c.confidence === 'ask' ? '<span class="badge badge--warn">Needs your decision</span>' : '<span class="badge">Check</span>') + '</div>' +
+        (c.confidence === 'ask' ? '<span class="badge badge--blue">Needs your decision</span>' : '<span class="badge">Check</span>') + '</div>' +
       '<p class="imp-dec__s" title="' + esc(sampleText(c)) + '">' + esc(sampleText(c)) + '</p>' +
       '<p class="imp-dec__why">' + esc(c.reason) + '</p>' +
       c.valueNotes.map(function (t) { return '<p class="imp-dec__warn">' + esc(t) + '</p>'; }).join('') +
       (clipped ? '<p class="imp-dec__warn">' + n(clipped) + ' ' + plural(clipped, 'value is', 'values are') + ' too long for this field and will be shortened to fit.</p>' : '') +
-      '<div class="imp-dec__ctl"><div class="field">' + (H.isPhone() ? '' : '<span class="field__label" aria-hidden="true">Import as</span>') + fieldSelect(c, 'Import "' + c.header + '" as') + '</div>' + alt + ok + '</div>' +
+      '<div class="imp-dec__ctl"><div class="field">' + (H.isPhone() ? '' : '<span class="field__label" aria-hidden="true">Import as</span>') + fieldSelect(c, 'Import "' + c.header + '" as') + '</div>' +
+        '<div class="imp-dec__btns">' + alt + ok + '</div></div>' +
     '</article>';
   }
-  /* Mapped and Ignored use one column plan (CSV column | Import as | Sample | Why) so the stacked tables line up; a sample is cut only when it really overflows */
-  function colTable(list, withWhy, caption) {
-    return '<div class="imp-twrap"><table class="table imp-table imp-table--cols"><caption class="sr-only">' + caption + '</caption>' +
-      '<colgroup><col class="c-h"><col class="c-f"><col class="c-s">' + (withWhy ? '<col class="c-w">' : '') + '</colgroup>' +
-      '<thead><tr><th scope="col">CSV column</th><th scope="col">Import as</th><th scope="col">Sample</th>' +
-      (withWhy ? '<th scope="col">Why</th>' : '') + '</tr></thead><tbody>' +
-      list.map(function (c) {
-        return '<tr><td><span class="imp-cell imp-cell--strong" title="' + esc(c.header) + '">' + esc(c.header) + '</span></td>' +
-          '<td>' + fieldSelect(c, 'Map CSV column ' + c.header + ' to') + '</td>' +
-          '<td><span class="imp-cell imp-cell--muted" title="' + esc(sampleText(c)) + '">' + esc(sampleText(c)) + '</span></td>' +
-          (withWhy ? '<td class="is-wrap">' + esc(c.reason) + '</td>' : '') + '</tr>';
-      }).join('') + '</tbody></table></div>';
+  /* Mapped and Ignored (tablet and laptop): one compact row per CSV column (its name and samples, the Why for an ignored one,
+     then the field it fills). Nothing is cut: the samples and the reason wrap. Two columns of rows from 1180 when the list is long. */
+  function colRows(list, withWhy, label) {
+    return '<div class="imp-crows' + (list.length > 3 ? ' imp-crows--2' : '') + '" role="list" aria-label="' + esc(label) + '">' + list.map(function (c) {
+      return '<div class="imp-crow" role="listitem"><div class="imp-crow__x"><span class="imp-crow__h">' + esc(c.header) + '</span>' +
+        '<span class="imp-crow__s">' + esc(sampleText(c)) + '</span>' + (withWhy ? '<span class="imp-crow__why">' + esc(c.reason) + '</span>' : '') + '</div>' +
+        fieldSelect(c, 'Map CSV column ' + c.header + ' to') + '</div>';
+    }).join('') + '</div>';
   }
   function step2() {
     var b = buckets(), pend = pendingAsk(), bl = built(), cl = clashes(), phone = H.isPhone();
     var nameMapped = anyField(['name', 'name_last']), phoneMapped = anyField(['phone']);
     var out = [];
-    out.push('<section class="card" aria-labelledby="imp-map-t">' +
-      cardHead('Column mapping', esc(S.file.name) + ' — ' + n(S.file.rows.length) + ' ' + plural(S.file.rows.length, 'row', 'rows') + ' · ' + n(S.file.headers.length) + ' columns · ' + Math.max(1, Math.round(S.file.size / 1024)) + ' KB',
-        '<button class="btn btn--sm" type="button" data-another data-fk="another">' + ic('upload') + 'Choose another file</button>', 'imp-map-t', 'imp-maphead') +
+    /* one compact block: the file (a number never wraps away from its unit), the three figures, and Change file as a
+       small text action (a rare move, not a full-width button) */
+    var nb = function (k, unit) { return n(k) + '&nbsp;' + unit; };
+    out.push('<section class="card card--glass imp-sumcard" aria-labelledby="imp-map-t">' +
+      '<h2 class="card__title imp-sumcard__t" id="imp-map-t"><span class="sr-only">Column mapping: </span>' + esc(S.file.name) + '</h2>' +
+      '<p class="card__sub imp-sumcard__f">' + nb(S.file.rows.length, plural(S.file.rows.length, 'row', 'rows')) + ' · ' + nb(S.file.headers.length, 'columns') + ' · ' + nb(Math.max(1, Math.round(S.file.size / 1024)), 'KB') + '</p>' +
       '<div class="imp-sum">' +
         '<span class="imp-fig"><b>' + n(b.mapped.length) + '</b><span>mapped</span></span>' +
-        '<span class="imp-fig' + (b.check.length ? ' is-warn' : '') + '"><b>' + n(b.check.length) + '</b><span>need a look</span></span>' +
+        '<span class="imp-fig' + (b.check.length ? ' is-ask' : '') + '"><b>' + n(b.check.length) + '</b><span>to check</span></span>' +
         '<span class="imp-fig"><b>' + n(b.ignored.length) + '</b><span>ignored</span></span>' +
-      '</div></section>');
-    var info = [];
-    if (pend > 0) info.push(pend === 1 ? '1 column needs your decision — it is left out until you choose.' : n(pend) + ' columns need your decision — they are left out until you choose.');
-    S.sug.notices.forEach(function (t) { info.push(esc(t)); });
-    if (info.length) out.push(note('info', info));
+      '</div>' +
+      '<button class="btn btn--ghost btn--sm imp-change" type="button" data-another data-fk="another" aria-label="Choose another file">' + ic('upload') + 'Change file</button>' +
+    '</section>');
+    /* the pending count is said by the badge and the bar; the note carries only the matcher's own notices */
+    if (S.sug.notices.length) out.push(note('info', S.sug.notices.map(esc)));
 
     if (b.check.length) {
       out.push('<section class="card" aria-labelledby="imp-check-t">' + cardHead(b.check.length === 1 ? 'Check this column' : 'Check these ' + n(b.check.length) + ' columns',
-        'The CRM could not decide these on its own. The ones marked Needs your decision are left out until you choose', '', 'imp-check-t') +
+        'The CRM was not sure about these', '', 'imp-check-t') +
         '<div class="imp-decs">' + b.check.map(decCard).join('') + '</div></section>');
     }
 
     if (phone) {
       var rowsHtml = '';
       if (b.mapped.length) rowsHtml += '<button class="imp-navrow" type="button" data-open-list="mapped" data-fk="list:mapped"><span class="imp-navrow__x"><span class="imp-navrow__t">Mapped (' + n(b.mapped.length) + ')</span>' +
-        '<span class="imp-navrow__s">' + esc(b.mapped.map(function (c) { return c.header; }).join(', ')) + '</span></span>' + ic('chevron-right') + '</button>';
+        '<span class="imp-navrow__s" data-full="' + esc(b.mapped.map(function (c) { return c.header; }).join(', ')) + '">' + esc(b.mapped.map(function (c) { return c.header; }).join(', ')) + '</span></span>' + ic('chevron-right') + '</button>';
       if (b.ignored.length) rowsHtml += '<button class="imp-navrow" type="button" data-open-list="ignored" data-fk="list:ignored"><span class="imp-navrow__x"><span class="imp-navrow__t">Ignored (' + n(b.ignored.length) + ')</span>' +
-        '<span class="imp-navrow__s">' + esc(b.ignored.map(function (c) { return c.header; }).join(', ')) + '</span></span>' + ic('chevron-right') + '</button>';
+        '<span class="imp-navrow__s" data-full="' + esc(b.ignored.map(function (c) { return c.header; }).join(', ')) + '">' + esc(b.ignored.map(function (c) { return c.header; }).join(', ')) + '</span></span>' + ic('chevron-right') + '</button>';
       if (rowsHtml) out.push('<section class="card card--tight" aria-label="Settled columns"><div class="imp-navrows">' + rowsHtml + '</div></section>');
-    } else if (b.mapped.length || b.ignored.length) {
-      out.push('<div class="imp-maps">' +
-        (b.mapped.length ? '<section class="card" aria-labelledby="imp-mapped-t">' + cardHead('Mapped (' + n(b.mapped.length) + ')', '', '', 'imp-mapped-t') + colTable(b.mapped, false, 'Mapped columns') + '</section>' : '') +
-        (b.ignored.length ? '<section class="card" aria-labelledby="imp-ign-t">' + cardHead('Ignored (' + n(b.ignored.length) + ')', 'Nothing from these columns is saved anywhere. Pick a field if any of them should be', '', 'imp-ign-t') + colTable(b.ignored, true, 'Ignored columns') + '</section>' : '') +
-      '</div>');
+    } else {
+      if (b.mapped.length) out.push('<section class="card" aria-labelledby="imp-mapped-t">' + cardHead('Mapped (' + n(b.mapped.length) + ')', 'Each CSV column and the CRM field it fills', '', 'imp-mapped-t') + colRows(b.mapped, false, 'Mapped columns') + '</section>');
+      if (b.ignored.length) out.push('<section class="card" aria-labelledby="imp-ign-t">' + cardHead('Ignored (' + n(b.ignored.length) + ')', 'Nothing from these columns is saved anywhere. Pick a field if any of them should be', '', 'imp-ign-t') + colRows(b.ignored, true, 'Ignored columns') + '</section>');
     }
 
     if (!nameMapped) out.push(note('error', ['Mapping the Name column is required — leads without a name will not be imported.']));
@@ -1021,10 +1117,15 @@
 
     out.push(previewCard(bl.rows.slice(0, 5)));
 
-    var hint = !nameMapped ? 'Map the Name column first' : pend > 0 ? 'Answer the columns marked "Needs your decision" first' : '';
-    out.push('<div class="imp-bar" role="group" aria-label="Step 2 actions">' +
+    /* one short line, so the phone bar stays one line of text above the two buttons; on the phone the line is there only
+       while Continue is blocked (the bar is then one row), on a wider screen it says what will be imported */
+    var hint = !nameMapped ? 'Map the Name column first' : pend > 0 ? n(pend) + ' ' + plural(pend, 'column needs', 'columns need') + ' your decision first' : '';
+    var hintText = hint || (phone ? '' : n(S.file.rows.length) + ' rows · ' + mappedFields().length + ' fields');
+    /* data-tucks-call: on the phone this bar sits right on the tab bar, so the raised Call button should tuck in as it does
+       for a .row-actionbar (html.has-actionbar); inert until parts.js counts [data-tucks-call] bars too (shared proposal) */
+    out.push('<div class="imp-bar glass-bar" role="group" aria-label="Step 2 actions" data-tucks-call>' +
       '<button class="btn btn--ghost" type="button" data-go="1" data-fk="back2">' + ic('arrow-left') + 'Back</button>' +
-      '<span class="imp-bar__hint" id="imp-cont-hint">' + esc(hint || n(S.file.rows.length) + ' rows · ' + mappedFields().length + ' fields') + '</span>' +
+      (hintText ? '<span class="imp-bar__hint" id="imp-cont-hint">' + esc(hintText) + '</span>' : '') +
       '<button class="btn btn--primary" type="button" data-go="3" data-fk="cont"' + (hint ? ' disabled title="' + esc(hint) + '" aria-describedby="imp-cont-hint"' : '') + '>Continue' + ic('arrow-right') + '</button>' +
     '</div>');
     return out.join('');
@@ -1034,26 +1135,76 @@
     if (f === 'enquiry_date' || f === 'follow_up_at') { var d = readDate(v, dateOrder()); return d ? showDate(d) : v; }
     return v;
   }
+  /* the preview. Phone: one card per row. Tablet and laptop: a table of every mapped field when it fits the card (render()
+     measures it), otherwise the six key fields; "All N fields" (or "Full values", when a long cell is cut at two lines)
+     shows the five rows as cards with every value whole, and "Show as a table" goes back. */
+  var KEY_FIELDS = ['name', 'phone', 'course', 'stage', 'assigned', 'enquiry_date'];
+  var LONG = { notes: 1, campaign: 1, course: 1, city: 1 };
+  var prevAll = false, prevMax = Infinity, prevRO = null;   /* prevMax: the columns the table may show (render() starts with all) */
+  function keyFields(fields) {
+    var k = KEY_FIELDS.filter(function (f) { return fields.indexOf(f) >= 0; });
+    fields.forEach(function (f) { if (k.length < 6 && k.indexOf(f) < 0) k.push(f); });
+    return k;
+  }
+  function prevCards(rows, fields) {
+    return '<div class="imp-pcards">' + rows.map(function (r, i) {
+      return '<article class="imp-pcard"><h3 class="imp-pcard__t"><span>' + (r.name ? esc(r.name) : '<span class="imp-dash">No name</span>') + '</span><small>#' + (i + 1) + '</small></h3><dl class="imp-kv">' +
+        fields.filter(function (f) { return f !== 'name'; }).map(function (f) { var v = cellVal(f, r[f]); return '<dt>' + esc(FIELD_LABELS[f]) + '</dt><dd>' + (v === null ? '<span class="imp-dash">—</span>' : f === 'email' ? esc(v).replace('@', '<wbr>@') : esc(v)) + '</dd>'; }).join('') +
+        '</dl></article>';
+    }).join('') + '</div>';
+  }
   function previewCard(rows) {
-    var fields = mappedFields();
-    var body;
+    var fields = mappedFields(), body, act = '', sub = 'First 5 rows, as mapped';
     if (!rows.length) body = '<p class="imp-grey">No rows found</p>';
-    else if (H.isPhone()) {
-      body = '<div class="imp-pcards">' + rows.map(function (r, i) {
-        return '<article class="imp-pcard"><h3 class="imp-pcard__t"><span>' + (r.name ? esc(r.name) : '<span class="imp-dash">No name</span>') + '</span><small>#' + (i + 1) + '</small></h3><dl class="imp-kv">' +
-          fields.filter(function (f) { return f !== 'name'; }).map(function (f) { var v = cellVal(f, r[f]); return '<dt>' + esc(FIELD_LABELS[f]) + '</dt><dd>' + (v === null ? '<span class="imp-dash">—</span>' : esc(v)) + '</dd>'; }).join('') +
-          '</dl></article>';
-      }).join('') + '</div>';
+    else if (H.isPhone()) body = prevCards(rows, fields);
+    else if (prevAll) {
+      body = prevCards(rows, fields);
+      act = '<button class="btn btn--sm" type="button" data-prev-all="0" data-fk="prevall">' + ic('list') + 'Show as a table</button>';
     } else {
-      body = '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">First 5 rows, as mapped</caption><thead><tr><th scope="col" class="num">#</th>' +
-        fields.map(function (f) { return '<th scope="col">' + esc(FIELD_LABELS[f]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      var cols = fields.length <= prevMax ? fields : keyFields(fields).slice(0, Math.max(3, prevMax)), some = cols.length < fields.length;
+      var NW = { phone: 1, enquiry_date: 1, follow_up_at: 1, tier: 1 };
+      body = '<div class="imp-twrap" data-prev data-cols="' + cols.length + '"><table class="table imp-table imp-table--wrap"><caption class="sr-only">First 5 rows, as mapped' + (some ? ', ' + cols.length + ' of ' + fields.length + ' fields' : '') + '</caption><thead><tr><th scope="col" class="num">#</th>' +
+        cols.map(function (f) { return '<th scope="col">' + esc(FIELD_LABELS[f]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         rows.map(function (r, i) {
-          return '<tr><td class="num imp-dash">' + (i + 1) + '</td>' + fields.map(function (f) {
-            var v = cellVal(f, r[f]); return '<td>' + (v === null ? '<span class="imp-dash">—</span>' : '<span class="imp-cell" title="' + esc(v) + '">' + esc(v) + '</span>') + '</td>';
+          return '<tr><td class="num nw imp-dash">' + (i + 1) + '</td>' + cols.map(function (f) {
+            var v = cellVal(f, r[f]);
+            if (v === null) return '<td class="nw"><span class="imp-dash">—</span></td>';
+            var html = f === 'email' ? esc(v).replace('@', '<wbr>@') : esc(v);
+            if (LONG[f]) return '<td class="is-long"><span class="imp-clamp" title="' + esc(v) + '">' + html + '</span></td>';
+            return '<td' + (NW[f] ? ' class="nw"' : '') + '>' + html + '</td>';
           }).join('') + '</tr>';
         }).join('') + '</tbody></table></div>';
+      if (some) {
+        act = '<button class="btn btn--sm" type="button" data-prev-all="1" data-fk="prevall">All ' + n(fields.length) + ' fields</button>';
+        sub = 'First 5 rows · ' + n(cols.length) + ' of ' + n(fields.length) + ' fields';
+      } else act = '<button class="btn btn--sm" type="button" data-prev-all="1" data-prev-full data-fk="prevall" hidden>Full values</button>';   /* shown only when a cell is cut */
     }
-    return '<section class="card" aria-labelledby="imp-prev-t">' + cardHead('Preview', 'First 5 rows, as mapped', '', 'imp-prev-t') + body + '</section>';
+    return '<section class="card" id="imp-prev" aria-labelledby="imp-prev-t">' + cardHead('Preview', sub, act, 'imp-prev-t') + body + '</section>';
+  }
+  /* after render, and whenever the table or its card changes size (web fonts arriving, a resize): a table wider than its
+     card drops to the six key fields, then to five, four, three, so nothing hides off the right edge; "Full values" shows
+     only while a long cell is really cut at two lines */
+  function prevOver(sec) { var w = sec.querySelector('.imp-twrap[data-prev]'); return !!w && w.scrollWidth > w.clientWidth + 1 && +w.getAttribute('data-cols') > 3; }
+  function fitPreview() {
+    var sec = H.qs('#imp-prev'), guard = 0;
+    if (!sec) { if (prevRO) { prevRO.disconnect(); prevRO = null; } return; }
+    while (prevOver(sec) && guard++ < 12) {
+      var shown = +sec.querySelector('.imp-twrap[data-prev]').getAttribute('data-cols');
+      prevMax = shown > 6 ? 6 : shown - 1;
+      var keep = document.activeElement && document.activeElement.closest && document.activeElement.closest('#imp-prev') ? document.activeElement.getAttribute('data-fk') : null;
+      sec.outerHTML = previewCard(built().rows.slice(0, 5)); sec = H.qs('#imp-prev');
+      if (keep) { var k = sec.querySelector('[data-fk="' + keep + '"]'); if (k) k.focus({ preventScroll: true }); }
+    }
+    markCut(sec);
+    if (prevRO) prevRO.disconnect();
+    var w = sec.querySelector('.imp-twrap[data-prev]');
+    if (!w || !window.ResizeObserver) return;
+    prevRO = new ResizeObserver(function () { setTimeout(function () { var s2 = H.qs('#imp-prev'); if (!s2) return; if (prevOver(s2)) fitPreview(); else markCut(s2); }, 0); });
+    prevRO.observe(w); prevRO.observe(w.querySelector('table'));
+  }
+  function markCut(sec) {
+    var b = sec.querySelector('[data-prev-full]'); if (!b) return;
+    b.hidden = !Array.prototype.some.call(sec.querySelectorAll('.imp-clamp'), function (c) { return c.scrollHeight > c.clientHeight + 1; });
   }
 
   /* ------------------------------------------------------------------ step 3: import */
@@ -1063,14 +1214,15 @@
     if (S.phase === 'done') return doneView();
     if (S.phase === 'running') {
       var pct = total ? Math.round(S.progress / total * 100) : 100;
-      return '<section class="card" aria-labelledby="imp-run-t">' + cardHead('Import in progress…', 'Please don\'t close this tab', '', 'imp-run-t') +
+      return '<section class="card card--glass" aria-labelledby="imp-run-t">' + cardHead('Import in progress…', 'Please don\'t close this tab', '', 'imp-run-t') +
         '<div class="imp-progress"><div class="bar" role="progressbar" aria-label="Rows imported" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + S.progress + '"><div class="bar__fill" style="width:' + pct + '%"></div></div>' +
         '<p class="imp-progress__n" aria-live="polite">' + n(S.progress) + '/' + n(total) + ' rows</p></div></section>';
     }
     if (S.phase === 'failed') {
       var c = S.committed, left = c < total;
-      return '<section class="card" aria-labelledby="imp-fail-t"><div class="imp-fail">' +
-        '<span class="icsq icsq--bad" aria-hidden="true">' + ic('alert') + '</span>' +
+      /* the card itself is the failure message (role="alert"); no toast on top of its Back / Resume buttons */
+      return '<section class="card wash--bad" aria-labelledby="imp-fail-t"><div class="imp-fail" role="alert">' +
+        '<span class="icsq tone--bad" aria-hidden="true">' + ic('alert') + '</span>' +
         '<h2 class="imp-fail__t" id="imp-fail-t">Imported ' + n(c) + ' of ' + n(total) + ' rows before failing</h2>' +
         '<p class="imp-fail__s">' + esc(S.error || 'Something went wrong') + (left
           ? ' — those ' + n(c) + ' leads are saved. Resume carries the same import on from sheet row ' + sheetRow(c) + ', so nothing is imported twice.'
@@ -1082,7 +1234,9 @@
     }
     var canResume = S.committed > 0 && S.runSig === signature(), stale = S.committed > 0 && !canResume, allIn = canResume && S.committed >= total;
     var title = canResume ? 'Resume import' : stale ? 'Start again' : 'Ready to import';
-    return '<section class="card" aria-labelledby="imp-ready-t">' + cardHead(title, esc(S.file.name), '', 'imp-ready-t') +
+    /* a fresh "Ready to import" card is short, so live glass; once rows are in (Resume, Start again) it grows by a line or a
+       note, so the same look without the blur (look A budget: <= 35% of a short laptop screen) */
+    return '<section class="card ' + (S.committed > 0 ? 'card--lit' : 'card--glass') + '" aria-labelledby="imp-ready-t">' + cardHead(title, esc(S.file.name), '', 'imp-ready-t') +
       '<div class="imp-ready__body"><div class="imp-ready__figs"><span><b>' + n(total) + '</b> rows</span><span>Mapped: ' + esc(mappedFields().map(function (f) { return FIELD_LABELS[f]; }).join(', ')) + '</span></div>' +
       (allIn ? '<p class="imp-grey">Every row is in; the import only needs closing off.</p>'
         : canResume ? '<p class="imp-grey">' + n(S.committed) + ' rows from this file are already in — the import carries on from sheet row ' + sheetRow(S.committed) + ' rather than starting again.</p>' : '') +
@@ -1091,23 +1245,27 @@
       '<button class="btn btn--primary" type="button" data-run data-fk="ready-run">' + (allIn ? 'Finish import' : canResume ? 'Resume import' : stale ? 'Start again from row 1' : 'Start import') + '</button></div></div></section>';
   }
   function doneView() {
-    var r = S.result, phone = H.isPhone(), out = [];
+    var r = S.result, phone = !tables(), out = [];   /* lists below 1024, tables on a laptop */
     var warnedRows = {}; r.warnings.forEach(function (w) { warnedRows[w.sheet_row] = 1; });
     var wr = Object.keys(warnedRows).length;
-    out.push('<section class="card" aria-label="Import result">' +
+    var when = S.doneAt ? D.fmt.when(S.doneAt) : '';
+    /* the result card is wide and about 270 px tall (a third of a laptop screen): the glass look with no live blur (look A budget) */
+    out.push('<section class="card card--lit" aria-labelledby="imp-done-t">' + cardHead('Import finished', esc(S.file.name) + (when ? ' · ' + esc(when) : ''), '', 'imp-done-t') +
       '<div class="tiles tiles--4">' +
-        '<div class="tile tile--good"><span class="tile__label">Inserted</span><span class="tile__num imp-tile-num">' + n(r.inserted) + '</span></div>' +
-        '<div class="tile tile--warn"><span class="tile__label">Duplicates</span><span class="tile__num imp-tile-num">' + n(r.duplicates) + '</span></div>' +
-        '<div class="tile tile--bad"><span class="tile__label">Failed</span><span class="tile__num imp-tile-num">' + n(r.failed) + '</span></div>' +
+        /* tones by meaning (look A): new leads in = good, failed rows = error, each only when there are any; duplicates
+           and rows with warnings are plain counts (amber is DUE only) */
+        '<div class="tile' + (r.inserted ? ' tone--good' : '') + '"><span class="tile__label">Inserted</span><span class="tile__num imp-tile-num">' + n(r.inserted) + '</span></div>' +
+        '<div class="tile"><span class="tile__label">Duplicates</span><span class="tile__num imp-tile-num">' + n(r.duplicates) + '</span></div>' +
+        '<div class="tile' + (r.failed ? ' tone--bad' : '') + '"><span class="tile__label">Failed</span><span class="tile__num imp-tile-num">' + n(r.failed) + '</span></div>' +
         '<div class="tile"><span class="tile__label">With warnings</span><span class="tile__num imp-tile-num">' + n(wr) + '</span></div>' +
       '</div>' +
       '<div class="card__foot btns imp-actions"><button class="btn btn--primary" type="button" data-added data-fk="view"' + (r.inserted ? '' : ' disabled') + '>' + ic('users') + 'View leads</button>' +
       '<button class="btn" type="button" data-reset data-fk="new">' + ic('plus') + 'New import</button></div></section>');
     var cards = [];
     if (r.errors.length) {
-      cards.push('<section class="card" aria-labelledby="imp-err-t">' + cardHead('Errors', 'These rows did not save as new leads. Sheet row = the line number in your spreadsheet (header is row 1) — check that row before sending it again, so a row that half-saved is not imported twice', '', 'imp-err-t') +
+      cards.push('<section class="card wash--bad" aria-labelledby="imp-err-t">' + cardHead('Errors', 'These rows did not save as new leads. Sheet row = the line number in your spreadsheet (header is row 1) — check that row before sending it again, so a row that half-saved is not imported twice', '', 'imp-err-t') +
         (phone ? '<div class="imp-list">' + r.errors.map(function (e) { return '<div class="imp-li"><span class="imp-li__t">Sheet row ' + e.sheet_row + '</span><span class="imp-li__b">' + esc(e.message) + '</span></div>'; }).join('') + '</div>'
-          : '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Failed rows</caption><colgroup><col class="sr-col"><col></colgroup><thead><tr><th scope="col" class="sr">Sheet row</th><th scope="col">Problem</th></tr></thead><tbody>' +
+          : '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Failed rows</caption><colgroup><col class="sr-col"><col></colgroup><thead><tr><th scope="col" class="sr">Sheet row</th><th scope="col">Problem</th></tr></thead><tbody data-tpage="20">' +
             r.errors.map(function (e) { return '<tr><td class="sr">' + e.sheet_row + '</td><td class="is-wrap">' + esc(e.message) + '</td></tr>'; }).join('') + '</tbody></table></div>') + '</section>');
     }
     if (r.warnings.length) {
@@ -1115,17 +1273,17 @@
         (phone ? '<div class="imp-list" data-loadmore="10">' + r.warnings.map(function (w) {
             return '<div class="imp-li"><span class="imp-li__t">Sheet row ' + w.sheet_row + ' · ' + esc(FIELD_LABELS[w.field]) + '</span><span class="imp-li__s">' + esc(w.value) + '</span><span class="imp-li__b">' + esc(w.message) + '</span></div>';
           }).join('') + '</div>'
-          : '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Rows with warnings</caption><colgroup><col class="sr-col"><col><col><col></colgroup><thead><tr><th scope="col" class="sr">Sheet row</th><th scope="col">Column</th><th scope="col">Value in file</th><th scope="col">What happened</th></tr></thead><tbody>' +
-            r.warnings.map(function (w) { return '<tr><td class="sr">' + w.sheet_row + '</td><td><span class="imp-cell" title="' + esc(FIELD_LABELS[w.field]) + '">' + esc(FIELD_LABELS[w.field]) + '</span></td><td><span class="imp-cell" title="' + esc(w.value) + '">' + esc(w.value) + '</span></td><td class="is-wrap">' + esc(w.message) + '</td></tr>'; }).join('') +
+          : '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Rows with warnings</caption><colgroup><col class="sr-col"><col class="c-col"><col class="c-val"><col></colgroup><thead><tr><th scope="col" class="sr">Sheet row</th><th scope="col">Column</th><th scope="col">Value in file</th><th scope="col">What happened</th></tr></thead><tbody data-tpage="20">' +
+            r.warnings.map(function (w) { return '<tr><td class="sr">' + w.sheet_row + '</td><td>' + esc(FIELD_LABELS[w.field]) + '</td><td class="is-val">' + esc(w.value) + '</td><td class="is-wrap">' + esc(w.message) + '</td></tr>'; }).join('') +
             '</tbody></table></div>') + '</section>');
     }
-    if (cards.length) out.push('<div class="imp-results' + (cards.length === 2 ? ' imp-results--2' : '') + '">' + cards.join('') + '</div>');
+    if (cards.length) out.push('<div class="imp-results">' + cards.join('') + '</div>');
     return out.join('');
   }
 
   /* ------------------------------------------------------------------ history */
   function whyBtn(r) {
-    return '<button class="btn btn--sm btn--danger-soft imp-why" type="button" data-why="' + r.id + '" data-fk="why:' + r.id + '" aria-label="' + n(r.failed) + ' failed in ' + esc(r.filename) + ': why?">' + n(r.failed) + ' Why?</button>';
+    return '<button class="btn btn--sm btn--danger-soft imp-why" type="button" data-why="' + r.id + '" data-fk="why:' + r.id + '" aria-label="' + n(r.failed) + ' failed in ' + esc(r.filename) + ': why?" data-lc-ok="hit area is 44 px through ::after in the table">' + n(r.failed) + ' Why?</button>';
   }
   function renderHistory() {
     var el = H.qs('#imp-history'), list = historyAll(), body;
@@ -1135,12 +1293,13 @@
     else if (HIST_STATE === 'empty' || !list.length) body = '<div class="state-block state-block--empty"><span class="state-ic">' + ic('import') + '</span><p class="state-title">No imports yet</p></div>';
     else {
       var page = list.slice(0, 20);
-      if (H.isPhone()) {
+      /* the table whenever the card is wide enough for its seven columns (Chrome "Desktop site" at ~980 included), else a list */
+      if (el.clientWidth < 720) {
         body = '<div class="imp-list">' + page.map(function (r) {
           return '<div class="imp-li"><span class="imp-li__t">' + esc(r.filename) + '</span><span class="imp-li__s">' + esc(D.fmt.when(r.created_at)) + ' · ' + esc(r.user_name) + '</span>' +
             '<div class="imp-li__figs"><span class="imp-li__fig"><b>' + n(r.total_rows) + '</b><span>Total</span></span><span class="imp-li__fig' + (r.inserted ? ' is-good' : '') + '"><b>' + n(r.inserted) + '</b><span>Inserted</span></span>' +
-            '<span class="imp-li__fig"><b>' + n(r.duplicates) + '</b><span>Duplicates</span></span><span class="imp-li__fig' + (r.failed ? ' is-bad' : '') + '"><b>' + n(r.failed) + '</b><span>Failed</span></span></div>' +
-            (r.failed ? whyBtn(r) : '') + '</div>';
+            '<span class="imp-li__fig"><b>' + n(r.duplicates) + '</b><span>Duplicates</span></span><span class="imp-li__fig' + (r.failed ? ' is-bad' : '') + '"><b>' + n(r.failed) + '</b><span>Failed</span></span>' +
+            (r.failed ? whyBtn(r) : '') + '</div></div>';
         }).join('') + '</div>';
       } else {
         body = '<div class="imp-twrap"><table class="table imp-table"><caption class="sr-only">Import history</caption><thead><tr><th scope="col">File</th><th scope="col">User</th><th scope="col" class="num">Total</th><th scope="col" class="num">Inserted</th><th scope="col" class="num">Duplicates</th><th scope="col" class="num">Failed</th><th scope="col">Date</th></tr></thead><tbody>' +
@@ -1158,11 +1317,12 @@
     var body;
     function state(title, hint) { return '<div class="state-block state-block--error"><span class="state-ic">' + ic('alert') + '</span><p class="state-title">' + title + '</p><p class="state-text">' + hint + '</p></div>'; }
     if (WHY_STATE === 'error') body = state('Couldn\'t load the reasons', 'Something went wrong');
+    else if (WHY_STATE === 'loading') body = '<div class="imp-skel" role="status" aria-label="Loading the reasons"><span></span><span></span><span></span></div>';
     else if (!r.problems) body = state('The reasons for this import were not recorded', 'This run happened before the CRM started keeping a per-row record of imports, so the count is all that survives. Anything imported from now on keeps its reasons.');
     else if (!r.problems.length) body = '<p class="imp-grey">No reasons recorded</p>';
     else body = '<div class="imp-list">' + r.problems.map(function (p) { return '<div class="imp-li"><span class="imp-li__t">Sheet row ' + p.sheet_row + '</span><span class="imp-li__b">' + esc(p.message) + '</span></div>'; }).join('') + '</div>';
     H.sheet({ title: 'Why ' + n(r.failed) + ' ' + plural(r.failed, 'row', 'rows') + ' failed', sub: r.filename + ' · ' + D.fmt.when(r.created_at) + ' · ' + r.user_name, size: 'sm', body: body,
-      footer: '<button class="btn btn--primary" type="button" data-sheet-close>Close</button>' });
+      footer: '<button class="btn btn--primary imp-sheetbtn" type="button" data-sheet-close>Close</button>' });
   }
 
   /* the leads this run added, in sheet order: what "View leads" opens (this preview keeps an import in the page only) */
@@ -1173,8 +1333,9 @@
       if (l.followUp) bits.push('Next call ' + D.fmt.when(l.followUp + ' 09:00'));   /* live parseFollowUpAt: a date alone is 9:00 AM */
       return '<div class="imp-li"><span class="imp-li__t">' + esc(l.name) + '</span><span class="imp-li__s">' + esc(bits.join(' · ')) + '</span></div>';
     }).join('') + '</div>';
+    /* live "View leads" goes to the Leads page: the sheet ends with that link, so the list is not a dead end */
     H.sheet({ title: n(r.inserted) + ' new ' + plural(r.inserted, 'lead', 'leads'), sub: S.file.name + ' · in the order of your sheet', body: body,
-      footer: '<button class="btn btn--primary" type="button" data-sheet-close>Close</button>' });
+      footer: '<a class="btn imp-sheetbtn" href="leads.html">' + ic('users') + 'Open Leads page</a><button class="btn btn--primary imp-sheetbtn" type="button" data-sheet-close>Close</button>' });
   }
 
   /* ------------------------------------------------------------------ phone sheets: the field picker, Mapped / Ignored lists */
@@ -1202,7 +1363,7 @@
     listSheet = { kind: kind, api: H.sheet({
       title: kind === 'mapped' ? 'Mapped (' + n(b.mapped.length) + ')' : 'Ignored (' + n(b.ignored.length) + ')',
       sub: kind === 'ignored' ? 'Nothing from these columns is saved anywhere. Pick a field if any of them should be' : 'Each column and the CRM field it fills',
-      body: listBody(kind), footer: '<button class="btn btn--primary" type="button" data-sheet-close>Done</button>',
+      body: listBody(kind), footer: '<button class="btn btn--primary imp-sheetbtn" type="button" data-sheet-close>Done</button>',
       onClose: function () { listSheet = null; }
     }) };
   }
@@ -1210,15 +1371,41 @@
   /* ------------------------------------------------------------------ render + focus keep */
   function render() {
     var a = document.activeElement, key = a && a.getAttribute && a.getAttribute('data-fk');
+    var root = document.documentElement;
+    [1, 2, 3].forEach(function (k) { root.classList.toggle('imp-at-' + k, S.step === k); });
     renderHead(); renderSteps();
     var body = H.qs('#imp-body');
+    prevMax = Infinity;
     body.innerHTML = S.step === 1 ? step1() : S.step === 2 ? step2() : step3();
     H.hydrate(body);
-    document.documentElement.classList.toggle('imp-has-bar', S.step === 2);
+    fitPreview();
+    if (H.loadMore) body.querySelectorAll('[data-loadmore]').forEach(function (l) { H.loadMore(l); });   /* parts.js pages only lists present at load */
+    body.querySelectorAll('tbody[data-tpage]').forEach(pageTable);
+    root.classList.toggle('imp-has-bar', S.step === 2);
     watchBar(body.querySelector('.imp-bar'));
     renderHistory();
+    /* the phone hides the big title on steps 2-3: the app bar shows its own small one again */
+    if (H.shell && H.shell.refreshTitle && S.step !== lastStep) { lastStep = S.step; H.shell.refreshTitle(); }
     if (listSheet && S.step === 2) listSheet.api.body.innerHTML = listBody(listSheet.kind);
     if (key) { var t = document.querySelector('[data-fk="' + key.replace(/"/g, '\\"') + '"]'); if (t && !t.disabled) try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+  }
+  var lastStep = 0;
+  /* a long laptop table (errors, warnings) shows its first 20 rows, then "Show 50 more" under it, like the lists */
+  function pageTable(tb) {
+    var size = +tb.getAttribute('data-tpage') || 20, rows = Array.prototype.slice.call(tb.rows), shown = size;
+    if (rows.length <= size) return;
+    var box = document.createElement('div'); box.className = 'imp-more';
+    box.innerHTML = '<span class="imp-more__n" aria-live="polite"></span><button class="btn btn--sm" type="button"></button>';
+    tb.closest('.imp-twrap').after(box);
+    var btn = box.querySelector('button');
+    function paint() {
+      rows.forEach(function (tr, i) { tr.classList.toggle('is-off', i >= shown); });
+      var vis = Math.min(shown, rows.length), left = rows.length - vis;
+      box.querySelector('.imp-more__n').textContent = 'Showing ' + n(vis) + ' of ' + n(rows.length);
+      btn.hidden = left <= 0; btn.textContent = 'Show ' + n(Math.min(50, left)) + ' more';
+    }
+    btn.addEventListener('click', function () { var first = rows[shown]; shown += 50; paint(); if (first) { first.setAttribute('tabindex', '-1'); try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } } });
+    paint();
   }
   /* the page end keeps the step-2 bar's real height clear (phone: fixed above the tab bar), and toasts lift by the same amount */
   var barRO = null;
@@ -1268,12 +1455,12 @@
   }
   function useFile(f) {
     S.file = f; S.sug = suggest(f); S.overrides = {}; S.confirmed = {}; S.orderChoice = null;
-    S.phase = 'ready'; S.progress = 0; S.committed = 0; S.runSig = null; S.result = null; S.error = null; S.badFile = null;
+    S.phase = 'ready'; S.progress = 0; S.committed = 0; S.runSig = null; S.result = null; S.error = null; S.badFile = null; S.doneAt = null; prevAll = false;
     go(2);
   }
   function resetAll() {
     S.file = null; S.sug = null; S.overrides = {}; S.confirmed = {}; S.orderChoice = null;
-    S.phase = 'ready'; S.progress = 0; S.committed = 0; S.runSig = null; S.result = null; S.error = null; S.badFile = null;
+    S.phase = 'ready'; S.progress = 0; S.committed = 0; S.runSig = null; S.result = null; S.error = null; S.badFile = null; S.doneAt = null; prevAll = false;
     go(1);
   }
 
@@ -1302,7 +1489,7 @@
       S.progress = S.committed;
       if (failAt >= 0 && S.committed === failAt) {
         clearInterval(timer); failedOnce = true; window.removeEventListener('beforeunload', leave);
-        S.phase = 'failed'; S.error = 'Something went wrong'; render(); H.toast('Import failed', { type: 'error' }); return;
+        S.phase = 'failed'; S.error = 'Something went wrong'; render(); return;
       }
       if (S.committed >= total) { clearInterval(timer); window.removeEventListener('beforeunload', leave); finish(); return; }
       render();
@@ -1313,7 +1500,7 @@
     S.runId = 'here-' + (madeHere.length + 1);
     madeHere.unshift({ id: S.runId, filename: S.file.name, user_name: me().name, total_rows: S.file.rows.length, inserted: r.inserted, duplicates: r.duplicates, failed: r.failed,
       status: 'done', created_at: D.NOW, problems: r.errors.map(function (e) { return { sheet_row: e.sheet_row, message: e.message }; }) });
-    S.phase = 'done'; render(); H.toast('Import complete');
+    S.phase = 'done'; S.doneAt = D.NOW; render(); H.toast('Import complete');
   }
 
   /* ------------------------------------------------------------------ sample CSV (Import.tsx 247-290): 2 rows from the live vocabulary */
@@ -1336,10 +1523,11 @@
   /* ------------------------------------------------------------------ events */
   var input = H.qs('#imp-file');
   input.addEventListener('change', function () { var f = input.files && input.files[0]; input.value = ''; if (f) loadFile(f); });
-  H.qs('#imp-sample').addEventListener('click', downloadSample);
   document.addEventListener('click', function (e) {
     var t = e.target, el;
     if (!t.closest) return;
+    if (t.closest('[data-sample]')) { downloadSample(); return; }
+    if ((el = t.closest('[data-prev-all]'))) { prevAll = el.getAttribute('data-prev-all') === '1'; render(); return; }
     if ((el = t.closest('#imp-drop')) || t.closest('[data-another]')) { input.click(); return; }
     if ((el = t.closest('[data-step]')) && !el.disabled) { var k = +el.getAttribute('data-step'); if (k < S.step && S.phase !== 'running') moveTo(k); return; }
     if ((el = t.closest('[data-go]')) && !el.disabled) { moveTo(+el.getAttribute('data-go')); return; }
@@ -1371,7 +1559,15 @@
     var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadFile(f);
   });
   document.addEventListener('hsim:bp', function () { render(); });
+  if (mqWide.addEventListener) mqWide.addEventListener('change', function () { render(); }); else mqWide.addListener(function () { render(); });
   document.addEventListener('hsim:role', function () { render(); });
+  /* the table-or-list choices follow the card width (history from 720 px, the preview when it fits), so a width change
+     inside a breakpoint re-renders too */
+  var lastW = window.innerWidth, rT = null;
+  window.addEventListener('resize', function () {
+    if (window.innerWidth === lastW) return; lastW = window.innerWidth;
+    clearTimeout(rT); rT = setTimeout(function () { if (S.phase !== 'running') render(); }, 200);
+  });
 
   function toHistory() {
     var el = H.qs('#imp-history');
@@ -1383,7 +1579,7 @@
   function example(at) {
     if (S.phase === 'running') return;
     S.file = demoFile(); S.sug = suggest(S.file); S.overrides = {}; S.confirmed = {}; S.orderChoice = null;
-    S.phase = 'ready'; S.progress = 0; S.committed = 0; S.runSig = null; S.result = null; S.error = null; S.badFile = null;
+    S.phase = 'ready'; S.progress = 0; S.committed = 0; S.runSig = null; S.result = null; S.error = null; S.badFile = null; S.doneAt = null; prevAll = false;
     if (at !== 2) { S.confirmed['Alternate Mobile'] = true; S.confirmed.Location = true; }
     go(at === 2 ? 2 : 3);
     if (at === 'done') run();
@@ -1403,6 +1599,7 @@
       { label: 'Finished import', sub: 'Inserted, duplicates, failed and warnings', icon: 'check', fn: function () { example('done'); } },
       { label: 'Fails half-way, then Resume', checked: FAIL, href: urlWith('fail', FAIL ? '' : '1') },
       { label: 'Why? cannot load its reasons', checked: WHY_STATE === 'error', href: urlWith('why', WHY_STATE === 'error' ? '' : 'error') },
+      { label: 'Why? still loading its reasons', checked: WHY_STATE === 'loading', href: urlWith('why', WHY_STATE === 'loading' ? '' : 'loading') },
       { label: 'Counsellor given the Import tick', sub: 'Her imports are assigned to her', checked: TICK && H.role() === 'counsellor',
         href: TICK ? 'import.html?as=owner' : 'import.html?as=counsellor&tick=1' }
     ] });

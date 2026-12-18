@@ -1,6 +1,7 @@
 /* HSIM CRM new design: CORE script (CORE agent owns this file). 11 Dec 2026. Plain JS, no build.
    Adds to window.HSIM: icon(), hydrate(), esc/qs/qsa/on/emit/ready/store, isPhone/isTablet/isLaptop + 'hsim:bp',
-   toast(msg,{undo,type,action,duration}), tip (tooltips for [data-tip]), tabs(el), press(el), busy(btn), fmt.*.
+   toast(msg,{undo,type,action,duration}), tip (tooltips for [data-tip]), tabs(el), press(el), busy(btn), fmt.*,
+   fadeEdges(el) / showCurrent(strip) (edge fade for sideways .strip-fade strips).
    Never depends on shell.js or parts.js. See SYSTEM-core.md. */
 (function () {
   'use strict';
@@ -146,7 +147,11 @@
     /* a .stretch link's tap target is its whole tile/card (its ::after covers the positioned parent), which the
        layout gate cannot see from the link's own box: mark it as the documented exception */
     H.qsa('.stretch', rootEl).forEach(function (el) { if (!el.hasAttribute('data-lc-ok')) el.setAttribute('data-lc-ok', 'stretch link: the whole tile or card is the tap target'); });
+    /* a filter chip's remove (x) needs no mark: it is drawn 28 px and tapped through a 44 px ::before (core.css
+       .chip__x), and layoutcheck and phonecheck count that ::before themselves. data-lc-ok would switch off every
+       other check on it too (overlap, cut off, clipped), so it is not set here. */
     H.tabs.init(rootEl); H.press.init(rootEl);
+    H.qsa('.strip-fade', rootEl).forEach(function (s) { H.fadeEdges(s); });
   };
 
   /* ------------------------------------------------------------------ formatting (fake data, India, 12-hour times) */
@@ -265,7 +270,9 @@
       if (owner.classList.contains('tip')) owner.setAttribute('aria-expanded', 'false');
       owner = null;
     },
-    /* (i) button markup: HSIM.tip.button('Counts every logged call') */
+    /* (i) button markup: HSIM.tip.button('Counts every logged call'). Drawn 22 px, tapped through a 44 px ::before
+       (core.css .tip::before); layoutcheck and phonecheck count that ::before, so no data-lc-ok (it would hide the
+       button from every other check as well) */
     button: function (text, label) { tipSeq++; return '<button class="tip" type="button" data-tip="' + H.esc(text) + '" aria-label="' + H.esc(label || 'More info') + '" aria-expanded="false">' + H.icon('info') + '</button>'; }
   };
   var touchTime = 0;
@@ -348,6 +355,42 @@
     return group;
   };
   H.press.init = function (rootEl) { H.qsa('[data-press]', rootEl).forEach(function (g) { H.press(g); }); };
+
+  /* ------------------------------------------------------------------ edge fade for sideways strips: <nav class="tabs strip-fade">
+     A .strip-fade gets .is-more while some of it waits past its end edge and .is-less while some is scrolled past its
+     start, so a tab or chip cut by the edge reads as "scroll for more" (the 40 px masks are in core.css). Kept in step on
+     its own scroll, on window resize (debounced), once the web font has loaded and by hydrate; a page that re-renders a
+     strip's content calls HSIM.fadeEdges(el), or HSIM.fadeEdges() for every strip.
+     HSIM.showCurrent(strip [, selector]) puts the strip's current item ([aria-current], [aria-selected="true"],
+     [aria-pressed="true"]) in view at once (a jump, not a smooth scroll): 44 px in from the start, clear of the fade; if its
+     end would sit under the end fade the strip scrolls further, and the last item scrolls it to its end. After the web
+     font widens the items it lines the strip up again, unless the reader has moved it. */
+  H.fadeEdges = function (el) {
+    if (!el) { H.qsa('.strip-fade').forEach(function (s) { H.fadeEdges(s); }); return; }
+    var more = el.scrollWidth > el.clientWidth + 1, left = el.scrollLeft;
+    el.classList.toggle('is-more', more && left + el.clientWidth < el.scrollWidth - 2);
+    el.classList.toggle('is-less', more && left > 2);
+  };
+  var CURRENT = '[aria-current]:not([aria-current="false"]), [aria-selected="true"], [aria-pressed="true"]';
+  H.showCurrent = function (strip, sel) {
+    if (!strip) return;
+    var t = strip.querySelector(sel || CURRENT), cw = strip.clientWidth, max = strip.scrollWidth - cw;
+    if (t && max > 1) {
+      var sr = strip.getBoundingClientRect(), r = t.getBoundingClientRect();
+      var tl = r.left - sr.left - strip.clientLeft + strip.scrollLeft, tr = tl + r.width, x = tl - 44;
+      if (tr + 44 - cw > x) x = Math.min(tr + 44 - cw, tl);
+      if (t === strip.firstElementChild) x = 0; else if (t === strip.lastElementChild) x = max;
+      strip.scrollTo({ left: Math.max(0, Math.min(max, x)), behavior: 'instant' });
+    }
+    strip._hsimAuto = strip.scrollLeft;
+    H.fadeEdges(strip);
+  };
+  doc.addEventListener('scroll', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('strip-fade')) H.fadeEdges(t); }, { capture: true, passive: true });
+  var fadeT = null;
+  window.addEventListener('resize', function () { clearTimeout(fadeT); fadeT = setTimeout(function () { H.fadeEdges(); }, 120); });
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () {
+    H.qsa('.strip-fade').forEach(function (s) { if (s._hsimAuto != null && Math.abs(s.scrollLeft - s._hsimAuto) < 2) H.showCurrent(s); else H.fadeEdges(s); });
+  });
 
   /* ------------------------------------------------------------------ busy button: HSIM.busy(btn, ms, done) shows the spinner, keeps width */
   H.busy = function (btn, ms, done) {

@@ -1,7 +1,9 @@
-/* HSIM CRM new design: CORE (CORE agent owns this file). 11 Dec 2026.
-   Base, type scale, buttons, pills, chips, cards, hero, tiles, action cards, segmented control, tabs, badges,
-   links, tooltips, toasts, form controls, all states. Uses tokens.css names only. One file for laptop and phone:
-   phone < 768px, tablet 768-1023px, laptop >= 1024px. See SYSTEM-core.md. */
+/* HSIM CRM new design: CORE (CORE agent owns this file). 11 Dec 2026; 12 Dec variant "a" AURORA GLASS.
+   Base (with the fixed aurora backdrop), type scale, buttons, pills, chips, cards (frosted glass), hero, tiles (tones by
+   meaning), icon chips, action cards, segmented control, tabs, badges, links, tooltips, toasts, form controls, all
+   states. Uses tokens.css names only. One file for laptop and phone: phone < 768px, tablet 768-1023px,
+   laptop >= 1024px. See SYSTEM-core.md; the aurora-glass rules (surfaces, tones, washes, layer budget) are written out
+   in the header and section comments of tokens.css and below. */
 
 /* ------------------------------------------------------------------ type scale (laptop first, phone below) */
 :root {
@@ -32,6 +34,13 @@
     --pad-card: 18px; --gap: 12px;
   }
 }
+/* TOUCH at 768px and wider: a tablet, Chrome Android "Desktop site" (~980, a touch screen at the laptop layout), or a touch
+   laptop. Every control reaches a 44px tap target through these tokens (buttons, small and icon buttons, pills, chips,
+   tabs, inputs, selects); the rest is in TOUCH TARGETS (end of the form controls). A mouse laptop keeps the compact
+   sizes; the phone block above already has 48/44/44. */
+@media (min-width: 768px) and (pointer: coarse), (min-width: 768px) and (any-pointer: coarse) {
+  :root { --ctl-h: 44px; --ctl-h-sm: 44px; --chip-h: 44px; }
+}
 
 /* ------------------------------------------------------------------ base
    ZERO-SPECIFICITY RESETS (brief §00x): every element-level reset or default below is wrapped in :where(),
@@ -39,15 +48,45 @@
    The one exception on purpose is the keyboard focus ring (:focus-visible), which keeps its pseudo-class weight so a
    component's plain class cannot drop it by accident; components that draw their own ring set it with :focus-visible too. */
 :where(*, *::before, *::after) { box-sizing: border-box; }
-:where(html) { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+:where(html) { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background-color: var(--canvas); }
 :where(html, body) { margin: 0; }
 :where(body) {
-  font-family: var(--font-text); font-size: var(--fs-body); line-height: 1.45; color: var(--ink); background: var(--canvas);
+  font-family: var(--font-text); font-size: var(--fs-body); line-height: 1.45; color: var(--ink); background: transparent;
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility;
   -webkit-tap-highlight-color: transparent;
 }
+/* THE AURORA (G1, G13): ONE fixed layer behind everything (100lvh, so the phone's collapsing URL bar never resizes it),
+   never animated, its own compositor layer (scrolling moves the page over it, never repaints it).
+   A few soft but DISTINCT colour fields: each holds its colour on a short plateau (0-18% of its radius), then fades
+   out on an eased curve (no hard stop, so no oval ring on tall screens), so the shape is visible and the glass in
+   front of it has something to frost. Positions are % of the viewport:
+     HSIM blue  behind the LEFT of the first row of cards      sky   behind the RIGHT of the first row
+     peach      a hint, top right and bottom left              violet a trace at the top right (violet = HOT)
+     blue-2     low, for content that has scrolled up
+   The page head (date line, title, sub-line) sits on the fall-off above the plateaus. The body is transparent and
+   html carries --canvas, so a page with its own full-page background simply covers this. Kill switch: html.no-aurora. */
+:where(body)::before {
+  content: ''; position: fixed; z-index: -1; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; pointer-events: none;
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(34% 38% at 22% 52%, var(--aurora-blue) 0%, var(--aurora-blue) 18%, color-mix(in srgb, var(--aurora-blue) 72%, transparent) 40%,
+      color-mix(in srgb, var(--aurora-blue) 40%, transparent) 62%, color-mix(in srgb, var(--aurora-blue) 14%, transparent) 82%, rgba(23, 119, 255, 0) 100%),
+    radial-gradient(32% 40% at 80% 48%, var(--aurora-sky) 0%, var(--aurora-sky) 16%, color-mix(in srgb, var(--aurora-sky) 72%, transparent) 38%,
+      color-mix(in srgb, var(--aurora-sky) 40%, transparent) 60%, color-mix(in srgb, var(--aurora-sky) 14%, transparent) 81%, rgba(40, 170, 255, 0) 100%),
+    radial-gradient(26% 30% at 96% 4%, var(--aurora-peach) 0%, rgba(255, 158, 110, 0) 100%),
+    radial-gradient(30% 26% at 99% -6%, var(--aurora-violet) 0%, rgba(139, 92, 246, 0) 100%),
+    radial-gradient(30% 34% at 2% 98%, var(--aurora-peach) 0%, rgba(255, 158, 110, 0) 100%),
+    radial-gradient(46% 30% at 66% 104%, var(--aurora-blue-2) 0%, rgba(61, 140, 255, 0) 100%),
+    var(--aurora-wash);
+  will-change: transform;
+}
+:where(html.no-aurora body)::before { background-image: var(--aurora-wash); }
 :where(h1, h2, h3, h4, h5, h6, p, ul, ol, figure, blockquote, dl, dd) { margin: 0; }
-:where(ul[class], ol[class]) { padding: 0; list-style: none; }
+:where(ul[class]) { padding: 0; list-style: none; }
+/* a classed <ol> KEEPS its numbers (a numbered list says them: Settings' How sheet lost its "6" to the old reset). They
+   sit inside the box (padding 0); a list that draws its own counters, or none, says list-style: none itself.
+   Numbered steps with hanging numbers: <ol class="list-steps"> (layout helpers). */
+:where(ol[class]) { padding: 0; list-style-position: inside; }
 :where(button, input, select, textarea) { font: inherit; color: inherit; }
 :where(button) { cursor: pointer; }
 :where(a) { color: inherit; text-decoration: none; }
@@ -117,6 +156,10 @@
 @media (max-width: 1180px) { .grid--2-1 { grid-template-columns: minmax(0, 1fr); } .grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767.98px) { .grid--2, .grid--3, .grid--4 { grid-template-columns: minmax(0, 1fr); } }
 .divider { height: 1px; background: var(--line); border: 0; margin: var(--sp-4) 0; }
+/* numbered steps: <ol class="list-steps"><li>…</li></ol> (hanging numbers in the ink colour, one gap between steps) */
+.list-steps { list-style: decimal; padding-left: 24px; display: flex; flex-direction: column; gap: var(--sp-2); }
+.list-steps > li { padding-left: 2px; }
+.list-steps > li::marker { font-weight: 600; color: var(--ink); }
 /* show/hide by width */
 @media (max-width: 767.98px) { .hide-phone { display: none !important; } }
 @media (min-width: 768px) { .only-phone { display: none !important; } }
@@ -131,11 +174,12 @@
   white-space: nowrap; text-decoration: none; user-select: none; -webkit-user-select: none; cursor: pointer; vertical-align: middle;
   transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease, box-shadow var(--dur) ease, transform 80ms ease;
 }
+.btn { box-shadow: var(--shadow-ctl); }   /* a white pill on glass needs a little lift to read as a control */
 .btn:active { transform: scale(.98); }
-@media (hover: hover) { .btn:hover { background: var(--tile); border-color: #C3C9D2; } }
-.btn:active { background: var(--tile-hover); }
+@media (hover: hover) { .btn:hover { background: var(--tile-solid); border-color: #BCC4D0; } }
+.btn:active { background: var(--tile-hover-solid); }   /* G9: a white control's pressed state stays opaque */
 /* primary: HSIM blue, white text >= 15px semibold */
-.btn--primary { background: var(--brand-btn); border-color: var(--brand-btn); color: #fff; font-size: var(--fs-btn); }
+.btn--primary { background: var(--brand-btn); border-color: var(--brand-btn); color: #fff; font-size: var(--fs-btn); box-shadow: var(--shadow-brand), inset 0 1px 0 rgba(255, 255, 255, .22); }
 @media (hover: hover) { .btn--primary:hover { background: var(--brand-btn-hover); border-color: var(--brand-btn-hover); color: #fff; } }
 .btn--primary:active { background: var(--brand-btn-active); border-color: var(--brand-btn-active); }
 /* black: the one dark pill in a page head (e.g. "Start calling") */
@@ -143,20 +187,22 @@
 @media (hover: hover) { .btn--black:hover { background: var(--black-hover); border-color: var(--black-hover); color: #fff; } }
 .btn--black:active { background: #000; }
 /* soft: blue tint (Call, secondary blue action) */
-.btn--soft { background: var(--brand-tint); border-color: var(--brand-tint); color: var(--brand-text); }
+.btn--soft { background: var(--brand-tint); border-color: var(--brand-tint); color: var(--brand-text); box-shadow: none; }
 @media (hover: hover) { .btn--soft:hover { background: var(--brand-tint-2); border-color: var(--brand-tint-2); color: var(--brand-text-hover); } }
 .btn--soft:active { background: var(--brand-tint-2); }
-.btn--ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
-@media (hover: hover) { .btn--ghost:hover { background: var(--tile); border-color: transparent; color: var(--ink); } }
+.btn--ghost { background: transparent; border-color: transparent; color: var(--ink-2); box-shadow: none; }
+@media (hover: hover) { .btn--ghost:hover { background: var(--tile-hover-solid); border-color: transparent; color: var(--ink); } }
 .btn--danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 @media (hover: hover) { .btn--danger:hover { background: #A82222; border-color: #A82222; color: #fff; } }
-.btn--danger-soft { background: var(--bad-tint); border-color: var(--bad-tint); color: var(--bad); }
+.btn--danger-soft { background: var(--bad-tint); border-color: var(--bad-tint); color: var(--bad); box-shadow: none; }
 @media (hover: hover) { .btn--danger-soft:hover { background: #FAD9D9; border-color: #FAD9D9; color: #A82222; } }
 .btn--good { background: var(--good); border-color: var(--good); color: #fff; }
 @media (hover: hover) { .btn--good:hover { background: #096631; border-color: #096631; color: #fff; } }
 .btn--sm { min-height: var(--ctl-h-sm); padding: 0 12px; font-size: var(--fs-label); gap: 6px; }
 .btn--lg { min-height: 48px; padding: 0 22px; font-size: 16px; }
-.btn--block { display: flex; width: 100%; }
+/* a full-width button wraps a long label onto more lines (centred) instead of running past its pill and the screen */
+.btn--block { display: flex; width: 100%; white-space: normal; text-align: center; padding-block: 6px; }
+.btn--block > span { min-width: 0; overflow-wrap: anywhere; }
 .btn > .ic { margin: 0 -2px; }
 /* round icon button: always give it aria-label + data-tip */
 .btn--icon { width: var(--ctl-h); min-width: var(--ctl-h); padding: 0; border-radius: 50%; color: var(--ink-2); }
@@ -167,24 +213,47 @@
 /* disabled (still readable: 5:1) and loading */
 .btn:disabled, .btn[aria-disabled='true'], .btn.is-disabled,
 .btn:disabled:hover, .btn[aria-disabled='true']:hover {
-  background: #EEF0F3; border-color: #EEF0F3; color: var(--muted); cursor: not-allowed; transform: none; box-shadow: none;
+  background: var(--disabled-bg); border-color: var(--disabled-bg); color: var(--muted); cursor: not-allowed; transform: none; box-shadow: none;
+  transition: none;   /* drawn disabled AT ONCE: a fade from blue never ran in a background tab and left a disabled Save blue */
 }
 /* a disabled ghost stays a ghost (no grey slab), muted text still 5:1 */
 .btn--ghost:disabled, .btn--ghost[aria-disabled='true'], .btn--ghost:disabled:hover, .btn--ghost[aria-disabled='true']:hover { background: transparent; border-color: transparent; }
-.btn.is-loading { color: transparent !important; pointer-events: none; }
-.btn.is-loading > * { visibility: hidden; }
+/* a LOCKED icon action (aria-disabled: this person may not do it; its data-tip says why): the icon keeps full muted
+   strength on no slab (a faded icon falls under 3:1) and carries a small lock badge; the same on hover.
+   (The lock glyph's stroke is --muted-surface #4F5867: a data URL cannot read a token.) */
+.btn--icon[aria-disabled='true'], .btn--icon[aria-disabled='true']:hover { background: transparent; color: var(--muted); }
+.btn--icon[aria-disabled='true']::after {
+  content: ''; position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px; border-radius: 50%; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234F5867' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2.5'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / 11px no-repeat, var(--card); box-shadow: 0 0 0 1px var(--line-2);
+}
+/* loading: a button that LEADS WITH AN ICON and has words keeps its words (it still says which action runs: "Sync
+   Facebook"); the spinner takes the icon's place. An icon-only button, or one with no leading icon, shows only the
+   spinner, centred, at the same width. */
+.btn.is-loading { pointer-events: none; }
+.btn.is-loading:is(.btn--icon, :not(:has(> :is(.ic, i[data-i]):first-child + *))) { color: transparent !important; }
+.btn.is-loading:is(.btn--icon, :not(:has(> :is(.ic, i[data-i]):first-child + *))) > * { visibility: hidden; }
 .btn.is-loading::after {
   content: ''; position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
   border: 2.5px solid var(--ink); border-right-color: transparent; animation: hsim-spin .7s linear infinite;
 }
+.btn.is-loading:not(.btn--icon):has(> :is(.ic, i[data-i]):first-child + *) > :is(.ic, i[data-i]):first-child { display: none; }
+.btn.is-loading:not(.btn--icon):has(> :is(.ic, i[data-i]):first-child + *)::after {
+  position: static; order: -1; flex: none; margin: 0 -2px; border-color: currentColor; border-right-color: transparent;
+}
 .btn--primary.is-loading::after, .btn--black.is-loading::after, .btn--danger.is-loading::after, .btn--good.is-loading::after { border-color: #fff; border-right-color: transparent; }
 @keyframes hsim-spin { to { transform: rotate(360deg); } }
+/* a secondary button in the same row as a primary takes the primary's text size, so a pair reads as one set (Call
+   queue: "Save note" was 13px beside "Log call" 15px); small buttons stay small, and a page head's tools keep the
+   head's own sizes */
+:not(.b-head__tools) > .btn--primary:not(.btn--sm) ~ .btn:not(.btn--sm, .btn--icon, .btn--primary),
+:not(.b-head__tools) > .btn:not(.btn--sm, .btn--icon, .btn--primary):has(~ .btn--primary:not(.btn--sm)) { font-size: var(--fs-btn); }
 .btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .btns--end { justify-content: flex-end; }
 .btns--fill > .btn { flex: 1 1 0; }
 @media (max-width: 767.98px) {
   .btn:not(.btn--icon) { padding: 0 18px; }
   .btn--sm:not(.btn--icon) { padding: 0 14px; }
+  .btn--block:not(.btn--icon) { padding-block: 6px; }
   .btns--stack-phone { flex-direction: column-reverse; align-items: stretch; }
   .btns--stack-phone > .btn { width: 100%; }
 }
@@ -197,15 +266,15 @@
   transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease;
 }
 .pill .ic { color: currentColor; }
-@media (hover: hover) { .pill:hover { background: var(--tile); border-color: var(--line-2); color: var(--ink); } }
-.pill:active { background: var(--tile-hover); }
+@media (hover: hover) { .pill:hover { background: var(--tile-solid); border-color: var(--line-2); color: var(--ink); } }
+.pill:active { background: var(--tile-hover-solid); }
 /* selected: black pill, white text and icon. Hover on selected stays white on near-black (the 11 Dec hover bug). */
 .pill[aria-pressed='true'], .pill[aria-selected='true'], .pill[aria-current='page'], .pill[aria-current='true'], .pill.is-selected,
 .pill[aria-pressed='true']:hover, .pill[aria-selected='true']:hover, .pill[aria-current='page']:hover, .pill[aria-current='true']:hover, .pill.is-selected:hover {
   background: var(--black); border-color: var(--black); color: #fff;
 }
 @media (hover: hover) { .pill[aria-pressed='true']:hover, .pill[aria-selected='true']:hover, .pill[aria-current='page']:hover, .pill[aria-current='true']:hover, .pill.is-selected:hover { background: var(--black-hover); border-color: var(--black-hover); } }
-.pill:disabled, .pill:disabled:hover { background: #EEF0F3; border-color: #EEF0F3; color: var(--muted); cursor: not-allowed; }
+.pill:disabled, .pill:disabled:hover { background: var(--disabled-bg); border-color: var(--disabled-bg); color: var(--muted); cursor: not-allowed; }
 .pill--sm { min-height: var(--ctl-h-sm); padding: 0 12px; font-size: var(--fs-label); }
 
 /* ------------------------------------------------------------------ chips (filters, date presets) */
@@ -215,16 +284,18 @@
   background: var(--card); color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; cursor: pointer; user-select: none;
   transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease;
 }
-@media (hover: hover) { .chip:hover { background: var(--tile); border-color: var(--line-2); color: var(--ink); } }
-.chip:active { background: var(--tile-hover); }
+@media (hover: hover) { .chip:hover { background: var(--tile-solid); border-color: var(--line-2); color: var(--ink); } }
+.chip:active { background: var(--tile-hover-solid); }
 .chip[aria-pressed='true'], .chip[aria-selected='true'], .chip[aria-checked='true'], .chip.is-selected,
 .chip[aria-pressed='true']:hover, .chip[aria-selected='true']:hover, .chip[aria-checked='true']:hover, .chip.is-selected:hover {
   background: var(--black); border-color: var(--black); color: #fff;
 }
 @media (hover: hover) { .chip[aria-pressed='true']:hover, .chip[aria-selected='true']:hover, .chip[aria-checked='true']:hover, .chip.is-selected:hover { background: var(--black-hover); border-color: var(--black-hover); } }
-.chip:disabled, .chip:disabled:hover { background: #EEF0F3; border-color: #EEF0F3; color: var(--muted); cursor: not-allowed; }
+.chip:disabled, .chip:disabled:hover { background: var(--disabled-bg); border-color: var(--disabled-bg); color: var(--muted); cursor: not-allowed; }
 .chip__count { font-size: 12px; font-weight: 700; min-width: 20px; padding: 1px 7px; border-radius: var(--r-pill); background: var(--tile); color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: center; }
-.chip[aria-pressed='true'] .chip__count, .chip[aria-selected='true'] .chip__count, .chip[aria-checked='true'] .chip__count, .chip.is-selected .chip__count { background: rgba(255,255,255,.2); color: #fff; }
+/* a count or plain badge inside ANY selected (black) chip, pill, tab or segment, however it is marked selected
+   (aria-current included: --tile is a translucent wash, so the plain count would go dark-on-black; G9) */
+:is(.chip, .pill, .tabs > *, .seg > *):is([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current='page'], [aria-current='true'], .is-selected) :is(.chip__count, .badge:not([class*='badge--'])) { background: rgba(255,255,255,.2); color: #fff; }
 /* an applied filter with an x: <span class="chip chip--applied">Staff: Riya <button class="chip__x" aria-label="Remove Staff filter">…</button></span> */
 .chip--applied { cursor: default; background: var(--brand-tint); border-color: var(--brand-tint); color: var(--brand-text); padding-right: 4px; }
 @media (hover: hover) { .chip--applied:hover { background: var(--brand-tint); border-color: var(--brand-tint-2); color: var(--brand-text); } }
@@ -232,6 +303,12 @@
 .chip__x::before { content: ''; position: absolute; inset: -8px; } /* 44px hit area */
 @media (hover: hover) { .chip__x:hover { background: var(--brand-tint-2); color: var(--brand-text-hover); } }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* a chip is never wider than its row. In a WRAPPING chip row, a chip wider than the row on its own wraps its words
+   (centred; the text is never cut). A chip may cut its label <span> with an ellipsis only when it names its full text
+   itself (title / aria-label / data-tip), so the words stay reachable. Strips and the phone date grid keep one line. */
+.chip { max-width: 100%; }
+.chips:not(.chips--scroll, .chips--grid) > .chip { white-space: normal; text-align: center; line-height: 1.25; padding-block: 4px; }
+.chip:is([title], [aria-label], [data-tip]) > span:not([class]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* one sideways-scrolling row on a phone (filters above a list) */
 .chips--scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding: 2px 2px 4px; margin: -2px -2px -4px; }
 .chips--scroll::-webkit-scrollbar { display: none; }
@@ -241,7 +318,7 @@
 @media (max-width: 767.98px) {
   /* columns as wide as the longest preset ("This month") needs, so no chip ever wraps its words; a lone last chip
      (e.g. Custom) takes the whole row instead of sitting by itself in one column */
-  .chips--grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  .chips--grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.9em, 1fr)); font-size: 14px; }
   .chips--grid .chip > .ic, .chips--grid .chip > i[data-i] { display: none; }
   .chips--grid .chip { padding: 0 8px; white-space: nowrap; text-align: center; font-size: 14px; min-width: 0; }
   .chips--grid > .chip:last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
@@ -249,7 +326,7 @@
 }
 
 /* ------------------------------------------------------------------ segmented control (2-4 sub-views) */
-.seg { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--frame); max-width: 100%; }
+.seg { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: var(--r-pill); background: var(--frame); box-shadow: inset 0 1px 2px rgba(16, 42, 94, .07); max-width: 100%; }
 .seg > button, .seg > a, .seg > [role='tab'] {
   position: relative; flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   min-height: calc(var(--ctl-h) - 6px); padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent;
@@ -270,6 +347,12 @@
   .seg::-webkit-scrollbar { display: none; }
   .seg > button, .seg > a, .seg > [role='tab'] { min-height: 44px; }   /* 44px touch target (§00x) */
   .seg--sm > * { min-height: 44px; }
+  /* 2-4 options never become a cut sideways strip at 300-340: when they do not fit, they WRAP onto a second row (each
+     keeps its words whole and grows to fill its row). The track's corners follow one 50px row (25px), so a one-row seg
+     is still a pill and a two-row one stays concentric. 5+ options is a tab strip: it keeps its sideways scroll, with
+     the edge fade (SCROLL CUE section). */
+  .seg { border-radius: 25px; }
+  .seg:not(:has(> :nth-child(5))) { flex-wrap: wrap; overflow-x: visible; }
 }
 
 /* ------------------------------------------------------------------ tabs (pill tabs; sideways scroll on phone) */
@@ -286,9 +369,8 @@
 .tabs > [aria-selected='true']:hover, .tabs > [aria-current='page']:hover, .tabs > .is-selected:hover { background: var(--black); border-color: var(--black); color: #fff; }
 @media (hover: hover) { .tabs > [aria-selected='true']:hover, .tabs > [aria-current='page']:hover, .tabs > .is-selected:hover { background: var(--black-hover); border-color: var(--black-hover); } }
 .tabs .chip__count { margin-left: 2px; }
-.tabs > [aria-selected='true'] .chip__count, .tabs > .is-selected .chip__count { background: rgba(255,255,255,.2); color: #fff; }
 /* tabs inside a white card sit on the tile colour */
-.card .tabs > :hover { background: var(--tile); border-color: transparent; }
+.card .tabs > :hover { background: var(--tile-solid); border-color: transparent; }
 .card .tabs > [aria-selected='true']:hover { background: var(--black-hover); }
 [role='tabpanel'][hidden] { display: none !important; }
 .tabpanel-in { animation: hsim-fade .18s ease; }
@@ -296,6 +378,36 @@
 @media (max-width: 767.98px) {
   .tabs { margin: -2px calc(-1 * var(--sp-4)); padding: 2px var(--sp-4); scroll-padding: 0 var(--sp-4); }
   .tabs > [role='tab'], .tabs > button, .tabs > a { min-height: 44px; }
+}
+
+/* ------------------------------------------------------------------ SCROLL CUE on sideways strips
+   .tabs, .chips--scroll, .strip and a phone .seg with 5+ options (the sideways scrollers): while more is off-screen,
+   that edge fades out over 28px, so a cut item reads as "more this way" (a strip at its start shows no left fade, at
+   its end no right fade). Pure CSS: a scroll-driven animation on the strip's OWN scroll position sets the two fade
+   widths; a strip that fits (does not scroll) has an inactive timeline, the widths stay 0 and nothing fades. Reduced
+   motion keeps the cue (it moves nothing). */
+@property --strip-fade-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --strip-fade-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@keyframes hsim-strip-fade {
+  0% { --strip-fade-l: 0px; --strip-fade-r: 28px; }
+  10%, 90% { --strip-fade-l: 28px; --strip-fade-r: 28px; }
+  100% { --strip-fade-l: 28px; --strip-fade-r: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  .tabs, .chips--scroll, .strip {
+    animation: hsim-strip-fade linear both; animation-duration: auto; animation-timeline: scroll(self inline);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--strip-fade-l), #000 calc(100% - var(--strip-fade-r)), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--strip-fade-l), #000 calc(100% - var(--strip-fade-r)), transparent);
+  }
+  @media (max-width: 767.98px) {
+    .seg:has(> :nth-child(5)) {
+      animation: hsim-strip-fade linear both; animation-duration: auto; animation-timeline: scroll(self inline);
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--strip-fade-l), #000 calc(100% - var(--strip-fade-r)), transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 var(--strip-fade-l), #000 calc(100% - var(--strip-fade-r)), transparent);
+    }
+  }
+  /* the reduced-motion rule's 0ms duration would pin a scroll-driven cue at its end: keep it on the scroll */
+  @media (prefers-reduced-motion: reduce) { .tabs, .chips--scroll, .strip, .seg:has(> :nth-child(5)) { animation-duration: auto !important; } }
 }
 
 /* ------------------------------------------------------------------ badges, counts, deltas */
@@ -311,6 +423,15 @@
 .badge--warn { background: var(--warn-tint); color: var(--warn); }
 .badge--dark { background: var(--black); color: #fff; }
 .badge--outline { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }
+/* meaning badges (G5): Hot is VIOLET everywhere (score pill, the zap chip, Hot leads); calls / team activity TEAL;
+   Warm is a NEUTRAL, non-status pill (an outlined white pill: not amber, which means DUE). Any badge can also take a
+   tone class on ITSELF: <span class="badge tone--due">Due today</span> paints the tone's pastel + ink. A tone on an
+   ancestor never paints a badge (set != paint). */
+.badge--hot { background: var(--violet-100); color: var(--violet-ink); }
+.badge--calls { background: var(--teal-100); color: var(--teal-ink); }
+.badge--warm { background: var(--card); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.badge:is(.tone--blue, .tone--leads, .tone--info, .tone--green, .tone--admissions, .tone--good, .tone--amber, .tone--due, .tone--warn,
+  .tone--rose, .tone--overdue, .tone--lost, .tone--bad, .tone--violet, .tone--hot, .tone--teal, .tone--calls) { background: var(--tone-100); color: var(--tone-ink); }
 @media (max-width: 767.98px) { .badge { font-size: 13px; min-height: 26px; } }
 /* red count bubble (bottom tabs, nav items) */
 .count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--bad); color: #fff; font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -328,6 +449,10 @@
 .link--ink { color: var(--ink); }
 @media (hover: hover) { .link--ink:hover { color: var(--ink); } }
 @media (max-width: 767.98px) { .link { min-height: 44px; } .link.link--inline { min-height: 0; } }
+/* a link INSIDE a sentence flows with the line (it wraps with it); its hit area reaches past its text box (::after), a
+   documented exception to the 44px rule for inline text links */
+.link.link--inline { display: inline; white-space: normal; position: relative; }
+.link.link--inline::after { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
 /* stretched link: the whole card/tile/row opens the target; buttons inside stay clickable (give them position:relative; z-index:1) */
 .stretch { color: inherit; }
 .stretch::after { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: 0; }
@@ -335,19 +460,115 @@
 .stretch:focus-visible::after { outline: 2px solid var(--brand-text); outline-offset: 2px; }
 .above { position: relative; z-index: 1; }
 
-/* ------------------------------------------------------------------ cards */
-.card { position: relative; background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: var(--pad-card); min-width: 0; }
+/* ------------------------------------------------------------------ TEXT SHADES BY WHAT IS BEHIND (G2)
+   .b-main (shell.css) sets the CANVAS shades (--muted-canvas #3D4554, --brand-text-canvas), because text set straight on
+   the aurora needs them (the surface muted is only 4.2:1 on the deepest field). Every WHITE or translucent-white box
+   resets them to the SURFACE shades with .on-surface (so muted stays lighter than --ink-2 and the hierarchy holds):
+     - .card, .surface, .action, .state-block, .b-nudge do it themselves;
+     - every core control below does it too (buttons, pills, chips, badges, inputs, avatars, tiles, counts);
+     - a page container that paints its own white/surface fill and is NOT a .card/.surface adds class="on-surface"
+       (Follow-ups .fu-card, Board .lb-col, Activity .al-pill ...).
+   .on-canvas is the opposite: canvas shades for text that sits on the aurora OUTSIDE .b-main (login, offline). */
+.on-surface, :where(.btn, .pill, .chip, .badge, .avatar, .count, .input, .select, .textarea, .tile, .tool, .kbd, .seg, .row-act, .sheet-btn) {
+  --muted: var(--muted-surface); --brand-text: var(--brand-text-surface); --brand-text-hover: var(--brand-text-hover-surface);
+}
+.on-canvas { --muted: var(--muted-canvas); --brand-text: var(--brand-text-canvas); --brand-text-hover: var(--brand-text-canvas-hover); }
+
+/* ------------------------------------------------------------------ cards = SURFACES (G3: static by default, live glass by opt-in)
+   .card / .surface      the STATIC translucent surface (--surface-bg-static): white ~.83 over the aurora, a 1px white
+                         inner edge + top highlight (inset shadows: the box size never changes), an outer hairline and
+                         layered soft shadows. NO live blur: it reads as glass by its tint and edge. Every list, table,
+                         lane, timeline and long card stays like this.
+   .card--glass          LIVE frosted glass for SHORT cards in a page's first row only: the lit glass look (--surface-bg)
+                         plus a blur 24 + saturate 175% of the aurora behind it (--surface-filter). The blur lives on the
+                         card's ::before (z-index -1, under the card's own fill), NOT on the card, so:
+                           - it FADES (opacity .3s) instead of jumping when the page scrolls (html.b-scrolled: the top
+                             bar takes over the glass) and while a menu/popover is open; it is off under a sheet or the
+                             palette (G4);
+                           - the card is never the containing block of a fixed overlay (G12);
+                           - it only exists at >= 1181px with a mouse (hover: hover): from 768 to 1180 the first row
+                             stacks into full-width cards (over the 35% budget), and touch screens never blur cards.
+                         The laptop budget is <= 4 live blur regions over <= 35% of the screen (tools/glasscheck.mjs).
+                         Do not use the card's own ::before for anything else.
+   .card--lit            the same glass LOOK with NO live blur (--surface-bg sheen, lit glass edge, glass shadow, glass
+                         text shades): for every other first-row/hero card; never where content scrolls under it.
+   .surface / .surface--glass / .surface--lit   the same looks for a page's own container (no padding / radius of its own).
+   Inside a card --muted / --brand-text reset to their surface values (.on-surface above); a glass or lit card uses
+   the darker glass shades (--glass-muted, --glass-brand-text: more of the aurora shows through it). A card nested in a
+   card, sheet, menu or the palette never blurs again (no glass on glass).
+   G12: backdrop-filter, filter, transform (also translate/rotate/scale), perspective, contain: paint/layout/strict/
+   content, container-type: size/inline-size and content-visibility: auto make an element the containing block of
+   position:fixed children: never put a fixed or z-indexed overlay inside a card; overlays are appended to <body>
+   (HSIM.sheet, HSIM.menu, tooltips, toasts and page popovers do). Kill switch for live glass: --surface-filter: none. */
+.card, .surface {
+  --card-surface: var(--surface-bg-static);
+  background: var(--card-surface);
+  box-shadow: var(--surface-edge), var(--surface-hairline), var(--shadow-card);
+  --muted: var(--muted-surface); --brand-text: var(--brand-text-surface); --brand-text-hover: var(--brand-text-hover-surface);
+}
+.card--glass, .surface--glass, .card--lit, .surface--lit {
+  --card-surface: var(--surface-bg);
+  box-shadow: var(--surface-edge-glass), var(--surface-hairline), var(--shadow-glass);
+  --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); --brand-text-hover: var(--glass-brand-text-hover);
+}
+:where(.surface--glass) { position: relative; }   /* zero specificity: a page's sticky/absolute position still wins */
+@media (min-width: 1181px) and (hover: hover) {
+  :is(.card--glass, .surface--glass)::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    -webkit-backdrop-filter: var(--surface-filter); backdrop-filter: var(--surface-filter);
+    opacity: 1; visibility: visible; transition: opacity .3s var(--ease), visibility 0s linear 0s;
+  }
+  /* the hand-over: scrolled (the top bar is glass now), a menu/popover open, a sheet or the palette open */
+  :is(html.b-scrolled, html.sheet-lock, html.b-pal-lock) :is(.card--glass, .surface--glass)::before,
+  html:has(body > :is([role='menu'], [role='dialog'], [role='listbox']):not([hidden])) :is(.card--glass, .surface--glass)::before,
+  html:has([aria-haspopup]:not([aria-haspopup='false'])[aria-expanded='true']) :is(.card--glass, .surface--glass)::before {
+    opacity: 0; visibility: hidden; transition: opacity .3s var(--ease), visibility 0s linear .3s;
+  }
+}
+.card { position: relative; border-radius: var(--r-card); padding: var(--pad-card); min-width: 0; }
+/* NO GLASS ON GLASS:
+   - a card inside a card, sheet, menu, dialog or the palette never blurs (nor its glass ::before);
+   - inside a sheet, menu, dialog or the palette (already blurred), a page's .glass-bar or any *--glass part paints
+     the solid glass fill with no blur of its own (Users "Edit user" Details | Access tabs). A sticky .glass-bar inside
+     a STATIC card (Call queue's Save bar) keeps its blur: the card under it is not blurred. */
+:is(.card, .surface, .sheet-panel, .b-pal__panel, .b-menu--pop, [role='dialog'], [role='menu']) :is(.card, .surface),
+:is(.card, .surface, .sheet-panel, .b-pal__panel, .b-menu--pop, [role='dialog'], [role='menu']) :is(.card--glass, .surface--glass)::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+html :is(.sheet-panel, .b-pal__panel, .b-menu--pop, [role='dialog'], [role='alertdialog'], [role='menu']) :is(.glass-bar, .glass-bar--phone, [class*='--glass']:not(.card--glass, .surface--glass)) {
+  background: var(--glass-bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:is(.card, .surface, .sheet-panel, .b-pal__panel, .b-menu--pop) :is(.card--glass, .surface--glass, .card--lit, .surface--lit) { --card-surface: var(--surface-bg-static); }
 .card--flush { padding: 0; overflow: hidden; }
 .card--tight { padding: 16px; }
-.card--tint { background: var(--brand-tint); box-shadow: none; }
-.card--line { box-shadow: none; border: 1px solid var(--line); }
+.card--tint { --card-surface: linear-gradient(150deg, var(--blue-50), var(--blue-100)); }
+.card--line { box-shadow: var(--surface-edge), 0 0 0 1px var(--line); }
 a.card, button.card, .card--link { display: block; color: inherit; text-align: left; border: 0; width: 100%; cursor: pointer; transition: box-shadow var(--dur) ease, transform 80ms ease; }
-@media (hover: hover) { a.card:hover, button.card:hover, .card--link:hover { box-shadow: 0 2px 4px rgba(17,24,39,.05), 0 10px 24px rgba(17,24,39,.09); } }
+@media (hover: hover) {
+  a.card:hover, button.card:hover, .card--link:hover { box-shadow: var(--surface-edge), var(--surface-hairline), var(--shadow-card-hover); }
+  :is(a, button):is(.card--glass, .card--lit):hover { box-shadow: var(--surface-edge-glass), var(--surface-hairline), var(--shadow-card-hover); }
+}
+
+/* ------------------------------------------------------------------ WASHES (G6): a faint coloured HEAD band on a card, by meaning
+   <section class="card wash--due">: the top --wash-h (140px) starts at the tone's -100 pastel and fades into the
+   card's own surface (static or glass); the body stays the surface. Text colours inside NEVER change (no rescoped
+   --muted / --line / --tile). --wash is registered inherits:false (tokens.css), so a card nested in a washed card
+   cannot inherit it. About 1-2 washes per screen, each by meaning (aliases as the tones).
+   A washed element that is not a .card/.surface sets its own fill with --card-surface (e.g. Home .h-hero:
+   --card-surface: var(--surface-bg)); the wash rule is (0,2,0) so it wins over a page's one-class background. */
+[class]:is(.wash--blue, .wash--leads, .wash--info, .wash--green, .wash--admissions, .wash--good, .wash--amber, .wash--due,
+    .wash--rose, .wash--overdue, .wash--lost, .wash--bad, .wash--violet, .wash--hot, .wash--teal, .wash--calls) {
+  background: linear-gradient(180deg, var(--wash) 0, rgba(255, 255, 255, 0) var(--wash-h)), var(--card-surface, var(--surface-bg-static));
+}
+:is(.wash--blue, .wash--leads, .wash--info) { --wash: color-mix(in srgb, var(--blue-100) var(--wash-strength), transparent); }
+:is(.wash--green, .wash--admissions, .wash--good) { --wash: color-mix(in srgb, var(--green-100) var(--wash-strength), transparent); }
+:is(.wash--amber, .wash--due) { --wash: color-mix(in srgb, var(--amber-100) var(--wash-strength), transparent); }
+:is(.wash--rose, .wash--overdue, .wash--lost, .wash--bad) { --wash: color-mix(in srgb, var(--rose-100) var(--wash-strength), transparent); }
+:is(.wash--violet, .wash--hot) { --wash: color-mix(in srgb, var(--violet-100) var(--wash-strength), transparent); }
+:is(.wash--teal, .wash--calls) { --wash: color-mix(in srgb, var(--teal-100) var(--wash-strength), transparent); }
 a.card:active, button.card:active, .card--link:active { transform: translateY(1px); }
 .card__head { display: flex; align-items: center; gap: 10px; min-height: 32px; margin-bottom: 14px; }
 .card__head > .card__titles { flex: 1; min-width: 0; }
 .card__title { font-family: var(--font-title); font-size: var(--fs-h2); font-weight: 500; letter-spacing: -.01em; line-height: 1.3; color: var(--ink); }
-.card__sub { font-size: var(--fs-label); color: var(--muted); margin-top: 2px; }
+.card__sub { font-size: var(--fs-label); color: var(--muted); margin-top: 2px; max-width: 80ch; }   /* a readable line on a wide laptop */
 .card__actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex: none; }
 .card__foot { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
 @media (max-width: 767.98px) { .card__head { margin-bottom: 12px; } .card__actions { gap: 8px; } }
@@ -367,11 +588,11 @@ a.card:active, button.card:active, .card--link:active { transform: translateY(1p
 .fig__label { font-size: var(--fs-label); color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fig--bad .fig__num { color: var(--bad); } .fig--good .fig__num { color: var(--good); } .fig--warn .fig__num { color: var(--warn); }
 a.fig { transition: background var(--dur) ease; }
-@media (hover: hover) { a.fig:hover { background: var(--tile); } a.fig:hover .fig__label { color: var(--ink); text-decoration: underline; } }
+@media (hover: hover) { a.fig:hover { background: var(--row-hover); } a.fig:hover .fig__label { color: var(--ink); text-decoration: underline; } }
 @media (max-width: 767.98px) { .fig__num { font-size: 20px; } .hero__figs { margin-top: 16px; padding-top: 14px; } .hero__figs--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; } }
 
 /* progress line with the grey hatch for the empty part */
-.bar { position: relative; height: 10px; border-radius: var(--r-pill); background: repeating-linear-gradient(135deg, #E1E4EA 0 4px, #F1F3F6 4px 8px); }
+.bar { position: relative; height: 10px; border-radius: var(--r-pill); background: repeating-linear-gradient(135deg, rgba(16, 42, 94, .11) 0 4px, rgba(16, 42, 94, .04) 4px 8px); }
 .bar__fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--r-pill); background: var(--brand); transition: width .3s var(--ease); }
 .bar__fill--2 { background: var(--chart-2); } .bar__fill--3 { background: var(--chart-3); }
 .bar--sm { height: 8px; }
@@ -393,34 +614,101 @@ a.fig { transition: background var(--dur) ease; }
   .tiles--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 374.98px) { .tiles, .tiles--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.tile { position: relative; background: var(--tile); border-radius: var(--r-tile); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; color: inherit; transition: background var(--dur) ease; }
-.tile__label { font-size: var(--fs-label); color: var(--muted); font-weight: 500; display: flex; align-items: center; gap: 6px; line-height: 1.3; min-height: 20px; }
+/* .tile PAINTS its tone (G5): pastel fill + lit edge + soft lift by meaning; untoned = the neutral lit-white tile
+   (the :root defaults in the TONES section), so toned and untoned tiles in one row share one depth. Label and sub-line
+   use the tone's muted step (--tone-mu), the number stays --ink. */
+.tile { position: relative; background: var(--tone-fill); box-shadow: var(--tone-edge); border-radius: var(--r-tile); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; color: inherit; transition: background var(--dur) ease, box-shadow var(--dur) ease; }
+.tile__label { font-size: var(--fs-label); color: var(--tone-mu, var(--muted)); font-weight: 500; display: flex; align-items: center; gap: 6px; line-height: 1.3; min-height: 20px; }
 .tile__num { font-family: var(--font-title); font-weight: 600; font-variant-numeric: tabular-nums; font-size: var(--fs-num); line-height: 1.1; letter-spacing: -.01em; color: var(--ink); margin-top: auto; padding-top: 4px; }
-.tile__sub { font-size: var(--fs-label); color: var(--muted); }
+.tile__sub { font-size: var(--fs-label); color: var(--tone-mu, var(--muted)); }
 .tile--good .tile__num { color: var(--good); } .tile--bad .tile__num { color: var(--bad); } .tile--warn .tile__num { color: var(--warn); } .tile--blue .tile__num { color: var(--brand-text); }
 a.tile, button.tile, .tile:has(.stretch) { cursor: pointer; text-align: left; border: 0; }
-@media (hover: hover) { a.tile:hover, button.tile:hover, .tile:has(.stretch):hover { background: var(--tile-hover); } .tile:has(.stretch):hover .stretch { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } a.tile:hover .tile__label, button.tile:hover .tile__label { color: var(--ink-2); } }
-a.tile:active, button.tile:active { background: var(--line); }
+@media (hover: hover) { a.tile:hover, button.tile:hover, .tile:has(.stretch):hover { background: var(--tone-fill-hover); } .tile:has(.stretch):hover .stretch { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; } a.tile:hover .tile__label, button.tile:hover .tile__label { color: var(--ink-2); } }
+a.tile:active, button.tile:active { background: var(--tone-fill-hover); }
 @media (max-width: 767.98px) { .tile { padding: 12px; min-height: 84px; } }
+
+/* ------------------------------------------------------------------ TONES by meaning (G5): SET, then PAINT
+   One colour per meaning, everywhere (ramps in tokens.css). Write the MEANING name; the colour names are aliases
+   for the rare case with no meaning name (.tone--warn is a kept alias of .tone--due: do not use it in new code):
+     blue   .tone--leads .tone--info .tone--blue           green  .tone--admissions .tone--good .tone--green
+     amber  .tone--due (.tone--amber, .tone--warn) DUE     rose   .tone--overdue .tone--lost .tone--bad .tone--rose
+     violet .tone--hot .tone--violet (HOT only)            teal   .tone--calls .tone--teal
+   Untoned (no class) = neutral: Conversion, money, Follow-ups done/set and every count with no status meaning.
+   .tone--none resets an inherited tone (a neutral chip or tile inside a toned wrapper).
+   SET:   a .tone--* class ONLY defines --tone-* custom properties (the ramp, its -ink and -mu text steps, the rgb, and the
+          paint recipes below). It never paints the element it sits on, and children inherit it.
+   PAINT: only .tile, .icsq, .badge (tone on the badge itself), .wash--* and a page's own tile classes paint, through
+          var(--tone-fill) / var(--tone-fill-hover) / var(--tone-edge) / var(--tone-chip) / var(--tone-mu) / var(--tone-700).
+   So: put the tone ON THE TILE (<a class="tile tone--due">). A tone on a wrapper tones every tile and chip inside it;
+   never tone a card (use .wash--* for a card head) or a list row.
+   A page tile class with its own background reads the tone (the :root defaults make the untoned case neutral):
+     .x-tile { background: var(--tone-fill); box-shadow: var(--tone-edge); }  .x-tile:hover { background: var(--tone-fill-hover); }
+     .x-tile__sub { color: var(--tone-mu, var(--muted)); }   a sparkline in it: <svg class="spark"> (G7) */
+:root, .tone--none { --tone-fill: var(--tile-fill); --tone-fill-hover: var(--tile-fill-hover); --tone-edge: var(--tile-edge); }
+.tone--none {
+  --tone-50: initial; --tone-100: initial; --tone-200: initial; --tone-300: initial; --tone-500: initial; --tone-600: initial; --tone-700: initial;
+  --tone-800: initial; --tone-900: initial; --tone-ink: initial; --tone-mu: initial; --tone-rgb: initial;
+  --tone-chip: initial; --tone-chip-ink: initial; --tone-chip-shadow: initial;
+}
+:is(.tone--blue, .tone--leads, .tone--info) {
+  --tone-50: var(--blue-50); --tone-100: var(--blue-100); --tone-200: var(--blue-200); --tone-300: var(--blue-300); --tone-500: var(--blue-500); --tone-600: var(--blue-600);
+  --tone-700: var(--blue-700); --tone-800: var(--blue-800); --tone-900: var(--blue-900); --tone-ink: var(--blue-ink); --tone-mu: var(--blue-mu); --tone-rgb: 23, 119, 255; }
+:is(.tone--green, .tone--admissions, .tone--good) {
+  --tone-50: var(--green-50); --tone-100: var(--green-100); --tone-200: var(--green-200); --tone-300: var(--green-300); --tone-500: var(--green-500); --tone-600: var(--green-600);
+  --tone-700: var(--green-700); --tone-800: var(--green-800); --tone-900: var(--green-900); --tone-ink: var(--green-ink); --tone-mu: var(--green-mu); --tone-rgb: 22, 160, 85; }
+:is(.tone--amber, .tone--due, .tone--warn) {
+  --tone-50: var(--amber-50); --tone-100: var(--amber-100); --tone-200: var(--amber-200); --tone-300: var(--amber-300); --tone-500: var(--amber-500); --tone-600: var(--amber-600);
+  --tone-700: var(--amber-700); --tone-800: var(--amber-800); --tone-900: var(--amber-900); --tone-ink: var(--amber-ink); --tone-mu: var(--amber-mu); --tone-rgb: 217, 119, 6; }
+:is(.tone--rose, .tone--overdue, .tone--lost, .tone--bad) {
+  --tone-50: var(--rose-50); --tone-100: var(--rose-100); --tone-200: var(--rose-200); --tone-300: var(--rose-300); --tone-500: var(--rose-500); --tone-600: var(--rose-600);
+  --tone-700: var(--rose-700); --tone-800: var(--rose-800); --tone-900: var(--rose-900); --tone-ink: var(--rose-ink); --tone-mu: var(--rose-mu); --tone-rgb: 229, 72, 77; }
+:is(.tone--violet, .tone--hot) {
+  --tone-50: var(--violet-50); --tone-100: var(--violet-100); --tone-200: var(--violet-200); --tone-300: var(--violet-300); --tone-500: var(--violet-500); --tone-600: var(--violet-600);
+  --tone-700: var(--violet-700); --tone-800: var(--violet-800); --tone-900: var(--violet-900); --tone-ink: var(--violet-ink); --tone-mu: var(--violet-mu); --tone-rgb: 139, 92, 246; }
+:is(.tone--teal, .tone--calls) {
+  --tone-50: var(--teal-50); --tone-100: var(--teal-100); --tone-200: var(--teal-200); --tone-300: var(--teal-300); --tone-500: var(--teal-500); --tone-600: var(--teal-600);
+  --tone-700: var(--teal-700); --tone-800: var(--teal-800); --tone-900: var(--teal-900); --tone-ink: var(--teal-ink); --tone-mu: var(--teal-mu); --tone-rgb: 20, 160, 166; }
+:is(.tone--blue, .tone--leads, .tone--info, .tone--green, .tone--admissions, .tone--good, .tone--amber, .tone--due, .tone--warn,
+    .tone--rose, .tone--overdue, .tone--lost, .tone--bad, .tone--violet, .tone--hot, .tone--teal, .tone--calls) {
+  /* paint RECIPES only (custom properties; the painters above and below use them). A light sheen at the top right
+     over the pastel, so the tile looks lit, not painted. */
+  --tone-fill: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 58%), linear-gradient(150deg, var(--tone-50), var(--tone-100));
+  --tone-fill-hover: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 58%), linear-gradient(150deg, var(--tone-50), var(--tone-100) 70%);
+  --tone-edge: inset 0 0 0 1px rgba(255, 255, 255, .7), inset 0 1px 0 #FFFFFF, 0 1px 2px rgba(var(--tone-rgb), .10), 0 8px 18px -10px rgba(var(--tone-rgb), .35);
+  --tone-chip: linear-gradient(150deg, var(--tone-500), var(--tone-700)) var(--tone-600);   /* + a solid -600 under the gradient (a real background colour for tools and gradient-less renderers) */
+  --tone-chip-ink: #FFFFFF;
+  --tone-chip-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 6px 14px -6px rgba(var(--tone-rgb), .7);
+}
+
+/* SPARKLINE hook (G7): <svg class="spark"> (a page adds .spark to its own sparkline svg). Inside a toned tile the line
+   is the tone's -700 (green on Admissions, teal on Calls...); untoned it is --spark (a page may set it) or the neutral
+   slate --spark-neutral (an untoned tile has no status meaning, so its line must not read as blue = leads).
+   Its stroke/fill rules have zero specificity, so a page's own rule wins: such a rule uses var(--spark-c).
+   An optional filled area under the line: class="spark__area". Real charts keep their series colours. */
+.spark { --spark-c: var(--tone-700, var(--spark, var(--spark-neutral))); }
+:where(.spark) :where(polyline, path, line) { fill: none; stroke: var(--spark-c); }
+:where(.spark) :where(.spark__area) { fill: var(--spark-c); stroke: none; opacity: .1; }
 
 /* ------------------------------------------------------------------ action cards (tinted icon + title + one line) */
 .actions { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .actions--stack { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; }
 .action {
   position: relative; display: flex; align-items: center; gap: 14px; padding: 18px 20px; min-height: 88px; min-width: 0;
-  background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow-card); color: inherit; text-align: left; border: 0; width: 100%; cursor: pointer;
+  background: var(--surface-bg-static);   /* a static surface (G3): action cards come in rows, so they never blur */
+  --muted: var(--muted-surface); --brand-text: var(--brand-text-surface);
+  border-radius: var(--r-card); box-shadow: var(--surface-edge), var(--surface-hairline), var(--shadow-card); color: inherit; text-align: left; border: 0; width: 100%; cursor: pointer;
   transition: box-shadow var(--dur) ease, transform 80ms ease, background var(--dur) ease;
 }
-@media (hover: hover) { .action:hover { box-shadow: 0 2px 4px rgba(17,24,39,.05), 0 10px 24px rgba(17,24,39,.09); } .action:hover .action__end { color: var(--ink); transform: translateX(2px); } }
+@media (hover: hover) { .action:hover { box-shadow: var(--surface-edge), var(--surface-hairline), var(--shadow-card-hover); } .action:hover .action__end { color: var(--ink); transform: translateX(2px); } }
 .action:active { transform: translateY(1px); }
 .action__body { flex: 1; min-width: 0; display: block; }
 .action__title { display: block; font-family: var(--font-title); font-weight: 500; font-size: 18px; letter-spacing: -.01em; color: var(--ink); line-height: 1.25; }
 .action__sub { display: block; font-size: var(--fs-label); color: var(--muted); margin-top: 2px; }
 .action__end { margin-left: auto; color: var(--muted); flex: none; transition: transform var(--dur) ease, color var(--dur) ease; }
-.action--primary { background: var(--brand-btn); }
+.action--primary { background: linear-gradient(150deg, #3D8CFF, var(--brand-btn) 55%, var(--brand-btn-active)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), var(--shadow-brand), var(--shadow-card); }
 .action--primary .action__title, .action--primary .action__sub, .action--primary .action__end { color: #fff; }
 .action--primary .icsq { background: rgba(255,255,255,.18); color: #fff; }
-@media (hover: hover) { .action--primary:hover { background: var(--brand-btn-hover); } .action--primary:hover .action__end { color: #fff; } }
+@media (hover: hover) { .action--primary:hover { background: linear-gradient(150deg, var(--brand-btn), var(--brand-btn-hover) 55%, var(--brand-btn-active)); } .action--primary:hover .action__end { color: #fff; } }
 @media (max-width: 767.98px) {
   .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .actions--stack { grid-template-columns: minmax(0, 1fr); }
@@ -431,13 +719,24 @@ a.tile:active, button.tile:active { background: var(--line); }
   .actions--stack .action__end { display: block; }
 }
 
-/* tinted icon square */
-.icsq { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none; background: var(--brand-tint); color: var(--brand); }
-.icsq--good { background: var(--good-tint); color: var(--good); }
-.icsq--bad { background: var(--bad-tint); color: var(--bad); }
-.icsq--warn { background: var(--warn-tint); color: var(--warn); }
-.icsq--orange { background: #FFF1E8; color: #B4470C; }
-.icsq--grey { background: var(--tile); color: var(--ink-2); }
+/* icon chip .icsq (PAINTS a tone). Inside a toned tile (or with a tone class on itself): the tone's SATURATED gradient
+   chip with a WHITE icon and a soft coloured shadow. Outside any tone: a soft pastel chip with a coloured icon and a
+   lit edge (--blue / --good / --bad / --warn / --teal / --violet / --grey variants pick the pastel by MEANING; inside a
+   tone they follow the tone). On a page tile, put the tone class on the TILE and use a plain .icsq. */
+.icsq {
+  width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none;
+  background: var(--tone-chip, linear-gradient(150deg, var(--blue-50), var(--blue-100))); color: var(--tone-chip-ink, var(--brand));
+  box-shadow: var(--tone-chip-shadow, inset 0 0 0 1px rgba(255, 255, 255, .7), 0 1px 2px rgba(16, 42, 94, .06));
+}
+.icsq--good { background: var(--tone-chip, linear-gradient(150deg, var(--green-50), var(--green-100))); color: var(--tone-chip-ink, var(--good)); }
+.icsq--bad { background: var(--tone-chip, linear-gradient(150deg, var(--rose-50), var(--rose-100))); color: var(--tone-chip-ink, var(--bad)); }
+.icsq--warn { background: var(--tone-chip, linear-gradient(150deg, var(--amber-50), var(--amber-100))); color: var(--tone-chip-ink, var(--warn)); }
+.icsq--blue { background: var(--tone-chip, linear-gradient(150deg, var(--blue-50), var(--blue-100))); color: var(--tone-chip-ink, var(--brand)); }
+.icsq--teal { background: var(--tone-chip, linear-gradient(150deg, var(--teal-50), var(--teal-100))); color: var(--tone-chip-ink, var(--teal-700)); }
+.icsq--violet { background: var(--tone-chip, linear-gradient(150deg, var(--violet-50), var(--violet-100))); color: var(--tone-chip-ink, var(--violet-700)); }
+/* legacy: orange has NO meaning in the tone system (do not use in new code; Hot is violet, calls/team teal) */
+.icsq--orange { background: var(--tone-chip, linear-gradient(150deg, #FFF4EC, #FFE2CF)); color: var(--tone-chip-ink, #B4470C); }
+.icsq--grey { background: var(--tone-chip, var(--tile)); color: var(--tone-chip-ink, var(--ink-2)); }
 .icsq--sm { width: 34px; height: 34px; border-radius: 10px; }
 @media (max-width: 767.98px) { .icsq { width: 40px; height: 40px; border-radius: 12px; } }
 
@@ -448,8 +747,8 @@ a.tile:active, button.tile:active { background: var(--line); }
   border-radius: 20px; background: var(--tile); color: var(--ink); font-size: var(--fs-label); font-weight: 600; text-align: center; line-height: 1.2; border: 0; cursor: pointer;
   transition: background var(--dur) ease;
 }
-@media (hover: hover) { .tool:hover { background: var(--tile-hover); } }
-.tool:active { background: var(--line); }
+@media (hover: hover) { .tool:hover { background: var(--tile-hover-solid); } }
+.tool:active { background: var(--tile-hover-solid); }
 .tool .count { position: absolute; top: 8px; right: 8px; }
 .tool[aria-current='page'] { box-shadow: inset 0 0 0 2px var(--black); }
 @media (max-width: 767.98px) { .tools { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -471,8 +770,8 @@ a.tile:active, button.tile:active { background: var(--line); }
 }
 .tip .ic { width: 16px; height: 16px; }
 .tip::before { content: ''; position: absolute; inset: -11px; }
-@media (hover: hover) { .tip:hover { color: var(--ink); background: var(--tile-hover); } }
-.tip[aria-expanded='true'] { color: var(--ink); background: var(--tile-hover); }
+@media (hover: hover) { .tip:hover { color: var(--ink); background: var(--tile-hover-solid); } }
+.tip[aria-expanded='true'] { color: var(--ink); background: var(--tile-hover-solid); }
 .tipbox {
   position: fixed; z-index: var(--z-tip); left: 0; top: 0; max-width: min(280px, calc(100vw - 24px)); width: max-content;
   background: var(--black); color: #fff; font-family: var(--font-text); font-size: 13px; font-weight: 500; line-height: 1.4; text-align: left;
@@ -513,7 +812,8 @@ a.tile:active, button.tile:active { background: var(--line); }
 @keyframes hsim-toast-out { to { transform: translateY(10px); opacity: 0; } }
 @media (max-width: 767.98px) {
   /* the screen gutter (16px), and clear of the raised Call button (--fab-rise, set by the shell) */
-  .toasts { left: 16px; right: 16px; transform: none; width: auto; max-width: none; bottom: calc(var(--shell-bottom, calc(var(--bar-h) + var(--safe-b))) + 12px + var(--fab-rise, 0px) + var(--toast-offset, 0px)); }
+  .toasts { left: 16px; right: 16px; transform: none; width: auto; max-width: none; bottom: calc(var(--shell-bottom, var(--safe-b, 0px)) + 12px + var(--fab-rise, 0px) + var(--toast-offset, 0px)); }
+  /* (--shell-bottom comes from shell.css; a page without the shell, e.g. login, has no tab bar to clear) */
   html.sheet-lock .toasts { bottom: var(--toast-sheet-bottom, calc(12px + var(--safe-b, 0px))); }
   .toast { width: 100%; min-height: 52px; }
   .toast__act, .toast__x { min-height: 44px; }
@@ -534,7 +834,8 @@ a.tile:active, button.tile:active { background: var(--line); }
 .textarea { padding: 10px 12px; min-height: 96px; resize: vertical; line-height: 1.45; }
 .select { appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235F6672' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* a long option ends in "…" closed; open, it lists the full text */
 .input::placeholder, .textarea::placeholder { color: var(--muted); opacity: 1; }
 @media (hover: hover) { .input:hover, .select:hover, .textarea:hover { border-color: #8C95A3; background-color: #FCFCFD; } }
 .input:focus, .select:focus, .textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(23,119,255,.18); outline: none; }
@@ -542,7 +843,7 @@ a.tile:active, button.tile:active { background: var(--line); }
    draws on a mouse click into a text field. Buttons and links keep their outline ring. */
 .input:focus-visible, .select:focus-visible, .textarea:focus-visible { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(23,119,255,.28); }
 .input[aria-invalid='true'], .select[aria-invalid='true'], .textarea[aria-invalid='true'] { border-color: var(--bad); }
-.input:disabled, .select:disabled, .textarea:disabled { background: #EEF0F3; color: var(--muted); cursor: not-allowed; }
+.input:disabled, .select:disabled, .textarea:disabled { background: var(--disabled-bg); color: var(--muted); cursor: not-allowed; }
 /* search box with icon */
 .search { position: relative; display: flex; align-items: center; min-width: 0; }
 .search > .ic, .search > i[data-i] { position: absolute; left: 14px; color: var(--muted); pointer-events: none; }
@@ -558,11 +859,24 @@ a.tile:active, button.tile:active { background: var(--line); }
 .switch input:checked { background: var(--brand-btn); }
 .switch input:checked::after { transform: translateX(16px); }
 @media (hover: hover) { .switch input:hover { background: #9AA2AE; } .switch input:checked:hover { background: var(--brand-btn-hover); } }
+/* an instant hover cue as well: a soft ring round the track (the colour fade alone is slow and faint) */
+@media (hover: hover) { .switch:hover input:not(:disabled) { box-shadow: 0 0 0 4px var(--tile-hover); } .switch:hover input:checked:not(:disabled) { box-shadow: 0 0 0 4px var(--brand-tint-2); } }
 @media (max-width: 767.98px) {
   .input, .select, .textarea { font-size: 16px; } /* 16px stops the phone zooming in on focus */
   .check { min-height: 44px; }
   .check input { width: 22px; height: 22px; }
   .switch { min-height: 44px; }
+}
+
+/* ------------------------------------------------------------------ TOUCH TARGETS at 768px+ on a touch screen (with the token block at
+   the top): segmented options, toast Undo / close, stand-alone links, checkboxes and switches reach 44px, as on a phone. */
+@media (min-width: 768px) and (pointer: coarse), (min-width: 768px) and (any-pointer: coarse) {
+  .seg > button, .seg > a, .seg > [role='tab'], .seg--sm > * { min-height: 44px; }
+  .toast__act, .toast__x { min-height: 44px; }
+  .toast__x { width: 44px; }
+  .link { min-height: 44px; }
+  .link.link--inline { min-height: 0; }
+  .check, .switch { min-height: 44px; }
 }
 
 /* ------------------------------------------------------------------ simple table (parts.js turns it into cards on phone) */
@@ -572,7 +886,7 @@ a.tile:active, button.tile:active { background: var(--line); }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table .num, .table th.num { text-align: right; }
 .table tbody tr { transition: background var(--dur) ease; }
-@media (hover: hover) { .table tbody tr:hover td { background: #F8F9FB; } }
+@media (hover: hover) { .table tbody tr:hover td { background: var(--row-hover); } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; scroll-behavior: auto !important; } }
 @media (max-width: 767.98px) { .hero__figs--4 .fig:nth-child(odd) { border-left: 0; margin-left: -8px; padding-left: 8px; border-radius: 12px; } }
@@ -595,3 +909,15 @@ html.sheet-lock .toast, html.b-pal-lock .toast { background: var(--glass-dark-so
 }
 .strip::-webkit-scrollbar { display: none; }
 .strip > * { flex: none; scroll-snap-align: start; }
+
+/* ------------------------------------------------------------------ G10: forced colours (Windows High Contrast)
+   The system drops backgrounds and box-shadows, so surfaces, tiles, chips and glass chrome would lose their edges:
+   give them a 1px system-colour outline instead (zero specificity, so the keyboard focus ring still wins). Buttons,
+   pills and chips keep their own borders, which the system paints in ButtonText. */
+@media (forced-colors: active) {
+  :where(.card, .surface, .tile, [class*='tone--'], .icsq, .badge, .chip, .action, .seg, .state-block, .sheet-panel, .b-menu--pop, .b-pal__panel,
+         .b-dock, .b-top__in, .b-appbar, .b-tabbar, .row-actionbar, .glass-bar, .glass-bar--phone, .toast, .tipbox) { outline: 1px solid CanvasText; outline-offset: -1px; }
+  /* selected states are drawn by a black fill the system drops: give them a Highlight ring (outline: no box size change) */
+  :where([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current='page'], [aria-current='true'], .is-selected, .is-current) { outline: 2px solid Highlight; outline-offset: 1px; }
+  :where(body)::before, :is(.card--glass, .surface--glass)::before { display: none; }
+}

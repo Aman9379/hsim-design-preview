@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,30 +18,75 @@
 <script src="assets/app.js"></script>
 <style>
   /* index.html: the owner's approval entry page (prototype only; live has no such page).
-     The page list is built from HSIM.pages + HSIM.canOpen (shell.js), so it can never drift from the menu. */
+     The page list is built from HSIM.pages + HSIM.canOpen (shell.js), so it can never drift from the menu.
+     12 Dec structure pass (owner's Samsung ~333 px and Chrome "Desktop site" ~980 px): the screen list is the one main
+     job and comes straight under the head at every width. The six review blocks ("Naya kya hai", live menu map,
+     14 changes, steps, install, how to open) are ONE accordion card under it, closed at first and remembered for the
+     tab. Up to 899 px (phone, tablet) each screen group is a head that opens in place (the first one open); rows run
+     1 across up to 899, 2 across from 900 and 3 across from 1600.
+     Look A (Aurora glass, 12 Dec): every group card is a list, so none takes live glass; the FIRST group (the page's
+     hero, straight under the head) is .card--lit (the glass look, no blur), the rest and the review card stay static.
+     No tile here counts anything, so nothing is toned; the row icons stay the default blue chip (opens) or grey (this
+     person cannot see it), and "… ko nahi dikhta" is a neutral badge (info, not DUE). Every hover/active fill on a
+     control or row is a -solid twin (G9). */
   .ix-sec { margin-top: var(--gap); }
   .ix-sec:first-of-type { margin-top: 0; }
   .ix-persona { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
   .ix-persona > .ic { flex: none; margin-top: 3px; color: var(--muted); }
   .ix-persona b { color: var(--ink); font-weight: 600; }
+  .ix-url { overflow-wrap: anywhere; }   /* a long web address wraps instead of pushing the line past a 320 px screen */
+  .ix-nw { white-space: nowrap; }   /* a width range (1024–1920) and "· 9 screens" never break inside */
 
   @media (min-width: 768px) { .ix-only-ph { display: none !important; } }   /* phone-only lines and chips */
+  /* tablet and phone "Desktop site" (768-899): the two head buttons always sit on their own line under the text, the
+     main action first (the laptop keeps the pair at the right, main action last; the phone stacks it first) */
+  @media (min-width: 768px) and (max-width: 899.98px) {
+    .b-head > .b-head__tools { flex-basis: 100%; }
+    #ix-start { order: -1; }
+  }
 
-  /* What is new */
+  /* What is new (first review block): 4 across on a laptop, 2 x 2 on a tablet and a wide phone, one per line on a
+     narrow phone. Icon at the left of the title. */
   .ix-new { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ix-new .tile { gap: 10px; padding: 18px; min-width: 0; }
-  .ix-new__t { font: 600 16px/1.3 var(--font-title); color: var(--ink); }
+  .ix-new .tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; align-content: start; gap: 4px 12px; padding: 16px; min-width: 0; min-height: 0; }
+  .ix-new .tile > .icsq { grid-row: 1 / span 2; }
+  .ix-new__t { font: 600 16px/1.3 var(--font-title); color: var(--ink); padding-top: 6px; }
   .ix-new__d { font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
-  .ix-foot { margin-top: 14px; font-size: 14px; line-height: 1.45; color: var(--muted); }
   @media (min-width: 1180px) { .ix-new { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
   /* Every screen: group cards with rich rows */
   .ix-groups { display: grid; gap: var(--gap); }
   .ix-group__head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
   .ix-group__titles { flex: 1; min-width: 0; }
-  .ix-group__count { font-size: 14px; color: var(--muted); }
+  .ix-group__titles > .card__title { display: block; }   /* a block line box: a 2-line title never takes the button's taller strut */
   .ix-rows { list-style: none; display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); align-items: start; }
-  @media (min-width: 1180px) { .ix-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 900px) { .ix-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* Reports and Notifications carry link chips, so they are taller than their partners. 900-1599 (2 across): the group's
+     other screens stack in the left column and the chip tile fills the right column beside them (--n rows), its chips
+     at its foot, so no tile has a hole under it and no line is half empty. 1600+ (3 across): the chip tile takes a full
+     line under the other three, its chips on one line. */
+  @media (min-width: 900px) and (max-width: 1599.98px) {
+    .ix-rows--feat { align-items: stretch; }
+    .ix-rows--feat > .ix-row { grid-column: 1; }
+    .ix-rows--feat > .ix-row--wide { grid-column: 2; grid-row: 1 / span var(--n, 3); grid-template-rows: auto 1fr; }
+    .ix-rows--feat > .ix-row--wide > .ix-row__extra { align-self: end; }
+  }
+  /* 1600+: 3 across on six tracks, and a group's last line is never 1/3 or 2/3 empty: two left over become two halves
+     (Team: 3 + 2), one left over turns the last four into 2 + 2 halves (Setup: 4 screens) */
+  @media (min-width: 1600px) {
+    .ix-rows { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .ix-rows > .ix-row { grid-column: span 2; }
+    .ix-rows > .ix-row--wide { grid-column: 1 / -1; }
+    .ix-rows:not(.ix-rows--feat) > .ix-row:nth-child(3n+1):nth-last-child(2),
+    .ix-rows:not(.ix-rows--feat) > .ix-row:nth-child(3n+1):nth-last-child(2) ~ .ix-row,
+    .ix-rows:not(.ix-rows--feat) > .ix-row:nth-child(3n+1):nth-last-child(4),
+    .ix-rows:not(.ix-rows--feat) > .ix-row:nth-child(3n+1):nth-last-child(4) ~ .ix-row { grid-column: span 3; }
+  }
+  /* 900-1279: two rows across leave the text little room, so the Phone button keeps only its icon (aria-label + tip say it) */
+  @media (min-width: 900px) and (max-width: 1279.98px) {
+    .ix-phbtn { width: var(--ctl-h-sm); min-width: var(--ctl-h-sm); padding: 0; border-radius: 50%; }
+    .ix-phbtn > span { display: none; }
+  }
   .ix-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px 12px; padding: 12px 12px 12px 14px; border-radius: var(--r-tile); background: var(--tile); }
   .ix-row__main { display: flex; align-items: flex-start; gap: 12px; min-width: 0; color: inherit; text-decoration: none; border-radius: 12px; }
   .ix-row__main .icsq { margin-top: 1px; }
@@ -57,9 +102,27 @@
   .ix-row.is-off .ix-row__name { color: var(--ink-2); }
   @media (hover: hover) {
     .ix-row__main:hover .ix-row__name > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
-    .ix-row__main:hover .icsq { background: var(--brand-tint-2, #D6E6FF); }
-    .ix-row__main:hover .icsq.icsq--grey { background: var(--line); }
+    .ix-row__main:hover .icsq { background: var(--brand-tint-2); }
+    .ix-row__main:hover .icsq.icsq--grey { background: var(--line-solid); }
   }
+
+  /* Review blocks: ONE card, five rows that open in place (closed at first). The head is one button (icon, title, sub,
+     chevron) at every width; a body starts at the card inset, and its numbered lists put the number under the head icon
+     and the text under the head title. */
+  .ix-acc { padding: 0; }
+  .ix-col + .ix-col { border-top: 1px solid var(--line); }
+  .ix-col__h { font: inherit; margin: 0; }
+  .ix-col__btn { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 72px; padding: 14px var(--pad-card); border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; border-radius: 0; }
+  .ix-acc > .ix-col:first-child .ix-col__btn { border-radius: var(--r-card) var(--r-card) 0 0; }
+  .ix-acc > .ix-col:last-child .ix-col__btn[aria-expanded='false'] { border-radius: 0 0 var(--r-card) var(--r-card); }
+  .ix-acc > .ix-col:only-child .ix-col__btn[aria-expanded='false'] { border-radius: var(--r-card); }
+  .ix-col__titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ix-col__titles > .card__title, .ix-col__titles > .card__sub { display: block; margin: 0; }
+  .ix-chev { flex: none; margin-left: auto; color: var(--muted); transition: transform var(--dur) ease; }
+  .ix-col__btn[aria-expanded='true'] .ix-chev, .ix-group__btn[aria-expanded='true'] .ix-chev { transform: rotate(180deg); }
+  @media (hover: hover) { .ix-col__btn:hover { background: var(--tile-solid); } }
+  .ix-col__btn:active { background: var(--tile-solid); }
+  .ix-col__body { padding: 2px var(--pad-card) var(--pad-card); }
 
   /* Live menu to new map, 14 changes, flows: line lists */
   .ix-list { list-style: none; display: grid; }
@@ -69,23 +132,55 @@
   .ix-num { font: 600 15px/1 var(--font-title); color: var(--muted); font-variant-numeric: tabular-nums; }
   .ix-li__t { font-size: 15px; line-height: 1.45; color: var(--ink); min-width: 0; }
   .ix-li__s { display: block; font-size: 13.5px; color: var(--muted); margin-top: 2px; }
-  .ix-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ix-links { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
   .ix-links .chip { min-height: 32px; padding: 0 12px; font-size: 13.5px; }
-  .ix-date { font-size: 14px; color: var(--muted); white-space: nowrap; justify-self: end; text-align: right; }
+  /* a touch screen at 768+ (tablet, phone "Desktop site" ~980): the shared 44 px chip (--chip-h), not the mouse-laptop 32 */
+  @media (min-width: 768px) and (pointer: coarse), (min-width: 768px) and (any-pointer: coarse) { .ix-links .chip { min-height: var(--chip-h, 44px); } }
+  .ix-date { font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+  /* map: one column to 899; from 900 two columns read top to bottom (--rows is set by the script) */
   .ix-map .ix-li { grid-template-columns: minmax(150px, 220px) 20px minmax(0, 1fr); }
   .ix-map .ix-arrow { color: var(--muted); display: grid; place-items: center; }
-  .ix-chg .ix-li { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1.1fr) 88px; }   /* fits "Live 10 Dec" (73 px) with room; fixed so every row's chips start on one line */
-  .ix-flow .ix-li { grid-template-columns: 30px minmax(0, 1fr) 150px minmax(0, 1.1fr); }   /* 30 + 16 gap = the title's start after the 34 px head icon + 12 */
+  @media (min-width: 900px) {
+    .ix-map { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 10), auto); grid-auto-flow: column; column-gap: 40px; }
+    .ix-map > .ix-li--top { border-top: 0; padding-top: 2px; }
+    .ix-map > .ix-li--end { padding-bottom: 0; }
+    /* the chip column has one width in every row (the widest chip, "More › Email Templates", is ~171 px), so the arrows
+       and the chip starts make two straight lines; the name wraps */
+    .ix-map .ix-li { grid-template-columns: minmax(0, 1fr) 20px 180px; }
+  }
+  @media (min-width: 1280px) { .ix-map .ix-li { grid-template-columns: minmax(150px, 220px) 20px minmax(0, 1fr); } }
+  /* 14 changes: up to 899 the date and the links sit under the title; from 900 one row: no. | title | links | date */
+  .ix-chg .ix-li { grid-template-columns: 30px minmax(0, 1fr); align-items: start; gap: 4px 16px; }   /* 30 + 16 = under the title, after the 34 px head icon + 12 */
+  .ix-chg .ix-li > :nth-child(n+3) { grid-column: 2; }
+  .ix-chg .ix-num { padding-top: 3px; }
+  .ix-chg .ix-li > .ix-links { margin-top: 6px; }
+  /* phone (< 768): each change is ONE row (number, title, "Live 8 Dec · 3 jagah", chevron). A row with one place opens
+     it; a row with more opens a small sheet of the places. The pill links (one per line in a narrow column) made the
+     open list ~2,800 px tall at 333. */
+  .ix-chg__go { display: none; }
+  @media (min-width: 900px) {
+    .ix-chg .ix-li { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1.1fr) 88px; align-items: center; gap: 6px 16px; }   /* 88 fits "Live 10 Dec" with room */
+    .ix-chg .ix-li > .ix-links { grid-column: 3; grid-row: 1; margin-top: 0; }
+    .ix-chg .ix-li > .ix-date { grid-column: 4; grid-row: 1; justify-self: end; text-align: right; font-size: 14px; }
+    .ix-chg .ix-num { padding-top: 0; }
+  }
+  /* flows: up to 899 the step limit and the links wrap on one line under the title; from 900 a 4-column table */
+  .ix-flow .ix-li { grid-template-columns: 30px minmax(0, 1fr); align-items: start; gap: 4px 16px; }
+  .ix-flow .ix-num { padding-top: 3px; }
+  .ix-flow__meta { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; }
+  @media (min-width: 900px) {
+    .ix-flow .ix-li { grid-template-columns: 30px minmax(0, 1fr) 150px minmax(0, 1.1fr); align-items: center; gap: 6px 16px; }
+    .ix-flow .ix-num { padding-top: 0; }
+    .ix-flow__meta { display: contents; }
+  }
   .ix-flowh { font: 600 13px/1.3 var(--font-text); letter-spacing: .02em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
   .ix-flow + .ix-flowh { margin-top: 22px; }
-
-  /* Secondary cards: always open on laptop; on phone a tap on the head opens them (closed at first). Their heads carry an
-     icon tile like the group cards, so every card's title starts on one line. */
-  .ix-col .card__head { gap: 12px; }
 
   /* Install */
   .ix-inst { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); }
   @media (min-width: 1024px) { .ix-inst { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+  /* How to open: two columns of short lines from 900 (like the map, changes and steps tables), never one over-wide line */
+  @media (min-width: 900px) { #ix-open-b > .ix-bul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 32px; } }
   .ix-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-tile); background: var(--brand-tint); color: var(--ink); font-size: 14.5px; line-height: 1.45; }
   .ix-note .ic { color: var(--brand-text); flex: none; margin-top: 2px; }
   .ix-plats { display: grid; gap: 10px; margin-top: 14px; grid-template-columns: minmax(0, 1fr); }
@@ -107,49 +202,69 @@
   .is-standalone .ix-done { display: flex; }
   .is-standalone .ix-inst-steps { display: none; }
 
-  /* Phone frame (laptop): a 390 x 844 iframe, scaled to fit, in the shared glass sheet */
-  #ix-device .sheet-panel { width: auto; max-width: none; max-height: none; }
+  /* Phone frame (laptop, tablet): the page at a real phone width, 1:1 (never scaled down, so its text shows at its true
+     size), in the shared sheet. Width 333 (the owner's Samsung), 360 or 390, chosen at the right of the frame; the height
+     fits the window (560-844). */
+  #ix-device .sheet-panel { width: auto; max-width: none; max-height: calc(100dvh - 32px); overflow: auto; }
   #ix-device .sheet-body { padding-bottom: 20px; }
-  .ix-device { position: relative; width: calc(390px * var(--s)); height: calc(844px * var(--s)); border-radius: calc(30px * var(--s)); overflow: hidden; background: var(--canvas); box-shadow: 0 0 0 6px #111827, 0 12px 30px rgba(15,23,42,.25); margin: 6px auto 0; }
-  .ix-device iframe { position: absolute; left: 0; top: 0; width: 390px; height: 844px; border: 0; transform: scale(var(--s)); transform-origin: 0 0; background: var(--canvas); }
+  .ix-pf { display: flex; align-items: flex-start; gap: 24px; }
+  .ix-device { flex: none; position: relative; width: var(--w, 333px); height: var(--h, 610px); margin: 6px; border-radius: 30px; overflow: hidden; background: var(--canvas); box-shadow: 0 0 0 6px var(--black), var(--shadow-pop); }
+  .ix-device iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--canvas); }
+  .ix-pf__side { flex: none; width: 176px; display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
+  .ix-pf__l { font: 600 14px/1.3 var(--font-text); color: var(--ink); }
+  .ix-pf__opts { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  .ix-pf__opts > .chip { justify-content: flex-start; }
+  .ix-pf__n { font-size: 13px; line-height: 1.45; color: var(--muted); }
+
+  /* Phone and tablet (< 900): each screen group is one head button that opens its rows in place (the first one open),
+     with the same inset and height as the review-block heads */
+  @media (max-width: 899.98px) {
+    .ix-group { padding: 0; }
+    .ix-group__btn { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 72px; padding: 14px var(--pad-card); border: 0; background: none; text-align: left; cursor: pointer; border-radius: var(--r-card); color: inherit; font: inherit; }
+    .ix-group__btn[aria-expanded='true'] { border-radius: var(--r-card) var(--r-card) 0 0; }
+    .ix-group__btn:active { background: var(--tile-solid); }
+    .ix-group > .ix-rows { padding: 0 var(--pad-card) var(--pad-card); }
+    .ix-group__head { margin-bottom: 0; }
+  }
+  @media (max-width: 899.98px) and (hover: hover) { .ix-group__btn:hover { background: var(--tile-solid); } }
 
   /* Phone (< 768) */
   @media (max-width: 767.98px) {
     .ix-only-lap { display: none !important; }
-    .ix-group { padding: 0; }
-    .ix-group__btn { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 64px; padding: 10px 18px; border: 0; background: none; text-align: left; cursor: pointer; border-radius: var(--r-card); color: inherit; font: inherit; }
-    .ix-chev { flex: none; margin-left: auto; color: var(--muted); transition: transform var(--dur) ease; }
-    .ix-group__btn[aria-expanded='true'] .ix-chev { transform: rotate(180deg); }
-    .ix-group__btn:active { background: var(--tile); }
-    .ix-group > .ix-rows { padding: 0 18px 18px; }
-    .ix-group__head { margin-bottom: 0; }
+    .ix-group__btn { min-height: 64px; padding: 10px 18px; }
+    .ix-col__btn { min-height: 64px; padding: 10px 18px; }   /* the same head as the group cards: 18 px inset, 64 px tall */
     .ix-row { grid-template-columns: minmax(0, 1fr) 44px; padding: 10px 12px; align-items: center; }
     .ix-row--plain { grid-template-columns: minmax(0, 1fr); }
     .ix-row--plain .ix-row__acts, .ix-row__sp { display: none; }
     .ix-row__main { min-height: 44px; }
     .ix-row__extra { padding-left: 0; }
-    .ix-li__s, .ix-row__live, .ix-row__extra-l, .ix-chg .ix-date { font-size: 14px; }
+    .ix-li__s, .ix-row__live, .ix-row__extra-l, .ix-date { font-size: 14px; }
     .ix-row__extra-l { width: 100%; }
     .ix-links .chip { min-height: 44px; padding: 0 14px; font-size: 14px; }
-    .ix-chg .ix-li, .ix-flow .ix-li { grid-template-columns: 36px minmax(0, 1fr); align-items: start; }   /* 36 + 16 = under the title, after the 40 px head icon + 12 */
-    .ix-chg .ix-num, .ix-flow .ix-num { padding-top: 3px; }
-    .ix-chg .ix-li > :nth-child(n+3) { grid-column: 2; }
-    .ix-chg .ix-date { justify-self: start; text-align: left; }
-    /* flows: step limit on the right of the title, links under it */
-    .ix-flow .ix-li { grid-template-columns: 36px minmax(0, 1fr) auto; }
-    .ix-flow .ix-li > .ix-step { grid-column: 3; grid-row: 1; justify-self: end; }
-    .ix-flow .ix-li > .ix-links { grid-column: 2 / -1; }
-    /* the same head as the group cards (cols() writes it): 18 px side inset, 64 px tall, the whole head is the button */
-    .ix-col { padding: 0; }
-    .ix-col .card__head { display: block; min-height: 0; margin: 0; }
-    .ix-col .card__head > h2 { font-weight: 400; }   /* the sub line must not inherit the heading's bold */
-    .ix-col__body { padding: 0 18px 18px; }
-    .ix-new .tile { padding: 14px; gap: 8px; }
+    .ix-chg .ix-li, .ix-flow .ix-li { grid-template-columns: 36px minmax(0, 1fr); }   /* 36 + 16 = under the title, after the 40 px head icon + 12 */
+    .ix-chg .ix-li { display: block; padding: 0; }
+    .ix-chg .ix-li > :not(.ix-chg__go) { display: none; }
+    .ix-chg__go { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; width: calc(100% + 20px); min-height: 64px; margin: 0 -10px; padding: 12px 10px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+    .ix-chg .ix-li:first-child > .ix-chg__go { padding-top: 2px; }
+    .ix-chg .ix-li:last-child > .ix-chg__go { padding-bottom: 0; }
+    .ix-chg__go:active { background: var(--tile-solid); }
+    @media (hover: hover) { .ix-chg__go:hover { background: var(--tile-solid); } }
+    .ix-chg__go > .ix-num { align-self: start; padding-top: 3px; }
+    .ix-chg__txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .ix-chg__m { font-size: 14px; line-height: 1.4; color: var(--muted); }
+    .ix-chg__go > .ic { color: var(--muted); }
+    .ix-new .tile { padding: 14px; gap: 4px 12px; }
     .ix-new__t { font-size: 15px; }
     .ix-new__d { font-size: 14px; }
     .ix-map .ix-arrow { display: none; }
     .ix-map .ix-li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 0; }
     .ix-map .ix-links { justify-content: flex-end; }
+  }
+  /* narrow phones (the owner's Samsung is ~333 px): the four "what is new" tiles become icon-left rows, one per line */
+  @media (max-width: 559.98px) {
+    .ix-new { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .ix-new .tile { gap: 2px 12px; padding: 12px 14px; }
+    .ix-new__t { padding-top: 0; }
   }
 </style>
 </head>
@@ -157,7 +272,7 @@
 <main>
   <header class="b-head">
     <div class="b-head__text">
-      <p class="b-head__over">Approval · 11 Dec 2026</p>
+      <p class="b-head__over">Approval · 18 Dec 2026</p>
       <h1 class="b-head__title">Naya CRM: <b>aapki approval ke liye</b></h1>
       <p class="b-head__sub">Design B · Focus workspace: ek laptop aur phone, same files. Live ka koi feature hataya nahi.</p>
       <p class="ix-persona" id="ix-persona"></p>
@@ -168,39 +283,40 @@
     </div>
   </header>
 
-  <section class="card ix-sec" aria-labelledby="ix-new-t">
-    <div class="card__head"><div class="card__titles"><h2 class="card__title" id="ix-new-t">Naya kya hai</h2><p class="card__sub">Chaar badi baatein</p></div></div>
-    <div class="ix-new" id="ix-new"></div>
-    <p class="ix-foot">Glass sirf upar ki chrome pe · Figtree + IBM Plex Sans · HSIM blue #1777FF · selected cheez kaali</p>
-  </section>
-
   <section class="ix-sec" id="ix-screens" aria-labelledby="ix-screens-t">
     <h2 class="sr-only" id="ix-screens-t">Saari screens</h2>
     <div class="ix-groups" id="ix-groups"></div>
   </section>
 
-  <section class="card ix-sec ix-col" data-col aria-labelledby="ix-map-t">
-    <div class="card__head"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="menu"></i></span><div class="card__titles"><h2 class="card__title" id="ix-map-t">Live menu ab kahan hai</h2><p class="card__sub">Live ke 18 menu, Profile aur Calling: sab yahan hain</p></div></div>
-    <div class="ix-col__body" id="ix-map-b"><ul class="ix-list ix-map" id="ix-map"></ul></div>
-  </section>
+  <!-- review blocks: one card, each row opens in place (closed at first; the tab remembers what was open) -->
+  <section class="card ix-sec ix-acc" id="ix-acc" aria-label="Jaanch ke liye">
+  <div class="ix-col" data-col id="ix-new-s">
+    <h2 class="ix-col__h"><button type="button" class="ix-col__btn" aria-expanded="false" aria-controls="ix-new-b"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="star"></i></span><span class="ix-col__titles"><span class="card__title" id="ix-new-t">Naya kya hai</span><span class="card__sub">Chaar badi baatein: 5 jagah, dock + ⌘K, Home = aaj ka kaam, phone app</span></span><i data-i="chevron-down" data-i-class="ix-chev"></i></button></h2>
+    <div class="ix-col__body" id="ix-new-b" role="region" aria-labelledby="ix-new-t" hidden><div class="ix-new" id="ix-new"></div></div>
+  </div>
 
-  <section class="card ix-sec ix-col" data-col aria-labelledby="ix-chg-t">
-    <div class="card__head"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="history"></i></span><div class="card__titles"><h2 class="card__title" id="ix-chg-t">Live par 5–10 Dec ke 14 badlav</h2><p class="card__sub">Sab naye design mein hain. Link dabao, wahi jagah khulegi.</p></div></div>
-    <div class="ix-col__body" id="ix-chg-b"><ol class="ix-list ix-chg" id="ix-chg"></ol></div>
-  </section>
+  <div class="ix-col" data-col id="ix-map-s">
+    <h2 class="ix-col__h"><button type="button" class="ix-col__btn" aria-expanded="false" aria-controls="ix-map-b"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="menu"></i></span><span class="ix-col__titles"><span class="card__title" id="ix-map-t">Live menu ab kahan hai</span><span class="card__sub">Live ke 18 menu, Profile aur Calling: sab yahan hain</span></span><i data-i="chevron-down" data-i-class="ix-chev"></i></button></h2>
+    <div class="ix-col__body" id="ix-map-b" role="region" aria-labelledby="ix-map-t" hidden><ul class="ix-list ix-map" id="ix-map"></ul></div>
+  </div>
 
-  <section class="card ix-sec ix-col" data-col aria-labelledby="ix-flow-t">
-    <div class="card__head"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="list"></i></span><div class="card__titles"><h2 class="card__title" id="ix-flow-t">Kaam kitne steps mein</h2><p class="card__sub">13 kaam, har ek ki hadd. Page kholo aur khud gin lo.</p></div></div>
-    <div class="ix-col__body" id="ix-flow-b"></div>
-  </section>
+  <div class="ix-col" data-col id="ix-chg-s">
+    <h2 class="ix-col__h"><button type="button" class="ix-col__btn" aria-expanded="false" aria-controls="ix-chg-b"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="history"></i></span><span class="ix-col__titles"><span class="card__title" id="ix-chg-t">Live par 5–10 Dec ke 14 badlav</span><span class="card__sub">Sab naye design mein hain. Dabao, wahi jagah khulegi.</span></span><i data-i="chevron-down" data-i-class="ix-chev"></i></button></h2>
+    <div class="ix-col__body" id="ix-chg-b" role="region" aria-labelledby="ix-chg-t" hidden><ol class="ix-list ix-chg" id="ix-chg"></ol></div>
+  </div>
 
-  <section class="card ix-sec ix-col" data-col id="ix-install" aria-labelledby="ix-inst-t">
-    <div class="card__head"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="download"></i></span><div class="card__titles"><h2 class="card__title" id="ix-inst-t">App install kaise karein</h2><p class="card__sub">Phone aur laptop pe apne icon se khulti hai</p></div></div>
-    <div class="ix-col__body ix-inst" id="ix-inst-b">
+  <div class="ix-col" data-col id="ix-flow-s">
+    <h2 class="ix-col__h"><button type="button" class="ix-col__btn" aria-expanded="false" aria-controls="ix-flow-b"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="list"></i></span><span class="ix-col__titles"><span class="card__title" id="ix-flow-t">Kaam kitne steps mein</span><span class="card__sub">13 kaam, har ek ki hadd. Page kholo aur khud gin lo.</span></span><i data-i="chevron-down" data-i-class="ix-chev"></i></button></h2>
+    <div class="ix-col__body" id="ix-flow-b" role="region" aria-labelledby="ix-flow-t" hidden></div>
+  </div>
+
+  <div class="ix-col" data-col id="ix-install">
+    <h2 class="ix-col__h"><button type="button" class="ix-col__btn" aria-expanded="false" aria-controls="ix-inst-b"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="download"></i></span><span class="ix-col__titles"><span class="card__title" id="ix-inst-t">App install kaise karein</span><span class="card__sub">Phone aur laptop pe apne icon se khulti hai</span></span><i data-i="chevron-down" data-i-class="ix-chev"></i></button></h2>
+    <div class="ix-col__body ix-inst" id="ix-inst-b" role="region" aria-labelledby="ix-inst-t" hidden>
       <div>
         <p class="ix-done">App install ho chuki hai. Aap use apne icon se chala rahe hain.</p>
         <div class="ix-inst-steps">
-          <p class="ix-note"><i data-i="info"></i><span>App sirf web address (http://localhost:8765/new/…) se install hoti hai, file se nahi.</span></p>
+          <p class="ix-note"><i data-i="info"></i><span>App sirf web address (<span class="ix-url" data-base-url>http://localhost:8765/new/</span>…) se install hoti hai, file se nahi.</span></p>
           <div id="ix-plats"></div>
         </div>
       </div>
@@ -217,19 +333,20 @@
         <div class="btns ix-btns" id="ix-inst-links"></div>
       </div>
     </div>
-  </section>
+  </div>
 
-  <section class="card ix-sec ix-col" data-col aria-labelledby="ix-open-t">
-    <div class="card__head"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="help"></i></span><div class="card__titles"><h2 class="card__title" id="ix-open-t">Kaise kholein</h2><p class="card__sub">Web address, screen size, role aur data</p></div></div>
-    <div class="ix-col__body" id="ix-open-b">
+  <div class="ix-col" data-col id="ix-open-s">
+    <h2 class="ix-col__h"><button type="button" class="ix-col__btn" aria-expanded="false" aria-controls="ix-open-b"><span class="icsq icsq--sm icsq--grey" aria-hidden="true"><i data-i="help"></i></span><span class="ix-col__titles"><span class="card__title" id="ix-open-t">Kaise kholein</span><span class="card__sub">Web address, screen size, role aur data</span></span><i data-i="chevron-down" data-i-class="ix-chev"></i></button></h2>
+    <div class="ix-col__body" id="ix-open-b" role="region" aria-labelledby="ix-open-t" hidden>
     <ul class="ix-bul">
-      <li><i data-i="globe"></i><span>Web address se kholo: <b>http://localhost:8765/new/</b>. File se bhi khulta hai, par install aur offline nahi chalte.</span></li>
-      <li><i data-i="monitor"></i><span>1366 × 768, 1280 × 800, 390 × 844 aur 360 × 780 par jaancha gaya.</span></li>
+      <li><i data-i="globe"></i><span>Web address se kholo: <b class="ix-url" data-base-url>http://localhost:8765/new/</b>. File se bhi khulta hai, par install aur offline nahi chalte.</span></li>
+      <li><i data-i="monitor"></i><span>Har page in sizes par jaancha jaata hai: phone <span class="ix-nw">320–412</span> (Samsung zoom wala ~333 bhi), tablet aur phone ka “Desktop site” <span class="ix-nw">768–980</span>, laptop <span class="ix-nw">1024–1920</span>.</span></li>
       <li class="ix-only-lap"><i data-i="eye"></i><span>Upar <b>Preview as</b> se Owner, Admin, Manoj (Admin + Team live) ya Counsellor ki nazar se dekho. Har page wahi dikhata hai jo us insaan ko live par dikhta hai. Usi menu mein us page ke haal (loading, khali, error) bhi hain.</span></li>
       <li class="ix-only-ph"><i data-i="eye"></i><span><b>Account menu › Demo</b> (ya <b>More › Demo</b>) se Owner, Admin, Manoj (Admin + Team live) ya Counsellor ki nazar se dekho. Usi mein us page ke haal (loading, khali, error) bhi hain.</span></li>
       <li><i data-i="lock"></i><span>Sirf dikhane ke liye: koi data save nahi hota, crm.hsim.in ko haath nahi lagaya. Naam, phone aur email sab nakli hain.</span></li>
     </ul>
     </div>
+  </div>
   </section>
 </main>
 
@@ -239,6 +356,7 @@
   var esc = H.esc, ic = function (n, c) { return H.icon(n, c); };
   var mq = window.matchMedia('(max-width: 767.98px)');
   var phone = function () { return mq.matches; };
+  var mqG = window.matchMedia('(max-width: 899.98px)');   /* phone + tablet: the screen groups open in place */
   var ROLES = ['owner', 'admin', 'counsellor'];
   var BY = {}; H.pages.forEach(function (p) { BY[p.key] = p; });
   var $ = function (id) { return document.getElementById(id); };
@@ -306,6 +424,8 @@
   BY.notify = { key: 'notify', file: 'home.html?open=bell', label: 'Notifications', icon: 'bell', always: true,
     desc: 'Bell mein Today / Earlier, phone aur laptop pe reminder. Turn on, test aur apni settings.' };
   NOSTATE.notify = 1;
+  /* the rows that carry link chips (Reports tabs, Notifications places): a "wide" tile on a laptop (see the CSS) */
+  function isWide(k) { return k === 'notify' || (k === 'reports' && !!(H.shell && H.shell.reportTabs)); }
   function rowHTML(p) {
     var off = !p.always && !H.canOpen(p.key);   /* the previewed person, so Manoj (Team live giver) gets his own answer */
     var file = p.file;
@@ -323,34 +443,43 @@
         (H.notify && H.notify.simulate ? '<button class="chip" type="button" data-sim-note>' + ic('bell', 'ic--sm') + 'Ek abhi aaye</button>' : '') + '</span></div>';
     }
     if (p.key === 'demo') extra = '<div class="ix-row__extra"><span class="ix-row__extra-l">Live par Demo alag page hai; yahan Leads ka ek tab, wahi demo gate.</span></div>';
-    var chips = roleChips(p) + (off ? '<span class="badge badge--warn">' + esc(H.person().first) + ' ko nahi dikhta</span>' : '');
-    return '<li class="ix-row' + (off ? ' is-off' : '') + (NOSTATE[p.key] ? ' ix-row--plain' : '') + '">' +
+    var chips = roleChips(p) + (off ? '<span class="badge">' + esc(H.person().first) + ' ko nahi dikhta</span>' : '');
+    return '<li class="ix-row' + (off ? ' is-off' : '') + (NOSTATE[p.key] ? ' ix-row--plain' : '') + (isWide(p.key) ? ' ix-row--wide' : '') + '">' +
       '<a class="ix-row__main" href="' + esc(file) + '">' +
-        '<span class="icsq icsq--sm' + (off ? ' icsq--grey' : '') + '">' + ic(p.icon) + '</span>' +
+        '<span class="icsq icsq--sm icsq--grey">' + ic(p.icon) + '</span>' +
         '<span class="ix-row__text">' +
           '<span class="ix-row__name"><span>' + esc(p.label) + '</span>' + (LIVE[p.key] ? '<span class="ix-row__live">Live: ' + esc(LIVE[p.key]) + '</span>' : '') + '</span>' +
           '<span class="ix-row__desc">' + esc(p.desc) + '</span>' +
           (chips ? '<span class="ix-row__roles">' + chips + '</span>' : '') +
         '</span></a>' +
       '<div class="ix-row__acts">' +
-        '<button class="btn btn--sm ix-only-lap" type="button" data-phone="' + esc(file) + '" data-label="' + esc(p.label) + '" aria-label="' + esc(p.label) + ' phone size mein dekho">' + ic('smartphone', 'ic--sm') + '<span>Phone</span></button>' +
+        '<button class="btn btn--sm ix-only-lap ix-phbtn" type="button" data-phone="' + esc(file) + '" data-label="' + esc(p.label) + '" aria-label="' + esc(p.label) + ' phone size mein dekho" data-tip="Phone size mein dekho">' + ic('smartphone', 'ic--sm') + '<span>Phone</span></button>' +
         (NOSTATE[p.key] ? '<span class="ix-row__sp" aria-hidden="true"></span>' : '<button class="btn btn--icon btn--sm" type="button" data-states="' + esc(p.key) + '" aria-label="' + esc(p.label) + ': ' + (NOEMPTY[p.key] ? 'loading, error, offline' : 'loading, khali, error, offline') + '">' + ic('dots') + '</button>') +
       '</div>' + extra + '</li>';
   }
   function groups() {
-    var ph = phone();
+    var ph = mqG.matches;   /* phone AND tablet (< 900): each group is a head button, the first one open */
     var keepOpen = {};
     document.querySelectorAll('#ix-groups [data-g][aria-expanded="true"]').forEach(function (d) { keepOpen[d.getAttribute('data-g')] = 1; });
     var had = document.querySelector('#ix-groups [data-g]') != null;
     $('ix-groups').innerHTML = GROUPS.map(function (g, gi) {
-      var rows = g.keys.filter(function (k) { return BY[k]; }).map(function (k) { return rowHTML(BY[k]); }).join('');
-      var n = g.keys.filter(function (k) { return BY[k] && k !== 'notify'; }).length;   /* Notifications is a feature, not a screen */
-      var headIn = '<span class="icsq icsq--sm icsq--grey">' + ic(g.icon) + '</span><span class="ix-group__titles"><span class="card__title" role="heading" aria-level="3">' + esc(g.t) + '</span><span class="card__sub" style="display:block">' + esc(g.s) + ' · ' + n + ' screens</span></span>';
+      var keys = g.keys.filter(function (k) { return BY[k]; });
+      var rows = keys.map(function (k) { return rowHTML(BY[k]); }).join('');
+      var n = keys.filter(function (k) { return k !== 'notify'; }).length;   /* Notifications is a feature, not a screen */
+      /* one chip tile, last in its group: on a laptop it sits beside (900-1599) or under (1600+) the other screens */
+      var wide = keys.filter(isWide), feat = wide.length === 1 && keys[keys.length - 1] === wide[0] && keys.length > 1;
+      var ulAttr = ' class="ix-rows' + (feat ? ' ix-rows--feat' : '') + '"' + (feat ? ' style="--n:' + (keys.length - 1) + '"' : '');
+      /* the "·" stays with its count, so a long line breaks before the dot, never after it */
+      var sub = '<span class="card__sub" style="display:block">' + esc(g.s) + ' <span class="ix-nw">· ' + n + ' screens</span></span>';
+      /* a heading inside a <button> is lost to screen readers, so the button head sits inside a real <h3> instead */
+      var title = '<span class="card__title"' + (ph ? '' : ' role="heading" aria-level="3"') + '>' + esc(g.t) + '</span>';
+      var lit = gi === 0 ? ' card--lit' : '';   /* look A: the first group is the hero, the glass look with no blur */
+      var headIn = '<span class="icsq icsq--sm icsq--grey">' + ic(g.icon) + '</span><span class="ix-group__titles">' + title + sub + '</span>';
       if (ph) {
         var open = had ? keepOpen[gi] : gi === 0;
-        return '<section class="card ix-group"><button class="ix-group__head ix-group__btn" type="button" data-g="' + gi + '" aria-expanded="' + !!open + '" aria-controls="ix-g' + gi + '">' + headIn + ic('chevron-down', 'ix-chev') + '</button><ul class="ix-rows" id="ix-g' + gi + '"' + (open ? '' : ' hidden') + '>' + rows + '</ul></section>';
+        return '<section class="card ix-group' + lit + '"><h3 class="ix-col__h"><button class="ix-group__head ix-group__btn" type="button" data-g="' + gi + '" aria-expanded="' + !!open + '" aria-controls="ix-g' + gi + '">' + headIn + ic('chevron-down', 'ix-chev') + '</button></h3><ul' + ulAttr + ' id="ix-g' + gi + '"' + (open ? '' : ' hidden') + '>' + rows + '</ul></section>';
       }
-      return '<section class="card ix-group"><div class="ix-group__head">' + headIn + '</div><ul class="ix-rows">' + rows + '</ul></section>';
+      return '<section class="card ix-group' + lit + '"><div class="ix-group__head">' + headIn + '</div><ul' + ulAttr + '>' + rows + '</ul></section>';
     }).join('');
   }
 
@@ -377,12 +506,38 @@
     });
   });
 
-  /* -------------------------------------------------- phone frame on a laptop */
+  /* -------------------------------------------------- phone frame on a laptop: 1:1, never scaled (a scaled 390 frame showed
+     12 px text at ~8.7 px); width 333 (the owner's Samsung, default), 360 or 390, kept for the tab; height fits the window */
+  var PF_W = [333, 360, 390], PF_KEY = 'hsim.ix.pfw';
+  function pfWidth() { var v = 0; try { v = +sessionStorage.getItem(PF_KEY) || 0; } catch (x) { /* private mode */ } return PF_W.indexOf(v) >= 0 ? v : 333; }
   function openPhone(file, label) {
-    var s = Math.min(1, Math.max(0.5, (window.innerHeight - 48 - 110) / 844));
+    var w = pfWidth(), h = Math.max(400, Math.min(844, window.innerHeight - 158));
+    var subTxt = function () { return 'Phone · ' + w + ' × ' + h + ' · Esc se band'; };
+    var opts = PF_W.map(function (x) {
+      return '<button class="chip" type="button" data-pfw="' + x + '" aria-pressed="' + (x === w) + '">' + x + (x === 333 ? ' · aapka phone' : '') + '</button>';
+    }).join('');
     var api = H.sheet({
-      id: 'ix-device', title: label, sub: 'Phone · 390 × 844 · Esc se band',
-      body: '<div class="ix-device" style="--s:' + s.toFixed(3) + '"><iframe src="' + esc(file) + '" title="' + esc(label) + ' phone par"></iframe></div>'
+      id: 'ix-device', title: label, sub: subTxt(),
+      body: '<div class="ix-pf"><div class="ix-device" style="--w:' + w + 'px;--h:' + h + 'px"><iframe src="' + esc(file) + '" title="' + esc(label) + ' phone par"></iframe></div>' +
+        '<div class="ix-pf__side"><p class="ix-pf__l" id="ix-pf-l">Phone ki chaudai</p><div class="ix-pf__opts" role="group" aria-labelledby="ix-pf-l">' + opts + '</div>' +
+        '<p class="ix-pf__n">Asli size, chhota nahi kiya. Samsung zoom ke saath phone ~333 px chauda hota hai.</p></div></div>'
+    });
+    var dev = api.el.querySelector('.ix-device'), subEl = api.el.querySelector('.sheet-sub');
+    /* the height that fits: the window minus the sheet's own chrome (head, paddings), measured, so a new look keeps it right */
+    (function fit() {
+      var cs = getComputedStyle(api.el), pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      var chrome = api.panel.offsetHeight - dev.offsetHeight;
+      h = Math.max(400, Math.min(844, Math.floor(window.innerHeight - pad - chrome)));
+      dev.style.setProperty('--h', h + 'px');
+      if (subEl) subEl.textContent = subTxt();
+    })();
+    api.el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pfw]'); if (!b) return;
+      w = +b.getAttribute('data-pfw');
+      try { sessionStorage.setItem(PF_KEY, String(w)); } catch (x) { /* private mode: it just starts at 333 */ }
+      dev.style.setProperty('--w', w + 'px');
+      api.el.querySelectorAll('[data-pfw]').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      if (subEl) subEl.textContent = subTxt();
     });
     /* Esc inside the framed page closes the frame too, unless that page has its own sheet or menu open. Capture phase on
        the frame's window runs BEFORE the page's own Esc handlers, so "busy" is read while its sheet is still open: the
@@ -434,8 +589,13 @@
     ['Calling (/call)', [['Start calling', 'calling.html']], 'Laptop pe upar ka kaala button, phone pe Call']
   ];
   function links(arr) { return '<span class="ix-links">' + arr.map(function (l) { return '<a class="chip" href="' + esc(l[1]) + '">' + esc(l[0]) + '</a>'; }).join('') + '</span>'; }
-  $('ix-map').innerHTML = MAP.map(function (m) {
-    return '<li class="ix-li"><span class="ix-li__t">' + esc(m[0]) + (m[2] ? '<span class="ix-li__s">' + esc(m[2]) + '</span>' : '') + '</span><span class="ix-arrow" aria-hidden="true">' + ic('arrow-right', 'ic--sm') + '</span>' + links(m[1]) + '</li>';
+  /* from 900 px the map reads in two columns, top to bottom: --rows says where column 2 starts; the first item of each
+     column drops its top rule and the last one its bottom padding */
+  var MAP_ROWS = Math.ceil(MAP.length / 2);
+  $('ix-map').style.setProperty('--rows', MAP_ROWS);
+  $('ix-map').innerHTML = MAP.map(function (m, i) {
+    var cls = 'ix-li' + (i === MAP_ROWS ? ' ix-li--top' : '') + (i === MAP_ROWS - 1 ? ' ix-li--end' : '');
+    return '<li class="' + cls + '"><span class="ix-li__t">' + esc(m[0]) + (m[2] ? '<span class="ix-li__s">' + esc(m[2]) + '</span>' : '') + '</span><span class="ix-arrow" aria-hidden="true">' + ic('arrow-right', 'ic--sm') + '</span>' + links(m[1]) + '</li>';
   }).join('');
 
   /* -------------------------------------------------- 14 live changes (notes-10dec/live-changes-5-10-dec.md) */
@@ -456,8 +616,21 @@
     ['Reports ke stage number upar ke tiles jaise', [['Sources', 'reports.html#sources'], ['Funnel', 'reports.html#funnel'], ['Courses', 'reports.html#courses']], '10 Dec']
   ];
   $('ix-chg').innerHTML = CHG.map(function (c, i) {
-    return '<li class="ix-li"><span class="ix-num">' + (i + 1) + '</span><span class="ix-li__t">' + esc(c[0]) + '</span>' + links(c[1]) + '<span class="ix-date">Live ' + esc(c[2]) + '</span></li>';
+    /* date before the links: under the title up to 899 px, its own right-hand column from 900 (CSS places it) */
+    /* chips from 768; on a phone the whole change is one row: one place opens it, more open a sheet of the places */
+    var one = c[1].length === 1;
+    var go = (one ? '<a class="ix-chg__go" href="' + esc(c[1][0][1]) + '">' : '<button class="ix-chg__go" type="button" data-chg="' + i + '" aria-haspopup="dialog">') +
+      '<span class="ix-num">' + (i + 1) + '</span><span class="ix-chg__txt"><span class="ix-li__t">' + esc(c[0]) + '</span><span class="ix-chg__m">Live ' + esc(c[2]) + ' · ' +
+      (one ? esc(c[1][0][0]) : c[1].length + '\u00a0jagah') + '</span></span>' + ic('chevron-right', 'ic--sm') + (one ? '</a>' : '</button>');
+    return '<li class="ix-li"><span class="ix-num">' + (i + 1) + '</span><span class="ix-li__t">' + esc(c[0]) + '</span><span class="ix-date">Live ' + esc(c[2]) + '</span>' +
+      links(c[1]).replace('class="ix-links"', 'class="ix-links ix-only-lap"') + go + '</li>';
   }).join('');
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-chg]'); if (!b) return;
+    var c = CHG[+b.getAttribute('data-chg')]; if (!c) return;
+    H.actionSheet({ title: c[0], sub: 'Live ' + c[2] + ' · yahan dekho', actions: c[1].map(function (l) { return { label: l[0], icon: 'arrowR', href: l[1] }; }) });
+  });
 
   /* -------------------------------------------------- §00q flows: counsellor 1-8, owner/admin 9-13 */
   var SEARCH_LAP = '⌘K kisi bhi page pe', SEARCH_PH = 'Search kisi bhi page pe';
@@ -477,12 +650,14 @@
     ['Team live', '1 tap', [['Home', 'home.html']]]
   ];
   function flowLi(f, i) {
-    return '<li class="ix-li"><span class="ix-num">' + (i + 1) + '</span><span class="ix-li__t">' + esc(f[0]) + '</span><span class="ix-step"><span class="badge">' + esc(f[1]) + '</span></span>' +
+    /* step limit + links share one wrapping line under the title up to 899 px; from 900 the wrapper steps aside
+       (display: contents) and they become the table's 3rd and 4th columns */
+    return '<li class="ix-li"><span class="ix-num">' + (i + 1) + '</span><span class="ix-li__t">' + esc(f[0]) + '</span><span class="ix-flow__meta"><span class="ix-step"><span class="badge">' + esc(f[1]) + '</span></span>' +
       '<span class="ix-links">' + f[2].map(function (l) {
         if (l[0] === 'SEARCH') return '<a class="chip ix-only-lap" href="' + esc(l[1]) + '">' + esc(SEARCH_LAP) + '</a><a class="chip ix-only-ph" href="' + esc(l[1]) + '">' + esc(SEARCH_PH) + '</a>';
         return '<a class="chip" href="' + esc(l[1]) + '">' + esc(l[0]) + '</a>';
       }).join('') +
-      '<button class="chip ix-only-lap" type="button" data-phone="' + esc(f[2][0][1]) + '" data-label="' + esc(f[0]) + '">' + ic('smartphone', 'ic--sm') + 'Phone</button></span></li>';
+      '<button class="chip ix-only-lap" type="button" data-phone="' + esc(f[2][0][1]) + '" data-label="' + esc(f[0]) + '">' + ic('smartphone', 'ic--sm') + 'Phone</button></span></span></li>';
   }
   $('ix-flow-b').innerHTML =
     '<h3 class="ix-flowh">Counsellor</h3><ol class="ix-list ix-flow">' + FLOW.slice(0, 8).map(function (f, i) { return flowLi(f, i); }).join('') + '</ol>' +
@@ -490,7 +665,7 @@
 
   /* -------------------------------------------------- install: platform steps (detected platform first) */
   var PLAT = {
-    android: { t: 'Android · Chrome', i: 'smartphone', s: '⋮ menu → <b>Install app</b> / <b>Add to Home screen</b>' },
+    android: { t: 'Android · Chrome', i: 'smartphone', s: 'Upar right ka <b>menu</b> ' + ic('dots-v', 'ic--sm') + ' (teen dot) → <b>Install app</b> / <b>Add to Home screen</b>' },   /* the real icon, not a faint "⋮" glyph that reads like ":" */
     ios: { t: 'iPhone · Safari', i: 'smartphone', s: '<b>Share</b> → <b>Add to Home Screen</b>' },
     laptop: { t: 'Laptop · Chrome', i: 'monitor', s: 'Address bar mein <b>install icon</b> dabao' }
   };
@@ -509,39 +684,44 @@
   $('ix-inst-links').innerHTML = '<button class="btn btn--soft" type="button" data-install>' + ic('download') + '<span>Install app</span></button>' +
     '<a class="btn" href="install.html">Install screen</a><a class="btn" href="offline.html">Offline screen</a>';
 
-  /* -------------------------------------------------- draw + redraw */
-  /* -------------------------------------------------- secondary cards: a tap on the head opens them on phone only.
-     On phone the head becomes one button inside the h2 (icon, title, sub, chevron), the same as the group cards. */
-  var LAP_HEAD = {};
-  function cols() {
-    var ph = phone();
-    document.querySelectorAll('[data-col]').forEach(function (sec) {
-      var head = sec.querySelector('.card__head'), body = sec.querySelector('.ix-col__body');
-      var hid = sec.getAttribute('aria-labelledby');
-      if (!LAP_HEAD[hid]) LAP_HEAD[hid] = { html: head.innerHTML, icon: head.querySelector('.icsq i[data-i]').getAttribute('data-i'),
-        t: head.querySelector('.card__title').textContent, s: head.querySelector('.card__sub').textContent };
-      var L = LAP_HEAD[hid];
-      if (ph) {
-        var open = sec.classList.contains('is-open');
-        head.innerHTML = '<h2 id="' + esc(hid) + '"><button type="button" class="ix-group__head ix-group__btn ix-col__btn" aria-expanded="' + open + '" aria-controls="' + esc(body.id) + '">' +
-          '<span class="icsq icsq--sm icsq--grey" aria-hidden="true">' + ic(L.icon) + '</span><span class="ix-group__titles"><span class="card__title">' + esc(L.t) + '</span>' +
-          '<span class="card__sub" style="display:block">' + esc(L.s) + '</span></span>' + ic('chevron-down', 'ix-chev') + '</button></h2>';
-        body.hidden = !open;
-      } else { head.innerHTML = L.html; body.hidden = false; if (H.hydrate) H.hydrate(head); }
-    });
+  /* -------------------------------------------------- the web address shown in the help lines: the address this page was
+     opened from (the published preview or the local server); a file:// copy keeps the local example */
+  var BASE_URL = /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/[^/]*$/, '') : 'http://localhost:8765/new/';
+  document.querySelectorAll('[data-base-url]').forEach(function (el) { el.textContent = BASE_URL; });
+
+  /* -------------------------------------------------- review blocks: one accordion card at every width, closed at first.
+     What is open is kept for this tab (sessionStorage), and #ix-install (or any block's id) in the address opens it. */
+  var ACC_KEY = 'hsim.ix.open';
+  function accOpenIds() { try { return JSON.parse(sessionStorage.getItem(ACC_KEY) || '[]') || []; } catch (x) { return []; } }
+  function accSet(sec, on, save) {
+    var b = sec.querySelector('.ix-col__btn'), body = sec.querySelector('.ix-col__body');
+    sec.classList.toggle('is-open', on);
+    b.setAttribute('aria-expanded', on ? 'true' : 'false');
+    body.hidden = !on;
+    if (save) {
+      var ids = accOpenIds().filter(function (x) { return x !== sec.id; });
+      if (on) ids.push(sec.id);
+      try { sessionStorage.setItem(ACC_KEY, JSON.stringify(ids)); } catch (x) { /* private mode: it just starts closed */ }
+    }
+  }
+  function accInit() {
+    var ids = accOpenIds(), hash = (location.hash || '').slice(1);
+    document.querySelectorAll('[data-col]').forEach(function (sec) { accSet(sec, ids.indexOf(sec.id) >= 0 || sec.id === hash, false); });
+    var target = hash && document.getElementById(hash);
+    if (target && target.hasAttribute('data-col')) setTimeout(function () { target.scrollIntoView({ block: 'start' }); }, 0);
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('.ix-col__btn'); if (!b) return;
-    var sec = b.closest('[data-col]'), on = !sec.classList.contains('is-open');
-    sec.classList.toggle('is-open', on);
-    b.setAttribute('aria-expanded', on ? 'true' : 'false');
-    sec.querySelector('.ix-col__body').hidden = !on;
+    var sec = b.closest('[data-col]');
+    accSet(sec, !sec.classList.contains('is-open'), true);
   });
 
-  function draw() { head(); groups(); plats(); cols(); H.hydrate && H.hydrate(document.querySelector('main') || document); }
+  /* -------------------------------------------------- draw + redraw */
+  function draw() { head(); groups(); plats(); accInit(); H.hydrate && H.hydrate(document.querySelector('main') || document); }
   draw();
   document.addEventListener('hsim:role', function () { head(); groups(); });
-  (mq.addEventListener ? mq.addEventListener('change', function () { groups(); plats(); cols(); }) : mq.addListener(function () { groups(); plats(); cols(); }));
+  (mq.addEventListener ? mq.addEventListener('change', function () { groups(); plats(); }) : mq.addListener(function () { groups(); plats(); }));
+  (mqG.addEventListener ? mqG.addEventListener('change', groups) : mqG.addListener(groups));
   window.addEventListener('load', plats);
 })();
 </script>

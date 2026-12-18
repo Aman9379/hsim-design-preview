@@ -32,6 +32,10 @@
   var params = (function () { try { return new URLSearchParams(location.search); } catch (e) { return { get: function () { return null; } }; } })();
   var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   var KBD = isMac ? '⌘K' : 'Ctrl K';
+  /* keyboard hints (⌘K on the search pill, ↑ ↓ ↵ Esc in the search) only where a mouse or trackpad is: a tablet or a
+     phone in Chrome "Desktop site" is touch only, with no keyboard to press them on */
+  var FINE = !window.matchMedia || window.matchMedia('(any-pointer: fine)').matches;
+  var JUMP = 'Jump to a page, lead or action';
   var digits = function (s) { var d = String(s == null ? '' : s).replace(/\D/g, ''); if (d.length > 10 && d.indexOf('91') === 0) d = d.slice(2); return d; };
   var fmtPhone = function (s) { var d = digits(s); return H.fmt && H.fmt.phone ? H.fmt.phone(d) : (d.length === 10 ? '+91 ' + d.slice(0, 5) + ' ' + d.slice(5) : s); };
   var installed = function () { return !!((H.install && H.install.standalone) || root.classList.contains('is-standalone')); };
@@ -93,12 +97,12 @@
     { key: 'calling', file: 'calling.html', label: 'Call queue', icon: 'phone', dest: 'call', module: 'leads', group: 'you', desc: 'Call your leads one after another', alias: 'calling queue start calling dialer' },
     { key: 'reports', file: 'reports.html', label: 'Reports', icon: 'chart', dest: 'reports', module: 'reports', group: 'numbers', desc: 'Team, funnel, sources and courses by date', alias: 'analytics numbers' },
     { key: 'team', file: 'team-live.html', label: 'Team live', icon: 'pulse', dest: 'more', module: 'team', adminOnly: true, group: 'team', desc: 'Who is working now, working time, who can give Team live', alias: 'working time staff active idle live tracking givers' },
-    { key: 'live', file: 'live-feed.html', label: 'Live feed', icon: 'live', dest: 'more', module: 'live', group: 'team', desc: 'New leads from each channel, and each connection’s health', alias: 'feed stream' },
-    { key: 'ad-spend', file: 'ad-spend.html', label: 'Ad spend', icon: 'rupee', dest: 'more', module: 'adspend', adminOnly: true, fallback: 'reports', group: 'team', desc: 'What Meta spent per day and month, per page, campaign and ad', alias: 'money facebook meta ads kharcha' },
+    { key: 'live', file: 'live-feed.html', label: 'Live Feed', icon: 'live', dest: 'more', module: 'live', group: 'team', desc: 'New leads from each channel, and each connection’s health', alias: 'feed stream' },
+    { key: 'ad-spend', file: 'ad-spend.html', label: 'Ad Spend', icon: 'rupee', dest: 'more', module: 'adspend', adminOnly: true, fallback: 'reports', group: 'team', desc: 'What Meta spent per day and month, per page, campaign and ad', alias: 'money facebook meta ads kharcha' },
     { key: 'audit', file: 'activity-log.html', label: 'Activity log', icon: 'history', dest: 'more', module: 'audit', adminOnly: true, group: 'team', desc: 'Who changed what, and when', alias: 'audit history changes' },
     { key: 'users', file: 'users.html', label: 'Users', icon: 'key', dest: 'more', module: 'users', adminOnly: true, group: 'team', desc: 'Staff accounts, roles and page access', alias: 'staff add user edit user roles permissions' },
-    { key: 'import', file: 'import.html', label: 'Import leads', icon: 'import', dest: 'more', module: 'import', group: 'setup', desc: 'Bring leads in from a CSV file', alias: 'import csv upload sheet' },
-    { key: 'email-templates', file: 'email-templates.html', label: 'Email templates', icon: 'mail', dest: 'more', module: 'emailtemplates', adminOnly: true, fallback: 'settings', group: 'setup', desc: 'Emails sent to students automatically, each with its own switch', alias: 'email mail template' },
+    { key: 'import', file: 'import.html', label: 'Import', icon: 'import', dest: 'more', module: 'import', group: 'setup', desc: 'Bring leads in from a CSV file', alias: 'import leads csv upload sheet' },
+    { key: 'email-templates', file: 'email-templates.html', label: 'Email Templates', icon: 'mail', dest: 'more', module: 'emailtemplates', adminOnly: true, fallback: 'settings', group: 'setup', desc: 'Emails sent to students automatically, each with its own switch', alias: 'email mail template' },
     { key: 'settings', file: 'settings.html', label: 'Settings', icon: 'settings', dest: 'more', module: 'settings', group: 'setup', desc: 'Facebook pages, ad accounts, WhatsApp, sheets, alerts', alias: 'facebook whatsapp ad account verified sms telegram sheet otp email zoho token template' },
     { key: 'profile', file: 'profile.html', label: 'Profile', icon: 'user', dest: 'more', always: true, group: 'you', desc: 'Your name, phone, password and notifications', alias: 'account phone password notifications' },
     { key: 'install', file: 'install.html', label: 'Install app', icon: 'download', dest: 'more', always: true, group: 'app', desc: 'Put HSIM on your phone or laptop, with its own icon', alias: 'install app pwa add to home screen' },
@@ -242,7 +246,8 @@
   function topHTML() {
     return '<header class="b-top"><div class="b-top__in">' +
       '<div class="b-top__start"><a class="b-logo" href="' + href('home.html') + '" aria-label="HSIM CRM, go to Home"><span class="b-logo__mark" aria-hidden="true">H</span><span class="b-logo__word">HSIM</span></a></div>' +
-      '<button class="b-jump" type="button" data-open-palette aria-haspopup="dialog" aria-expanded="false" aria-keyshortcuts="' + (isMac ? 'Meta+K' : 'Control+K') + '">' + ic('search') + '<span class="b-jump__t">Jump to a page, lead or action…</span><kbd class="kbd b-jump__k" aria-hidden="true">' + KBD + '</kbd></button>' +
+      /* the words can be cut on a narrow top bar (768 with a long Preview-as pill): the full words stay in the title */
+      '<button class="b-jump" type="button" data-open-palette aria-haspopup="dialog" aria-expanded="false" aria-label="' + JUMP + '" title="' + JUMP + (FINE ? ' (' + KBD + ')' : '') + '" aria-keyshortcuts="' + (isMac ? 'Meta+K' : 'Control+K') + '">' + ic('search') + '<span class="b-jump__t">' + JUMP + '…</span>' + (FINE ? '<kbd class="kbd b-jump__k" aria-hidden="true">' + KBD + '</kbd>' : '') + '</button>' +
       '<div class="b-top__end">' +
         '<button class="b-viewas" type="button" data-open-viewas aria-haspopup="menu" aria-expanded="false" data-tip="Demo: preview the app as each person, or show this page’s other states" data-tip-pos="below">' + ic('eye') + '<span><span class="b-viewas__pre">Preview as </span><b data-role-label>' + esc(person().label) + '</b></span>' + ic('chevron-down', 'ic--sm') + '</button>' +
         '<button class="b-circle" type="button" data-open-bell aria-label="Notifications" data-tip="Notifications" data-tip-pos="below">' + ic('bell') + '<span class="b-badge b-badge--bad" data-bell-count aria-hidden="true" hidden></span></button>' +
@@ -321,19 +326,27 @@
     if (!doc.body) { doc.addEventListener('DOMContentLoaded', function () { H.mountShell(opts); }); return; }
     S.mounted = true;
     var o = S.opts = Object.assign({}, opts || {});
+    /* a page that names a page of its own to go back to (Activity log for one lead → that lead) keeps it; Home and the
+       More screen do not count, they fall under the More rule below */
+    var ownBack = !!(o.back && typeof o.back === 'object' && o.back.href && !o.back.more && !/(^|\/)home\.html(\?open=more)?$/.test(String(o.back.href)));
     /* back may be a URL string, { label, href }, 'more' or { label, more: true } (back = the More sheet) */
     if (o.back && typeof o.back === 'object') { o.backLabel = o.backLabel || o.back.label; S.backMore = !!o.back.more; o.back = o.back.href || (S.backMore ? 'more' : null); }
     if (o.back === 'more' || /(^|\/)home\.html\?open=more$/.test(String(o.back || ''))) { S.backMore = true; o.backLabel = o.backLabel || 'More'; }
     S.actions = Array.isArray(o.actions) ? o.actions.slice() : [];
     S.page = o.page || pageFromUrl() || (o.active && BYKEY[o.active] ? o.active : null);
-    /* one spelling per page: a title that differs from the registry name only in case uses the registry's (sentence case) */
+    /* one spelling per page: a title that differs from the registry name only in case uses the registry's. The registry
+       names are spelled as each page's H1 and live (Sidebar.tsx / lib/pages.ts): 'Live Feed', 'Ad Spend',
+       'Email Templates', 'Import', 'Activity log', 'Team live', and the rest. Two are deliberate redesign names, not
+       live's (the entry's live: field keeps live's word, and the palette finds it): Home (live 'Dashboard') and Board
+       (live 'Pipeline'; on a laptop its page H1 reads 'Leads' with a List | Board switch, on a phone the app bar says
+       'Board'). Renaming either is the owner's call. */
     if (o.title && S.page && BYKEY[S.page] && String(o.title).toLowerCase() === BYKEY[S.page].label.toLowerCase()) o.title = BYKEY[S.page].label;
     var act = o.active || (S.page && BYKEY[S.page] ? BYKEY[S.page].dest : 'home');
     if (!DESTS[act]) act = BYKEY[act] ? BYKEY[act].dest : 'more';
     S.dest = act;
     /* one rule for every page reached from More: its first crumb (laptop) is "More" and opens the More panel in place, and
        the phone's back falls back to More when there is no earlier page of the app to return to */
-    if (act === 'more' && o.back && !S.backMore) { S.backMore = true; o.backLabel = 'More'; o.back = 'more'; }
+    if (act === 'more' && o.back && !S.backMore && !ownBack) { S.backMore = true; o.backLabel = 'More'; o.back = 'more'; }
     if (o.tabs === false) root.classList.add('b-notabs');
 
     /* the page's content: its <main>, else every body child that is not a script/template */
@@ -367,7 +380,7 @@
     onScroll();
     if (leaveIfClosed()) return;
     labelBack();
-    watchTitle();
+    settleTitle();
     arrivedNote();
     scheduleArrival();
     if (S.page === 'home' && isPhone()) { var hd = $('.b-view .b-head'); if (hd && hd.parentNode) nudge(hd.parentNode, hd.nextElementSibling); }
@@ -396,31 +409,55 @@
       a.setAttribute('aria-label', on ? 'Calling: switch queue' : 'Start calling: pick a queue');
     });
   }
-  function onScroll() { root.classList.toggle('b-scrolled', (window.scrollY || window.pageYOffset || 0) > 2); }
+  /* look only: html.b-scrolled (the top bar turns to glass, the first-row card glass fades out), and .is-stuck on a
+     sticky .glass-bar--rest once it is stuck under the top/app bar (it is transparent at rest, parts.css) */
+  function stuckBars() {
+    var bars = document.querySelectorAll('.glass-bar--rest'); if (!bars.length) return;
+    for (var i = 0; i < bars.length; i++) {
+      var b = bars[i], cs = window.getComputedStyle(b), top = parseFloat(cs.top);
+      var on = cs.position === 'sticky' && !isNaN(top) && b.getBoundingClientRect().top <= top + 0.5 && (window.scrollY || 0) > 0;
+      if (b.classList.contains('is-stuck') !== on) b.classList.toggle('is-stuck', on);
+    }
+  }
+  function onScroll() { root.classList.toggle('b-scrolled', (window.scrollY || window.pageYOffset || 0) > 2); stuckBars(); }
   window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', stuckBars, { passive: true });
 
   /* phone large title: while the page's own big title (.b-head__title) is on screen, the app bar leaves its small title
      out (no title said twice); it fades in once the big one scrolls under the bar (native large-title screens).
      A big title the page keeps for screen readers only (a 1 px off-screen h1, as Call queue and Board do on a phone)
      does not count: then the app bar keeps its small title, so every screen says what it is. */
   var titleObs = null;
+  /* opacity is not asked: a page's entrance animation starts its title at opacity 0, and reading that as "no big
+     title" showed the small one right above the big one (it stayed, as the observer never fired again) */
   function shownTitle() {
     var big = $('.b-view .b-head__title'); if (!big || big.closest('[hidden]')) return null;
     var r = big.getBoundingClientRect(), cs = window.getComputedStyle(big);
-    if (r.width < 4 || r.height < 4 || cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return null;
+    if (r.width < 4 || r.height < 4 || cs.visibility === 'hidden' || cs.display === 'none') return null;
     if (r.right <= 0 || r.left >= (root.clientWidth || window.innerWidth)) return null;   /* parked off-screen (sr-only) */
     return big;
   }
   function watchTitle() {
     if (titleObs) { titleObs.disconnect(); titleObs = null; }
-    root.classList.remove('b-bigtitle');
-    var big = shownTitle(); if (!big || !('IntersectionObserver' in window)) return;
+    var big = shownTitle();
+    if (!big) { root.classList.remove('b-bigtitle'); return; }
     var top = function () { var b = $('.b-appbar'); return b ? Math.round(b.getBoundingClientRect().height) : 56; };
+    /* the state right now, from where the title is (the observer's first answer can come late or be stale) */
+    var br = big.getBoundingClientRect();
+    root.classList.toggle('b-bigtitle', br.bottom > top() && br.top < window.innerHeight);
+    if (!('IntersectionObserver' in window)) return;
     titleObs = new IntersectionObserver(function (es) {
       var e = es[es.length - 1];
-      root.classList.toggle('b-bigtitle', !!e && e.isIntersecting && shownTitle() === big);
+      root.classList.toggle('b-bigtitle', !!e && e.isIntersecting && big.isConnected && shownTitle() === big);
     }, { rootMargin: '-' + top() + 'px 0px 0px 0px', threshold: 0 });
     titleObs.observe(big);
+  }
+  /* the page draws its head after mountShell (often in the same script, sometimes after fonts or data): look again then */
+  function settleTitle() {
+    watchTitle();
+    setTimeout(watchTitle, 0); setTimeout(watchTitle, 400);
+    if (doc.readyState !== 'complete') window.addEventListener('load', function () { watchTitle(); }, { once: true });
+    if (doc.fonts && doc.fonts.ready && doc.fonts.ready.then) doc.fonts.ready.then(function () { watchTitle(); }, noop);
   }
   var titleTimer = null, titleW = window.innerWidth;   /* width changes only: a phone's address bar showing or hiding is not one */
   window.addEventListener('resize', function () { if (!S.mounted || window.innerWidth === titleW) return; titleW = window.innerWidth; clearTimeout(titleTimer); titleTimer = setTimeout(watchTitle, 150); });
@@ -440,10 +477,10 @@
      The rows come from HSIM_DATA.notifications(userId), the same leads, follow-ups and times every page reads.
      Kind → [icon, tone, the Profile switch that governs it on this device (null = always)] */
   var NOTE_TYPE = {
-    new_lead: ['user-plus', 'blue', 'lead'], assigned: ['user-plus', 'blue', 'lead'], re_enquiry: ['refresh', 'orange', 'lead'],
+    new_lead: ['user-plus', 'blue', 'lead'], assigned: ['user-plus', 'blue', 'lead'], re_enquiry: ['refresh', 'blue', 'lead'],   /* a lead coming back = blue (one colour per meaning; orange has none) */
     whatsapp_flow: ['whatsapp', 'good', 'lead'], due_soon: ['timer', 'warn', 'due'], overdue: ['clock', 'bad', 'overdue'],
     demo_soon: ['monitor-play', 'blue', 'visit'], visit_soon: ['map-pin', 'blue', 'visit'], admission: ['cap', 'good', 'admission'],
-    import: ['import', 'grey', 'import'], share: ['users', 'orange', null], spend_alert: ['rupee', 'warn', null],
+    import: ['import', 'grey', 'import'], share: ['users', 'blue', null], spend_alert: ['rupee', 'warn', null],
     source_error: ['alert', 'bad', null], test: ['bell', 'blue', null],
     /* the kinds live already sends to the bell (data.js notificationsFor uses live's type names) */
     followup_due: ['clock', 'warn', 'due'], daily_digest: ['calendar', 'blue', 'overdue'], untouched_summary: ['alert', 'warn', null],
@@ -508,7 +545,7 @@
     var all = notes(), max = all.reduce(function (m, n) { return n.at > m ? n.at : m; }, readTo());
     store.set('hsim.notes.readTo.' + uidKey(), max); markRead(all.map(function (n) { return n.key; }));
   }
-  function toneOf(n) { return /^(bad|good|warn|orange|blue)$/.test(n.tone || '') ? n.tone : 'grey'; }
+  function toneOf(n) { return /^(bad|good|warn|blue|teal|violet)$/.test(n.tone || '') ? n.tone : 'grey'; }
   function noteRow(n) {
     var when = whenWords(n.at);
     return '<a class="b-note' + (n.read ? '' : ' is-new') + '" href="' + esc(n.href) + '" data-note="' + esc(n.key) + '">' +
@@ -633,11 +670,13 @@
   function test(kind) {
     var n = sample(typeof kind === 'string' ? kind : null);
     var fin = function (how) { emit(doc, 'hsim:notify-test', { how: how, item: n }); return how; };
-    if (notifyStatus() !== 'granted') { banner(n, true); return Promise.resolve(fin('toast')); }
+    /* the in-app stand-in waits while a sheet or the search is open (banner's own rule), so it never lands on a sheet's
+       title or close button; the page that asked (Profile) says what happened in its own line meanwhile */
+    if (notifyStatus() !== 'granted') { banner(n); return Promise.resolve(fin('toast')); }
     return showDevice(n).then(function () {
       if (H.toast) H.toast('Test sent. Look for it in this device’s notifications.', { type: 'info' });
       return fin('device');
-    }, function () { banner(n, true); return fin('toast'); });
+    }, function () { banner(n); return fin('toast'); });
   }
   function setDevice(on) { store.set('hsim.notify.device', on ? 'on' : 'off'); bellDot(); emit(doc, 'hsim:notify', { status: notifyStatus() }); }
 
@@ -830,42 +869,75 @@
 
   /* ================================================================== popover menu (laptop) / sheet menu (phone)
      items: [{ label, sub, icon, tone, checked, fn }] and { heading: 'Title', sub } rows between groups. */
-  var menu = null;
-  function closeMenu(refocus) {
+  var menu = null, menuScrollAt = 0;
+  function closeMenu(refocus, why) {
     if (!menu) return; var m = menu; menu = null;
     m.el.remove(); m.opener.setAttribute('aria-expanded', 'false');
     doc.removeEventListener('mousedown', m.outside, true);
     if (refocus !== false) try { m.opener.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    if (typeof m.onClose === 'function') try { m.onClose(why || 'close'); } catch (e) { setTimeout(function () { throw e; }); }
+  }
+  /* 'Manoj Bhatia · Admin · Team live': the parts wrap as wholes, and a line never ends or starts on the dot (each part
+     after the first carries its dot in a lead-in that the row clips at a line start) */
+  var SEP = ' · ';
+  function sepHTML(text) {
+    var parts = String(text).split(SEP); if (parts.length < 2) return esc(text);
+    return '<span style="display:block;clip-path:inset(0)"><span style="display:flex;flex-wrap:wrap;margin-left:-.9em">' + parts.map(function (p) {
+      return '<span style="white-space:nowrap;min-width:0"><span aria-hidden="true" style="display:inline-block;width:.9em;text-align:center">·</span>' + esc(p) + '</span>';
+    }).join('') + '</span></span>';
   }
   function itemHTML(it, i) {
     if (it.heading) return '<p class="b-menu__h b-menu__h--grp" role="presentation">' + esc(it.heading) + (it.sub ? '<span>' + esc(it.sub) + '</span>' : '') + '</p>';
-    var radio = it.checked != null;
-    return '<button class="b-mi' + (it.tone ? ' b-mi--' + it.tone : '') + '" type="button" role="' + (radio ? 'menuitemradio' : 'menuitem') + '"' + (radio ? ' aria-checked="' + !!it.checked + '"' : '') + (it.disabled ? ' disabled aria-disabled="true"' : '') + ' data-mi="' + i + '">' +
-      '<span class="b-mi__ic">' + ic(it.icon || 'arrow-right') + '</span><span class="b-mi__t">' + esc(it.label) + (it.sub ? '<span class="b-mi__s">' + esc(it.sub) + '</span>' : '') + '</span>' +
+    var radio = it.checked != null, split = String(it.label).indexOf(SEP) >= 0;
+    return '<button class="b-mi' + (it.tone ? ' b-mi--' + it.tone : '') + '" type="button" role="' + (radio ? 'menuitemradio' : 'menuitem') + '"' + (radio ? ' aria-checked="' + !!it.checked + '"' : '') + (it.disabled ? ' disabled aria-disabled="true"' : '') + ' data-mi="' + i + '"' +
+      (split ? ' aria-label="' + esc(it.label + (it.sub ? ', ' + it.sub : '')) + '"' : '') + '>' +
+      '<span class="b-mi__ic">' + (it.svg || ic(it.icon || 'arrow-right')) + '</span><span class="b-mi__t">' + (split ? sepHTML(it.label) : esc(it.label)) + (it.sub ? '<span class="b-mi__s">' + esc(it.sub) + '</span>' : '') + '</span>' +
       (radio ? '<span class="b-mi__check">' + (it.checked ? ic('check') : '') + '</span>' : '') + '</button>';
   }
   function runItem(it) { if (typeof it.fn === 'function') it.fn(); else if (it.href) location.href = it.href; }
+  /* a button in a fixed or sticky bar does not move when the page scrolls */
+  function pinned(el) {
+    for (var n = el; n && n !== doc.body; n = n.parentElement) { var p = window.getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky') return true; }
+    return false;
+  }
+  /* sheetOpts: { title, sub, id } for the phone sheet; popSub = a line under the popover's title; onClose(why) when it
+     closes in any way */
   function openMenu(opener, title, items, place, sheetOpts) {
     if (menu && menu.opener === opener) { closeMenu(); return null; }
     closeMenu(false);
     if (H.tip && H.tip.hide) H.tip.hide();
+    var so = sheetOpts || {};
     if (isPhone() || !opener) {
-      var so = sheetOpts || {};
-      var api = H.sheet({ title: so.title || title, sub: so.sub, size: 'sm', id: so.id, body: '<div class="b-menu b-menu--sheet" role="menu" aria-label="' + esc(so.title || title) + '">' + items.map(itemHTML).join('') + '</div>' });
+      var api = H.sheet({ title: so.title || title, sub: so.sub, size: 'sm', id: so.id, onClose: so.onClose, body: '<div class="b-menu b-menu--sheet" role="menu" aria-label="' + esc(so.title || title) + '">' + items.map(itemHTML).join('') + '</div>' });
       api.el.addEventListener('click', function (e) { var b = e.target.closest('[data-mi]'); if (!b || b.disabled) return; var it = items[+b.getAttribute('data-mi')]; api.close('action'); setTimeout(function () { runItem(it); }, 180); });
       return api;
     }
     var el = doc.createElement('div'); el.className = 'b-menu b-menu--pop'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', title);
-    el.innerHTML = (title ? '<p class="b-menu__h" aria-hidden="true">' + esc(title) + '</p>' : '') + items.map(itemHTML).join('');
+    el.innerHTML = (title ? '<p class="b-menu__h" aria-hidden="true">' + esc(title) + (so.popSub ? '<span>' + esc(so.popSub) + '</span>' : '') + '</p>' : '') + items.map(itemHTML).join('');
+    el._opener = opener;   /* parts.js: an item that opens another menu opens it at this button */
     doc.body.appendChild(el);
     var r = opener.getBoundingClientRect(), w = el.offsetWidth, vw = root.clientWidth, vh = window.innerHeight;
     var left, top, hgt = el.offsetHeight;
+    if (place !== 'right' && r.bottom + 8 + hgt > vh - 12 && r.top - 8 - hgt < 12) {
+      /* it fits on neither side: scroll the page just enough for it to fit under the button, when the page can and the
+         button stays clear of the top bar; else it opens on the roomier side and scrolls inside */
+      var need = Math.ceil(r.bottom + 8 + hgt - (vh - 12)), se = doc.scrollingElement || root;
+      var room = se.scrollHeight - vh - (window.scrollY || window.pageYOffset || 0), bar = $('.b-top'), barB = bar ? bar.getBoundingClientRect().bottom : 0;
+      if (need > 0 && need <= room && r.top - need >= barB + 8 && !pinned(opener)) {
+        menuScrollAt = Date.now();
+        try { window.scrollTo({ top: (window.scrollY || window.pageYOffset || 0) + need, behavior: 'instant' }); } catch (e) { window.scrollBy(0, need); }
+        r = opener.getBoundingClientRect();
+      }
+    }
     if (place === 'right') { left = r.right + 14; top = Math.min(r.bottom - hgt, vh - hgt - 12); }
     else if (place === 'left') { left = Math.min(Math.max(12, r.left), vw - w - 12); top = r.bottom + 8; }
     else { left = Math.min(Math.max(12, r.right - w), vw - w - 12); top = r.bottom + 8; }
     top = Math.max(12, top);
-    if (place !== 'right' && top + hgt > vh - 12) {   /* not enough room below: open above the button, or scroll inside */
-      if (r.top - 8 - hgt >= 12) top = r.top - 8 - hgt; else el.style.maxHeight = (vh - top - 12) + 'px';
+    if (place !== 'right' && top + hgt > vh - 12) {   /* not enough room below: above when it fits there, else the roomier side */
+      var below = vh - 12 - (r.bottom + 8), above = r.top - 8 - 12;
+      if (above >= hgt) top = r.top - 8 - hgt;
+      else if (above > below) { el.style.maxHeight = above + 'px'; top = 12; }
+      else el.style.maxHeight = below + 'px';
     }
     el.style.left = Math.round(Math.max(12, left)) + 'px'; el.style.top = Math.round(top) + 'px';
     opener.setAttribute('aria-expanded', 'true');
@@ -883,14 +955,14 @@
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); }
       else if (e.key === 'Tab') { closeMenu(); }   /* focus goes back to the opener first, so Tab carries on from there */
     });
-    el.addEventListener('click', function (e) { var b = e.target.closest('[data-mi]'); if (!b || b.disabled) return; var it = items[+b.getAttribute('data-mi')]; closeMenu(); runItem(it); });
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-mi]'); if (!b || b.disabled) return; var it = items[+b.getAttribute('data-mi')]; closeMenu(true, 'action'); runItem(it); });
     var outside = function (e) { if (!el.contains(e.target) && !opener.contains(e.target)) closeMenu(false); };
     doc.addEventListener('mousedown', outside, true);
-    menu = { el: el, opener: opener, outside: outside };
+    menu = { el: el, opener: opener, outside: outside, onClose: so.onClose };
     return { el: el, close: function () { closeMenu(); } };
   }
   window.addEventListener('resize', function () { closeMenu(false); });
-  window.addEventListener('scroll', function () { if (menu) closeMenu(false); }, { passive: true });
+  window.addEventListener('scroll', function () { if (menu && Date.now() - menuScrollAt > 300) closeMenu(false); }, { passive: true });
 
   /* ================================================================== the Demo control (prototype only, §00y)
      ONE collapsed control: the "Preview as" pill on laptop, the account menu and More on phone. It holds the role
@@ -982,7 +1054,8 @@
     /* live: sign-out empties the app caches first (pwa.js HSIM_PWA.signOut clears, then opens the sign-in page) */
     var go = function () { if (window.HSIM_PWA && typeof window.HSIM_PWA.signOut === 'function') window.HSIM_PWA.signOut(href('login.html')); else location.href = href('login.html'); };
     if (!H.confirm) { go(); return; }
-    H.confirm({ title: 'Log out of HSIM?', text: 'This device forgets your session. Leads are never kept offline after you log out.', ok: 'Log out' }).then(function (y) { if (y) go(); });
+    /* danger: red like every button that opens it, and focus on Cancel (Profile's own Log out asks the same way) */
+    H.confirm({ title: 'Log out of HSIM?', text: 'This device forgets your session. Leads are never kept offline after you log out.', ok: 'Log out', danger: true }).then(function (y) { if (y) go(); });
   }
   function openAccount(opener) {
     var p = person();
@@ -1008,7 +1081,7 @@
     var acctItems = (installed() && S.page !== 'install' ? '' : item('download', ' icsq--good', BYKEY.install.label, BYKEY.install.desc, S.page === 'install', 'href="' + href('install.html') + '"')) +
       item('eye', ' icsq--grey', 'Preview as', p0.name + ' · roles and page states', false, 'data-more-fn="demo"') +
       item('logout', ' icsq--bad', 'Log out', p0.name, false, 'data-more-fn="logout"');
-    var toneOfGroup = function (k) { return k === 'team' ? ' icsq--orange' : k === 'setup' ? ' icsq--grey' : k === 'you' ? ' icsq--good' : ''; };
+    var toneOfGroup = function (k) { return k === 'team' ? ' icsq--teal' : k === 'setup' ? ' icsq--grey' : k === 'you' ? ' icsq--grey' : ''; };
     /* phone groups are fewer, so the grid fits about one screen: Reports leads "Numbers and team", and the account
        actions join "You". Laptop keeps every group, with Account last. */
     var body = GROUPS.map(function (g) {
@@ -1150,7 +1223,7 @@
           '<input class="b-pal__input" type="text" role="combobox" aria-expanded="true" aria-controls="b-pal-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Jump to a page, lead or action">' +
           '<button class="b-pal__esc" type="button" data-pal-close aria-label="Close">Esc</button></div>' +
         '<div class="b-pal__list" id="b-pal-list" role="listbox" aria-label="Results"></div>' +
-        '<div class="b-pal__foot" aria-hidden="true"><span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move</span><span><kbd class="kbd">↵</kbd> open</span><span><kbd class="kbd">Esc</kbd> close</span><span class="b-pal__count" data-pal-count></span></div>' +
+        '<div class="b-pal__foot" aria-hidden="true">' + (FINE ? '<span><kbd class="kbd">↑</kbd><kbd class="kbd">↓</kbd> move</span><span><kbd class="kbd">↵</kbd> open</span><span><kbd class="kbd">Esc</kbd> close</span>' : '') + '<span class="b-pal__count" data-pal-count></span></div>' +
       '</div>';
     doc.body.appendChild(el);
     pal = { el: el, input: $('.b-pal__input', el), list: $('.b-pal__list', el), items: [], active: 0, ret: null, pushed: false, mode: '' };
@@ -1175,10 +1248,28 @@
     });
     el.addEventListener('mousemove', function (e) { var o = e.target.closest('[data-pi]'); if (o && +o.getAttribute('data-pi') !== pal.active) palSet(+o.getAttribute('data-pi'), true); });
   }
+  /* the longest placeholder that fits the input: on a 320-360 px phone the full one is cut mid-word */
+  var PH = { '': [JUMP + '…', 'Search pages and leads…', 'Find a page or lead…', 'Search…'], log: ['Type the lead’s name or phone…', 'Lead’s name or phone…', 'Name or phone…'] };
+  var measureCtx = null;
+  function fitPlaceholder() {
+    if (!pal) return;
+    var list = PH[pal.mode] || PH[''], inp = pal.input, cs = window.getComputedStyle(inp);
+    var avail = inp.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0) - 2, pick = list[0];
+    if (avail > 0) {
+      try { measureCtx = measureCtx || doc.createElement('canvas').getContext('2d'); } catch (e) { measureCtx = null; }
+      if (measureCtx) {
+        measureCtx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+        pick = list[list.length - 1];
+        for (var i = 0; i < list.length; i++) if (measureCtx.measureText(list[i]).width <= avail) { pick = list[i]; break; }
+      }
+    }
+    inp.placeholder = pick;
+  }
+  window.addEventListener('resize', function () { if (pal && !pal.el.hidden) fitPlaceholder(); });
   function setMode(m) {
     pal.mode = m || '';
     $('[data-pal-mode]', pal.el).hidden = !pal.mode;
-    pal.input.placeholder = pal.mode === 'log' ? 'Type the lead’s name or phone…' : 'Jump to a page, lead or action…';
+    fitPlaceholder();
     pal.input.value = ''; palRender(); pal.input.focus();
   }
   function hl(text, q) {
@@ -1222,17 +1313,18 @@
     setTimeout(function () { x.run(); }, isPhone() ? 180 : 0);
   }
   function palOpener() { return $(isPhone() ? '.b-appbar [data-open-palette]' : '.b-top [data-open-palette]'); }
-  function openPal(opener, mode) {
+  /* query (optional): words already typed in, e.g. HSIM.shell.openPalette('', 'install') from a "Show me" link */
+  function openPal(opener, mode, query) {
     if (!pal) buildPal();
-    if (!pal.el.hidden) { if (mode) setMode(mode); pal.input.focus(); return; }
+    if (!pal.el.hidden) { if (mode) setMode(mode); if (query) { pal.input.value = query; palRender(); } pal.input.focus(); return; }
     closeMenu(false);
     if (H.tip && H.tip.hide) H.tip.hide();
     var ret = opener || doc.activeElement;
     pal.ret = ret && ret !== doc.body && ret !== root ? ret : null;   /* ⌘K with nothing focused: focus goes back to the search pill */
     pal.mode = mode || ''; $('[data-pal-mode]', pal.el).hidden = !pal.mode;
-    pal.input.placeholder = pal.mode === 'log' ? 'Type the lead’s name or phone…' : 'Jump to a page, lead or action…';
-    pal.input.value = ''; palRender();
+    pal.input.value = query ? String(query) : ''; palRender();
     pal.el.hidden = false; void pal.el.offsetWidth; pal.el.classList.add('is-open');
+    fitPlaceholder();   /* measured once the search is on screen */
     pal.inerted = $$(':scope > *', doc.body).filter(function (n) { return n !== pal.el && !n.inert && !/^(SCRIPT|TEMPLATE)$/.test(n.tagName) && !n.classList.contains('toasts') && !n.classList.contains('tipbox'); });
     pal.inerted.forEach(function (n) { n.inert = true; });   /* modal: keyboard and screen readers stay inside the palette */
     root.classList.add('b-pal-lock');
@@ -1325,12 +1417,12 @@
     pages: PAGES, views: VIEWS, reportTabs: REPORT_TABS, kbd: KBD,
     page: function () { return S.page; },
     setBadge: function (k, n) { if (k !== 'followups') return; S.badge = n; setBadge(n); },
-    openMore: openMore, openPalette: function (mode) { openPal(null, mode); }, closePalette: function () { closePal(); },
+    openMore: openMore, openPalette: function (mode, query) { openPal(null, mode, query); }, closePalette: function () { closePal(); },
     openBell: openBell, openAccount: function () { openAccount($(isPhone() ? '.b-appbar [data-open-account]' : '.b-dock [data-open-account]')); },
     openViewAs: function () { return openDemo(isPhone() ? null : $('.b-top [data-open-viewas]')); },
     openDemo: function () { return openDemo(isPhone() ? null : $('.b-top [data-open-viewas]')); },
     /* HSIM.shell.menu(opener, title, items) → glass popover under the opener on laptop, a sheet on phone */
-    menu: function (opener, title, items, place) { return openMenu(opener, title, items || [], place || ''); },
+    menu: function (opener, title, items, place, opts) { return openMenu(opener, title, items || [], place || '', opts); },
     /* HSIM.shell.addItems([{ label, sub, href, fn, icon, alias, group }]) → palette entries for this page (shown when searching) */
     addItems: function (list) { (Array.isArray(list) ? list : [list]).forEach(function (x) { if (x && x.label) extraItems.push(x); }); },
     setActions: setActions,

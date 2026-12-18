@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-title" content="HSIM">
 <title>No internet · HSIM CRM</title>
 <!--
-  OFFLINE PAGE (brief §00m, PWA.md §5, specs/offline.md). Direction B, 11 Dec 2026.
+  OFFLINE PAGE (brief §00m, PWA.md §5, specs/offline.md). Direction B, 11 Dec 2026; look A "Aurora glass", 12 Dec.
   sw.js answers ANY page that cannot load (no network) with this file, so the address bar still shows the
   page that was asked for, and "Try again" simply reloads it. It also reloads by itself on the `online` event,
   and (Wi-Fi with no internet, server down) after a quiet HEAD check every 15 s that comes back ok.
@@ -33,68 +33,209 @@
 <link rel="stylesheet" href="assets/tokens.css">
 <link rel="stylesheet" href="assets/core.css">
 <style>
-  /* Canvas: B's soft top-corner glows (tokens --glow-*), no glass needed on a page with no floating chrome. */
+  /* LAYOUTS (12 Dec structure refix):
+     - Phone portrait (< 768): a full-screen app screen, no card frame. Glyph, title, lead and notes in the upper middle;
+       Try again pinned in the bottom thumb zone, just above the brand line.
+     - Tablet (768-1023) and portrait monitors: one card in the upper middle, at tablet sizes (title 36, lead 18, notes 16).
+     - Laptop (>= 1024): one two-part card (§00y "not a lone small card"): brand, the glyph, title, lead and Try again
+       on the left; the three notes as a calm "While you wait" list on the right.
+     - Short landscape (phone on its side): the same two parts, compact.
+     - Chrome "Desktop site" on a phone (980 wide, the phone's own screen under 600): the phone screen drawn in vw.
+     DOM order = phone order (head, notes, action); the two-part card places the action under the head by grid area. */
+  /* LOOK A, "Aurora glass" (12 Dec): the page paints nothing of its own; it sits on the app's AURORA (core.css
+     body::before, kept by the offline kit with core.css). Where the card is framed (tablet, laptop, short landscape) it
+     is the LIT glass panel `.surface.surface--lit` (glass fill, lit edge, glass shadow and glass text shades, no live
+     blur): the class API lists the offline panel there, and the two-part laptop card is ~55% of 1366x768, over the
+     35% live-blur budget for .surface--glass. Where it is frameless (phone screen, Desktop site) its text sits straight
+     on the aurora and takes the CANVAS shades (G2), like .off-foot. The glyph keeps amber (the plan: no connection is an
+     alert, not a record tone), drawn in look A's pastel icon-chip recipe, the same pair as core's .icsq--warn.
+     forced-colors: core outlines every .surface; the frameless blocks drop that outline with the rest of the frame. */
   .off-page {
     min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
     padding: calc(var(--safe-t, 0px) + 24px) max(16px, env(safe-area-inset-right, 0px)) calc(var(--safe-b, 0px) + 24px) max(16px, env(safe-area-inset-left, 0px));
-    background:
-      radial-gradient(560px 420px at 100% 0%, var(--glow-blue), rgba(23, 119, 255, 0) 70%),
-      radial-gradient(520px 380px at 0% 0%, var(--glow-orange), rgba(255, 138, 61, 0) 70%),
-      radial-gradient(600px 300px at 46% -120px, var(--glow-green), rgba(22, 199, 94, 0) 70%),
-      var(--canvas);
-    background-attachment: fixed;
   }
-  /* Laptop: the block sits in the optical middle; phone: upper-middle (below). */
-  .off-main { flex: 1 0 auto; width: 100%; display: flex; align-items: center; justify-content: center; padding: 24px 0; }
+
+  /* ---- base = tablet (768-1023) and portrait monitors: one card in the upper middle, tablet sizes */
+  .off-main { flex: 1 0 auto; width: 100%; display: flex; align-items: flex-start; justify-content: center; padding: 12vh 0 24px; }
   .off-card {
-    width: 100%; max-width: 560px; padding: 40px 40px 32px; text-align: center;
-    background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-card);
-  }
+    width: 100%; max-width: 600px; padding: 48px 48px 40px; text-align: center;
+    border: 1px solid var(--glass-border); border-radius: var(--r-card);
+  }   /* fill, lit edge, glass shadow and glass text shades: .surface.surface--lit (core.css) */
+  .off-brand { display: none; }   /* laptop only: the brand moves into the card's top-left (see below) */
   .off-glyph {
-    width: 72px; height: 72px; margin: 0 auto 24px; border-radius: 22px; display: grid; place-items: center;
-    background: var(--warn-tint); color: var(--warn);
+    width: 80px; height: 80px; margin: 0 auto 24px; border-radius: 24px; display: grid; place-items: center;
+    background: linear-gradient(150deg, var(--amber-50), var(--amber-100)); color: var(--warn);   /* = .icsq--warn (core.css) */
   }
-  .off-glyph__ring { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--card); }
-  .off-glyph svg { width: 26px; height: 26px; }
+  .off-glyph__ring { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--card); }
+  .off-glyph svg { width: 28px; height: 28px; }
   .off-title {
-    font-family: var(--font-title); font-size: 32px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; color: var(--ink);
+    font-family: var(--font-title); font-size: 36px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; color: var(--ink);
+    text-wrap: balance;
   }
-  .off-lead { margin-top: 10px; font-size: 16px; line-height: 1.5; color: var(--ink-2); }
-  .off-retry { margin-top: 28px; min-width: 200px; }
+  .off-lead { margin-top: 12px; font-size: 18px; line-height: 1.5; color: var(--ink-2); }
+  .off-notes-wrap { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .off-notes-t { display: none; }  /* laptop only: "While you wait" */
+  .off-notes { width: fit-content; max-width: 100%; margin-inline: auto; display: grid; gap: 12px; text-align: left; }
+  .off-note { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 24px; color: var(--muted); text-wrap: pretty; }
+  .off-note svg { width: 18px; height: 18px; flex: none; margin-top: 3px; }
+  /* All three notes lead with the same line icon, so the texts start at one x. */
+  .off-note.is-ok { color: var(--off-ok, var(--green-ink)); }   /* "Back online": the tone ink on the lit panel (>= 4.5); darker on the aurora */
+  .off-act { margin-top: 32px; }
+  .off-retry { min-width: 240px; }
   .off-retry svg { width: 20px; height: 20px; flex: none; }
-  .off-retry:disabled { opacity: .7; cursor: progress; }
-  .off-notes-wrap { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
-  .off-notes { width: fit-content; max-width: 100%; margin-inline: auto; display: grid; gap: 10px; text-align: left; }
-  .off-note { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 20px; color: var(--muted); }
-  .off-note svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
-  /* All three notes lead with the same 16 px line icon, so the texts start at one x. */
-  .off-note.is-ok { color: var(--good); }
-  .off-foot { flex: none; display: inline-flex; align-items: center; gap: 8px; padding-top: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
+  .off-retry:disabled { cursor: progress; }   /* the core disabled slab (solid --disabled-bg, muted text 5:1); no page opacity, which let the aurora through it */
+  .off-foot { flex: none; display: inline-flex; align-items: center; gap: 8px; padding-top: 8px; color: var(--muted-canvas); font-size: 13px; font-weight: 600; }   /* on the aurora (G2) */
   .off-foot img { width: 22px; height: 22px; border-radius: 6px; }
 
+  /* ---- phone sizes (< 768) */
   @media (max-width: 767.98px) {
-    .off-main { align-items: flex-start; padding: 8vh 0 24px; }
     .off-card { padding: 32px 18px 24px; }
     .off-glyph { width: 64px; height: 64px; border-radius: 20px; margin-bottom: 20px; }
     .off-glyph__ring { width: 44px; height: 44px; }
+    .off-glyph svg { width: 26px; height: 26px; }
     .off-title { font-size: 26px; }
+    .off-lead { margin-top: 10px; font-size: 16px; }
+    .off-notes-wrap { margin-top: 24px; padding-top: 20px; }
+    .off-notes { gap: 10px; }
+    .off-note { gap: 8px; font-size: 14px; line-height: 20px; }
+    .off-note svg { width: 16px; height: 16px; margin-top: 2px; }
+    .off-act { margin-top: 28px; }
     .off-retry { display: flex; width: 100%; min-width: 0; }   /* = .btn--block on phone */
+  }
+
+  /* ---- phone screen (portrait phone, or any window under 560): no card frame, the page is the screen.
+     The free space goes 2 : 3 above the head and below the notes (the group sits in the upper middle); the action box
+     takes the 3 and keeps Try again at its bottom, in thumb reach, above the brand line. On a short phone both shares
+     fall to 0 and the page just scrolls. */
+  @media (max-width: 767.98px) and (orientation: portrait), (max-width: 559.98px) {
+    .off-page { padding-top: calc(var(--safe-t, 0px) + 16px); padding-bottom: calc(var(--safe-b, 0px) + 12px); }
+    .off-main { flex-direction: column; align-items: stretch; padding: 0; }
+    .off-card {
+      flex: 1 0 auto; display: flex; flex-direction: column; max-width: 480px; margin-inline: auto; padding: 16px 0 0;
+      background: none; border: 0; border-radius: 0; box-shadow: none; outline: 0;   /* outline: core's forced-colors .surface frame */
+      /* frameless: the text sits straight on the aurora, so the CANVAS shades (G2), not the lit panel's glass ones */
+      --muted: var(--muted-canvas); --brand-text: var(--brand-text-canvas); --brand-text-hover: var(--brand-text-canvas-hover);
+      --off-ok: var(--green-900);   /* --good / --green-ink are 3.5 / 4.2 on the aurora's blue field; green-900 is 7.2 */
+    }
+    .off-card::before { content: ''; flex: 2 0 0; }   /* the spacer; free: a lit panel has no glass ::before (and none exists under 1181) */
+    .off-act { flex: 3 0 auto; display: flex; flex-direction: column; justify-content: flex-end; margin-top: 0; padding-top: 28px; }
+    .off-foot { padding-top: 12px; }
+  }
+
+  /* ---- two parts: laptop (>= 1024) and short landscape (phone on its side, 360-560 px tall). The action on the left
+     under the head, the notes on the right, in one screen. Compact values here; laptop sizes in the block below. */
+  @media (min-width: 1024px), (min-width: 560px) and (max-height: 560px) and (orientation: landscape) {
+    .off-page { padding-top: calc(var(--safe-t, 0px) + 12px); padding-bottom: calc(var(--safe-b, 0px) + 12px); }
+    .off-main { align-items: center; padding: 8px 0; }
+    .off-card {
+      max-width: 820px; padding: 24px 28px; display: grid; column-gap: 28px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto auto 1fr auto;
+      grid-template-areas: "brand notes" ". notes" "head notes" "act notes" ". notes" ". notes";
+    }
+    .off-brand { grid-area: brand; }
+    .off-head { grid-area: head; }
+    .off-act { grid-area: act; margin-top: 18px; }
+    .off-notes-wrap {
+      grid-area: notes; align-self: stretch; display: flex; flex-direction: column; justify-content: center;
+      margin-top: 0; padding: 4px 0 4px 28px; border-top: 0; border-left: 1px solid var(--line);
+    }
+    .off-glyph { width: 56px; height: 56px; border-radius: 18px; margin-bottom: 14px; }
+    .off-glyph__ring { width: 40px; height: 40px; }
+    .off-glyph svg { width: 22px; height: 22px; }
+    .off-title { font-size: 24px; }
+    .off-lead { margin-top: 6px; font-size: 15px; }
+    .off-notes { margin-inline: 0; gap: 10px; }
+    .off-note { gap: 8px; font-size: 15px; line-height: 22px; }
+    .off-note svg { width: 16px; height: 16px; margin-top: 3px; }
+    .off-retry { display: flex; width: 100%; min-width: 0; }
+  }
+  /* laptop: one wide two-part card; the brand sits in its top-left (no detached footer far below the card);
+     the head and Try again are centred on the card's middle (the empty last row mirrors the brand row) */
+  @media (min-width: 1024px) and (min-height: 561px) {
+    .off-page { padding: calc(var(--safe-t, 0px) + 24px) 24px calc(var(--safe-b, 0px) + 24px); }
+    .off-main { padding: 0; }
+    .off-card {
+      max-width: 1040px; min-height: min(560px, 72vh); padding: 40px 48px; column-gap: 56px; text-align: left;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: 32px 1fr auto auto 1fr 32px;
+    }
+    .off-brand { display: inline-flex; align-items: center; gap: 10px; justify-self: start; font: 600 17px/1 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
+    .off-brand img { width: 32px; height: 32px; border-radius: 9px; }
+    .off-glyph { width: 72px; height: 72px; border-radius: 22px; margin: 0 0 24px; }
+    .off-glyph__ring { width: 50px; height: 50px; }
+    .off-glyph svg { width: 26px; height: 26px; }
+    .off-title { font-size: 40px; }
+    .off-lead { margin-top: 12px; max-width: 26em; font-size: 18px; }
+    .off-act { margin-top: 32px; }
+    .off-retry { display: inline-flex; width: auto; min-width: 240px; }
+    .off-notes-wrap { padding: 8px 0 8px 56px; }
+    .off-notes-t { display: block; margin-bottom: 20px; font: 600 16px/1.3 var(--font-title); color: var(--ink); }
+    .off-notes { gap: 18px; }
+    .off-note { gap: 12px; font-size: 16px; line-height: 24px; }
+    .off-note svg { width: 20px; height: 20px; margin-top: 2px; }
+    .off-foot { display: none; }
+  }
+  /* a portrait monitor or a big tablet held upright (1024+ wide, taller than wide): the card in the upper middle, as on a tablet */
+  @media (min-width: 1024px) and (min-height: 561px) and (orientation: portrait) {
+    .off-main { align-items: flex-start; padding-top: 12vh; }
+  }
+  @media (min-width: 1440px) and (min-height: 561px) {
+    .off-card { max-width: 1120px; min-height: min(600px, 70vh); padding: 44px 56px; column-gap: 64px; }
+    .off-notes-wrap { padding-left: 64px; }
+    .off-title { font-size: 44px; }
+  }
+
+  /* ---- Chrome "Desktop site" on a phone: the page is ~980 wide and tall, shown at ~1/3 scale, while the phone's own
+     screen stays under 600 (device-width). Here the phone screen above is drawn in vw (1 phone px = 100/360 vw), so it
+     reads at phone size once Chrome scales the page down. Real tablets and portrait monitors (screen >= 600) do not
+     match and keep the px card. Last, so it wins over every block above. */
+  @media (min-width: 768px) and (max-aspect-ratio: 2/3) and (max-device-width: 600px) {
+    .off-page { padding: calc(var(--safe-t, 0px) + 4.4vw) 4.4vw calc(var(--safe-b, 0px) + 3.3vw); }
+    .off-main { flex-direction: column; align-items: stretch; padding: 0; }
+    .off-card {
+      flex: 1 0 auto; display: flex; flex-direction: column; max-width: none; min-height: 0; margin-inline: 0; padding: 4.4vw 0 0;
+      text-align: center; background: none; border: 0; border-radius: 0; box-shadow: none; outline: 0;
+      --muted: var(--muted-canvas); --brand-text: var(--brand-text-canvas); --brand-text-hover: var(--brand-text-canvas-hover);   /* on the aurora (G2) */
+      --off-ok: var(--green-900);
+    }
+    .off-brand, .off-notes-t { display: none; }
+    .off-card::before { content: ''; flex: 2 0 0; }
+    .off-glyph { width: 17.8vw; height: 17.8vw; border-radius: 5.6vw; margin: 0 auto 5.6vw; }
+    .off-glyph__ring { width: 12.2vw; height: 12.2vw; }
+    .off-glyph svg { width: 7.2vw; height: 7.2vw; }
+    .off-title { font-size: 7.2vw; }
+    .off-lead { margin-top: 2.8vw; max-width: none; font-size: 4.4vw; }
+    .off-notes-wrap { display: block; margin-top: 6.7vw; padding: 5.6vw 0 0; border-top: 1px solid var(--line); border-left: 0; }
+    .off-notes { margin-inline: auto; gap: 2.8vw; }
+    .off-note { gap: 2.2vw; font-size: 3.9vw; line-height: 1.43; }
+    .off-note svg { width: 4.4vw; height: 4.4vw; margin-top: .6vw; }
+    .off-act { flex: 3 0 auto; display: flex; flex-direction: column; justify-content: flex-end; margin-top: 0; padding-top: 7.8vw; }
+    .off-retry { display: flex; width: 100%; min-width: 0; min-height: 13.3vw; padding: 0 6vw; gap: 2.2vw; font-size: 4.4vw; }
+    .off-retry svg { width: 5.6vw; height: 5.6vw; }
+    .off-foot { display: inline-flex; gap: 2.2vw; padding-top: 3.3vw; font-size: 3.6vw; }
+    .off-foot img { width: 6.1vw; height: 6.1vw; border-radius: 1.7vw; }
   }
 </style>
 </head>
 <body>
 <div class="off-page">
   <main class="off-main">
-    <section class="off-card" aria-labelledby="off-t">
-      <div class="off-glyph" aria-hidden="true"><span class="off-glyph__ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 4-2.4M19 12.5a10 10 0 0 0-2.6-1.8M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01"/></svg></span></div>
-      <h1 class="off-title" id="off-t">No internet</h1>
-      <p class="off-lead">This page needs the internet to open.</p>
-      <button class="btn btn--primary btn--lg off-retry" type="button" id="off-retry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.6 4.5M20 20v-3.5h-3.5"/></svg>Try again</button>
-      <div class="off-notes-wrap"><div class="off-notes">
-        <p class="off-note" id="off-status" role="status" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.6 4.5M20 20v-3.5h-3.5"/></svg><span id="off-status-text">Opens by itself when you are back online.</span></p>
-        <p class="off-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.25" r=".6" fill="currentColor"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/></svg><span>Check Wi-Fi or mobile data is on.</span></p>
-        <p class="off-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4L19 7"/></svg><span>Calls you already logged are saved in this browser and sent automatically when you are back online.</span></p>
-      </div></div>
+    <section class="off-card surface surface--lit" aria-labelledby="off-t">
+      <div class="off-brand"><img src="icons/favicon.svg" alt="" width="32" height="32">HSIM CRM</div>
+      <div class="off-head">
+        <div class="off-glyph" aria-hidden="true"><span class="off-glyph__ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 4-2.4M19 12.5a10 10 0 0 0-2.6-1.8M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01"/></svg></span></div>
+        <h1 class="off-title" id="off-t">No internet</h1>
+        <p class="off-lead">This page needs the internet to&nbsp;open.</p><!-- nbsp: at 300-333 px "open." was alone on line 2 -->
+      </div>
+      <div class="off-notes-wrap">
+        <h2 class="off-notes-t">While you wait</h2>
+        <div class="off-notes">
+          <p class="off-note" id="off-status" role="status" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.6 4.5M20 20v-3.5h-3.5"/></svg><span id="off-status-text">Opens by itself when you are back online.</span></p>
+          <p class="off-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.25" r=".6" fill="currentColor"/><path d="M2 9a14.5 14.5 0 0 1 20 0"/></svg><span>Check Wi-Fi or mobile data is on.</span></p>
+          <p class="off-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4L19 7"/></svg><span>Calls you already logged are saved in this browser and sent automatically when you are back online.</span></p>
+        </div>
+      </div>
+      <div class="off-act"><button class="btn btn--primary btn--lg off-retry" type="button" id="off-retry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.6 4.5M20 20v-3.5h-3.5"/></svg>Try again</button></div>
     </section>
   </main>
   <footer class="off-foot"><img src="icons/favicon.svg" alt="" width="22" height="22">HSIM CRM</footer>

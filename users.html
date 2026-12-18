@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -28,16 +28,23 @@
 <style>
   /* Users (live: web/src/pages/Users.tsx, lib/fullAccess.ts, lib/lastActive.ts, lib/handoverWords.ts). Page-only styles.
      Laptop (>= 1024): one list card of rich rows + Trash card; add/edit in a right side panel; hand-over and password as dialogs.
-     Phone/tablet (< 1024): one list card of compact person rows (avatar, name, badges, last active, Active switch); tapping a row
-     opens the person sheet (email, phone, Telegram, last-active lines, Edit / Reset password / Remove with their lock reasons);
-     add/edit is a full bottom sheet; New User is the full-width primary button under the title. */
+     At 1024-1279 Phone and Telegram fold under the email (one Contact column); from 1280 they are their own columns.
+     Phone/tablet (< 1024): one list card of compact person rows (avatar, name, badges, last active, a chevron, and the Active
+     switch with its name under it; tablet adds an email / phone / Telegram column and a one-tap Edit); tapping a row opens the
+     person sheet (Edit / Reset password / Remove with their lock reasons first, said once when one lock covers them all, then
+     email, phone, Telegram, the Active switch, last-active lines); add/edit is a full bottom sheet whose Details | Access tabs
+     sit in a fixed strip under the head; New User is the full-width primary button under the title. */
   #hsim-tip { white-space: pre-line; }
 
   .us-titlerow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
   .us-count { min-height: 28px; font-size: 13px; }
 
-  /* role and state badges: Owner black (as on Profile; §00o has no violet), Admin blue, Counsellor teal, Master Counsellor amber */
-  .us-b-counsellor { background: #DDF3F0; color: #0B6B63; }
+  /* role and state badges (look A, colour by meaning): Owner black (as on Profile; violet is HOT only), Admin blue,
+     Counsellor teal (the team), Master Counsellor a NEUTRAL outlined pill (amber means DUE, and a shade of teal would read
+     as "a kind of counsellor", which live avoids on purpose). Away, Inactive and Custom access are neutral info badges;
+     Full access and Telegram "Set" stay green (good). The avatar takes the same role hue as the badge. */
+  .us-b-counsellor { background: var(--teal-100); color: var(--teal-ink); }
+  .us-avatar--counsellor { background: var(--teal-50); color: var(--teal-ink); }
   .us-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .us-badgebtn { position: relative; border: 0; font-family: var(--font-text); cursor: pointer; transition: filter var(--dur) ease, box-shadow var(--dur) ease; }
   .us-badgebtn::before { content: ''; position: absolute; inset: -10px 0; }
@@ -51,7 +58,7 @@
   .us-table th:first-child, .us-table td:first-child { padding-left: var(--pad-card); }
   .us-table th:last-child, .us-table td:last-child { padding-right: var(--pad-card); }
   .us-table tbody tr { transition: background var(--dur) ease; }
-  @media (hover: hover) { .us-table tbody tr:hover td { background: var(--tile); } }
+  @media (hover: hover) { .us-table tbody tr:hover td { background: var(--tile-solid); } }
   .us-c-name { width: auto; }
   .us-c-email { width: 22%; }
   .us-c-phone { width: 150px; }
@@ -59,14 +66,31 @@
   .us-c-active { width: 80px; text-align: center !important; }
   .us-c-last { width: 128px; }
   .us-c-acts { width: 156px; }
-  /* wide screens: the spare width is shared by every column (not all given to Name), so no empty band opens before Email */
+  /* wide screens (1600+): the spare width is shared out evenly (each column gets about the same blank after its content),
+     so Name and Email do not open 200 px gaps on their own; the actions stay fixed, right after Last active */
   @media (min-width: 1600px) {
-    .us-c-name, .us-c-email { width: 22%; }
-    .us-c-phone, .us-c-last { width: 12%; }
-    .us-c-tg { width: 8%; }
-    .us-c-active { width: 6%; }
-    .us-c-acts { width: auto; }
+    .us-c-name { width: 21%; }
+    .us-c-email { width: 19%; }
+    .us-c-phone { width: 15%; }
+    .us-c-tg { width: 11%; }
+    .us-c-active { width: 9%; }
+    .us-c-last { width: 13%; }
+    .us-c-acts { width: 156px; }
   }
+  /* small laptops (1024-1279): Phone and Telegram fold into one Contact column under the email, so Name keeps room for
+     its badges (at 1024 the seven columns left Name ~60 px and the badges ran over the emails) */
+  .us-th-mid, .us-contact2 { display: none; }
+  @media (max-width: 1279.98px) {
+    .us-table .us-c-phone, .us-table .us-c-tg, .us-th-wide { display: none; }
+    .us-th-mid { display: inline; }
+    .us-c-email { width: 30%; }
+    .us-c-active { width: 72px; }
+    .us-c-last { width: 116px; }
+    .us-contact2 { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin-top: 4px; color: var(--muted); }
+  }
+  .us-tg { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .us-tg.is-set { color: var(--good); }
+  .us-tg .ic { width: 14px; height: 14px; }
   .us-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
   .us-who__text { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   .us-who__name { font: 600 15px/1.25 var(--font-text); color: var(--ink); }
@@ -75,8 +99,13 @@
   .us-mid { display: flex; justify-content: center; }
   .us-acts { display: flex; justify-content: flex-end; gap: 8px; }
   .us-acts .btn--icon { color: var(--ink-2); }
-  /* a locked action is quiet at rest and stays the same on hover (its reason shows in the tooltip) */
-  .us-acts .btn--icon[aria-disabled='true'], .us-acts .btn--icon[aria-disabled='true']:hover { color: var(--muted); }
+  /* a locked action carries a small lock badge on its icon (not just a lighter grey; fading it would drop the icon under
+     3:1), stays the same on hover, and says why in the tooltip */
+  .us-acts .btn--icon[aria-disabled='true'], .us-acts .btn--icon[aria-disabled='true']:hover,
+  .us-pend .btn--icon[aria-disabled='true'], .us-pend .btn--icon[aria-disabled='true']:hover { color: var(--muted); cursor: not-allowed; background: transparent; }
+  .us-acts .btn--icon[aria-disabled='true']::after, .us-pend .btn--icon[aria-disabled='true']::after { content: ''; position: absolute; right: 3px; bottom: 3px; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234F5867' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2.5'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / 11px no-repeat;
+    box-shadow: 0 0 0 1px var(--line); pointer-events: none; }
   .us-last { cursor: help; color: var(--ink-2); }
   .us-last.is-now { color: var(--good); font-weight: 600; }
   .us-avatar--off { background: var(--tile); color: var(--muted); }
@@ -89,31 +118,74 @@
   /* ---------------- person rows (phone + tablet): one compact row per person, the row opens the person sheet */
   .us-plist { padding-top: 6px; padding-bottom: 6px; }
   .us-pitems { list-style: none; margin: 0; padding: 0; }
-  .us-pitem { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .us-pitem { display: flex; align-items: center; gap: 4px; min-width: 0; }
   .us-pitem + .us-pitem { border-top: 1px solid var(--line); }
   /* the row button reaches 8 px into the card padding (hover/press fill), so its content still starts at the card inset */
   .us-prow { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; margin: 0 0 0 -8px; padding: 10px 8px;
     border: 0; border-radius: 14px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background var(--dur) ease; }
-  @media (hover: hover) { .us-prow:hover { background: var(--tile); } }
-  .us-prow:active { background: var(--tile); }
+  @media (hover: hover) { .us-prow:hover { background: var(--tile-solid); } }
+  .us-prow:active { background: var(--tile-solid); }
   .us-prow:focus-visible { outline: none; box-shadow: var(--ring); }
   .us-prow__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .us-prow__name { font: 600 15px/1.3 var(--font-text); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .us-prow__last { font-size: 14px; line-height: 1.3; color: var(--muted); }
   .us-prow__last.is-now { color: var(--good); font-weight: 600; }
-  .us-pitem .us-sw { flex: none; min-width: 44px; min-height: 44px; justify-content: flex-end; }
+  /* the open cue: a muted chevron at the row end says "this opens" (Edit, Reset password, Remove are in the sheet) */
+  .us-prow__go { flex: none; display: grid; place-items: center; width: 16px; margin-left: -4px; color: var(--muted); }
+  .us-prow__go .ic { width: 18px; height: 18px; }
+  /* the row's end: the Active switch with its name printed under it (there is no column header below 1024), and on
+     tablet a one-tap Edit before it */
+  .us-pend { flex: none; display: flex; align-items: center; gap: 4px; }
+  .us-pedit { display: none; }
+  .us-sw--cap { flex-direction: column; justify-content: center; gap: 3px; min-width: 44px; min-height: 52px; }
+  .us-sw__cap { font-size: 13px; line-height: 1.2; font-weight: 600; color: var(--muted); }
+  /* very narrow phones (zoomed Samsung, 300-339): a smaller avatar keeps the widest badge ("Custom access") clear of the chevron */
+  @media (max-width: 339.98px) { .us-prow .avatar--lg { width: 36px; height: 36px; font-size: 13px; } .us-prow { gap: 10px; } }
+  /* tablet and Chrome "Desktop site" (768-1023): the row is not a stretched phone row; a second column shows the email and
+     phone, so the width between the name and the switch is used and nobody has to open a sheet just to read an address.
+     Person rows and Trash rows share one grid (avatar | name | contact | chevron, then a 112 px end column), so the two
+     lists line up column for column. */
+  .us-prow__contact { display: none; }
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .us-pitem { display: grid; grid-template-columns: minmax(0, 1fr) 112px; align-items: center; gap: 8px; }
+    .us-prow { display: grid; grid-template-columns: 44px minmax(0, 1.2fr) minmax(0, 1fr) 18px; gap: 16px; align-items: center; }
+    .us-prow__contact { display: flex; min-width: 0; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.3; color: var(--ink-2); }
+    .us-prow__email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .us-prow__phone { color: var(--muted); }
+    .us-prow__go { margin-left: 0; }
+    .us-pend { justify-self: end; }
+    .us-pedit { display: inline-flex; }
+  }
   .us-muted { color: var(--muted); }
   .us-why { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 
   /* the person sheet */
   .us-person__top { display: flex; align-items: center; gap: 12px; }
-  .us-facts { margin: 0; display: flex; flex-direction: column; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+  .us-person > * + * { margin-top: 12px; }
+  /* boxes INSIDE a sheet or panel (facts, Full access, access rows, the one-lock line) are static surface, never solid
+     white containers and never glass (no glass on glass): the sheet's own glass is the only blur */
+  .us-facts { margin: 0; display: flex; flex-direction: column; border-radius: 16px; background: var(--surface-bg-static); border: 1px solid var(--line); }
   .us-fact { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 12px 14px; }
   .us-fact + .us-fact { border-top: 1px solid var(--line); }
   .us-fact dt { font-size: 14px; color: var(--muted); }
   .us-fact dd { margin: 0; min-width: 0; font-size: 14px; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
   .us-fact dd .us-why { margin-top: 2px; }
+  /* narrow phones (box under 340 px, i.e. 360 and below): the label sits above its value, so an email is never split
+     mid-word by a 96 px label column */
+  .us-facts { container-type: inline-size; }
+  @container (max-width: 339.98px) {
+    .us-fact { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .us-fact dt { font-size: 13px; }
+  }
   .us-fact__lines { display: block; margin-top: 2px; color: var(--muted); white-space: pre-line; }
+  /* the Active fact carries its own switch (Activate / Deactivate without leaving the sheet) */
+  .us-fact--sw dd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .us-fact--sw .us-fact__state { min-width: 0; }
+  .us-fact--sw .us-why { display: block; margin-top: 2px; }
+  .us-fact--sw .us-sw { flex: none; min-width: 44px; min-height: 44px; justify-content: flex-end; }
+  /* the action rows reach 14 px into the sheet padding (their press/hover fill), so the icons sit on the same left
+     edge as the avatar row and the facts card */
+  .us-pacts { margin-left: -14px; margin-right: -14px; }
   .us-pacts .sheet-action[aria-disabled='true'] { cursor: not-allowed; color: var(--muted); }
   .us-pacts .sheet-action[aria-disabled='true'] .sheet-action__ic { background: var(--tile); color: var(--muted); }
   @media (hover: hover) { .us-pacts .sheet-action[aria-disabled='true']:hover { background: transparent; } }
@@ -123,21 +195,36 @@
   .us-trash .card__head { margin-bottom: 0; align-items: center; }
   .us-trash__body { margin-top: 14px; }
   .us-trash__note { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
-  .us-ttable { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
-  .us-ttable th { text-align: left; font: 600 13px/1.2 var(--font-text); color: var(--muted); padding: 8px 12px 10px 0; }
-  .us-ttable td { padding: 12px 12px 12px 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); vertical-align: middle; }
-  .us-ttable th:last-child, .us-ttable td:last-child { padding-right: 0; text-align: right; }
+  /* laptop: the Trash table IS a .us-table with the same column classes, stretched to the card edges like the Users
+     table, so Name, Email, Removed (under Last active) and Restore (under the actions) line up with the rows above */
+  .us-trash .us-ttable { width: calc(100% + 2 * var(--pad-card)); margin: 0 calc(-1 * var(--pad-card)); }
+  .us-trash .us-ttable th { padding-top: 6px; }
+  .us-trash .us-ttable thead td { border-top: 0; padding: 0; }
   .us-tcards { display: flex; flex-direction: column; }
   .us-tcard { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; }
   .us-tcard + .us-tcard { border-top: 1px solid var(--line); }
+  .us-tcard__main, .us-tcard__meta { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .us-tcard__av { display: none; }
   .us-tcard .btn { align-self: flex-start; min-height: 44px; }
   .us-tcard__email { font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    /* the same two grids as .us-pitem / .us-prow above (kept here, after the phone card rules, so they win) */
+    .us-tcard { display: grid; grid-template-columns: minmax(0, 1fr) 112px; align-items: center; gap: 8px; padding: 0; }
+    .us-tcard__main { display: grid; grid-template-columns: 44px minmax(0, 1.2fr) minmax(0, 1fr) 18px; gap: 16px; align-items: center;
+      margin-left: -8px; padding: 10px 8px; min-height: 64px; }
+    .us-tcard__av { display: inline-grid; }
+    .us-tcard__meta { gap: 4px; font-size: 14px; line-height: 1.3; }
+    .us-tcard .btn { justify-self: end; align-self: center; }
+    .us-tcard .us-why { grid-column: 1 / -1; margin: -6px 0 10px 52px; }
+  }
 
   /* ---------------- the add/edit panel and sheet */
   .us-form { display: flex; flex-direction: column; gap: 16px; }
-  .us-sheethead { display: flex; align-items: center; gap: 12px; }
-  .us-sheethead__lines { min-width: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
-  .us-sheethead__lines b { color: var(--ink-2); font-weight: 600; }
+  /* tablet + laptop Edit: one "Last active …" line under the role and email; the full lines are in its tooltip and in the
+     person sheet. The phone leaves it out, so the fields come first (live's Edit has no last-active block at all). */
+  .us-sublast { display: none; }
+  .us-sublast span { cursor: help; }
+  @media (min-width: 768px) { .us-sublast { display: block; } }
   .us-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .us-fields .us-span { grid-column: 1 / -1; }
   .us-pane { container-type: inline-size; }
@@ -150,41 +237,57 @@
   .us-check input:disabled { cursor: not-allowed; }
   .us-lock { margin: 2px 0 0 28px; font-size: 13px; line-height: 1.4; color: var(--muted); }
 
-  .us-acchead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-  .us-acchead__t { font: 600 16px/1.3 var(--font-text); color: var(--ink); }
-  .us-acchead__hint { margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--muted); }
-  .us-full { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+  /* the Access tab already names the section, so its head is one line: the hint and Reset all */
+  .us-acchead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; }
+  .us-acchead__hint { margin: 0; flex: 1 1 150px; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .us-acchead .btn { flex: none; }
+  /* what Full access includes: folded behind one line, open on demand */
+  .us-more { margin: 0 0 0 28px; }
+  /* a plain button (aria-expanded) with the chevron inline after the last word, so a wrapped question keeps its chevron
+     next to the text; the answer is a [hidden] paragraph, so nothing of it is laid out while it is closed */
+  .us-more__btn { display: block; width: fit-content; max-width: 100%; min-height: 32px; margin: 0; padding: 6px 0; border: 0; border-radius: 8px;
+    background: transparent; text-align: left; font: 600 13px/20px var(--font-text); color: var(--brand-text); cursor: pointer; }
+  .us-more__btn .ic { display: inline-block; width: 16px; height: 16px; margin-left: 4px; vertical-align: -3px; transition: transform var(--dur) ease; }
+  .us-more__btn[aria-expanded='true'] .ic { transform: rotate(180deg); }
+  .us-nobr { white-space: nowrap; }   /* the chevron never wraps onto a line of its own */
+  .us-more__btn:focus-visible { outline: none; box-shadow: var(--ring); }
+  @media (hover: hover) { .us-more__btn:hover { color: var(--brand-text-hover); text-decoration: underline; } }
+  .us-more__hint { margin: 2px 0 4px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .us-full { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--surface-bg-static); border: 1px solid var(--line); }
   .us-full .us-check { font-weight: 600; color: var(--ink); }
   .us-full .us-check.is-locked { color: var(--muted); }
   .us-full__hint { margin: 0 0 0 28px; font-size: 13px; line-height: 1.45; color: var(--muted); }
   .us-matrix { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
   @container (min-width: 500px) { .us-matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .us-mrow { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 6px 4px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); min-width: 0; }
-  .us-mrow.is-over { border-color: #F2C48A; }
+  .us-mrow { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 6px 4px 12px; border-radius: 12px; background: var(--surface-bg-static); border: 1px solid var(--line); min-width: 0; }
+  /* an overridden row is marked in NEUTRAL (a stronger edge + the word in ink): amber means DUE in look A, and live
+     prints "Overridden" as plain text */
+  .us-mrow.is-over { border-color: var(--line-2); }
   .us-mrow .us-check { flex: 1; min-width: 0; padding: 4px 0; min-height: 44px; align-items: center; }
   .us-mrow__text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .us-mrow__label { font-weight: 600; color: var(--ink); }
   .us-mrow .is-locked .us-mrow__label { color: var(--muted); }
   .us-mrow__cap { font-size: 12.5px; color: var(--muted); }
-  .us-mrow__cap b { color: var(--warn); font-weight: 600; }
+  .us-mrow__cap b { color: var(--ink-2); font-weight: 600; }
   .us-mrow__why { font-size: 12.5px; color: var(--muted); }
   .us-mrow .btn--icon { flex: none; }
   .us-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--warn-tint); color: #7A4A00; font-size: 14px; line-height: 1.45; }
   .us-note .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--warn); }
-  .us-commonlock { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); padding: 10px 12px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
+  .us-commonlock { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); padding: 10px 12px; border-radius: 12px; background: var(--surface-bg-static); border: 1px solid var(--line); }
   .us-commonlock .ic { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--muted); }
   .us-foot { display: flex; align-items: center; gap: 10px; width: 100%; }
   .us-foot__err { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--bad); }
-  /* sticky Details | Access tabs: a full-width glass band (same glass as the panel) from edge to edge of the panel body, so nothing
-     shows through above or below the pill while the form scrolls; a hairline appears under it once it is stuck.
-     top: -4px cancels the panel body's 4 px top padding (Chrome sticks to the padding's inner edge), so the band meets the head. */
-  .us-segwrap { position: sticky; top: -4px; z-index: 2; margin: 0 -24px; padding: 4px 24px 8px;
-    background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
-    border-bottom: 1px solid transparent; transition: border-color var(--dur) ease; }
-  .us-segwrap.is-stuck { border-bottom-color: rgba(15, 23, 42, .08); }
+  /* Details | Access tabs: their own fixed strip between the sheet head and the scrolling body (not a sticky band inside
+     the body), so the form scrolls UNDER the strip's bottom edge and nothing can show beside or under the pill, whatever
+     the sheet's glass is. A hairline appears under it once the body is scrolled. It paints NO fill and NO blur of its own:
+     the sheet's glass shows through (no glass on glass, G3). */
+  .us-tabbar { flex: none; padding: 0 24px 10px; border-bottom: 1px solid transparent; transition: border-color var(--dur) ease; }
+  .us-tabbar.is-stuck { border-bottom-color: var(--glass-hairline); }
 
   /* ---------------- hand-over */
   .us-ho > * + * { margin-top: 14px; }
+  /* a long name in the closed select ends in an ellipsis, never cut mid-word (the open list shows every option in full) */
+  .us-ho .select { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .us-hold > p + p { margin-top: 6px; }
   .us-hold { padding: 12px 14px; border-radius: 14px; background: var(--warn-tint); color: #7A4A00; font-size: 14px; line-height: 1.5; }
   .us-hold__t { font-weight: 700; color: #6A3F00; margin-bottom: 4px; }
@@ -198,7 +301,10 @@
 
   @media (max-width: 767.98px) {
     .us-count { min-height: 28px; font-size: 14px; }
-    .us-segwrap { margin: 0 -20px; padding: 4px 20px 8px; }
+    .us-tabbar { padding: 0 20px 10px; }
+    .us-more { margin-left: 32px; }
+    .us-more__btn { min-height: 44px; padding: 11px 0; font-size: 14px; line-height: 22px; }
+    .us-more__hint { font-size: 14px; }
     .us-dfoot .sheet-btn--ghost { flex: 0 0 auto; }
     .us-dfoot > .sheet-btn:not(.sheet-btn--ghost) { flex: 1; }
     .us-foot .btn--ghost { flex: 0 0 auto; }
@@ -207,7 +313,9 @@
     .us-foot__err { flex-basis: 100%; }
     .us-trash .card__head .btn { min-height: 44px; }
     .us-why { font-size: 14px; }
-    .us-lock, .us-full__hint, .us-acchead__hint, .us-sheethead__lines { font-size: 14px; }
+    .us-lock, .us-full__hint, .us-acchead__hint { font-size: 14px; }
+    /* the phone tick is 22 px + 10 px gap, so the hint and lock lines start under the label text, not 4 px left of it */
+    .us-lock, .us-full__hint { margin-left: 32px; }
     .us-mrow__cap, .us-mrow__why { font-size: 13px; }
     .us-pacts .sheet-action__sub { font-size: 14px; line-height: 1.4; }
   }
@@ -232,14 +340,14 @@
     </header>
 
     <div id="us-body" data-state-host data-skeleton="list"
-         data-empty-title="No users found" data-empty-text="Create a new user for your team" data-empty-action="+ New User"
+         data-empty-title="No users found" data-empty-text="Use New User to add your team."
          data-error-title="Could not load users" data-error-text="The server did not answer (502 Bad Gateway).">
       <section class="card us-list only-laptop" aria-label="Users">
         <table class="us-table">
           <thead>
             <tr>
               <th class="us-c-name" scope="col">Name</th>
-              <th class="us-c-email" scope="col">Email</th>
+              <th class="us-c-email" scope="col"><span class="us-th-wide">Email</span><span class="us-th-mid">Contact</span></th>
               <th class="us-c-phone" scope="col">Phone</th>
               <th class="us-c-tg" scope="col">Telegram</th>
               <th class="us-c-active" scope="col">Active</th>
@@ -444,23 +552,24 @@
     reset: '<svg class="ic ic--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>'
   };
   function avatar(u, lg) {
-    var cls = 'avatar' + (lg ? ' avatar--lg' : '') + (!u.is_active ? ' us-avatar--off' : u.role === 'owner' ? ' avatar--grey' : u.role === 'counsellor' ? ' avatar--good' : '');
+    var cls = 'avatar' + (lg ? ' avatar--lg' : '') + (!u.is_active ? ' us-avatar--off' : u.role === 'owner' ? ' avatar--grey' : u.role === 'counsellor' ? ' us-avatar--counsellor' : '');
     return '<span class="' + cls + '" aria-hidden="true">' + esc(D.fmt.initials(u.name)) + '</span>';
   }
   function roleBadge(u) {
     var c = choiceOf(u.role, u.permissions);
-    var cls = c === 'owner' ? 'badge--dark' : c === 'admin' ? 'badge--blue' : c === 'master_counsellor' ? 'badge--warn' : 'us-b-counsellor';
+    var cls = c === 'owner' ? 'badge--dark' : c === 'admin' ? 'badge--blue' : c === 'master_counsellor' ? 'badge--outline' : 'us-b-counsellor';
     return '<span class="badge ' + cls + '">' + CHOICE_LABEL[c] + '</span>';
   }
   function badges(u, plain) {
     var b = roleBadge(u);
     if (!u.is_active) b += '<span class="badge">Inactive</span>';
-    if (u.is_active && u.assignment_paused) b += '<span class="badge badge--warn">Away</span>';
+    if (u.is_active && u.assignment_paused) b += '<span class="badge">Away</span>';
     var a = accessBadge(u);
     /* plain: inside a row that is itself a button, so the access badges are words, not buttons */
-    if (plain) { if (a) b += '<span class="badge ' + (a === 'full' ? 'badge--good">Full access' : 'badge--warn">Custom access') + '</span>'; return '<span class="us-badges">' + b + '</span>'; }
-    if (a === 'full') b += '<button class="badge badge--good us-badgebtn" type="button" data-edit="' + u.id + '" data-tab="access" data-tip="Every section, Team live included">Full access</button>';
-    if (a === 'custom') b += '<button class="badge badge--warn us-badgebtn" type="button" data-edit="' + u.id + '" data-tab="access" data-tip="Open this person\'s Access">Custom access</button>';
+    if (plain) { if (a) b += '<span class="badge' + (a === 'full' ? ' badge--good">Full access' : '">Custom access') + '</span>'; return '<span class="us-badges">' + b + '</span>'; }
+    var hit = ' data-lc-ok="hit area 46 px tall via ::before (inset -10px 0)"';
+    if (a === 'full') b += '<button class="badge badge--good us-badgebtn" type="button" data-edit="' + u.id + '" data-tab="access" data-tip="Every section, Team live included"' + hit + '>Full access</button>';
+    if (a === 'custom') b += '<button class="badge us-badgebtn" type="button" data-edit="' + u.id + '" data-tab="access" data-tip="Open this person\'s Access"' + hit + '>Custom access</button>';
     return '<span class="us-badges">' + b + '</span>';
   }
   function tipAttr(t) { return t ? ' data-tip="' + esc(t) + '"' : ''; }
@@ -469,27 +578,33 @@
     return '<button class="btn btn--icon btn--ghost' + (tone ? ' ' + tone : '') + '" type="button" data-' + kind + '="' + u.id + '" aria-label="' + esc(label + ' — ' + u.name) + '"' +
       (dis ? ' aria-disabled="true"' : '') + ' data-tip="' + esc(dis ? block : label) + '">' + H.icon(icon) + '</button>';
   }
-  function activeSwitch(V, u, withLabel) {
+  /* cap: the switch's name "Active" printed under it (phone and tablet rows, where no column header names it) */
+  function activeSwitch(V, u, cap) {
     var block = activeBlock(V, u);
     var title = block || (u.is_active ? 'Deactivate' : 'Activate');
-    return '<label class="switch us-sw' + (block ? ' is-locked' : '') + '"' + tipAttr(title) + '>' +
+    return '<label class="switch us-sw' + (cap ? ' us-sw--cap' : '') + (block ? ' is-locked' : '') + '"' + tipAttr(title) + '>' +
       '<input type="checkbox" role="switch" data-active="' + u.id + '"' + (u.is_active ? ' checked' : '') + (block ? ' disabled' : '') +
-      (withLabel ? '' : ' aria-label="Active — ' + esc(u.name) + '"') + '>' + (withLabel ? '<span>Active</span>' : '') + '</label>';
+      ' aria-label="Active — ' + esc(u.name) + '">' + (cap ? '<span class="us-sw__cap" aria-hidden="true">Active</span>' : '') + '</label>';
   }
 
   function rowHTML(V, u) {
     var tg = u.telegram_chat_id
       ? '<span class="badge badge--good">' + H.icon('check') + 'Set</span>'
       : '<span class="us-dash" tabindex="0" data-tip="No Telegram chat ID set — alerts will not be delivered" aria-label="No Telegram chat ID set — alerts will not be delivered">—</span>';
+    var noTg = 'No Telegram chat ID set — alerts will not be delivered';
+    /* 1024-1279 only: phone and Telegram under the email (the Phone and Telegram columns are hidden there) */
+    var contact2 = '<span class="us-contact2"><span class="tabnum nowrap">' + (u.phone ? esc(D.fmt.phone(u.phone)) : 'No phone') + '</span>' +
+      (u.telegram_chat_id ? '<span class="us-tg is-set">' + H.icon('check') + 'Telegram</span>'
+        : '<span class="us-tg us-dash" tabindex="0" data-tip="' + noTg + '" aria-label="' + noTg + '">No Telegram</span>') + '</span>';
     var lt = lastTitle(u, V);
     var acts = iconBtn('edit', u, 'Edit user', 'edit', editBlock(V, u));
     if (V.isOwner) acts += iconBtn('pw', u, 'Set a new password', 'key', resetBlock(V, u));
     acts += iconBtn('remove', u, T.REMOVE, 'trash', removeBlock(V, u));
     return '<tr data-row="' + u.id + '">' +
       '<td><div class="us-who">' + avatar(u) + '<div class="us-who__text"><span class="us-who__name us-ell" title="' + esc(u.name) + '">' + esc(u.name) + '</span>' + badges(u) + '</div></div></td>' +
-      '<td><span class="us-ell" title="' + esc(u.email) + '">' + esc(u.email) + '</span></td>' +
-      '<td class="tabnum nowrap">' + (u.phone ? esc(D.fmt.phone(u.phone)) : '<span class="us-muted">—</span>') + '</td>' +
-      '<td>' + tg + '</td>' +
+      '<td><span class="us-ell" title="' + esc(u.email) + '">' + esc(u.email) + '</span>' + contact2 + '</td>' +
+      '<td class="us-c-phone tabnum nowrap">' + (u.phone ? esc(D.fmt.phone(u.phone)) : '<span class="us-muted">—</span>') + '</td>' +
+      '<td class="us-c-tg">' + tg + '</td>' +
       '<td><div class="us-mid">' + activeSwitch(V, u, false) + '</div></td>' +
       '<td><span class="us-last' + (isSelf(u, V) ? ' is-now' : '') + '"' + (lt ? ' tabindex="0"' + tipAttr(lt) : '') + '>' + esc(lastCell(u, V)) + '</span></td>' +
       '<td><div class="us-acts">' + acts + '</div></td>' +
@@ -500,8 +615,14 @@
     return '<li class="us-pitem" data-person-row="' + u.id + '">' +
       '<button class="us-prow" type="button" data-person="' + u.id + '" aria-label="' + esc(u.name + ' — open details and actions') + '">' + avatar(u, true) +
         '<span class="us-prow__text"><span class="us-prow__name">' + esc(u.name) + '</span>' + badges(u, true) +
-        '<span class="us-prow__last' + (isSelf(u, V) ? ' is-now' : '') + '">' + esc(lastCardLine(u, V)) + '</span></span></button>' +
-      activeSwitch(V, u, false) +
+        '<span class="us-prow__last' + (isSelf(u, V) ? ' is-now' : '') + '">' + esc(lastCardLine(u, V)) + '</span></span>' +
+        /* tablet only (768-1023): email and phone in their own column; the full address is in the person sheet */
+        '<span class="us-prow__contact"><span class="us-prow__email" data-full="' + esc(u.email) + '">' + esc(u.email) + '</span><span class="us-prow__phone tabnum">' +
+          (u.phone ? esc(D.fmt.phone(u.phone)) : 'No phone') + '</span>' +
+          (u.telegram_chat_id ? '<span class="us-tg is-set">' + H.icon('check') + 'Telegram</span>' : '<span class="us-tg us-prow__phone">No Telegram</span>') + '</span>' +
+        '<span class="us-prow__go" aria-hidden="true">' + H.icon('chevron-right') + '</span></button>' +
+      /* tablet only (768-1023): Edit in one tap, as on the laptop row (a lock says why in a toast, as the sheet would) */
+      '<span class="us-pend">' + iconBtn('edit', u, 'Edit user', 'edit', editBlock(V, u), 'us-pedit') + activeSwitch(V, u, true) + '</span>' +
     '</li>';
   }
 
@@ -511,23 +632,33 @@
     var lt = lastTitle(u, V), ab = activeBlock(V, u);
     var tg = u.telegram_chat_id ? '<span class="badge badge--good">' + H.icon('check') + 'Set</span>' : '<span class="us-muted">No Telegram chat ID set — alerts will not be delivered</span>';
     function fact(k, v) { return '<div class="us-fact"><dt>' + k + '</dt><dd>' + v + '</dd></div>'; }
+    /* one lock for everything (an admin looking at the owner): said once above the actions, not under each of them */
+    var eb = editBlock(V, u), pb = V.isOwner ? resetBlock(V, u) : undefined, rb = removeBlock(V, u);
+    var blocks = [eb, rb, ab].concat(V.isOwner ? [pb] : []);
+    var common = blocks.every(function (b) { return b && b === blocks[0]; }) ? blocks[0] : null;
     function act(kind, label, icon, block, sub, tone) {
-      return '<li><button class="sheet-action' + (tone ? ' sheet-action--' + tone : '') + '" type="button" data-pact="' + kind + '"' + (block ? ' aria-disabled="true"' : '') + '>' +
-        '<span class="sheet-action__ic">' + H.icon(icon) + '</span><span>' + esc(label) + ((block || sub) ? '<span class="sheet-action__sub">' + esc(block || sub) + '</span>' : '') + '</span></button></li>';
+      var line = common ? '' : (block || sub);
+      return '<li><button class="sheet-action' + (tone ? ' sheet-action--' + tone : '') + '" type="button" data-pact="' + kind + '"' + (block ? ' aria-disabled="true"' : '') +
+        (block && common ? ' aria-describedby="us-plock"' : '') + '>' +
+        '<span class="sheet-action__ic">' + H.icon(icon) + '</span><span>' + esc(label) + (line ? '<span class="sheet-action__sub">' + esc(line) + '</span>' : '') + '</span></button></li>';
     }
+    /* the actions come first (what the row was tapped for: Edit is one more tap), the facts follow for reference */
     return '<div class="us-person__top">' + avatar(u, true) + badges(u) + '</div>' +
+      (common ? '<p class="us-commonlock" id="us-plock">' + H.icon('lock') + '<span>' + esc(common) + '</span></p>' : '') +
+      '<ul class="sheet-actions us-pacts">' +
+        act('edit', 'Edit', 'edit', eb, 'Details and access') +
+        (V.isOwner ? act('pw', 'Reset password', 'key', pb, '') : '') +
+        act('remove', 'Remove', 'trash', rb, 'Their leads move to somebody else first', rb ? '' : 'bad') +
+      '</ul>' +
       '<dl class="us-facts">' +
         fact('Email', esc(u.email)) +
         fact('Phone', u.phone ? '<span class="tabnum">' + esc(D.fmt.phone(u.phone)) + '</span>' : '<span class="us-muted">—</span>') +
         fact('Telegram', tg) +
-        fact('Active', (u.is_active ? 'Active — can sign in' : 'Inactive — cannot sign in') + (ab ? '<p class="us-why">' + esc(ab) + '</p>' : '')) +
+        /* the Active row carries the switch itself: Activate / Deactivate from here, with the same lock reasons */
+        '<div class="us-fact us-fact--sw"><dt>Active</dt><dd><span class="us-fact__state">' + (u.is_active ? 'Active — can sign in' : 'Inactive — cannot sign in') +
+          (ab && !common ? '<span class="us-why">' + esc(ab) + '</span>' : '') + '</span>' + activeSwitch(V, u, false) + '</dd></div>' +
         fact('Last active', '<b class="' + (isSelf(u, V) ? 'us-prow__last is-now' : '') + '">' + esc(lastCell(u, V)) + '</b>' + (lt ? '<span class="us-fact__lines">' + esc(lt) + '</span>' : '')) +
-      '</dl>' +
-      '<ul class="sheet-actions us-pacts">' +
-        act('edit', 'Edit', 'edit', editBlock(V, u), 'Details and access') +
-        (V.isOwner ? act('pw', 'Reset password', 'key', resetBlock(V, u), '') : '') +
-        act('remove', 'Remove', 'trash', removeBlock(V, u), 'Their leads move to somebody else first', removeBlock(V, u) ? '' : 'bad') +
-      '</ul>';
+      '</dl>';
   }
   function openPerson(id) {
     var u = byId(id); if (!u) return;
@@ -585,17 +716,27 @@
       return '<button class="btn btn--sm" type="button" data-restore="' + u.id + '"' + (lock ? ' aria-disabled="true"' : '') +
         ' data-tip="' + esc(lock || 'Put this person back — they return switched off') + '" aria-label="Restore ' + esc(u.name) + '">' + H.icon('undo', 'ic--sm') + '<span>Restore</span></button>';
     }
+    /* laptop: the same seven columns as the Users table (role badge under the name, Removed under Last active, Restore
+       under the actions; Phone, Telegram and Active stay empty), so the two stacked tables read as one grid */
     body.innerHTML =
-      '<table class="us-ttable only-laptop"><thead><tr><th scope="col">Name</th><th scope="col" style="width:30%">Email</th><th scope="col" style="width:150px">Role</th><th scope="col" style="width:140px">Removed</th><th scope="col" style="width:130px"><span class="sr-only">Restore</span></th></tr></thead><tbody>' +
+      '<table class="us-table us-ttable only-laptop"><thead><tr><th class="us-c-name" scope="col">Name</th><th class="us-c-email" scope="col">Email</th>' +
+        '<td class="us-c-phone"></td><td class="us-c-tg"></td><td class="us-c-active"></td><th class="us-c-last" scope="col">Removed</th>' +
+        '<th class="us-c-acts" scope="col"><span class="sr-only">Restore</span></th></tr></thead><tbody>' +
       rows.map(function (u) {
-        return '<tr><td><span class="us-who__name us-ell" title="' + esc(u.name) + '">' + esc(u.name) + '</span></td><td><span class="us-ell" title="' + esc(u.email) + '">' + esc(u.email) + '</span></td>' +
-          '<td>' + roleBadge(u) + '</td><td><span class="us-last" tabindex="0" data-tip="' + esc(fmtDateTime(u.deleted_at)) + '">' + esc(timeAgo(u.deleted_at)) + '</span></td><td>' + restoreBtn(u) + '</td></tr>';
+        return '<tr><td><div class="us-who">' + avatar(u) + '<div class="us-who__text"><span class="us-who__name us-ell" title="' + esc(u.name) + '">' + esc(u.name) + '</span>' +
+            '<span class="us-badges">' + roleBadge(u) + '</span></div></div></td>' +
+          '<td><span class="us-ell" title="' + esc(u.email) + '">' + esc(u.email) + '</span></td><td class="us-c-phone"></td><td class="us-c-tg"></td><td></td>' +
+          '<td><span class="us-last" tabindex="0" data-tip="' + esc(fmtDateTime(u.deleted_at)) + '">' + esc(timeAgo(u.deleted_at)) + '</span></td>' +
+          '<td><div class="us-acts">' + restoreBtn(u) + '</div></td></tr>';
       }).join('') + '</tbody></table>' +
+      /* phone: a stacked card per person; tablet (768-1023): one row on the person-row grid (avatar | name + role |
+         email + removed | Restore in the end column) */
       '<div class="us-tcards only-small">' + rows.map(function (u) {
         var lock = reactivateLock(V, u);
-        return '<div class="us-tcard"><div class="us-badges"><span class="us-who__name">' + esc(u.name) + '</span>' + roleBadge(u) + '</div>' +
-          '<span class="us-tcard__email">' + esc(u.email) + '</span><span class="us-muted">Removed ' + esc(timeAgo(u.deleted_at)) + '</span>' + restoreBtn(u) +
-          (lock ? '<p class="us-why">' + esc(lock) + '</p>' : '') + '</div>';
+        return '<div class="us-tcard"><div class="us-tcard__main"><span class="us-tcard__av">' + avatar(u, true) + '</span>' +
+          '<div class="us-badges"><span class="us-who__name">' + esc(u.name) + '</span>' + roleBadge(u) + '</div>' +
+          '<div class="us-tcard__meta"><span class="us-tcard__email">' + esc(u.email) + '</span><span class="us-muted">Removed ' + esc(timeAgo(u.deleted_at)) + '</span></div></div>' +
+          restoreBtn(u) + (lock ? '<p class="us-why">' + esc(lock) + '</p>' : '') + '</div>';
       }).join('') + '</div>';
   }
   function toggleTrash() {
@@ -677,8 +818,9 @@
           h += '<div class="field"><label class="field__label" for="us-ho-to">Move their ' + plural(p.open, 'open lead', 'open leads') + ' to</label>' +
             '<select class="select" id="us-ho-to" data-ho-to aria-describedby="us-ho-hint"><option value="">Choose who takes over…</option>' +
             candidates(u).map(function (c) { return '<option value="' + c.id + '"' + (String(c.id) === st.choice ? ' selected' : '') + '>' + esc(c.name) + ' (' + CHOICE_LABEL[c.role] + ')</option>'; }).join('') +
-            '<option value="none"' + (st.choice === 'none' ? ' selected' : '') + '>Nobody — put them in the Unassigned queue</option></select>' +
-            '<p class="field__hint" id="us-ho-hint">Leads already at Admission or Lost are left exactly where they are.</p></div>';
+            '<option value="none"' + (st.choice === 'none' ? ' selected' : '') + '>Nobody (Unassigned queue)</option></select>' +
+            '<p class="field__hint" id="us-ho-hint">' + (st.choice === 'none' ? 'Their leads wait in the Unassigned queue until somebody takes them. ' : '') +
+            'Leads already at Admission or Lost are left exactly where they are.</p></div>';
         }
       }
       var why = goBlock();
@@ -764,8 +906,23 @@
         '<button class="btn btn--primary" type="button" data-save>' + (u ? 'Save changes' : 'Create user') + '</button></div>',
       onClose: function () { F = null; }
     });
+    /* the Details | Access tabs get their own strip between the head and the scrolling body */
+    F.bar = document.createElement('div'); F.bar.className = 'us-tabbar';
+    F.api.panel.insertBefore(F.bar, F.api.body);
+    /* tablet + laptop: one "Last active …" line under the sub; its tooltip holds the full lines (phone: left out) */
+    if (u) {
+      var V0 = viewer(), lt = lastTitle(u, V0), titles = F.api.el.querySelector('.sheet-titles');
+      if (titles) {
+        var p = document.createElement('p'); p.className = 'sheet-sub us-sublast';
+        p.innerHTML = '<span' + (lt ? ' tabindex="0"' + tipAttr(lt) : '') + '>' + esc(lastCardLine(u, V0)) + '</span>';
+        titles.appendChild(p);
+      }
+    }
     F.api.body.addEventListener('scroll', stuck, { passive: true });
     paintForm(true);
+    /* Edit opens on its tab strip: the selected tab takes the first focus (New user keeps the Name field's autofocus).
+       Without it the sheet focused the "Last active …" line in the head, and its tooltip covered the tabs. */
+    if (u) { var selTab = F.bar.querySelector('[aria-selected="true"]'); if (selTab) selTab.setAttribute('autofocus', ''); }
   }
 
   /* everything the Access section decides, from the live form (Users.tsx:440-640) */
@@ -860,14 +1017,18 @@
 
   function accessHTML(V, A) {
     var f = F.f;
-    var hint = A.ownerTarget ? T.OWNER_ACCESS : 'Turn a section on or off. Untouched rows follow the role default.';
+    /* no "Access" title: the tab above already names it. One short hint and Reset all on one line. */
+    var hint = A.ownerTarget ? T.OWNER_ACCESS : 'Rows follow the role default';
     var resetDis = A.ownerTarget || !A.hasOver || !!A.tl.rows || !!A.resetAllLock;
     var resetWhy = A.ownerTarget ? T.OWNER_ACCESS : A.tl.rows ? A.tl.rows : A.resetAllLock ? A.resetAllLock : !A.hasOver ? 'Nothing to reset — every section follows the role default' : 'Clear every override — all sections follow the role default';
-    var h = '<div class="us-acchead"><div><p class="us-acchead__t">Access</p><p class="us-acchead__hint">' + esc(hint) + '</p></div>' +
+    var h = '<div class="us-acchead"><p class="us-acchead__hint">' + esc(hint) + '</p>' +
       '<button class="btn btn--ghost btn--sm" type="button" data-resetall' + (resetDis ? ' aria-disabled="true"' : '') + ' data-tip="' + esc(resetWhy) + '">Reset all</button></div>';
     if (!A.ownerTarget) {
+      /* what Full access includes is folded behind one line (it stays open across repaints once opened) */
       h += '<div class="us-full">' + check({ label: 'Full access (same as owner)', checked: A.full, lock: A.fullLock, attrs: 'data-fullaccess' }) +
-        '<p class="us-full__hint">' + esc(T.FULL_HINT) + '</p></div>';
+        '<div class="us-more"><button class="us-more__btn" type="button" data-fullmore aria-controls="us-fullhint" aria-expanded="' + !!F.fullOpen + '">' +
+          'What does Full access <span class="us-nobr">include?' + H.icon('chevron-down') + '</span></button>' +
+        '<p class="us-more__hint" id="us-fullhint"' + (F.fullOpen ? '' : ' hidden') + '>' + esc(T.FULL_HINT) + '</p></div></div>';
     }
     /* one shared lock (owner target, Full access target) is said once, not on every row */
     var common = A.ownerTarget ? null : A.tl.rows || null;
@@ -892,24 +1053,17 @@
     return h;
   }
 
-  function lastLinesHTML(V) {
-    if (F.mode !== 'edit') return '';
-    var u = F.user, lt = lastTitle(u, V);
-    return '<div class="us-sheethead">' + avatar(u, true) + '<div class="us-sheethead__lines"><b>' + esc(lastCardLine(u, V)) + '</b>' +
-      (lt ? '<br>' + esc(lt).split('\n').join('<br>') : '') + '</div></div>';
-  }
-
   function paintForm(first) {
     if (!F) return;
     var V = viewer(), A = access(V), host = F.api.el.querySelector('[data-form]');
     var keep = document.activeElement && host.contains(document.activeElement) ? document.activeElement.getAttribute('data-f') || document.activeElement.getAttribute('data-mod') : null;
     var scrollY = F.api.body.scrollTop;
     var n = A.overrideCount;
-    host.innerHTML = lastLinesHTML(V) +
-      '<div class="us-segwrap"><div class="seg seg--block" role="tablist" aria-label="Details or access">' +
+    F.bar.innerHTML = '<div class="seg seg--block" role="tablist" aria-label="Details or access">' +
         '<button type="button" role="tab" id="us-tab-details" aria-controls="us-pane-details" data-tab-go="details" aria-selected="' + (F.tab === 'details') + '"' + (F.tab === 'details' ? '' : ' tabindex="-1"') + '>Details</button>' +
         '<button type="button" role="tab" id="us-tab-access" aria-controls="us-pane-access" data-tab-go="access" aria-selected="' + (F.tab === 'access') + '"' + (F.tab === 'access' ? '' : ' tabindex="-1"') + '>Access' + (n ? ' (' + n + ')' : '') + '</button>' +
-      '</div></div>' +
+      '</div>';
+    host.innerHTML =
       '<div class="us-pane us-form" id="us-pane-details" role="tabpanel" aria-labelledby="us-tab-details"' + (F.tab === 'details' ? '' : ' hidden') + '>' + detailsHTML(V, A) + '</div>' +
       '<div class="us-pane us-form" id="us-pane-access" role="tabpanel" aria-labelledby="us-tab-access"' + (F.tab === 'access' ? '' : ' hidden') + '>' + accessHTML(V, A) + '</div>';
     stuck();
@@ -921,11 +1075,16 @@
     }
   }
 
-  /* the hairline under the sticky tabs shows only once content scrolls beneath them */
+  /* the hairline under the tab strip shows only once the form has scrolled beneath it */
   function stuck() {
-    if (!F) return;
-    var w = F.api.el.querySelector('.us-segwrap'); if (!w) return;
-    w.classList.toggle('is-stuck', F.api.body.scrollTop > 0 && w.getBoundingClientRect().top - F.api.body.getBoundingClientRect().top < 1);
+    if (!F || !F.bar) return;
+    F.bar.classList.toggle('is-stuck', F.api.body.scrollTop > 0);
+  }
+  /* "What does Full access include?" opens in place and stays open across repaints (F.fullOpen) */
+  function toggleFullMore(b) {
+    F.fullOpen = !F.fullOpen;
+    b.setAttribute('aria-expanded', F.fullOpen ? 'true' : 'false');
+    var hint = document.getElementById('us-fullhint'); if (hint) hint.hidden = !F.fullOpen;
   }
 
   function validate() {
@@ -1029,13 +1188,14 @@
     if ((b = e.target.closest('[data-new]'))) { openForm(null); return; }
     if ((b = e.target.closest('[data-state-action]'))) { openForm(null); return; }
     if ((b = e.target.closest('[data-person]'))) { openPerson(+b.getAttribute('data-person')); return; }
-    if ((b = e.target.closest('[data-edit]'))) { var eid = +b.getAttribute('data-edit'), etab = b.getAttribute('data-tab'); if (!off(b)) fromPerson(function () { openForm(eid, etab); }); else if (H.isPhone()) H.toast(b.getAttribute('data-tip') || editBlock(viewer(), byId(eid))); return; }
+    if ((b = e.target.closest('[data-edit]'))) { var eid = +b.getAttribute('data-edit'), etab = b.getAttribute('data-tab'); if (!off(b)) fromPerson(function () { openForm(eid, etab); }); else if (H.isPhone() || !window.matchMedia('(hover: hover)').matches) H.toast(b.getAttribute('data-tip') || editBlock(viewer(), byId(eid))); return; }
     if ((b = e.target.closest('[data-pw]'))) { if (!off(b)) openPassword(+b.getAttribute('data-pw')); return; }
     if ((b = e.target.closest('[data-remove]'))) { if (!off(b)) openHandover(+b.getAttribute('data-remove'), 'remove'); return; }
     if ((b = e.target.closest('[data-restore]'))) { if (!off(b)) restore(+b.getAttribute('data-restore')); return; }
     if (e.target.closest('#us-trash-btn')) { toggleTrash(); return; }
     if (!F || !e.target.closest('#us-form')) return;
     if ((b = e.target.closest('[data-save]'))) { save(); return; }
+    if ((b = e.target.closest('[data-fullmore]'))) { toggleFullMore(b); return; }
     if ((b = e.target.closest('[data-tab-go]'))) { F.tab = b.getAttribute('data-tab-go'); paintForm(); var t = F.api.el.querySelector('[data-tab-go="' + F.tab + '"]'); if (t) t.focus(); return; }
     if ((b = e.target.closest('[data-modreset]'))) { var r = copy(F.f.permissions); delete r[b.getAttribute('data-modreset')]; F.f.permissions = r; paintForm(); return; }
     if ((b = e.target.closest('[data-resetall]'))) { if (!off(b)) { F.f.permissions = afterResetAll(F.f.permissions, viewer().isOwner); paintForm(); } return; }

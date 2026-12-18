@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,8 +18,13 @@
 <script src="assets/app.js"></script>
 <style>
   /* New lead (live: the "New Lead" modal on Leads, web/src/pages/Leads.tsx:2780-3080 and 5647-5925).
-     Laptop (>= 1024): the Leads list sits dimmed behind, the form is a glass side sheet at the right (560 px).
-     Tablet (768-1023): the same sheet, full width, without the list behind.
+     Laptop (>= 1180): the Leads list sits dimmed behind, the form is an opaque side sheet at the right (800 px), three
+     short fields a row, so the closed form fits a 768 px tall window with "More details" in view.
+     Look A (Aurora glass): the sheet is the OPAQUE twin of the static surface with the glass edge and shadow and a faint
+     blue head wash (a lead = blue); it never live-blurs (G3), only the phone's fixed Create bar is chrome glass.
+     Tablet and narrow laptop (768-1179): the same sheet, full width, without the list behind (a list sliver of
+     60-300 px would only be clutter); three fields a row from 900 px, two below that.
+     From 768 the sheet hugs its form up to the window height; only its body scrolls.
      Phone (< 768): a full-screen form in one column; the shell's app bar shows ✕ and "New lead" only,
      and Cancel · Create lead sit in a sticky glass bar above the safe area (no tab bar).
      After Create the new lead opens (lead.html?id=<new id>, as live); data.js replays this tab's hand-off there. */
@@ -30,27 +35,36 @@
   .nl-behind { display: none; }
   @media (min-width: 768px) {
     html.nl-page .b-main { padding-bottom: 24px; }
-    .nl-stage { height: max(520px, calc(100dvh - var(--nl-top, 132px) - 24px)); }
+    /* --nl-h: the room left under the crumb. The sheet HUGS its form up to that height (then only its body scrolls),
+       so a short form never sits in a tall empty panel (980 x 1800 "Desktop site", 1920 x 1080). */
+    .nl-stage { --nl-h: max(520px, calc(100dvh - var(--nl-top, 132px) - 24px)); }
     .nl-sheet {
-      justify-self: end; align-self: stretch; width: 100%; height: 100%; display: flex; flex-direction: column; min-height: 0;
-      border-radius: var(--r-card); background: var(--glass-bg-strong);
-      -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+      justify-self: end; align-self: start; width: 100%; max-height: var(--nl-h); display: flex; flex-direction: column; min-height: 0;
+      position: relative; z-index: 1;   /* paint above .nl-behind: its opacity makes it a stacking context, which (without
+                                           the old backdrop-filter on this sheet) would otherwise paint over the form */
+      /* G3: a big form panel never blurs live (it was 34-75% of the screen). It sits over the dimmed Leads list, so it is
+         the OPAQUE twin of the static surface: the translucent one let that list's text show legibly under the fields.
+         Set through --card-surface, so the head wash (class wash--leads) fades into this same fill. */
+      --card-surface: var(--surface-static-solid);
+      border-radius: var(--r-card); background: var(--card-surface);
       border: 1px solid var(--glass-border);
-      box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow), 0 24px 60px rgba(15, 23, 42, .14);
-      --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); --brand-text-hover: var(--glass-brand-text-hover);
+      box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow), 0 24px 60px rgba(16, 42, 94, .14);
     }
   }
-  @media (min-width: 1024px) {
-    .nl-sheet { width: min(560px, 100%); }
+  @media (min-width: 1180px) {
+    .nl-stage { height: var(--nl-h); }   /* the dimmed list behind fills the room; the sheet floats over it */
+    .nl-sheet { width: min(800px, 100%); }
+    /* .45, not .5: decoration only (inert, aria-hidden), so it must read as BACKGROUND. At .5 the rows just under the
+       sheet's drop shadow measured like live text short of AA (4.24-4.37:1, tools/contrast.mjs counts text from .5) */
     .nl-behind {
-      display: block; height: 100%; overflow: hidden; pointer-events: none; user-select: none; opacity: .5;
+      display: block; height: 100%; overflow: hidden; pointer-events: none; user-select: none; opacity: .45;
       -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent);
     }
   }
   @media (prefers-reduced-transparency: reduce) { .nl-behind { opacity: .35; } }
 
-  /* the dimmed Leads list (decoration only: inert and hidden from assistive tech) */
-  .nl-behind .b-head { margin-top: 6px; }
+  /* the dimmed Leads list (decoration only: inert and hidden from assistive tech; no heading of its own, the
+     breadcrumb already says Leads / New lead and the sheet's title is the one heading) */
   .nl-list { padding: 8px 0; }
   .nl-lrow { display: grid; grid-template-columns: 40px minmax(140px, 1.4fr) 150px minmax(110px, 1fr) 128px; align-items: center; gap: 14px;
     padding: 12px var(--pad-card); border-top: 1px solid var(--line); }
@@ -61,19 +75,20 @@
   /* ---------- sheet parts ---------- */
   .nl-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 18px 16px 14px 28px; border-bottom: 1px solid transparent; transition: border-color var(--dur) ease; }
   /* a hairline under the header only while the body is scrolled (matches the footer's top line) */
-  .nl-sheet.is-scrolled .nl-head { border-bottom-color: rgba(15, 23, 42, .08); }
+  .nl-sheet.is-scrolled .nl-head { border-bottom-color: var(--line); }
   .nl-head__text { flex: 1; min-width: 0; }
   .nl-title { font: 500 28px/1.15 var(--font-title); letter-spacing: -.02em; color: var(--ink); }
   .nl-title:focus { outline: none; }
   .nl-x { flex: none; }
   .nl-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 28px 24px; }
-  .nl-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 28px 18px; border-top: 1px solid rgba(15, 23, 42, .08); }
+  .nl-foot { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 28px 18px; border-top: 1px solid var(--line); }
 
   /* ---------- the form ---------- */
   .nl-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
   .nl-full { grid-column: 1 / -1; }
   .nl-more[hidden] { display: none; }
-  .nl-paste .textarea { min-height: 0; resize: vertical; }
+  /* two rows empty; grows with a pasted message (fitPaste) up to seven lines, then scrolls */
+  .nl-paste .textarea { min-height: 0; resize: vertical; max-height: calc(7lh + 22px); }
   .nl-paste .field__hint { color: var(--warn); font-weight: 600; }
   .nl-toggle { justify-self: start; margin-left: -13px; padding: 0 12px; }   /* -(12 px padding + 1 px border): the label text starts on the field column */
   .nl-toggle .ic { transition: transform var(--dur) ease; }
@@ -81,11 +96,12 @@
   .field__err[hidden] { display: none; }
   .nl-sheet .field__err { align-items: flex-start; line-height: 1.4; }
   .field__err .ic { width: 16px; height: 16px; flex: none; margin-top: 1px; }
-  .nl-sep { grid-column: 1 / -1; height: 1px; background: rgba(15, 23, 42, .08); }
+  .nl-sep { grid-column: 1 / -1; height: 1px; background: var(--line); }
 
   /* Follow-up: the same quick times as Calling, Lead and Follow-ups; the date and time boxes only after "Pick date & time" */
   .nl-fu-chips .chip > .ic { width: 16px; height: 16px; }
-  .nl-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 4px; }
+  /* Date | Time side by side while each box has room for "12/12/2026" and its icon; one under the other below that (<= 360 px phones) */
+  .nl-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(184px, 1fr)); gap: 12px; margin-top: 4px; }
   .nl-pick[hidden] { display: none; }
   .nl-chosen { display: flex; align-items: center; gap: 8px; margin: 2px 0 0; font-size: var(--fs-body); color: var(--ink); }
   .nl-chosen[hidden] { display: none; }
@@ -93,14 +109,14 @@
 
   /* duplicate warning (live: yellow box under Phone and Email) */
   .nl-dup:empty { display: none; }
-  .nl-dupbox { border-radius: var(--r-tile); background: var(--warn-tint); border: 1px solid rgba(147, 84, 0, .28); padding: 14px 16px 12px; color: var(--ink); }
+  .nl-dupbox { border-radius: var(--r-tile); background: var(--warn-tint); border: 1px solid color-mix(in srgb, var(--warn) 28%, transparent); padding: 14px 16px 12px; color: var(--ink); }
   .nl-dupbox__t { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--warn); }
   .nl-dupbox__t .ic { width: 18px; height: 18px; flex: none; }
   .nl-dupbox__x { margin-top: 4px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink); }
   .nl-dupbox__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .nl-dupbox .check { margin-top: 8px; color: var(--ink); }
+  .nl-dupbox .check { margin-top: 8px; }
   .nl-dupbox.is-flash { animation: nl-flash .6s ease 2; }
-  @keyframes nl-flash { 50% { box-shadow: 0 0 0 4px rgba(147, 84, 0, .22); } }
+  @keyframes nl-flash { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 22%, transparent); } }
   @media (prefers-reduced-motion: reduce) { .nl-dupbox.is-flash { animation: none; } }
 
   /* success panel */
@@ -111,23 +127,42 @@
   .nl-done__t { margin-top: 16px; font: 500 24px/1.2 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
   .nl-done__t:focus { outline: none; }
   .nl-done__s { margin-top: 6px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
-  .nl-done__dl { align-self: stretch; margin-top: 20px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0; border-top: 1px solid rgba(15, 23, 42, .08); }
-  .nl-done__dl dt, .nl-done__dl dd { padding: 12px 0; border-bottom: 1px solid rgba(15, 23, 42, .08); font-size: var(--fs-body); }
+  .nl-done__dl { align-self: stretch; margin-top: 20px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0; border-top: 1px solid var(--line); }
+  .nl-done__dl dt, .nl-done__dl dd { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-body); }
   .nl-done__dl dt { color: var(--muted); padding-right: 20px; }   /* no column gap, so each row's divider is one unbroken line */
   .nl-done__dl dd { margin: 0; color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+  .nl-nw { white-space: nowrap; }   /* a lead code or "(auto-assigned)" never breaks at its hyphen */
 
   /* toasts sit over the sheet, just above its footer (laptop/tablet) */
   @media (min-width: 768px) { html.nl-page .toasts { left: var(--nl-tx, 50%); bottom: var(--nl-tb, 24px); max-width: min(520px, calc(100vw - 24px)); } }
 
-  /* ---------- tablet ---------- */
-  @media (min-width: 768px) and (max-width: 1023.98px) { .nl-stage { margin-top: 12px; } .nl-sheet { width: 100%; } }   /* clear of the 36 px crumb link */
+  /* ---------- tablet and narrow laptop ---------- */
+  @media (min-width: 768px) and (max-width: 1179.98px) { .nl-stage { margin-top: 12px; } .nl-sheet { width: 100%; } }   /* clear of the 36 px crumb link */
+  /* "Desktop site" on a phone (~980 px), wide tablets and every laptop: the form has room for three short fields a
+     row, so Name · Phone · Email and the extra details sit three across instead of a long two-column stack of
+     over-wide boxes (the closed form is ~400 px: it fits a 768 px tall laptop window without scrolling) */
+  @media (min-width: 900px) {
+    .nl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #nl-form > .nl-grid > .field[data-f="name"] { grid-column: auto; }
+  }
+  /* no holes in More details: a counsellor has no "Assigned to", so Enquiry date takes its cell too (3 across: the
+     rest of the row; 2 across: the whole row) */
+  @media (min-width: 768px) {
+    #nl-assigned-field[hidden] + .field[data-f="enquiry_date"] { grid-column: span 2; }
+  }
+  /* 2 across (768-899): the referral trio leaves Referral email alone, so it takes the whole row */
+  @media (min-width: 768px) and (max-width: 899.98px) {
+    .nl-more > .field[data-f="referral_email"] { grid-column: 1 / -1; }
+  }
 
   /* ---------- phone ---------- */
   @media (max-width: 767.98px) {
     html.nl-page.b-notabs { --shell-bottom: calc(72px + var(--safe-b)); }
     /* scrollIntoView / focus() land between the glass app bar and the sticky Create bar, never under them */
     html.nl-page { scroll-padding-top: calc(var(--appbar-h) + var(--safe-t) + 12px); scroll-padding-bottom: calc(var(--shell-bottom) + 12px); }
-    .nl-sheet { background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow-card); margin-top: 8px; }
+    /* a card in the page flow over the aurora: the static surface + its edge stack, like every phone .card (no blur) */
+    .nl-sheet { --card-surface: var(--surface-bg-static); background: var(--card-surface); border-radius: var(--r-card);
+      box-shadow: var(--surface-edge), var(--surface-hairline), var(--shadow-card); margin-top: 8px; }
     .nl-head { padding: 0; border: 0; }
     .nl-head .nl-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .nl-x { display: none; }
@@ -140,28 +175,30 @@
     .nl-foot {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bar); justify-content: stretch; gap: 10px;
       padding: 12px 16px calc(12px + var(--safe-b));
-      background: var(--chrome-bg, var(--glass-bg-strong)); -webkit-backdrop-filter: var(--chrome-filter, var(--glass-filter)); backdrop-filter: var(--chrome-filter, var(--glass-filter));
-      border-top: 1px solid var(--glass-border); box-shadow: 0 -1px 0 var(--glass-hairline), 0 -6px 24px rgba(15, 23, 42, .06);
-      --muted: var(--glass-muted);
+      border-top: 1px solid var(--glass-border); box-shadow: 0 -1px 0 var(--glass-hairline), 0 -6px 24px rgba(16, 42, 94, .06);   /* fill and blur: .glass-bar--phone (chrome glass, solid under a sheet) */
     }
     .nl-foot .btn { min-height: 48px; }
     .nl-foot .btn--primary { flex: 1 1 auto; }
-    /* a full-screen form: only ✕ on the left and the title (no search or account button to leave by mistake) */
-    html.nl-page .b-appbar [data-open-palette], html.nl-page .b-appbar [data-open-account] { display: none; }
-    /* quick times two to a row, so no chip squeezes its words; an odd last chip ("Pick date & time") takes the row */
-    .nl-fu-chips { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
-    .nl-fu-chips .chip { min-width: 0; padding: 0 10px; }
-    .nl-fu-chips > .chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    /* a full-screen form: ✕ on the left, the title, and the avatar (the account sheet: Profile · Preview as · Log out,
+       so the owner can open this form's other cases on the phone; every way out of it asks first while something is
+       typed). No search button to leave by mistake. */
+    html.nl-page .b-appbar [data-open-palette] { display: none; }
+    /* quick times: the shared .chips row, each chip as wide as its words and wrapping to the next line
+       (a fixed two-column grid pushed "Pick date & time" past its chip edge at 320-333 px); each wrapped row
+       shares out its spare room, so no chip sits alone beside a big gap at 320-360 px */
+    .nl-fu-chips .chip { flex: 1 1 auto; justify-content: center; }
   }
+  /* G10: the phone sheet's edge is only shadows, which forced colours drop (from 768 its 1px border stays) */
+  @media (forced-colors: active) and (max-width: 767.98px) { .nl-sheet { outline: 1px solid CanvasText; outline-offset: -1px; } }
 </style>
 </head>
 <body>
-<main id="main">
+<main id="main" data-offline-text="No internet. What you type stays here; Create lead works again once you are back online.">
   <div class="nl-stage" id="nl-stage">
     <!-- Leads, dimmed behind the sheet (laptop only). Decoration: inert, hidden from screen readers. -->
     <div class="nl-behind" id="nl-behind" inert aria-hidden="true"></div>
 
-    <section class="nl-sheet" id="nl-sheet" aria-labelledby="nl-title">
+    <section class="nl-sheet on-surface wash--leads" id="nl-sheet" aria-labelledby="nl-title">
       <header class="nl-head">
         <div class="nl-head__text">
           <h1 class="nl-title" id="nl-title" tabindex="-1">New lead</h1>
@@ -280,7 +317,7 @@
         <dl class="nl-done__dl" id="nl-done-dl"></dl>
       </div>
 
-      <footer class="nl-foot">
+      <footer class="nl-foot glass-bar--phone">
         <button class="btn" type="button" data-nl-close data-nl-form-act>Cancel</button>
         <button class="btn btn--primary" type="button" id="nl-create" data-online-only data-nl-form-act>Create lead</button>
         <button class="btn" type="button" id="nl-again" hidden>Add another lead</button>
@@ -454,8 +491,7 @@
         '<span>' + esc(l.owner || 'Unassigned') + '</span>' +
         '<span class="badge' + (tone ? ' badge--' + tone : '') + '">' + esc(l.stage) + '</span></div>';
     }).join('');
-    el.behind.innerHTML = '<header class="b-head"><div class="b-head__text"><p class="b-head__title">Leads</p></div></header>' +
-      '<div class="card card--flush nl-list">' + rows + '</div>';
+    el.behind.innerHTML = '<div class="card card--flush nl-list">' + rows + '</div>';
   }
 
   /* ================================================================ field errors (every rejection under its own field) */
@@ -568,8 +604,15 @@
     }
     return { name: name, phone: phone, email: email, city: city, course: course, leftovers: rest.map(function (f) { return f.value; }).join(', ') };
   }
+  /* the box grows with what is pasted (CSS caps it at seven lines), so a WhatsApp message is not cut mid-line */
+  function fitPaste() {
+    var t = el.paste; t.style.height = '';
+    if (!t.value) return;
+    t.style.height = (t.scrollHeight + t.offsetHeight - t.clientHeight) + 'px';
+  }
   /* FILL, NEVER CLEAR: only what the parser found is written; the fields stay editable */
   el.paste.addEventListener('input', function () {
+    fitPaste();
     var raw = el.paste.value;
     if (raw.trim() === '') { el.pasteHint.hidden = true; el.pasteHint.textContent = ''; return; }
     var p = parsePaste(raw, D.lookups.courses);
@@ -746,8 +789,7 @@
       /* Live shows "Lead created" and opens the new lead (Leads.tsx:2938-2945). data.js replays this tab's hand-off on
          lead.html, which shows the toast; replace() so Back from the lead does not reopen a used form. */
       if (handed && D.sessionAdds === true) { leave('lead.html?id=' + newId, true, 0, true); return; }
-      H.toast('Lead created');
-      showDone(payload, ownerUser);
+      showDone(payload, ownerUser);   /* no toast: the panel's own heading says "Lead created" (and takes focus) */
     }, 450);
   }
   function stopSaving() { st.saving = false; el.create.classList.remove('is-loading'); el.create.removeAttribute('aria-busy'); }
@@ -763,23 +805,24 @@
   function showDone(p, owner) {
     stopSaving();
     var course = D.lookups.courses.filter(function (c) { return c.key === p.course; })[0];
-    $('#nl-done-s').innerHTML = '<b>' + esc(p.name) + '</b> is in the CRM as ' + esc(F.code(p.id)) + ', on stage New.';
-    var rows = [['Phone', p.phone ? (digits(p.phone).length === 10 ? F.phone(digits(p.phone)) : p.phone) : 'Not given'],
-      ['Course', course ? course.name : 'Not set'],
-      ['Assigned to', owner ? owner.name + (!scoped() && !el.assigned.value ? ' (auto-assigned)' : '') : 'Unassigned'],
-      ['Follow-up', p.follow_up_at ? F.when(p.follow_up_at) : 'Not set']];
-    if (p.platform) rows.push(['Platform', p.platform]);
-    $('#nl-done-dl').innerHTML = rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('');
-    el.form.hidden = true; $('#nl-done').hidden = false; $('#nl-sheet').classList.remove('is-scrolled');
+    $('#nl-done-s').innerHTML = '<b>' + esc(p.name) + '</b> is in the CRM as <span class="nl-nw">' + esc(F.code(p.id)) + '</span>, on stage New.';
+    /* [label, html]: every value escaped here; the code and "(auto-assigned)" never break at their hyphen */
+    var rows = [['Phone', esc(p.phone ? (digits(p.phone).length === 10 ? F.phone(digits(p.phone)) : p.phone) : 'Not given')],
+      ['Course', esc(course ? course.name : 'Not set')],
+      ['Assigned to', owner ? esc(owner.name) + (!scoped() && !el.assigned.value ? ' <span class="nl-nw">(auto-assigned)</span>' : '') : 'Unassigned'],
+      ['Follow-up', esc(p.follow_up_at ? F.when(p.follow_up_at) : 'Not set')]];
+    if (p.platform) rows.push(['Platform', esc(p.platform)]);
+    $('#nl-done-dl').innerHTML = rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + r[1] + '</dd>'; }).join('');
+    el.form.hidden = true; $('#nl-done').hidden = false; $('#nl-sheet').classList.remove('is-scrolled'); $('#nl-sheet').classList.replace('wash--leads', 'wash--good');
     $$('[data-nl-form-act]').forEach(function (b) { b.hidden = true; });
     $('#nl-again').hidden = false; $('#nl-done-btn').hidden = false;
     $('#nl-done-t').focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
   $('#nl-again').addEventListener('click', function () {
-    el.form.reset(); el.paste.value = ''; el.pasteHint.hidden = true; clearAllErr(); st.force = false; st.dup = null; renderDup();
+    el.form.reset(); el.paste.value = ''; fitPaste(); el.pasteHint.hidden = true; clearAllErr(); st.force = false; st.dup = null; renderDup();
     st.moreOpen = false; syncMore(); st.fu = ''; st.picking = false; syncFu();
-    el.form.hidden = false; $('#nl-done').hidden = true; el.form.scrollTop = 0; $('#nl-sheet').classList.remove('is-scrolled');
+    el.form.hidden = false; $('#nl-done').hidden = true; el.form.scrollTop = 0; $('#nl-sheet').classList.remove('is-scrolled'); $('#nl-sheet').classList.replace('wash--good', 'wash--leads');
     $$('[data-nl-form-act]').forEach(function (b) { b.hidden = false; });
     $('#nl-again').hidden = true; $('#nl-done-btn').hidden = true;
     el.name.focus();
@@ -913,13 +956,22 @@
     if (H.isPhone()) { el.stage.style.removeProperty('--nl-top'); root.style.removeProperty('--nl-tx'); root.style.removeProperty('--nl-tb'); return; }
     var top = el.stage.getBoundingClientRect().top + window.scrollY;
     el.stage.style.setProperty('--nl-top', Math.round(top + 12) + 'px');
-    requestAnimationFrame(function () {
-      var sr = $('#nl-sheet').getBoundingClientRect(), fr = $('.nl-foot').getBoundingClientRect();
-      root.style.setProperty('--nl-tx', Math.round(sr.left + sr.width / 2) + 'px');
-      root.style.setProperty('--nl-tb', Math.max(24, Math.round(window.innerHeight - fr.top + 12)) + 'px');
-    });
+    placeToasts(); requestAnimationFrame(placeToasts);
   }
-  window.addEventListener('resize', sizeStage);
+  /* toasts sit just above the sheet's footer; the sheet hugs its form, so the footer moves when More details or the
+     duplicate box opens: follow it */
+  function placeToasts() {
+    if (H.isPhone()) return;
+    var sr = $('#nl-sheet').getBoundingClientRect(), fr = $('.nl-foot').getBoundingClientRect();
+    root.style.setProperty('--nl-tx', Math.round(sr.left + sr.width / 2) + 'px');
+    root.style.setProperty('--nl-tb', Math.max(24, Math.round(window.innerHeight - fr.top + 12)) + 'px');
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { placeToasts(); }).observe($('#nl-sheet'));
+  window.addEventListener('resize', function () { sizeStage(); if (el.paste.value) fitPaste(); });
+  /* the offline banner (parts.js) is put in or hidden above the stage when the internet drops or comes back:
+     measure again, or the fixed-height sheet would run under the window's bottom edge (or leave a gap) */
+  window.addEventListener('offline', function () { setTimeout(sizeStage, 0); });
+  window.addEventListener('online', function () { setTimeout(sizeStage, 0); });
   $$('.nl-body', $('#nl-sheet')).forEach(function (b) {
     b.addEventListener('scroll', function () { $('#nl-sheet').classList.toggle('is-scrolled', !b.hidden && b.scrollTop > 0); }, { passive: true });
   });

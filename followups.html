@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -19,42 +19,59 @@
 <style>
   /* Follow-ups (live: web/src/pages/Followups.tsx). Page-only styles; tokens, sheets, rows and states come from the shared system.
      Laptop (>= 1024): four soft columns in one row, live order Not initiated · Due today · Overdue · Upcoming 14 days.
-     Tablet (768-1023): the same columns 2 x 2. Phone (< 768): one tab per column, swipe rows, sheets. */
+     Tablet and Chrome "Desktop site" on a phone (768-1023): one row of list tabs with counts, and the chosen list as a
+     2-column card grid (never a 2 x 2 stack where Overdue starts 2,000 px down). Phone (< 768): the same four tabs wrapped
+     2 + 2, swipe rows, sheets. */
 
   /* ---------- head */
+  .fu-head .b-head__sub { text-wrap: balance; }
   .fu-titlerow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .fu-owed { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: var(--r-pill); background: var(--bad-tint);
-    color: var(--bad); font: 600 15px/1 var(--font-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* "15 owed" = Overdue + Due today: owed NOW, so DUE amber (G5), the same as Home's "Owed now" tile; green when nothing is owed */
+  .fu-owed { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: var(--r-pill); background: var(--amber-100);
+    color: var(--amber-ink); font: 600 15px/1 var(--font-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .fu-owed[hidden] { display: none; }
+  .fu-owed.is-zero { background: var(--green-100); color: var(--green-ink); }
   .fu-filter { display: flex; align-items: center; gap: 10px; }
   .fu-filter__label { font-size: var(--fs-label); font-weight: 600; color: var(--ink-2); }
   .fu-selwrap { position: relative; display: inline-flex; }
   .fu-select { appearance: none; -webkit-appearance: none; min-height: 40px; min-width: 200px; padding: 0 40px 0 16px; border: 1px solid var(--line-2); border-radius: var(--r-pill);
     background: var(--card); color: var(--ink); font: 600 14px/1 var(--font-text); cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease; }
-  .fu-select:hover { background: var(--tile); border-color: var(--ink-2); }
+  .fu-select:hover { background: var(--tile-solid); border-color: var(--ink-2); }   /* G9: a white control's hover stays opaque */
   .fu-select:focus-visible { outline: none; box-shadow: var(--ring); }
   .fu-selwrap .ic { position: absolute; right: 14px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: var(--ink-2); pointer-events: none; }
 
   /* ---------- laptop / tablet board */
   .fu-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
   @media (max-width: 1179.98px) { .fu-board { gap: 12px; } }
-  @media (min-width: 768px) and (max-width: 1023.98px) { .fu-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .fu-col { --tone: var(--ink-2); --tone-tint: var(--tile-hover); container: fucol / inline-size; min-width: 0; padding: 12px; border-radius: var(--r-card);
-    background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 1px rgba(17, 24, 39, .05); scroll-margin-top: calc(var(--shell-top, 96px) + 12px); }
+    /* a light lane over the aurora (no blur: the cards in it are solid), its head washed in the column's colour */
+    background: linear-gradient(180deg, var(--fu-wash, rgba(255, 255, 255, 0)) 0, rgba(255, 255, 255, 0) 140px), rgba(255, 255, 255, .55);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), 0 1px 2px rgba(16, 42, 94, .04), 0 12px 28px -16px rgba(16, 42, 94, .16); scroll-margin-top: calc(var(--shell-top, 96px) + 12px); }
   /* snug band (live SNUG): narrower side padding so the card's button row stays on one line */
   @media (max-width: 1179.98px) { .fu-col { padding: 10px 6px 6px; } }
-  .fu-col--ni { --tone: var(--warn); --tone-tint: var(--warn-tint); }
-  .fu-col--today { --tone: var(--brand-text); --tone-tint: var(--brand-tint); }
-  .fu-col--overdue { --tone: var(--bad); --tone-tint: var(--bad-tint); }
+  /* lanes by meaning (G5): Not initiated = new leads (blue), Due today = DUE (amber), Overdue = late (rose), Upcoming = neutral */
+  .fu-col--ni { --tone: var(--blue-ink); --tone-tint: var(--blue-100); --fu-wash: color-mix(in srgb, var(--blue-100) 70%, transparent); }
+  .fu-col--today { --tone: var(--amber-ink); --tone-tint: var(--amber-100); --fu-wash: color-mix(in srgb, var(--amber-100) 70%, transparent); }
+  .fu-col--overdue { --tone: var(--rose-ink); --tone-tint: var(--rose-100); --fu-wash: color-mix(in srgb, var(--rose-100) 70%, transparent); }
   /* every head is ONE line at every width, so the first cards of all four columns share one top line */
   .fu-colhead { display: flex; align-items: center; gap: 10px; height: 38px; padding: 2px 6px 10px; }
+  /* a long board keeps every lane's name and count in view: the head sticks under the top bar while its column scrolls by.
+     At rest it is see-through, so the lane's washed head shows. Once stuck (.is-stuck, set by markStuck() below) it is
+     OPAQUE: the static surface twin under the lane's own wash, so it keeps its colour and the cards scroll under it unseen.
+     Never a blur: four stuck heads + the top bar + the dock would be six live blur layers (G3 budget is four). */
+  .fu-colhead { position: sticky; top: var(--shell-top, 96px); z-index: 2; height: 44px; margin: -12px -12px 0; padding: 8px 18px 10px;
+    border-radius: var(--r-card) var(--r-card) 12px 12px; background: transparent; transition: box-shadow var(--dur) ease; }
+  .fu-colhead.is-stuck { background: linear-gradient(var(--fu-wash, transparent), var(--fu-wash, transparent)), var(--surface-static-solid);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7), 0 1px 0 var(--line-solid), 0 10px 18px -12px rgba(16, 42, 94, .30); }
+  @media (max-width: 1179.98px) { .fu-colhead { margin: -10px -6px 0; padding: 8px 12px 10px; } }
   .fu-coltitle { flex: 1; min-width: 0; font: 700 12.5px/1.25 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--tone);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fu-coltitle:focus { outline: none; }
   /* the two long titles fall back to their short name when the column is too narrow for them (full title stays in the tooltip) */
   .fu-tshort { display: none; }
   @container fucol (max-width: 261.98px) { .fu-col--ni .fu-tlong { display: none; } .fu-col--ni .fu-tshort { display: inline; } }
-  @container fucol (max-width: 191.98px) { .fu-col--upcoming .fu-tlong { display: none; } .fu-col--upcoming .fu-tshort { display: inline; } }
+  /* "Upcoming 14 days" + the 3-digit count need ~200 px: at 1024 the column is 194 px inside, so it falls back there too */
+  @container fucol (max-width: 209.98px) { .fu-col--upcoming .fu-tlong { display: none; } .fu-col--upcoming .fu-tshort { display: inline; } }
   .fu-cnt { flex: none; display: inline-grid; place-items: center; min-width: 30px; height: 26px; padding: 0 9px; border-radius: var(--r-pill);
     background: var(--tone-tint); color: var(--tone); font: 700 14px/1 var(--font-title); font-variant-numeric: tabular-nums; }
   .fu-cards { display: flex; flex-direction: column; gap: var(--sp-3); }
@@ -65,14 +82,15 @@
   /* ---------- one card (follow-up or Not initiated) */
   .fu-card { container: fucard / inline-size; position: relative; min-width: 0; padding: var(--sp-4) var(--sp-4) var(--sp-3); border-radius: var(--r-tile); background: var(--card);
     box-shadow: var(--shadow-card); transition: box-shadow var(--dur) ease; }
-  @media (hover: hover) { .fu-card:hover { box-shadow: 0 2px 4px rgba(17, 24, 39, .05), 0 10px 24px rgba(17, 24, 39, .09); } }
-  .fu-card__in { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  @media (hover: hover) { .fu-card:hover { box-shadow: var(--shadow-card-hover); } }
+  .fu-card__in, .fu-card__body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   .fu-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 24px; }
   .fu-top .badge { flex: none; }
   .fu-due { font: 600 13px/1.3 var(--font-text); color: var(--ink-2); min-width: 0; padding-top: 4px; }
   .row-meta .fu-due { padding-top: 0; }
-  .fu-due.is-late { color: var(--bad); }
-  .fu-due.is-today { color: var(--ink); }
+  /* the due line carries its lane's meaning (G5): "4 days late" rose, a Due today time amber (DUE); upcoming stays neutral */
+  .fu-due.is-late { color: var(--rose-ink); }
+  .fu-due.is-today { color: var(--amber-ink); }
   .fu-namerow { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
   .fu-name { min-width: 0; max-width: 100%; font: 600 16px/1.3 var(--font-text); color: var(--ink); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 6px; }
   .fu-name:hover { color: var(--brand-text); text-decoration: underline; text-underline-offset: 3px; }
@@ -80,7 +98,8 @@
   .fu-namerow .badge { flex: none; }
   .fu-num { font: 500 14px/1.35 var(--font-text); color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .fu-num.is-none { color: var(--muted); font-style: italic; }
-  .fu-reason { font: italic 400 13.5px/1.4 var(--font-text); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* the reason reads in two lines on the card; the whole sentence is in the Log panel the card opens */
+  .fu-reason { font: italic 400 13.5px/1.4 var(--font-text); color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
   .fu-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
   .fu-who-line { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font: 500 13px/1.3 var(--font-text); color: var(--muted); }
   .fu-who-line .ic { width: 14px; height: 14px; flex: none; }
@@ -96,7 +115,7 @@
     border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); color: var(--ink); font: 600 13.5px/1 var(--font-text);
     text-decoration: none; white-space: nowrap; cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease; }
   .fu-btn .ic { width: 16px; height: 16px; flex: none; }
-  .fu-btn:hover { background: var(--tile-hover); border-color: #B9C0CB; }
+  .fu-btn:hover { background: var(--tile-hover-solid); border-color: #B9C0CB; }
   .fu-btn:active { transform: scale(.98); }
   .fu-btn:focus-visible { outline: none; box-shadow: var(--ring); }
   .fu-btn--call .ic { color: var(--brand-text); }
@@ -108,25 +127,36 @@
   .fu-ibtn { position: relative; flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
     background: transparent; color: var(--ink-2); cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
   .fu-ibtn .ic { width: 18px; height: 18px; }
-  .fu-ibtn:hover { background: var(--tile-hover); color: var(--ink); }
+  .fu-ibtn:hover { background: var(--tile-hover-solid); color: var(--ink); }
   .fu-ibtn:focus-visible { outline: none; box-shadow: var(--ring); }
   .fu-ibtn--more { box-shadow: inset 0 0 0 1px var(--line-2); }
   .fu-ibtn--more:hover { box-shadow: inset 0 0 0 1px #B9C0CB; }
   .fu-ibtn--more:focus-visible { box-shadow: var(--ring); }
   .fu-chip { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--r-pill);
     background: var(--tile); color: var(--ink-2); font: 600 13px/1 var(--font-text); white-space: nowrap; cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease; }
-  .fu-chip:hover { background: var(--tile-hover); border-color: var(--line-2); color: var(--ink); }
+  .fu-chip:hover { background: var(--tile-hover-solid); border-color: var(--line-2); color: var(--ink); }
   .fu-chip:focus-visible { outline: none; box-shadow: var(--ring); }
   .fu-chip:disabled { cursor: progress; opacity: .6; }
   .fu-long { display: none; }
   @container fucard (min-width: 330px) { .fu-chip .fu-long { display: inline; } .fu-chip .fu-short { display: none; } }
   @container fucard (max-width: 259.98px) { .fu-acts .fu-btn { padding: 0 6px; gap: 4px; } }
-  @container fucard (max-width: 227.98px) { .fu-acts--3 .fu-btn .ic { display: none; } }
+  @container fucard (max-width: 227.98px) { .fu-acts .fu-btn .ic { display: none; } }
   @container fucard (max-width: 199.98px) { .fu-acts .fu-btn .ic { display: none; } }
+  @container fucard (max-width: 259.98px) {
+    .fu-card:not(.fu-card--ni) .fu-card__body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: center; }
+    .fu-card:not(.fu-card--ni) .fu-top, .fu-card:not(.fu-card--ni) .fu-namerow { display: contents; }
+    .fu-card:not(.fu-card--ni) .fu-due { grid-column: 1 / -1; grid-row: 1; padding-top: 0; }
+    .fu-card:not(.fu-card--ni) .fu-name { grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+    .fu-card:not(.fu-card--ni) .fu-namerow .badge { grid-column: 1; grid-row: 3; justify-self: start; }
+    .fu-card:not(.fu-card--ni) .fu-top .badge { grid-column: 2; grid-row: 3; justify-self: start; }
+    .fu-card:not(.fu-card--ni) .fu-num, .fu-card:not(.fu-card--ni) .fu-reason, .fu-card:not(.fu-card--ni) .fu-meta { grid-column: 1 / -1; }
+  }
   @container fucard (max-width: 159.98px) { .fu-acts--3 { flex-wrap: wrap; } .fu-acts--3 .fu-btn--log { flex-basis: 100%; } .fu-resched { flex-wrap: wrap; row-gap: 8px; } .fu-chip { flex: 1 1 40px; } }
 
   /* ---------- states inside a column / tab */
-  .fu-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: var(--sp-6) var(--sp-4); border-radius: var(--r-tile); background: var(--card); box-shadow: var(--shadow-card); }
+  /* a box with its own fill, not a .card: the static surface + its edge (look A), and class="on-surface" in the markup (G2) */
+  .fu-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: var(--sp-6) var(--sp-4); border-radius: var(--r-tile);
+    background: var(--surface-bg-static); box-shadow: var(--surface-edge), var(--surface-hairline), var(--shadow-card); }
   .fu-state__ic { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 4px; background: var(--good-tint); color: var(--good); }
   .fu-state__ic .ic { width: 22px; height: 22px; }
   .fu-state--error .fu-state__ic { background: var(--bad-tint); color: var(--bad); }
@@ -135,32 +165,83 @@
   .fu-state__title, .fu-state__text { align-self: stretch; text-wrap: balance; }
   .fu-state__text { margin: 0; font-size: var(--fs-label); line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
   .fu-state .btn { margin-top: 8px; }
-  .fu-skel { display: flex; flex-direction: column; gap: 10px; padding: var(--sp-4); border-radius: var(--r-tile); background: var(--card); box-shadow: var(--shadow-card); }
+  @media (pointer: coarse) { .fu-state .btn { min-height: 44px; } }
+  .fu-skel { display: flex; flex-direction: column; gap: 10px; padding: var(--sp-4); border-radius: var(--r-tile);
+    background: var(--surface-bg-static); box-shadow: var(--surface-edge), var(--surface-hairline), var(--shadow-card); }
+
+  /* ---------- list tabs (phone strip #fu-ptabs, tablet strip #fu-btabs): chips sized to their words, wrapping, never a sideways strip */
+  .fu-btabs { display: none; }
+  .fu-ptabs, .fu-btabs { flex-wrap: wrap; }
+  .fu-ptab { flex: 1 1 auto; padding: 0 12px; }
+
+  /* ---------- tablet / "Desktop site" (768-1023), and touch screens up to 1279 (tablet landscape, touch laptops):
+     tabs + the chosen list as a card grid. Four columns at 1024-1279 leave a finger's +1d / +3d / +7d 35-38 px wide. */
+  @media (min-width: 768px) and (max-width: 1023.98px), (min-width: 1024px) and (max-width: 1279.98px) and (pointer: coarse) {
+    .fu-btabs { display: flex; margin-bottom: 16px; }
+    .fu-btabs .fu-ptab { min-height: 44px; }
+    .fu-board { display: block; }
+    .fu-col { padding: 12px; }
+    .fu-col .fu-colhead { display: none; }
+    .fu-col .fu-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+    /* cards in one grid row share a height, so their Call · Done · Log rows line up */
+    .fu-cards > .fu-card { display: flex; flex-direction: column; }
+    .fu-cards > .fu-card > .fu-card__in { flex: 1 1 auto; }
+    .fu-card__body { flex: 1 0 auto; }
+  }
+  /* touch tablets and phone "Desktop site": the card buttons are finger-sized too */
+  @media (min-width: 768px) and (pointer: coarse) {
+    .fu-btn, .fu-chip, .fu-col .row-loadmore .sheet-btn { min-height: 44px; }
+    .fu-ibtn { width: 44px; height: 44px; }
+    /* the lead name link: a 44 px tall hit area without moving the line (padding inside, pulled back by the margin) */
+    .fu-name { padding: 12px 0; margin: -12px 0; }
+    .fu-ctx a { display: inline-flex; align-items: center; min-height: 44px; }
+  }
 
   /* ---------- phone */
   .fu-phone { display: none; }
+  .fu-pwho { display: none; }
   @media (max-width: 767.98px) {
     .fu-board, .fu-filter { display: none; }
     .fu-phone { display: block; }
     .fu-owed { min-height: 30px; font-size: 14px; }
     .b-head__sub { display: none; } /* phone leads with the list; the owed chip gives the gist */
+    /* phone head = ONE line: the owed count and the counsellor chip. The app bar already says "Follow-ups", so the big
+       title stays for screen readers only, off-screen (as Call queue and Board do; the shell then keeps its small title) */
+    .fu-head { margin-bottom: 12px; }
+    .fu-head .b-head__title { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+    .fu-head .b-head__tools { display: none; }
+    .fu-titlerow { gap: 8px 10px; flex-wrap: nowrap; }
+    .fu-owed { flex: none; }
+    /* the chip gives way before the line breaks: its name ellipsises (the sheet it opens names everyone in full) */
+    .fu-pwho { display: flex; flex: 0 1 auto; margin-left: auto; min-width: 0; max-width: 100%; }
+    .fu-who { min-width: 0; }
   }
+  @media (max-width: 319.98px) { .fu-who > .ic:first-child { display: none; } }
   .fu-ptabs { margin-bottom: 12px; }
+  /* phone: two tabs a row (2 + 2), so Overdue and its count are always in sight; a tab never shrinks below its words */
+  .fu-ptabs .fu-ptab { flex-basis: calc(50% - 4px); }
+  /* under 320 px (a 360 phone at 130 % zoom is 277) a half row is narrower than "Not initiated 3": the tabs stay 2 + 2 and
+     their words wrap inside the tab (the count drops under a one-word name), instead of a 1 / 2 / 1 stack */
+  @media (max-width: 319.98px) {
+    .fu-ptabs .fu-ptab { flex-wrap: wrap; row-gap: 2px; padding: 6px 8px; white-space: normal; line-height: 1.2; text-align: center; }
+  }
   .fu-ptab .chip__count { min-width: 24px; }
-  .fu-ptab--overdue:not([aria-selected='true']) .chip__count { background: var(--bad-tint); color: var(--bad); }
-  .fu-who { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin-bottom: 12px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: var(--r-pill);
-    background: var(--card); color: var(--ink); font: 500 15px/1.2 var(--font-text); text-align: left; cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease; }
-  .fu-who:hover { background: var(--tile); border-color: var(--ink-2); }
+  /* the tab counts carry the lane colours (G5): Overdue rose, Due today amber; never on 0, never on the selected black tab */
+  .fu-ptab--overdue:not([aria-selected='true']) .chip__count:not(.is-zero) { background: var(--rose-100); color: var(--rose-ink); }
+  .fu-ptab--today:not([aria-selected='true']) .chip__count:not(.is-zero) { background: var(--amber-100); color: var(--amber-ink); }
+  /* the counsellor chip on the phone head: sized to its words, the name ellipsised (the full name is in the sheet it opens) */
+  .fu-who { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 44px; padding: 0 12px 0 14px; border: 1px solid var(--line-2); border-radius: var(--r-pill);
+    background: var(--card); color: var(--ink); font: 600 14px/1.2 var(--font-text); text-align: left; cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease; }
+  .fu-who:hover { background: var(--tile-solid); border-color: var(--ink-2); }   /* G9: a white control's hover stays opaque */
   .fu-who:focus-visible { outline: none; box-shadow: var(--ring); }
-  .fu-who > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fu-who b { font-weight: 600; }
-  .fu-who .ic { width: 18px; height: 18px; color: var(--ink-2); flex: none; }
+  .fu-who > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fu-who .ic { width: 16px; height: 16px; color: var(--ink-2); flex: none; }
   .fu-ppanel[hidden] { display: none; }
   .fu-plist { overflow: hidden; }
   .fu-pcap { margin: 12px 4px 0; font-size: var(--fs-label); line-height: 1.45; color: var(--muted); }
   .fu-ppanel > .fu-state, .fu-ppanel > .fu-skel + .fu-skel { margin-top: 0; }
   .fu-ppanel > * + * { margin-top: 10px; }
-  .fu-hint { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+  .fu-hint { display: flex; align-items: center; gap: 8px; margin: 0 4px 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
   .fu-hint .ic { width: 16px; height: 16px; flex: none; }
   .fu-row .row-main { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; color: inherit; }
   .fu-row .row-main:focus-visible { box-shadow: inset 0 0 0 2px var(--brand-text); }
@@ -171,9 +252,18 @@
   /* score on a phone row: a 12 px icon plus the word, never colour alone */
   .fu-band { flex: none; display: inline-flex; align-items: center; gap: 3px; font: 600 12.5px/1 var(--font-text); color: var(--muted); }
   .fu-band .ic { width: 12px; height: 12px; stroke-width: 2.4; }
-  .fu-band--hot { color: var(--bad); }
-  .fu-band--warm { color: var(--warn); }
-  .fu-rsub { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .fu-band--hot { color: var(--violet-ink); }   /* Hot = violet (G5) */
+  .fu-band--warm { color: var(--ink-2); }        /* Warm = neutral (amber means DUE) */
+  /* the number keeps its full width; the score word drops under it when the line is too short */
+  .fu-rsub { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
+  /* narrow phones (owner's ~333 px): the initials circle gives way so the number, time and reason keep their room */
+  @media (max-width: 359.98px) {
+    .fu-row .row-avatar { display: none; }
+    .fu-row .row-main { grid-template-columns: minmax(0, 1fr); }
+  }
+  .fu-rtags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+  .fu-rstage { font: 600 12.5px/1.2 var(--font-text); color: var(--ink-2); }
+  .fu-rdot { color: var(--muted); }
   .fu-rnum { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .fu-row .row-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; min-width: 0; overflow: hidden; white-space: normal; color: var(--muted); font-size: 14px; line-height: 1.35; }
   .fu-row .row-meta .fu-due { font-size: 14px; }
@@ -187,7 +277,7 @@
   .fu-rcall { background: var(--brand-tint); color: var(--brand-text); }
   .fu-rcall:hover { background: var(--brand-btn); color: #fff; }
   .fu-rmore { background: transparent; color: var(--ink-2); }
-  .fu-rmore:hover { background: var(--tile-hover); color: var(--ink); }
+  .fu-rmore:hover { background: var(--tile-hover-solid); color: var(--ink); }
   .fu-rcall:focus-visible, .fu-rmore:focus-visible { outline: none; box-shadow: var(--ring); }
   .fu-rcall .ic, .fu-rmore .ic { width: 20px; height: 20px; }
   @media (min-width: 768px) { .fu-rbtns { display: none; } }
@@ -209,6 +299,7 @@
   .sheet-body > .fu-ctx + .fu-line { margin-top: 4px; }
   .fu-fset .fu-line { margin-top: 0; }
   .fu-line--warn { color: var(--warn); font-weight: 600; }
+  .fu-why { font-style: italic; color: var(--ink-2); overflow-wrap: anywhere; }
   .fu-line--err { color: var(--bad); font-weight: 600; }
   .fu-info { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-tile); background: var(--brand-tint); color: var(--ink-2); font-size: 14px; line-height: 1.45; }
   .fu-info .ic { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--brand-text); }
@@ -219,7 +310,6 @@
   .fu-stack .sheet-btn { width: 100%; }
   .fu-nextgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .fu-nextgrid .chip { width: 100%; min-height: 44px; }
-  .sheet-foot .sheet-btn:disabled { cursor: not-allowed; background: #EEF0F3; border-color: #EEF0F3; color: var(--muted); }
   .fu-sheetfoot { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; width: 100%; }
   .fu-pickbox { gap: 10px; }
   @media (max-width: 767.98px) {
@@ -235,22 +325,23 @@
 </head>
 <body>
 <main data-state-own>
-  <header class="b-head">
+  <header class="b-head fu-head">
     <div class="b-head__text">
       <div class="fu-titlerow">
         <h1 class="b-head__title" tabindex="-1">Follow-ups</h1>
         <span class="fu-owed" id="fu-owed" hidden></span>
+        <span class="fu-pwho" id="fu-pwho"></span>
       </div>
       <p class="b-head__sub">Everything owed a call, split by when it was due. Clearing Overdue is the day's job.</p>
     </div>
     <div class="b-head__tools" id="fu-tools"></div>
   </header>
 
+  <div class="fu-btabs chips" id="fu-btabs" role="tablist" aria-label="Follow-up lists"></div>
   <div class="fu-board" id="fu-board" aria-label="Follow-up board"></div>
 
   <div class="fu-phone" id="fu-phone">
-    <div class="fu-ptabs chips chips--scroll" id="fu-ptabs" role="tablist" aria-label="Follow-up lists" data-lc-ok="deliberate sideways tab strip; it bleeds to the screen edge like every phone filter row"></div>
-    <div id="fu-pwho"></div>
+    <div class="fu-ptabs chips" id="fu-ptabs" role="tablist" aria-label="Follow-up lists"></div>
     <div id="fu-ppanels"></div>
   </div>
 </main>
@@ -306,6 +397,10 @@
   var phoneTab = null;
   var assigned = '';
   var PAGE = 8, colShown = {};   /* laptop: cards drawn per column before "Show 8 more" */
+  /* tablet and phone "Desktop site" (768-1023), and touch screens up to 1279: the board shows ONE list at a time behind
+     tabs (the phone's tab, shared) */
+  var TAB_MQ = window.matchMedia('(min-width: 768px) and (max-width: 1023.98px), (min-width: 1024px) and (max-width: 1279.98px) and (pointer: coarse)');
+  function tabletMode() { return TAB_MQ.matches; }
 
   /* ------------------------------------------------------------------ who is looking (Preview as) */
   function viewer() {
@@ -373,9 +468,9 @@
   }
   function dueCls(col) { return col === 'overdue' ? ' is-late' : col === 'today' ? ' is-today' : ''; }
   function scoreWord(b) { return b === 'hot' ? 'Hot' : b === 'warm' ? 'Warm' : 'Cold'; }
-  /* the same pills as Leads and the lead page: Hot = bad (with the zap), Warm = warn, Cold = neutral; stage tones from data.js */
+  /* the same pills as Leads and the lead page: Hot = violet (with the zap), Warm = the neutral outlined pill, Cold = neutral; stage tones from data.js */
   function scoreBadge(l) {
-    var b = l.score_band, t = b === 'hot' ? ' badge--bad' : b === 'warm' ? ' badge--warn' : '';
+    var b = l.score_band, t = b === 'hot' ? ' badge--hot' : b === 'warm' ? ' badge--warm' : '';
     return '<span class="badge' + t + '" title="Score ' + l.score + '">' + (b === 'hot' ? ic('zap') : '') + scoreWord(b) + '</span>';
   }
   function stageBadge(stage) { var t = D.stageTone(stage); return '<span class="badge' + (t ? ' badge--' + t : '') + '">' + esc(stage) + '</span>'; }
@@ -402,12 +497,12 @@
     var l = x.lead, nm = l.name_display || l.name, ph = phoneOf(l), id = l.id;
     var who = showAssignee(v, l) ? '<span class="fu-who-line" title="Assigned to ' + esc(l.owner) + '">' + ic('user') + '<span class="fu-lbl">' + esc(l.owner) + '</span></span>' : '';
     var call = ph ? '<a class="fu-btn fu-btn--call" href="' + esc(F.tel(ph)) + '" title="Call ' + esc(nm) + '" aria-label="Call ' + esc(nm) + '">' + ic('phone') + '<span class="fu-lbl">Call</span></a>' : '';
-    return '<article class="fu-card" data-lead="' + id + '" aria-label="' + esc(nm) + '"><div class="fu-card__in">' +
+    return '<article class="on-surface fu-card" data-lead="' + id + '" aria-label="' + esc(nm) + '"><div class="fu-card__in"><div class="fu-card__body">' +
       '<div class="fu-top"><span class="fu-due' + dueCls(col) + '">' + esc(dueText(col, x)) + '</span>' + scoreBadge(l) + '</div>' +
       '<div class="fu-namerow"><a class="fu-name" href="lead.html?id=' + id + '" title="' + esc(l.name) + '">' + esc(nm) + '</a>' + stageBadge(l.stage) + '</div>' +
       '<div class="fu-num' + (ph ? '' : ' is-none') + '">' + (ph ? esc(F.phone(ph)) : 'No phone') + '</div>' +
       (x.reason ? '<div class="fu-reason" title="' + esc(x.reason) + '">' + esc(x.reason) + '</div>' : '') +
-      (who ? '<div class="fu-meta">' + who + '</div>' : '') +
+      (who ? '<div class="fu-meta">' + who + '</div>' : '') + '</div>' +
       '<div class="fu-sep" role="presentation"></div>' +
       '<div class="fu-acts' + (ph ? ' fu-acts--3' : '') + '">' + call +
         '<button class="fu-btn fu-btn--done" type="button" data-a="done" data-lead="' + id + '" title="Mark as done" aria-label="Mark ' + esc(nm) + ' done">' + ic('check') + '<span class="fu-lbl">Done</span></button>' +
@@ -429,11 +524,11 @@
     /* Not initiated: Call · Log · ⋯ (WhatsApp, Open lead) — no date row, there is no follow-up behind it */
     var call = ph ? '<a class="fu-btn fu-btn--call" href="' + esc(F.tel(ph)) + '" title="Call ' + esc(nm) + '" aria-label="Call ' + esc(nm) + '">' + ic('phone') + '<span class="fu-lbl">Call</span></a>' : '';
     var more = ph ? '<button class="fu-ibtn fu-ibtn--more" type="button" data-a="more" data-compact="1" data-ni="1" data-lead="' + id + '" data-tip="More — WhatsApp, open lead" aria-haspopup="dialog" aria-label="More actions for ' + esc(nm) + '">' + ic('dots') + '</button>' : '';
-    return '<article class="fu-card fu-card--ni" data-lead="' + id + '" aria-label="' + esc(nm) + '"><div class="fu-card__in">' +
+    return '<article class="on-surface fu-card fu-card--ni" data-lead="' + id + '" aria-label="' + esc(nm) + '"><div class="fu-card__in"><div class="fu-card__body">' +
       '<div class="fu-top"><span class="fu-due">Came in ' + esc(F.time(x.created_at)) + '</span>' + scoreBadge(l) + '</div>' +
       '<div class="fu-namerow"><a class="fu-name" href="lead.html?id=' + id + '" title="' + esc(l.name) + '">' + esc(nm) + '</a></div>' +
       '<div class="fu-num' + (ph ? '' : ' is-none') + '">' + (ph ? esc(F.phone(ph)) : 'No phone') + '</div>' +
-      '<div class="fu-meta"><span class="fu-src">' + esc(l.sourceLabel || l.source || l.platform) + '</span>' + who + '</div>' +
+      '<div class="fu-meta"><span class="fu-src">' + esc(l.sourceLabel || l.source || l.platform) + '</span>' + who + '</div></div>' +
       '<div class="fu-sep" role="presentation"></div>' +
       '<div class="fu-acts">' + call +
         '<button class="fu-btn fu-btn--log" type="button" data-a="log" data-ni="1" data-lead="' + id + '" title="Record what happened — a call, or just a note" aria-label="Record what happened with ' + esc(nm) + ' — a call, or just a note">' + ic('note') + '<span class="fu-lbl">Log</span></button>' + more +
@@ -448,9 +543,9 @@
   }
   function stateBlock(kind, col) {
     if (kind === 'loading') return '<div aria-busy="true" aria-label="Loading ' + esc(col.short) + '" class="fu-cards">' + skel() + skel() + skel() + '</div>';
-    if (kind === 'error') return '<div class="fu-state fu-state--error" role="alert"><div class="fu-state__ic">' + ic('alert') + '</div><div class="fu-state__title">Couldn\'t load</div>' +
+    if (kind === 'error') return '<div class="on-surface fu-state fu-state--error" role="alert"><div class="fu-state__ic">' + ic('alert') + '</div><div class="fu-state__title">Couldn\'t load</div>' +
       '<p class="fu-state__text">Something went wrong</p><button class="btn btn--sm" type="button" data-a="retry" data-col="' + col.key + '">' + ic('refresh') + 'Retry</button></div>';
-    return '<div class="fu-state" role="status" data-lc-ok="centred empty state: its lines are centred under the icon, so they do not share a left edge"><div class="fu-state__ic">' + ic('check') + '</div><div class="fu-state__title">' + esc(col.empty[0]) + '</div><p class="fu-state__text">' + esc(col.empty[1]) + '</p></div>';
+    return '<div class="on-surface fu-state" role="status" data-lc-ok="centred empty state: its lines are centred under the icon, so they do not share a left edge"><div class="fu-state__ic">' + ic('check') + '</div><div class="fu-state__title">' + esc(col.empty[0]) + '</div><p class="fu-state__text">' + esc(col.empty[1]) + '</p></div>';
   }
   function chipText(col, n) {
     var s = colState[col.key];
@@ -474,12 +569,14 @@
     var answered = colState.today !== 'loading' && colState.today !== 'error' && colState.overdue !== 'loading' && colState.overdue !== 'error';
     var owed = L.overdue.length + L.today.length;
     owedEl.hidden = !answered;
-    owedEl.textContent = owed + ' owed';
+    owedEl.textContent = owed ? owed + ' owed' : 'Nothing owed';
+    owedEl.classList.toggle('is-zero', owed === 0);
     /* the dock / tab badge follows the same rule for the viewer's whole scope (no staff filter) */
     var all = lists(v, false);
     var badge = (colState.overdue === 'empty' ? 0 : all.overdue.length) + (colState.today === 'empty' ? 0 : all.today.length);
     if (H.shell && H.shell.setBadge) H.shell.setBadge('followups', badge);
 
+    if (!phoneTab) phoneTab = HASH2KEY[(location.hash || '').slice(1).toLowerCase()] || 'today';
     renderTools(v);
     renderBoard(v);
     renderPhone(v);
@@ -511,7 +608,7 @@
     same = items.filter(function (n) { return n.getAttribute('data-lead') === anchor.lead; })[0];
     item = same || items[Math.min(anchor.idx, items.length - 1)];
     if (item) target = anchor.phone ? qs('.row-main', item) : ((same && anchor.a && qs('[data-a="' + anchor.a + '"]', item)) || firstAction(item));
-    else target = anchor.phone ? qs('#pt-' + c.hash) : qs('#h-' + c.hash);
+    else target = anchor.phone ? qs('#pt-' + c.hash) : tabletMode() ? qs('#bt-' + c.hash) : qs('#h-' + c.hash);
     if (!target || target.offsetParent === null) return;
     target.focus();
     if (item) noteAnchor(target);
@@ -526,7 +623,7 @@
     tools.innerHTML = '<div class="fu-filter"><label class="fu-filter__label" for="fu-assigned">Counsellor</label><span class="fu-selwrap"><select class="fu-select" id="fu-assigned">' + opts + '</select>' + ic('chevron-down') + '</span></div>';
     qs('#fu-assigned').addEventListener('change', function (e) { setAssigned(e.target.value); });
     var nm = assigned ? (D.user(+assigned) || {}).name : 'All counsellors';
-    qs('#fu-pwho').innerHTML = '<button class="fu-who" type="button" data-a="who" aria-haspopup="dialog"><span>Counsellor: <b>' + esc(nm) + '</b></span>' + ic('chevron-right') + '</button>';
+    qs('#fu-pwho').innerHTML = '<button class="fu-who" type="button" data-a="who" aria-haspopup="dialog" aria-label="Counsellor: ' + esc(nm) + '">' + ic('users') + '<span>' + esc(nm) + '</span>' + ic('chevron-down') + '</button>';
   }
 
   function colBody(c, v) {
@@ -541,18 +638,40 @@
     var cap = items.length > CAP ? '<p class="fu-capline">' + esc(capLine(items.length - CAP)) + '</p>' : '';
     return '<div class="fu-cards" data-list="' + c.key + '">' + cards + '</div>' + more + cap;
   }
+  /* one tab per list, the same words and counts on the phone strip (pt-) and the tablet strip (bt-) */
+  function tabsHtml(idp, panelp) {
+    return COLS.map(function (c) {
+      var ch = chipText(c, L[c.key].length), on = c.key === phoneTab;
+      return '<button class="chip fu-ptab fu-ptab--' + c.tone + '" type="button" role="tab" id="' + idp + c.hash + '" aria-controls="' + panelp + c.hash + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-tab="' + c.key + '">' +
+        esc(c.short) + '<span class="chip__count' + (ch.t === '0' ? ' is-zero' : '') + '" title="' + esc(ch.title) + '">' + esc(ch.t) + '</span></button>';
+    }).join('');
+  }
   function renderBoard(v) {
-    var board = qs('#fu-board');
+    var board = qs('#fu-board'), tab = tabletMode();
+    /* tablet: the tabs carry each list's name and count, so the column drops its own head (never the same number twice) */
+    qs('#fu-btabs').innerHTML = tab ? tabsHtml('bt-', 'col-') : '';
     board.innerHTML = COLS.map(function (c) {
       var ch = chipText(c, L[c.key].length);
-      return '<section class="fu-col fu-col--' + c.tone + '" id="col-' + c.hash + '" aria-labelledby="h-' + c.hash + '">' +
-        '<div class="fu-colhead"><h2 class="fu-coltitle" id="h-' + c.hash + '" tabindex="-1" title="' + esc(c.title) + '" aria-label="' + esc(c.title) + '">' +
+      var head = tab ? '' : '<div class="fu-colhead"><h2 class="fu-coltitle" id="h-' + c.hash + '" tabindex="-1" title="' + esc(c.title) + '" aria-label="' + esc(c.title) + '">' +
           (c.short !== c.title ? '<span class="fu-tlong">' + esc(c.title) + '</span><span class="fu-tshort">' + esc(c.short) + '</span>' : esc(c.title)) + '</h2>' +
-        '<span class="fu-cnt" title="' + esc(ch.title) + '" aria-label="' + esc(ch.title) + '">' + esc(ch.t) + '</span></div>' +
-        colBody(c, v) + '</section>';
+        '<span class="fu-cnt" title="' + esc(ch.title) + '" aria-label="' + esc(ch.title) + '">' + esc(ch.t) + '</span></div>';
+      var attrs = tab ? ' role="tabpanel" aria-labelledby="bt-' + c.hash + '"' + (c.key === phoneTab ? '' : ' hidden') : ' aria-labelledby="h-' + c.hash + '"';
+      return '<section class="fu-col fu-col--' + c.tone + '" id="col-' + c.hash + '"' + attrs + '>' + head + colBody(c, v) + '</section>';
     }).join('');
     /* laptop columns show 8 cards, then "Show 8 more", so one long column (Upcoming) does not make the page 6,000 px tall */
+    markStuck();
   }
+  /* a lane head is stuck when it has moved down from its lane's top (it sticks under the top bar): then it turns opaque */
+  var stuckRaf = 0;
+  function markStuck() {
+    stuckRaf = 0;
+    qsa('#fu-board .fu-colhead').forEach(function (h) {
+      var on = h.offsetParent !== null && h.getBoundingClientRect().top - h.parentElement.getBoundingClientRect().top > 0.5;
+      if (h.classList.contains('is-stuck') !== on) h.classList.toggle('is-stuck', on);
+    });
+  }
+  window.addEventListener('scroll', function () { if (!stuckRaf) stuckRaf = requestAnimationFrame(markStuck); }, { passive: true });
+  window.addEventListener('resize', function () { if (!stuckRaf) stuckRaf = requestAnimationFrame(markStuck); });
   function showMore(key) {
     var before = colShown[key] || PAGE;
     colShown[key] = before + PAGE; render();
@@ -568,6 +687,8 @@
     var sub = ph ? F.phone(ph).replace(/^\+91\s*/, '') : 'No phone';   /* as the Leads cards: the +91 is the same on every row */
     var meta = ni ? '<span class="fu-due">Came in ' + esc(F.time(x.created_at)) + '</span> · ' + esc(l.sourceLabel || l.source || '')
       : '<span class="fu-due' + dueCls(col) + '">' + esc(dueText(col, x)) + '</span>' + (x.reason ? ' · ' + esc(x.reason) : '');
+    /* the meta line is clamped to two lines; its whole sentence is in the Log sheet the row opens (data-full says so) */
+    var metaFull = ni ? 'Came in ' + F.time(x.created_at) + ' · ' + (l.sourceLabel || l.source || '') : dueText(col, x) + (x.reason ? ' · ' + x.reason : '');
     var acts = ni ? '' : '<div class="row-acts">' +
       '<button class="row-act" type="button" data-act="done" data-label="Done" aria-label="Mark ' + esc(nm) + ' done">' + ic('check') + '</button>' +
       '<button class="row-act" type="button" data-act="snooze" data-label="Reschedule" aria-label="Reschedule ' + esc(nm) + '">' + ic('clock') + '</button></div>';
@@ -575,8 +696,9 @@
       '<button class="row-main" type="button" data-a="log"' + (ni ? ' data-ni="1"' : '') + ' data-lead="' + id + '" aria-label="Log a call or note for ' + esc(nm) + '">' +
         '<span class="row-avatar" aria-hidden="true">' + esc(l.initials || F.initials(nm)) + '</span>' +
         '<span class="row-text"><span class="fu-rtitle"><span class="row-title">' + esc(nm) + '</span></span>' +
-        '<span class="row-sub fu-rsub"><span class="fu-rnum">' + esc(sub) + '</span>' + bandWord(l) + '</span></span>' +
-        '<span class="row-meta">' + meta + '</span>' +
+        '<span class="row-sub fu-rsub"><span class="fu-rnum">' + esc(sub) + '</span><span class="fu-rtags">' + bandWord(l) +
+          (ni ? '' : '<span class="fu-rdot" aria-hidden="true">·</span><span class="fu-rstage">' + esc(l.stage) + '</span>') + '</span></span></span>' +
+        '<span class="row-meta" data-full="' + esc(metaFull) + '">' + meta + '</span>' +
         (owner ? '<span class="row-meta fu-rowner" title="Assigned to ' + esc(owner) + '">' + ic('user') + esc(owner) + '</span>' : '') +
       '</button>' +
       '<span class="fu-rbtns">' +
@@ -585,51 +707,45 @@
       '</span>' + acts + '</li>';
   }
   function renderPhone(v) {
-    if (!phoneTab) phoneTab = HASH2KEY[(location.hash || '').slice(1).toLowerCase()] || 'today';
-    var tabs = qs('#fu-ptabs');
-    tabs.innerHTML = COLS.map(function (c) {
-      var ch = chipText(c, L[c.key].length), on = c.key === phoneTab;
-      return '<button class="chip fu-ptab fu-ptab--' + c.tone + '" type="button" role="tab" id="pt-' + c.hash + '" aria-controls="pp-' + c.hash + '" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-tab="' + c.key + '">' +
-        esc(c.short) + '<span class="chip__count" title="' + esc(ch.title) + '">' + esc(ch.t) + '</span></button>';
-    }).join('');
+    qs('#fu-ptabs').innerHTML = tabsHtml('pt-', 'pp-');
     qs('#fu-ppanels').innerHTML = COLS.map(function (c) {
       var on = c.key === phoneTab, s = colState[c.key], items = L[c.key], body;
       if (s !== 'ok') body = stateBlock(s, c);
       else if (!items.length) body = stateBlock('empty', c);
       else {
         var shown = items.slice(0, CAP);
-        body = (c.key === 'notInitiated' || H.store.get(HINT, '') ? '' : '<p class="fu-hint">' + ic('info') + 'Swipe right for Done, left to reschedule.</p>') +
+        body = (c.key === 'notInitiated' || H.store.get(HINT, '') ? '' : '<p class="fu-hint">' + ic('info') + 'Swipe right: Done · left: Reschedule</p>') +
           '<div class="card card--flush fu-plist"><ul class="row-list fu-list" data-plist="' + c.key + '">' + shown.map(function (x) { return pRow(x, c.key, v); }).join('') + '</ul></div>' +
           (items.length > CAP ? '<p class="fu-pcap">' + esc(capLine(items.length - CAP)) + '</p>' : '');
       }
       return '<section class="fu-ppanel" id="pp-' + c.hash + '" role="tabpanel" aria-labelledby="pt-' + c.hash + '"' + (on ? '' : ' hidden') + '>' + body + '</section>';
     }).join('');
-    showTab();
     qsa('[data-plist]').forEach(function (ul) {
       H.swipe(ul, { onAction: function (act, row) { rowAction(act, row); return false; } });
       if (ul.children.length > 20) H.loadMore(ul, { size: 20 });
     });
   }
-  /* keep the selected tab fully in view inside the sideways strip (never scrolls the page) */
-  function showTab() {
-    var strip = qs('#fu-ptabs'), t = qs('#fu-ptabs [aria-selected="true"]'); if (!strip || !t || !strip.clientWidth) return;
-    var pad = 16, l = t.offsetLeft - strip.offsetLeft, r = l + t.offsetWidth;
-    if (l - pad < strip.scrollLeft) strip.scrollLeft = Math.max(0, l - pad);
-    else if (r + pad > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r + pad - strip.clientWidth;
-  }
+  /* both strips wrap (2 + 2 on a phone, one row on a tablet), so every tab is always in view: no sideways scrolling to keep up */
   function selectTab(key, focus) {
     phoneTab = key;
-    qsa('#fu-ptabs [role=tab]').forEach(function (t) { var on = t.getAttribute('data-tab') === key; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus({ preventScroll: true }); });
-    showTab();
-    qsa('#fu-ppanels .fu-ppanel').forEach(function (p) { p.hidden = p.id !== 'pp-' + BYKEY[key].hash; });
-    try { history.replaceState(history.state, '', location.pathname + location.search + '#' + BYKEY[key].hash); } catch (e) { /* ignore */ }
+    var hash = BYKEY[key].hash;
+    qsa('#fu-ptabs [role=tab], #fu-btabs [role=tab]').forEach(function (t) {
+      var on = t.getAttribute('data-tab') === key; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+      if (on && focus && t.offsetParent !== null) t.focus({ preventScroll: true });
+    });
+    qsa('#fu-ppanels .fu-ppanel').forEach(function (p) { p.hidden = p.id !== 'pp-' + hash; });
+    if (tabletMode()) qsa('#fu-board > .fu-col').forEach(function (c) { c.hidden = c.id !== 'col-' + hash; });
+    try { history.replaceState(history.state, '', location.pathname + location.search + '#' + hash); } catch (e) { /* ignore */ }
   }
-  qs('#fu-ptabs').addEventListener('click', function (e) { var t = e.target.closest('[role=tab]'); if (t) selectTab(t.getAttribute('data-tab')); });
-  qs('#fu-ptabs').addEventListener('keydown', function (e) {
-    var ts = qsa('#fu-ptabs [role=tab]'), i = ts.indexOf(document.activeElement); if (i < 0) return; var n = null;
-    if (e.key === 'ArrowRight') n = ts[(i + 1) % ts.length]; else if (e.key === 'ArrowLeft') n = ts[(i - 1 + ts.length) % ts.length];
-    else if (e.key === 'Home') n = ts[0]; else if (e.key === 'End') n = ts[ts.length - 1];
-    if (n) { e.preventDefault(); selectTab(n.getAttribute('data-tab'), true); }
+  ['#fu-ptabs', '#fu-btabs'].forEach(function (sel) {
+    var strip = qs(sel);
+    strip.addEventListener('click', function (e) { var t = e.target.closest('[role=tab]'); if (t) selectTab(t.getAttribute('data-tab')); });
+    strip.addEventListener('keydown', function (e) {
+      var ts = qsa('[role=tab]', strip), i = ts.indexOf(document.activeElement); if (i < 0) return; var n = null;
+      if (e.key === 'ArrowRight') n = ts[(i + 1) % ts.length]; else if (e.key === 'ArrowLeft') n = ts[(i - 1 + ts.length) % ts.length];
+      else if (e.key === 'Home') n = ts[0]; else if (e.key === 'End') n = ts[ts.length - 1];
+      if (n) { e.preventDefault(); selectTab(n.getAttribute('data-tab'), true); }
+    });
   });
 
   /* ------------------------------------------------------------------ actions */
@@ -753,7 +869,7 @@
        so Save never starts out refused (live pre-fills the old time and then refuses it) */
     var start = f.x.due_at > NOW ? f.x.due_at : chipAt(f.x.due_at, 1);
     var api = H.sheet({
-      title: 'Reschedule — ' + l.name, size: 'sm',
+      title: 'Reschedule ' + l.name, size: 'sm',
       body: '<div class="field"><label class="field__label" for="fu-rs-at">New date &amp; time</label><input class="input" id="fu-rs-at" type="datetime-local" value="' + toLocal(start) + '" min="' + toLocal(U.addMin(NOW, 1)) + '"><p class="fu-line fu-line--err" data-rserr hidden></p></div>' +
         '<div class="field"><label class="field__label" for="fu-rs-why">Reason (optional)</label><input class="input" id="fu-rs-why" type="text" placeholder="Why is this being rescheduled?" value="' + esc(f.x.reason || '') + '"></div>',
       footer: '<div class="fu-sheetfoot"><button class="sheet-btn sheet-btn--ghost fu-cancelbtn" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-save>Save</button></div>'
@@ -816,7 +932,10 @@
     var acts = compact ? [] : [{ label: 'Log call or note', sub: 'What happened on the call, or just a note', icon: 'note', fn: function () { openLog(id, ni); } }];
     if (!ni && !compact) acts.push({ label: 'Done', icon: 'check', tone: 'good', fn: function () { doDone(id); } });
     if (hasPhone(l)) acts.push({ label: 'WhatsApp', icon: 'whatsapp', fn: function () { openWa(id); } });
-    if (!ni) acts.push({ label: 'Reschedule…', sub: 'Pick a date and time', icon: 'clock', tone: 'warn', fn: function () { openResched(id); } });
+    /* phone: the same +1d / +3d / Next week the laptop card shows, then any date (snoozeSheet); the laptop popover goes
+       straight to the date form, because its card already carries the quick chips */
+    if (!ni) acts.push(compact ? { label: 'Reschedule…', sub: 'Pick a date and time', icon: 'clock', tone: 'warn', fn: function () { openResched(id); } }
+      : { label: 'Reschedule…', sub: '+1d, +3d, next week or any date', icon: 'clock', tone: 'warn', fn: function () { snoozeSheet(id); } });
     acts.push({ label: 'Open lead', icon: 'arrowR', href: 'lead.html?id=' + id });
     if (!ni) acts.push({ label: 'Cancel follow-up', icon: 'x', tone: 'bad', fn: function () { doCancel(id); } });
     H.actionSheet({ title: l.name, sub: hasPhone(l) ? F.phone(phoneOf(l)) : 'No phone', actions: acts, anchor: compact ? anchor : null });
@@ -870,6 +989,7 @@
     var body =
       '<div class="fu-ctx">' + (hasPhone(l) ? '<span>' + esc(F.phone(phoneOf(l))) + '</span><span aria-hidden="true">·</span>' : '<span>No phone</span><span aria-hidden="true">·</span>') + '<span>' + esc(l.stage) + '</span><span aria-hidden="true">·</span><a href="lead.html?id=' + l.id + '">Open lead</a></div>' +
       '<p class="fu-line">' + esc(ctx) + '</p>' +
+      (f && f.x.reason ? '<p class="fu-line fu-why">' + esc(f.x.reason) + '</p>' : '') +
       (ni && retry ? '<div class="fu-noans"><button class="sheet-btn" type="button" data-noans>' + pic('phone') + 'No answer</button><p>Books the next try for ' + esc(dayWords(retry.at)) + '</p></div>' + (retry.nudge ? '<p class="fu-line fu-line--warn">' + esc(retry.nudge) + '</p>' : '') : '') +
       '<fieldset class="fu-fset"><legend>Call status <span class="fu-last">' + esc(lastStatus) + '</span></legend><div class="fu-pick">' + D.lookups.callStatuses.map(function (s) { return chip('status', s); }).join('') + '</div></fieldset>' +
       '<fieldset class="fu-fset"><legend>Outcome <span class="fu-last">' + esc(lastOutcome) + '</span></legend><div class="fu-pick">' + D.lookups.outcomes.map(function (s) { return chip('outcome', s); }).join('') + '</div></fieldset>' +
@@ -1028,7 +1148,13 @@
     var k = HASH2KEY[(location.hash || '').slice(1).toLowerCase()];
     if (k) { if (H.isPhone()) selectTab(k); else focusCol(k); }
   });
-  function focusCol(k) { var c = BYKEY[k], h = qs('#h-' + c.hash), col = qs('#col-' + c.hash); if (col) { col.scrollIntoView({ block: 'start' }); if (h) h.focus({ preventScroll: true }); } }
+  function focusCol(k) {
+    var c = BYKEY[k];
+    if (tabletMode()) { selectTab(k); var t = qs('#bt-' + c.hash); if (t) t.focus({ preventScroll: true }); return; }
+    var h = qs('#h-' + c.hash), col = qs('#col-' + c.hash); if (col) { col.scrollIntoView({ block: 'start' }); if (h) h.focus({ preventScroll: true }); }
+  }
+  /* turning a tablet, or resizing a laptop window across 768 / 1024, redraws the board in the other form */
+  if (TAB_MQ.addEventListener) TAB_MQ.addEventListener('change', function () { render(); });
 
   /* pull to refresh (phone): the live board polls every 30 s anyway */
   H.pullToRefresh(qs('#fu-phone'), function (done) { setTimeout(function () { render(); done(); }, 500); });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -74,17 +74,15 @@
   .as-table tbody tr:last-child td { border-bottom: 0; }
   .as-table tfoot td { border-top: 1px solid var(--line-2); border-bottom: 0; font-weight: 600; color: var(--ink); }
   .as-table tbody tr { transition: background var(--dur) ease; }
-  @media (hover: hover) { .as-table tbody tr:hover td { background: #F8F9FB; } }
+  @media (hover: hover) { .as-table tbody tr:hover td { background: var(--row-hover); } }
   .as-table .as-camp td { font-weight: 600; color: var(--ink); background: var(--tile); }
   .as-table .as-camp td:first-child { border-radius: 10px 0 0 10px; box-shadow: -12px 0 0 var(--tile); }
   .as-table .as-camp td:last-child { border-radius: 0 10px 10px 0; box-shadow: 12px 0 0 var(--tile); }
   /* the band reaches 12px past the column edges (box-shadow), so campaign names and ₹ keep the header's left and right edges */
-  @media (hover: hover) { .as-table .as-camp:hover td { background: var(--tile-hover); } .as-table .as-camp:hover td:first-child { box-shadow: -12px 0 0 var(--tile-hover); } .as-table .as-camp:hover td:last-child { box-shadow: 12px 0 0 var(--tile-hover); } }
+  @media (hover: hover) { .as-table .as-camp:hover td { background: var(--tile-hover-solid); } .as-table .as-camp:hover td:first-child { box-shadow: -12px 0 0 var(--tile-hover-solid); } .as-table .as-camp:hover td:last-child { box-shadow: 12px 0 0 var(--tile-hover-solid); } }
   .as-table .as-adrow td:first-child { padding-left: 24px; }
   .as-cell-name { font-weight: 600; color: var(--ink); }
   .as-cell-sub { display: block; font-size: var(--fs-label); color: var(--muted); margin-top: 2px; }
-  .as-cap { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
-  .as-cap--ad { max-width: 160px; }
   .as-grey { color: var(--muted); }
   .as-acts { display: flex; justify-content: flex-end; gap: 8px; }
   .as-badges { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -94,9 +92,10 @@
   .as-table .as-end { text-align: right; }
   .as-table th.as-fit, .as-table td.as-fit { padding-left: 32px; }
   .as-li__badge { margin-top: 8px; }
-  .as-badges .badge:not(.badge--gold) { white-space: nowrap; }
+  .as-badges .badge:not(.as-standin) { white-space: nowrap; }
   .as-src { min-width: 120px; }
-  .badge--gold { background: #FFF4D6; color: #7A4B00; }
+  /* "Stands for a … Meta ad" (live: a gold tag): a note, not a due date, so neutral (look A: amber is DUE only);
+     outlined, so it never reads as the filled "Typed by hand" badge beside it */
 
   /* card lists (phone) */
   .as-list { display: flex; flex-direction: column; margin: 0 calc(-1 * var(--pad-card)); }
@@ -118,23 +117,26 @@
   .as-rowbtn__v { flex: 1; min-width: 0; text-align: right; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .as-rowbtn .ic { flex: none; color: var(--muted); }
   @media (hover: hover) { .as-rowbtn:hover .as-rowbtn__v { color: var(--brand-text); } .as-rowbtn:hover .ic { color: var(--ink); } }
-  .as-rowbtn:active { background: var(--tile); }
+  .as-rowbtn:active { background: var(--tile-solid); }
   .as-rowbtn .count { flex: none; }
 
   /* month view */
   .as-mtools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .as-mgrid { display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1fr); align-items: start; }
-  /* Recorded spend (8) | From Facebook Ads (4) where the six-column table fits (1500+). Narrower laptops stack them,
-     Recorded spend first: at 1280-1366 a 2/3 column cuts the table into a sideways scroll. */
-  @media (min-width: 1500px) { .as-mgrid { grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr); } }
-  @media (max-width: 1499.98px) { .as-mgrid .as-imports { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px 24px; align-items: start; } }
   .as-fbwhy { margin: 8px 0 0; font-size: var(--fs-label); font-weight: 600; color: var(--warn); }
-  .as-fb { display: flex; flex-direction: column; gap: 14px; }
+  .as-fb { display: flex; flex-direction: column; gap: 14px; container-type: inline-size; }
   .as-fb .card__head { margin-bottom: 0; }
+  .as-fb__body, .as-fb__go { display: flex; flex-direction: column; gap: 14px; }
+  /* full width (tablet, Desktop site): the line and Fetch on the left, the last import per account on the right */
+  @container (min-width: 600px) { .as-fb__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 32px; align-items: start; } }
+  /* the label comes from live ("Fetch HSIM Chandigarh Ads, Dec 2026"): it wraps inside the button, never past it or the card */
+  .as-fb [data-fetch] { max-width: 100%; white-space: normal; text-align: center; line-height: 1.25; padding-top: 10px; padding-bottom: 10px; }
+  .as-fb [data-fetch] > span { min-width: 0; overflow-wrap: anywhere; }
   .as-fbline { font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.5; }
+  .as-fbline .tip { margin-left: 4px; vertical-align: -5px; }
   .as-imports { display: flex; flex-direction: column; align-items: stretch; align-content: start; gap: 8px; font-size: var(--fs-label); color: var(--muted); }
   .as-imports li { display: flex; flex-direction: column; gap: 6px; padding-left: 12px; border-left: 3px solid var(--line); }
-  .as-imports li.is-warn { border-left-color: #F2C46D; color: var(--warn); }
+  .as-imports li.is-warn { border-left-color: var(--amber-300); color: var(--warn); }
   .as-imports b { color: var(--ink-2); font-weight: 600; }
   .as-run { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: var(--r-tile); background: var(--tile); font-size: var(--fs-sm); }
   .as-run--done { background: var(--good-tint); }
@@ -149,10 +151,11 @@
 
   .as-double { display: flex; flex-direction: column; gap: 14px; }
   .as-double__m { font-weight: 600; color: var(--ink); }
-  .as-dbl { display: flex; flex-direction: column; gap: 6px; padding-left: 12px; border-left: 3px solid #F2C46D; }
-  .as-dbl__top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; }
-  .as-dbl__what { flex: 1 1 200px; min-width: 0; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
-  .as-dbl__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  .as-dbl-note { margin: 0; font-size: var(--fs-label); color: var(--muted); }
+  .as-dbl { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-left: 12px; border-left: 3px solid var(--amber-300); }
+  .as-dbl__what { min-width: 0; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+  /* the facts first, then the decision: Different money · Edit · Delete */
+  .as-dbl__btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
   .as-dbl__line { font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
   .as-other { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--fs-label); color: var(--muted); }
 
@@ -184,7 +187,6 @@
 
   /* form */
   .as-form { display: flex; flex-direction: column; gap: 16px; }
-  .sheet-foot .sheet-btn:disabled { opacity: .45; cursor: not-allowed; }
   .as-form .field__ro { min-height: var(--ctl-h); display: flex; align-items: center; padding: 0 12px; border-radius: var(--r-ctl); background: var(--tile); color: var(--ink-2); }
   .as-warnbox { padding: 12px 14px; border-radius: var(--r-tile); background: var(--warn-tint); color: var(--ink); font-size: var(--fs-sm); line-height: 1.45; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
   .as-errbox { padding: 12px 14px; border-radius: var(--r-tile); background: var(--bad-tint); color: var(--bad); font-size: var(--fs-sm); font-weight: 600; line-height: 1.45; }
@@ -194,30 +196,75 @@
   /* menus (laptop) and option lists (phone sheet) */
   .as-menu { position: fixed; z-index: var(--z-sheet); min-width: 220px; max-width: min(360px, calc(100vw - 24px)); max-height: min(60vh, 420px); overflow-y: auto; padding: 6px;
     border-radius: 18px; background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
-    border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--shadow-pop); --muted: var(--glass-muted); }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .as-menu { background: var(--glass-bg-solid); } }
+    border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow), var(--shadow-pop); --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); }
+  /* (the no-backdrop-filter and reduced-transparency looks come from tokens.css: --glass-bg-strong turns solid there) */
   .as-opt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: 500 14px/1.35 var(--font-text); }
   .as-opt__t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .as-opt__s { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); }
   .as-opt .ic { flex: none; width: 18px; height: 18px; color: var(--ink); visibility: hidden; }
   .as-opt[aria-checked='true'] { font-weight: 600; }
   .as-opt[aria-checked='true'] .ic { visibility: visible; }
-  @media (hover: hover) { .as-opt:hover { background: rgba(17,24,39,.07); } }
+  /* hover: the lit row of the shared glass menu (.b-mi) on the laptop menu; the solid well in the phone sheet's list */
+  @media (hover: hover) { .as-opt:hover { background: rgba(255,255,255,.95); } .as-optlist .as-opt:hover { background: var(--tile-hover-solid); } }
   .as-opt:focus-visible { outline: 2px solid var(--brand-text); outline-offset: -2px; }
   .as-opt:disabled { color: var(--muted); cursor: not-allowed; }
   .as-optlist { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px; }
   .as-optlist .as-opt { min-height: 48px; font-size: 15px; }
-  .as-chipgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .as-chipgrid .chip { justify-content: center; padding: 0 6px; min-width: 0; }
+  /* chips size to their text and wrap (12 Dec, owner's 333 px phone: a fixed 4-column grid spilled "This month") */
+  .as-chipgrid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .as-chipgrid .chip { flex: 1 0 auto; justify-content: center; }
   .as-custom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: end; }
   .as-custom__err { grid-column: 1 / -1; }
-  .as-monthgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .as-monthgrid .chip { justify-content: center; }
+  .as-monthgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+  .as-monthgrid .chip { justify-content: center; padding: 0 8px; }
+
+  /* phone filter grid: label over value, two cells a row where they fit (Dates · Page / Campaign · Ad; Month · Sort) */
+  .as-fcard { padding: 6px 8px; }
+  .as-fgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 2px 8px; }
+  .as-fcell { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 4px; row-gap: 2px; width: 100%; min-height: 58px; padding: 8px 10px;
+    border: 0; border-radius: 12px; background: none; text-align: left; color: var(--ink); cursor: pointer; font: inherit; }
+  .as-fcell__k { grid-column: 1 / -1; font-size: 13px; line-height: 1.3; color: var(--muted); }
+  .as-fcell__v { min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .as-fcell .ic { flex: none; color: var(--muted); }
+  .as-fcell:active { background: var(--tile-solid); }
+  @media (hover: hover) { .as-fcell:hover { background: var(--tile-solid); } }
+  /* the ad account is the first filter, on a row of its own (names are long); an off account says Off on its own line */
+  .as-fcell--wide { grid-column: 1 / -1; }
+  .as-fcell__off { grid-column: 1 / -1; justify-self: start; margin-top: 2px; }
+
+  /* laptop: date chips only where they fit on one line with the page, campaign and ad filters (1600+); a Dates menu below */
+  .as-dpick { display: none; }
+  @media (max-width: 1599.98px) { .as-dchips { display: none; } .as-dpick { display: inline-flex; } .as-sep { display: none; } }
+  .as-pg-s { display: none; }
+  @media (max-width: 1279.98px) { .as-pg-l { display: none; } .as-pg-s { display: inline; } }
+
+  /* month layout: Recorded spend (or No account set) is the main column; the May double line and From Facebook Ads sit beside it
+     (1200+); below 1200 they stack and the Facebook card splits in two inside. By ad account sits under the month's tiles. */
+  @media (min-width: 1200px) {
+    .as-mgrid { grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr); }
+    .as-mgrid--dbl { grid-template-rows: auto 1fr; }
+    .as-mgrid--dbl > .as-dcard { grid-column: 2; grid-row: 1; }
+    .as-mgrid--dbl > .as-mmain { grid-column: 1; grid-row: 1 / span 2; }
+    .as-mgrid--dbl > .as-mside { grid-column: 2; grid-row: 2; }
+  }
+  .as-dline { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+  .as-dline .card__head { flex: 1 1 260px; margin-bottom: 0; }
+  /* By ad account inside the totals card (laptop, tablet): each account's share of the Total tile above it */
+  .as-split { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .as-split__t { margin: 0 0 12px; font: 600 var(--fs-sm)/1.35 var(--font-text); color: var(--ink); }
+  .as-split__t span { font-weight: 400; color: var(--muted); }
+  .as-split__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 24px; margin: 0; padding: 0; list-style: none; }
+  .as-split__list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+  .as-split__name { min-width: 0; }
+  .as-split__name b { display: block; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+  .as-split__name span { display: block; font-size: var(--fs-label); color: var(--muted); overflow-wrap: anywhere; }
+  .as-split__amt { flex: none; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .as-recname { display: block; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
   .as-mp { display: flex; flex-direction: column; gap: 16px; }
   .as-yearbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .as-yearbar b { font: 600 17px/1 var(--font-title); }
 
-  .as-skel { height: 14px; border-radius: 8px; background: linear-gradient(90deg, #EEF0F3, #F6F7F9, #EEF0F3); background-size: 200% 100%; animation: as-sk 1.2s linear infinite; }
+  .as-skel { height: 14px; border-radius: 8px; background: linear-gradient(90deg, var(--skel-a), var(--skel-b), var(--skel-a)); background-size: 200% 100%; animation: as-sk 1.2s linear infinite; }
   .as-skel + .as-skel { margin-top: 12px; }
   .as-skel--big { height: 48px; width: 220px; }
   @keyframes as-sk { to { background-position: -200% 0; } }
@@ -241,7 +288,21 @@
   .as-fab-space { height: 72px; }
   html.sheet-lock .as-fab { visibility: hidden; }
 
-  @media (max-width: 1180px) { .as-sep { display: none; } }
+  /* phone breakdown lines: items wrap whole, with a gap and no dots left at a line's end or start */
+  .as-li__parts { display: flex; flex-wrap: wrap; column-gap: 14px; }
+  .as-li__parts > span { white-space: nowrap; }
+  /* phone: the May double row is a warning (the laptop card has the same alert icon) */
+  .as-dphone { background: var(--warn-tint); }
+  .as-dphone .as-rowbtn { min-height: 60px; }
+  .as-dphone .icsq { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,255,255,.7); }
+  .as-dphone .as-rowbtn__k { color: var(--ink); font-weight: 600; }
+  .as-rowbtn__v.is-warn { color: var(--warn); }
+
+  @media (max-width: 767.98px) {
+    /* toasts sit above the floating + Add (it is 56px tall, 16px over the tab bar), never on it */
+    html:has(#as-month:not([hidden]) .as-fab) { --toast-offset: calc(72px - var(--fab-rise, 0px)); }
+  }
+  @media (max-width: 374.98px) { .as-tiles.tiles--3 > :last-child { grid-column: 1 / -1; } }
   @media (max-width: 767.98px) {
     .as-hero { margin-top: 0; padding-top: 0; border-top: 0; }
     .as-hero__num small { display: block; margin: 6px 0 0; font-size: 15px; }
@@ -250,10 +311,10 @@
     .as-asof .btn { margin-left: -14px; } /* Refresh on its own line, its icon on the text column */
     .card:has(> #as-bp > .as-list > .as-li--total:last-child) { padding-bottom: 0; }
     #as-bp > .as-list > .as-li--total:last-child { border-radius: 0 0 var(--r-card) var(--r-card); }
-    .as-rec .badge--gold { border-radius: 8px; }
-    .as-pagerow { display: flex; width: 100%; }
-    .as-pagerow > * { flex: 1 1 0; padding: 0 6px; min-width: 0; }
-    .as-bseg > * { padding: 0 6px; min-width: 0; }
+    .as-rec .as-standin { border-radius: 8px; }
+    /* the three breakdown tabs share the width and wrap rather than scroll (the shared phone .seg scrolls sideways) */
+    .seg.as-bseg { flex-wrap: wrap; overflow: visible; }
+    .seg.as-bseg > button { flex: 1 1 auto; padding: 0 8px; }
     .as-mtools .chip { min-height: 44px; }
     .as-run .btn--icon { margin: -10px -10px 0 0; }
     .as-dbl__btns .btn { min-height: 44px; }
@@ -271,7 +332,7 @@
     .as-rec .row-swact--edit { background: var(--brand-btn); }
     .as-rec .row-swact--delete { background: var(--bad); }
     .as-rec .as-badges { margin-top: 6px; }
-    @media (hover: hover) { .as-rec .row-main:hover { background: var(--tile); } } /* a narrow laptop window has a mouse */
+    @media (hover: hover) { .as-rec .row-main:hover { background: var(--tile-solid); } } /* a narrow laptop window has a mouse */
   }
   @media (min-width: 768px) { .as-rec .row-acts, .as-rec .row-more { display: none; } }
 </style>
@@ -298,7 +359,6 @@
 
   <div id="as-app">
     <div class="as-switch">
-      <div class="only-phone" id="as-acct-phone"></div>
       <div class="seg" id="as-viewseg" role="tablist" aria-label="View">
         <button type="button" role="tab" id="as-tab-daily" aria-controls="as-daily" aria-selected="true">Daily</button>
         <button type="button" role="tab" id="as-tab-month" aria-controls="as-month" aria-selected="false">By month</button>
@@ -412,6 +472,7 @@
   /* ------------------------------------------------------------------ daily figures (from HSIM_DATA; every split adds up to the headline) */
   var PAGES = [['all', 'All', 'All'], ['karnal', 'Karnal', 'Karnal'], ['chandigarh', 'Chandigarh', 'Chandigarh'], ['unknown', 'Page not known', 'Not known']];
   function pageLabel(k) { for (var i = 0; i < PAGES.length; i++) if (PAGES[i][0] === k) return PAGES[i][1]; return 'All'; }
+  function pageWords() { return S.dpage === 'all' ? 'All pages' : pageLabel(S.dpage); }
   function filtered() { return S.dpage !== 'all' || !!S.dcamp || !!S.dad; }
   function dayRows(r, opt) {
     opt = opt || {};
@@ -550,8 +611,14 @@
     return '<button class="pill as-pick" type="button" id="' + id + '" aria-haspopup="true" aria-expanded="false"' + (extra || '') + '>' + (icon ? ic(icon, 'ic--sm') : '') +
       (k ? '<span class="as-pick__k">' + esc(k) + '</span>' : '') + '<span class="as-pick__v">' + esc(v) + '</span>' + ic('chevron-down', 'ic--sm') + '</button>';
   }
-  function rowBtn(id, k, v, extra) {
-    return '<button class="as-rowbtn" type="button" id="' + id + '" aria-haspopup="dialog"' + (extra || '') + '><span class="as-rowbtn__k">' + esc(k) + '</span><span class="as-rowbtn__v" title="' + esc(v) + '">' + esc(v) + '</span>' + ic('chevron-right', 'ic--sm') + '</button>';
+  function rowBtn(id, k, v, extra, warn) {
+    return '<button class="as-rowbtn" type="button" id="' + id + '" aria-haspopup="dialog"' + (extra || '') + '><span class="as-rowbtn__k">' + esc(k) + '</span><span class="as-rowbtn__v' + (warn ? ' is-warn' : '') + '" title="' + esc(v) + '">' + esc(v) + '</span>' + ic('chevron-right', 'ic--sm') + '</button>';
+  }
+  /* a phone filter cell: label over value; the full value is in its title and in the sheet it opens */
+  function fCell(id, k, v, opt) {
+    opt = opt || {};
+    return '<button class="as-fcell' + (opt.wide ? ' as-fcell--wide' : '') + '" type="button" id="' + id + '" aria-haspopup="dialog"' + (opt.attr || '') + '><span class="as-fcell__k">' + esc(k) + '</span><span class="as-fcell__v" title="' + esc(v) + '">' + esc(v) + '</span>' + ic('chevron-down', 'ic--sm') +
+      (opt.off ? '<span class="badge as-fcell__off">Off</span>' : '') + '</button>';
   }
   /* opt.lines: description lines under the title; opt.settings: an "Open Settings" link on its own line (44 px tall on a phone) */
   function banner(tone, html, icon, opt) {
@@ -564,7 +631,14 @@
   /* live whenWords / stopWords: today reads as the clock alone; another day "7 Dec, 4:00 PM" / "4:00 PM, 7 Dec" */
   function whenWords(dt) { if (!dt) return ''; var d = dt.slice(0, 10), t = F.time(dt); if (d === TODAY) return t; var p = d.split('-'); return +p[2] + ' ' + MON[+p[1] - 1] + (p[0] === TODAY.slice(0, 4) ? '' : ' ' + p[0]) + ', ' + t; }
   function stopWords(dt) { if (!dt) return ''; var d = dt.slice(0, 10), t = F.time(dt); if (d === TODAY) return t; var p = d.split('-'); return t + ', ' + +p[2] + ' ' + MON[+p[1] - 1] + (p[0] === TODAY.slice(0, 4) ? '' : ' ' + p[0]); }
-  function tip(text, label) { return H.tip.button(text, label); }
+  /* the shared (i) is 22 px with a 44 px hit area from .tip::before (inset -11px); marked so the checks know */
+  function tip(text, label) { return H.tip.button(text, label).replace('<button', '<button data-lc-ok="hit area 44px via .tip::before"'); }
+  /* text then an (i): the last word and the (i) stay together, so the (i) never sits alone on a line */
+  function nwTail(text, after, bold) {
+    var t = esc(text), i = t.lastIndexOf(' '), a = i < 0 ? '' : t.slice(0, i + 1), z = i < 0 ? t : t.slice(i + 1);
+    var w = function (x) { return bold && x ? '<b>' + x + '</b>' : x; };
+    return w(a) + '<span class="as-nw">' + w(z) + after + '</span>';
+  }
   function acctFilterName() { return S.acct ? BYID[S.acct].name : 'All accounts'; }
   /* live daySubtitle: "All 4 ad accounts" under All over several; one account "Ad account HSIM Karnal Ads (act_…)" */
   function daySubtitle() { var l = inView(); if (l.length > 1) return 'All ' + l.length + ' ad accounts'; return l[0] ? 'Ad account ' + l[0].name + ' (' + l[0].id + ')' : 'Meta’s spend per day, by page, campaign and ad'; }
@@ -620,11 +694,16 @@
     pick({ anchor: anchor, title: 'Ad account', options: acctOptions(), value: S.acct, onPick: function (v) { S.acct = v; S.dcamp = ''; S.dad = ''; S.noacct = false; persist(); renderAll(); } });
   }
   function renderTools() {
-    var t = document.getElementById('as-tools'), p = document.getElementById('as-acct-phone');
-    if (!MANY || NOTSET) { t.innerHTML = ''; p.innerHTML = ''; return; }
+    var t = document.getElementById('as-tools');
+    if (!MANY || NOTSET) { t.innerHTML = ''; return; }
     /* the pill names the account and "(off)"; its act id is in the menu and the From Facebook Ads card */
     t.innerHTML = pickBtn('as-acct', 'Ad account', S.acct ? acctShort(BYID[S.acct]) : 'All accounts', 'layers', S.acct ? ' title="' + esc(acctLabel(BYID[S.acct])) + '"' : '');
-    p.innerHTML = '<div class="card as-rows-card" style="margin-bottom:var(--gap)">' + rowBtn('as-acct-m', 'Ad account', S.acct ? acctShort(BYID[S.acct]) : 'All accounts') + '</div>';
+  }
+  /* phone: the ad account is the first cell of each view's filter card (one control card, not two); an off account shows Off under its name */
+  function acctFCell(id) {
+    if (!MANY || NOTSET) return '';
+    var a = S.acct ? BYID[S.acct] : null;
+    return fCell(id, 'Ad account', a ? a.name : 'All accounts', { wide: true, off: !!a && !a.on, attr: ' data-acct' });
   }
 
   /* ================================================================== DAILY VIEW */
@@ -639,21 +718,26 @@
     if (several) {
       var behind = list.filter(function (a) { return a.on && (a.stale || a.tokenFailed); });
       if (behind.length) {
-        var lines = behind.map(function (a) {
-          var read = whenWords(a.asOf);
-          return esc(a.tokenFailed ? a.name + ': Facebook rejected its token; ' + (read ? 'last read ' + read : 'not read yet') + '.' : read ? a.name + ': last read from Facebook ' + read + '.' : a.name + ': not read from Facebook yet.');
+        /* accounts behind for the same reason and the same last read share one line (a shared token stops them all at once) */
+        var groups = [], gk = {};
+        behind.forEach(function (a) { var k = (a.tokenFailed ? 't' : 's') + '|' + (a.asOf || ''); if (!gk[k]) { gk[k] = { a: a, names: [] }; groups.push(gk[k]); } gk[k].names.push(a.name); });
+        var lines = groups.map(function (g) {
+          var a = g.a, read = whenWords(a.asOf), one = g.names.length === 1;
+          var who = one ? g.names[0] : g.names.slice(0, -1).join(', ') + ' and ' + g.names[g.names.length - 1];
+          return esc(a.tokenFailed ? who + ': Facebook rejected ' + (one ? 'its' : 'their') + ' token; ' + (read ? 'last read ' + read : 'not read yet') + '.' : read ? who + ': last read from Facebook ' + read + '.' : who + ': not read from Facebook yet.');
         });
         if (wait) lines.push(esc(wait));
         b.push(banner('warn', '<b>May be short: ' + behind.length + ' account' + (behind.length === 1 ? '' : 's') + ' behind</b>', null, { lines: lines }));
       }
     } else if (list[0] && list[0].on && (list[0].stale || list[0].tokenFailed)) {
       var a1 = list[0], l1 = [];
-      if (a1.tokenFailed) l1.push(esc('After saving a new token in ' + SETW + ', press Refresh (or wait for the next 15-minute read): this warning stays until a read with it works.'));
       if (wait) l1.push(esc(wait));
       if (!a1.asOf) l1.push('The first read runs within 15 minutes of setting up. Press Refresh to start it now.');
-      var t1 = a1.tokenFailed ? 'Facebook rejected the Ads token at the last read, so ' + (a1.asOf ? 'these figures have not updated since ' + whenWords(a1.asOf) : 'nothing has been read yet')
-        : a1.asOf ? 'These figures may be out of date — last read from Facebook ' + whenWords(a1.asOf) : 'Not read from Facebook yet';
-      b.push(banner('warn', '<b>' + esc(t1) + '</b>', null, { lines: l1, settings: a1.tokenFailed }));
+      /* one short line; what to do after a new token is behind its (i), and Open Settings is the action */
+      var t1 = a1.tokenFailed ? 'Facebook rejected the Ads token · ' + (a1.asOf ? 'last read ' + whenWords(a1.asOf) : 'nothing read yet')
+        : a1.asOf ? 'May be out of date · last read from Facebook ' + whenWords(a1.asOf) : 'Not read from Facebook yet';
+      var w1 = a1.tokenFailed ? tip('After saving a new token in ' + SETW + ', press Refresh (or wait for the next 15-minute read): this warning stays until a read with it works.', 'What to do') : '';
+      b.push(banner('warn', w1 ? nwTail(t1, w1, true) : '<b>' + esc(t1) + '</b>', null, { lines: l1, settings: a1.tokenFailed }));
     }
     if (ALLOFF) b.push(banner('', 'No ad account is on. Figures stop at ' + esc(stopWords(NOW)) + (NOW.slice(0, 10) === TODAY ? ', ' + +TODAY.slice(8) + ' ' + MON[+TODAY.slice(5, 7) - 1] : '') + '.'));
     return b.join('');
@@ -661,7 +745,7 @@
   function renderDaily() {
     var host = document.getElementById('as-daily');
     if (NOTSET) {
-      host.innerHTML = '<section class="card" aria-labelledby="as-d-t"><div class="card__head"><span class="icsq icsq--sm">' + ic('calendar', 'ic--sm') + '</span><div class="card__titles"><h2 class="card__title" id="as-d-t">Daily ad spend</h2><p class="card__sub">Not set up yet</p></div></div>' +
+      host.innerHTML = '<section class="card card--lit" aria-labelledby="as-d-t"><div class="card__head"><span class="icsq icsq--sm">' + ic('calendar', 'ic--sm') + '</span><div class="card__titles"><h2 class="card__title" id="as-d-t">Daily ad spend</h2><p class="card__sub">Not set up yet</p></div></div>' +
         banner('', 'Add the ad account and its token in ' + SETW + ' to see what Meta spends each day.', null, { settings: true }) + '</section>';
       return;
     }
@@ -676,19 +760,24 @@
 
     var html = '';
     /* filters */
-    var pageSeg = '<div class="seg' + (phone ? ' as-pagerow' : '') + '" role="group" aria-label="Facebook page" id="as-pageseg">' + PAGES.map(function (p) {
-      return '<button type="button" data-page="' + p[0] + '" aria-pressed="' + (S.dpage === p[0]) + '">' + esc(phone ? p[2] : p[1]) + '</button>'; }).join('') + '</div>';
+    var pageSeg = '<div class="seg" role="group" aria-label="Facebook page" id="as-pageseg">' + PAGES.map(function (p) {
+      /* "Page not known" reads "Not known" below 1280, so Dates · Page · Campaign · Ad stay on one row */
+      return '<button type="button" data-page="' + p[0] + '" aria-pressed="' + (S.dpage === p[0]) + '">' + (p[1] === p[2] ? esc(p[1]) : '<span class="as-pg-l">' + esc(p[1]) + '</span><span class="as-pg-s">' + esc(p[2]) + '</span>') + '</button>'; }).join('') + '</div>';
     if (phone) {
-      html += pageSeg;
-      html += '<div class="card as-rows-card">' + rowBtn('as-dates-m', 'Dates', dateV) +
-        (camps.length ? rowBtn('as-camp-m', 'Campaign', campV) : '') + rowBtn('as-ad-m', 'Ad', adV) + '</div>';
+      /* one compact card: Dates · Page / Campaign · Ad, each opens its sheet (a 4-option page seg was cut at 333 px) */
+      /* the label says what it filters, so "All" is enough and nothing is cut at 320 px */
+      html += '<div class="card as-fcard"><div class="as-fgrid" role="group" aria-label="Filters">' + acctFCell('as-acct-md') + fCell('as-dates-m', 'Dates', dateV) + fCell('as-page-m', 'Page', S.dpage === 'all' ? 'All' : pageWords()) +
+        (camps.length ? fCell('as-camp-m', 'Campaign', S.dcamp || 'All') : '') + fCell('as-ad-m', 'Ad', S.dad ? adV : 'All') + '</div></div>';
     }
-    /* card 1: filters (laptop) + headline + tiles */
-    html += '<section class="card" aria-labelledby="as-d-t">';
+    /* card 1: filters (laptop) + headline + tiles. Look A: the page's primary card, so the glass LOOK with no live blur
+       (.card--lit: it is far over the short-card budget, about 490 px tall) and a blue head wash (the primary card, as
+       Lead's hero); the money in it stays neutral */
+    html += '<section class="card card--lit wash--blue" aria-labelledby="as-d-t">';
     if (!phone) {
       html += '<div class="card__head"><span class="icsq icsq--sm">' + ic('calendar', 'ic--sm') + '</span><div class="card__titles"><h2 class="card__title" id="as-d-t">Daily ad spend</h2><p class="card__sub">' + esc(daySubtitle()) + '</p></div></div>';
-      html += '<div class="as-filters"><div class="as-filters__group" role="group" aria-label="Dates">' + PRESETS.map(function (p) {
+      html += '<div class="as-filters"><div class="as-filters__group as-dchips" role="group" aria-label="Dates">' + PRESETS.map(function (p) {
         return '<button class="chip" type="button" data-preset="' + p[0] + '" aria-pressed="' + (S.dpreset === p[0]) + '">' + esc(p[0] === 'custom' && S.dpreset === 'custom' ? rangeWords(r.from, r.to) : p[1]) + '</button>'; }).join('') + '</div>' +
+        pickBtn('as-dates-p', 'Dates', dateV, 'calendar').replace('class="pill as-pick"', 'class="pill as-pick as-dpick"') +
         '<span class="as-sep" aria-hidden="true"></span>' + pageSeg +
         '<div class="as-filters__group">' + (camps.length ? pickBtn('as-camp', '', campV, '') : '') + pickBtn('as-ad', '', adV, '') + '</div></div>';
     } else {
@@ -720,7 +809,7 @@
         (filtered() ? '' : tile('Not split', fig.notSplit, 'Not split to an ad: money Meta reports for the ad account that it did not tie to any ad that day')) +
       '</div>';
     var notes = [];
-    if (filtered()) notes.push('<span>Filtered: only money Meta tied to a matching ad is counted. Money Meta did not tie to any ad belongs to no page, campaign or ad, so it is left out here.</span>');
+    if (filtered()) notes.push('<span>' + nwTail('Filtered: money not tied to an ad is left out', tip('Only money Meta tied to a matching ad is counted. Money Meta did not tie to any ad belongs to no page, campaign or ad, so it is left out here.', 'About the filter')) + '</span>');
     /* live accountStateLines */
     var vl = inView();
     vl.filter(function (a) { return !a.on; }).forEach(function (a) { var st = stopWords(a.asOf);
@@ -731,7 +820,7 @@
     /* card 2: breakdown tabs */
     var days = daysBetween(r.from, r.to > TODAY ? TODAY : r.to);
     var tabs = [];
-    if (MANY && !S.acct) tabs.push(['acct', 'By account']);
+    if (MANY && !S.acct) tabs.push(['acct', phone ? 'Accounts' : 'By account']);
     if (days > 1 && !tooLong) tabs.push(['day', 'By day']);
     tabs.push(['camp', phone ? 'Campaigns' : 'Campaign and ad']);
     if (!tabs.some(function (t) { return t[0] === S.btab; })) S.btab = tabs[0][0];
@@ -760,15 +849,17 @@
       var stH = function (x) { return '<span class="badge badge--dot' + (x.st.tone ? ' badge--' + x.st.tone : '') + '">' + esc(x.st.w) + '</span>'; };
       if (phone) {
         return '<ul class="as-list">' + rowsA.map(function (x) {
-          var meta = [].concat(f || !x.read ? [] : ['<span class="as-nw">Not split ' + inr(0) + '</span>']).concat(x.a.asOf ? ['<span class="as-nw">Updated ' + esc(x.updated) + '</span>'] : []);
-          return '<li class="as-li"><div class="as-li__main"><div class="as-li__title">' + esc(x.a.name) + '</div>' + (meta.length ? '<div class="as-li__sub">' + meta.join(' · ') + '</div>' : '') + '<div class="as-li__badge">' + stH(x) + '</div></div><div class="as-li__amt">' + (x.read ? inr(x.amt) : '—') + '</div></li>';
+          /* phone: Not split only when it is not ₹0 (the laptop table and the tiles always show it) */
+          var ns = 0, meta = [].concat(f || !x.read || !ns ? [] : ['<span>Not split ' + inr(ns) + '</span>']).concat(x.a.asOf ? ['<span>Updated ' + esc(x.updated) + '</span>'] : []);
+          return '<li class="as-li"><div class="as-li__main"><div class="as-li__title">' + esc(x.a.name) + '</div>' + (meta.length ? '<div class="as-li__sub as-li__parts">' + meta.join('') + '</div>' : '') + '<div class="as-li__badge">' + stH(x) + '</div></div><div class="as-li__amt">' + (x.read ? inr(x.amt) : '—') + '</div></li>';
         }).join('') + '<li class="as-li as-li--total"><div class="as-li__main"><div class="as-li__title">Total</div></div><div class="as-li__amt">' + inr(fig.all) + '</div></li></ul>';
       }
-      return '<div class="as-tablewrap"><table class="as-table"><thead><tr><th>Account</th><th class="num as-fit">Spend</th>' + (f ? '' : '<th class="num as-fit">Not split</th>') + '<th class="as-fit">Updated</th><th class="as-fit as-end">Status</th></tr></thead><tbody>' +
+      /* Status with its last read under it (the separate Updated column cut the table at 768-980) */
+      return '<div class="as-tablewrap"><table class="as-table"><thead><tr><th>Account</th><th class="num as-fit">Spend</th>' + (f ? '' : '<th class="num as-fit">Not split</th>') + '<th class="as-fit as-end">Status · updated</th></tr></thead><tbody>' +
         rowsA.map(function (x) {
           return '<tr><td><span class="as-cell-name">' + esc(x.a.name) + '</span><span class="as-cell-sub">' + esc(x.a.id + ' · ' + x.a.page + ' page') + '</span></td><td class="num as-fit">' + money(x, x.amt) + '</td>' + (f ? '' : '<td class="num as-fit">' + money(x, 0) + '</td>') +
-            '<td class="as-fit">' + esc(x.updated) + '</td><td class="as-fit as-end">' + stH(x) + '</td></tr>';
-        }).join('') + '</tbody><tfoot><tr><td>Total</td><td class="num">' + inr(fig.all) + '</td>' + (f ? '' : '<td class="num">' + inr(fig.notSplit) + '</td>') + '<td></td><td></td></tr></tfoot></table></div>';
+            '<td class="as-fit as-end">' + stH(x) + '<span class="as-cell-sub">' + (x.a.asOf ? 'Updated ' + esc(x.updated) : 'Not read yet') + '</span></td></tr>';
+        }).join('') + '</tbody><tfoot><tr><td>Total</td><td class="num">' + inr(fig.all) + '</td>' + (f ? '' : '<td class="num">' + inr(fig.notSplit) + '</td>') + '<td></td></tr></tfoot></table></div>';
     }
     if (S.btab === 'day') {
       var list = [];
@@ -779,7 +870,9 @@
       }
       if (phone) {
         return '<ul class="as-list">' + list.map(function (x) {
-          return '<li class="as-li"><div class="as-li__main"><div class="as-li__title">' + esc(F.day(x.d)) + (x.d === TODAY ? ' · so far' : '') + '</div><div class="as-li__sub">Karnal ' + inr(x.k) + ' · Chandigarh ' + inr(x.c) + ' · Not known ' + inr(x.u) + (f ? '' : ' · Not split ' + inr(x.n)) + '</div></div><div class="as-li__amt">' + inr(x.t) + '</div></li>';
+          /* Karnal and Chandigarh always; Not known and Not split only when they are not ₹0 (the laptop table and the tiles show every split) */
+          var parts = [['Karnal', x.k], ['Chandigarh', x.c]].concat(x.u ? [['Not known', x.u]] : []).concat(!f && x.n ? [['Not split', x.n]] : []);
+          return '<li class="as-li"><div class="as-li__main"><div class="as-li__title">' + esc(F.day(x.d)) + (x.d === TODAY ? ' · so far' : '') + '</div><div class="as-li__sub as-li__parts">' + parts.map(function (p) { return '<span>' + p[0] + ' ' + inr(p[1]) + '</span>'; }).join('') + '</div></div><div class="as-li__amt">' + inr(x.t) + '</div></li>';
         }).join('') + '<li class="as-li as-li--total"><div class="as-li__main"><div class="as-li__title">Total</div></div><div class="as-li__amt">' + inr(fig.all) + '</div></li></ul>';
       }
       return '<div class="as-tablewrap"><table class="as-table"><thead><tr><th>Date</th><th class="num">Karnal</th><th class="num">Chandigarh</th><th class="num">Not known</th>' + (f ? '' : '<th class="num">Not split</th>') + '<th class="num">Total</th></tr></thead><tbody>' +
@@ -837,6 +930,16 @@
       if (k === 'custom') setTimeout(customDates, 280); else { S.dpreset = k; persist(); renderDaily(); }
     });
   }
+  function pagePick(anchor) {
+    pick({ anchor: anchor, title: 'Facebook page', options: PAGES.map(function (p) { return { value: p[0], label: p[0] === 'all' ? 'All pages' : p[1] }; }), value: S.dpage,
+      onPick: function (v) { S.dpage = v; persist(); renderDaily(); } });
+  }
+  /* laptop below 1180: the date presets as one menu (Custom opens the same From/To sheet) */
+  function datesPick(anchor) {
+    var r = dayRange();
+    pick({ anchor: anchor, title: 'Dates', options: PRESETS.map(function (p) { return { value: p[0], label: p[0] === 'custom' && S.dpreset === 'custom' ? 'Custom: ' + rangeWords(r.from, r.to) : p[1] }; }), value: S.dpreset,
+      onPick: function (v) { setPreset(v); } });
+  }
   function campPick(anchor) {
     var r = dayRange();
     pick({ anchor: anchor, title: 'Campaign', options: [{ value: '', label: 'All campaigns' }].concat(campaignOptions(r).map(function (c) { return { value: c, label: c }; })), value: S.dcamp,
@@ -877,7 +980,7 @@
   function fbCard(phone) {
     var ym = S.month, fs = fetchState(), on = ACCTS.filter(function (a) { return a.on; });
     var sub;
-    if (NOTSET) sub = 'Not set up yet — spend is whatever you have typed in below';
+    if (NOTSET) sub = 'Not set up yet — spend is what you typed by hand';
     else if (!on.length) sub = 'No ad account is on';
     else if (S.acct) { var a = BYID[S.acct]; sub = a.name + ' · ' + a.id; }
     else sub = ACCTS.length + ' ad accounts · ' + on.length + ' on';
@@ -889,22 +992,33 @@
     if (ALLOFF) b.push(banner('warn', '<b>No ad account is on. Figures stop at ' + esc(F.time(NOW) + ', ' + +NOW.slice(8, 10) + ' ' + MON[+NOW.slice(5, 7) - 1]) + '.</b>', null, { lines: [esc('Turn an account on in ' + SETW + ' to fetch again.')], settings: true }));
     if (NOTSET) b.push(banner('', 'No ad account is set up, so the CRM cannot read what the ads cost.', null, { lines: ['Lead sync is unaffected — this is a second, separate connection, because the token that reads your lead forms is not allowed to read what the ads cost. Add one in ' + esc(SETW) + '.'], settings: true }));
     if (b.length) h += '<div class="as-banners">' + b.join('') + '</div>';
+    /* the body: what Fetch does + the button (+ its run) on one side, the last import per account on the other when the card is wide */
+    var go = '';
     if (!NOTSET) {
       var from = S.acct ? (BYID[S.acct].on ? 'your ad account ' + BYID[S.acct].name : BYID[S.acct].name) : 'every ad account that is on';
-      h += '<p class="as-fbline">' + (isFuture(ym)
+      go += '<p class="as-fbline">' + (isFuture(ym)
         ? 'Fetches one figure per ad straight from ' + esc(from) + '. Fetch works for ' + esc(monthWords(THIS_MONTH)) + ' and earlier months.'
-        : 'Fetches one figure per ad for ' + esc(monthWords(ym)) + ' straight from ' + esc(from) + '. Figures already fetched are refreshed — Meta restates recent spend for a few days — and anything you typed by hand is left exactly as you typed it.') + '</p>';
+        : nwTail('Fetches one figure per ad for ' + monthWords(ym) + ' straight from ' + from + '.', tip('Figures already fetched are refreshed (Meta restates recent spend for a few days), and anything you typed by hand is left exactly as you typed it.', 'About Fetch'))) + '</p>';
       /* why Fetch is off is printed under it (a phone has no hover); a future month's reason is the line above already */
       var whyShown = fs.disabled && fs.why && !fs.busy && !isFuture(ym) && !ALLOFF;
-      h += '<div><button class="btn btn--primary' + (phone ? ' btn--block' : '') + (fs.busy ? ' is-loading' : '') + '" type="button" data-fetch' + (fs.disabled ? ' aria-disabled="true"' : '') + (whyShown ? ' aria-describedby="as-fbwhy"' : fs.why ? ' data-tip="' + esc(fs.why) + '"' : '') + '>' + ic('download', 'ic--sm') + '<span>' + esc(fs.label) + '</span></button>' +
+      go += '<div><button class="btn btn--primary' + (phone ? ' btn--block' : '') + (fs.busy ? ' is-loading' : '') + '" type="button" data-fetch' + (fs.disabled ? ' aria-disabled="true"' : '') + (whyShown ? ' aria-describedby="as-fbwhy"' : fs.why ? ' data-tip="' + esc(fs.why) + '"' : '') + '>' + ic('download', 'ic--sm') + '<span>' + esc(fs.label) + '</span></button>' +
         (whyShown ? '<p class="as-fbwhy" id="as-fbwhy">' + esc(fs.why) + '</p>' : '') + '</div>';
     }
-    if (S.run) h += runBox(S.run);
+    if (S.run) go += runBox(S.run);
+    var list = '';
     if (!NOTSET) {
-      if (phone) h += '<div class="as-rows-card" style="padding:0">' + rowBtn('as-imports-m', 'Accounts', String(ACCTS.length)) + '</div>';
-      else h += importList();
+      /* phone: one row; its value says when an account is off, behind or still catching up (the sheet has each account's line) */
+      if (phone) { var ast = acctsState(); list = '<div class="as-rows-card" style="padding:0">' + rowBtn('as-imports-m', 'Accounts', ast.text, '', ast.warn) + '</div>'; }
+      else list = importList();
     }
+    if (go || list) h += '<div class="as-fb__body">' + (go ? '<div class="as-fb__go">' + go + '</div>' : '') + list + '</div>';
     return h + '</section>';
+  }
+  function acctsState() {
+    var off = ACCTS.filter(function (a) { return !a.on; }).length, behind = ACCTS.filter(function (a) { return a.on && (a.stale || a.tokenFailed); }).length;
+    var catching = ACCTS.filter(function (a) { return a.on && CATCHUP[a.id]; }).length, bits = [String(ACCTS.length)];
+    if (off) bits.push(off + ' off'); if (behind) bits.push(behind + ' behind'); if (catching) bits.push(catching + ' catching up');
+    return { text: bits.join(' · '), warn: bits.length > 1 };
   }
   function importList() {
     return '<ul class="as-imports" aria-label="Last import per account">' + ACCTS.map(function (a) {
@@ -961,36 +1075,38 @@
     var ym = S.month, rows = sortRows(monthRows(ym)), t = monthTiles(rows);
     var title = 'Recorded spend', sub;
     if (STATE === 'loading') sub = 'Loading ' + monthWords(ym) + '…';
-    else if (STATE === 'error') sub = 'Could not load what is already recorded — you can still add an entry below';
-    else if (!rows.length) sub = 'Nothing recorded for ' + monthWords(ym) + ' yet';
+    else if (STATE === 'error') sub = '';  /* the one message is in the body, with Retry */
+    else if (!rows.length) sub = 'Nothing recorded for ' + (S.acct ? BYID[S.acct].name + ' in ' : '') + monthWords(ym) + ' yet';
     else {
+      /* only what the tiles above do not already say (total, from Facebook and entries are tiles) */
       var byC = {}; rows.forEach(function (r) { byC[r.campaign] = (byC[r.campaign] || 0) + r.amount; });
       var most = Object.keys(byC).sort(function (a, b) { return byC[b] - byC[a]; })[0];
       var typed = rows.filter(function (r) { return r.src === 'manual'; }).length;
-      sub = inr(t.total) + ' across ' + rows.length + ' ' + (rows.length === 1 ? 'entry' : 'entries') + ' — ' + monthWords(ym) + ' · ' + inr(t.fb) + ' from Facebook, ' + typed + ' typed by hand · most on ' + most;
+      sub = (typed ? typed + ' typed by hand · m' : 'M') + 'ost on ' + most;
     }
-    var h = '<section class="card" aria-labelledby="as-rec-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="as-rec-t">' + title + '</h2><p class="card__sub">' + esc(sub) + '</p></div>' +
+    var h = '<section class="card" aria-labelledby="as-rec-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="as-rec-t">' + title + '</h2>' + (sub ? '<p class="card__sub">' + esc(sub) + '</p>' : '') + '</div>' +
       (phone ? '' : '<div class="card__actions"><button class="btn btn--soft btn--sm" type="button" data-add>' + ic('plus', 'ic--sm') + '<span>Add by hand</span></button></div>') + '</div>';
     if (STATE === 'loading') {
       h += '<div aria-busy="true" aria-label="Loading">' + [1, 2, 3].map(function () { return '<div class="as-skel"></div>'; }).join('') + '</div>';
     } else if (STATE === 'error') {
-      h += '<div class="as-empty"><span class="as-empty__t">Couldn’t load the spend entries</span><button class="btn btn--sm" type="button" data-retry>' + ic('refresh', 'ic--sm') + '<span>Retry</span></button></div>';
+      h += '<div class="as-empty" role="alert"><span class="as-empty__t">Could not load the entries. You can still add one by hand.</span><button class="btn btn--sm" type="button" data-retry>' + ic('refresh', 'ic--sm') + '<span>Retry</span></button></div>';
     } else if (!rows.length) {
-      var e = S.acct ? 'No spend recorded for ' + BYID[S.acct].name + ' in ' + monthWords(ym)
-        : isFuture(ym) ? 'No spend recorded for ' + monthWords(ym) + ' — it has not started yet; you can still add an entry by hand'
-        : 'No spend recorded for ' + monthWords(ym) + ' — fetch it from Facebook above, or add the first entry below';
+      /* the title line already says nothing is recorded; this says what to do (no "above" / "below": on a laptop the cards sit side by side) */
+      var canFetch = !fetchState().disabled;
+      var e = isFuture(ym) ? 'It has not started yet; you can still add an entry by hand.'
+        : canFetch ? 'Fetch it from Facebook, or add one by hand.' : 'You can add one by hand.';
       /* on a phone the floating + is the one Add button */
       h += '<div class="as-empty"><span>' + esc(e) + '</span><button class="btn btn--sm hide-phone" type="button" data-add>' + ic('plus', 'ic--sm') + '<span>Add by hand</span></button></div>';
     } else if (phone) {
       h += '<ul class="row-list as-list as-rec" id="as-rec-list">' + rows.map(function (r) { return recCard(ym, r); }).join('') + '</ul>';
     } else {
       var col = showAcctCol(monthStore(ym).rows);
-      h += '<div class="as-tablewrap"><table class="as-table"><thead><tr><th>Campaign</th><th>Ad</th>' + (col ? '<th>Account</th>' : '') + '<th class="num">Amount</th><th>Source</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
+      h += '<div class="as-tablewrap"><table class="as-table"><thead><tr><th>Campaign · ad' + (col ? ' · account' : '') + '</th><th class="num">Amount</th><th>Source</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
         rows.map(function (r) { return recRow(ym, r, col); }).join('') + '</tbody></table></div>';
     }
     return h + '</section>';
   }
-  var GOLD = function () { return '<span class="badge badge--gold">Stands for a ' + esc(LEGACY.name) + ' Meta ad</span>'; };
+  var GOLD = function () { return '<span class="badge badge--outline as-standin">Stands for a ' + esc(LEGACY.name) + ' Meta ad</span>'; };
   function srcBadge(ym, r) {
     var b = r.src === 'facebook'
       ? '<span class="badge badge--blue" tabindex="0" data-tip="Fetched ' + esc(F.when(r.synced_at)) + '">Facebook</span>'
@@ -1005,8 +1121,9 @@
   }
   function showAcctCol(rows) { return MANY || rows.some(function (r) { return r.acct !== null && handTyped(r); }); } /* live showAccountColumn */
   function recRow(ym, r, col) {
-    var adCell = r.ad ? '<span class="as-cap as-cap--ad" data-tip="' + esc(r.ad) + '">' + esc(r.ad) + '</span>' : '<span class="as-grey">Whole campaign</span>';
-    return '<tr><td><span class="as-cap as-cell-name" data-tip="' + esc(r.campaign) + '">' + esc(r.campaign) + '</span></td><td>' + adCell + '</td>' + (col ? '<td class="as-nowrap">' + acctCell(r) + '</td>' : '') + '<td class="num">' + inr(r.amount) + '</td><td class="as-src">' + srcBadge(ym, r) + '</td>' +
+    /* one cell: the campaign, then the ad (or Whole campaign) and the account, so the table fits a tablet or a side-by-side column */
+    var sub = (r.ad ? esc(r.ad) : '<span class="as-grey">Whole campaign</span>') + (col ? ' · ' + acctCell(r) : '');
+    return '<tr><td><span class="as-recname">' + esc(r.campaign) + '</span><span class="as-cell-sub">' + sub + '</span></td><td class="num">' + inr(r.amount) + '</td><td class="as-src">' + srcBadge(ym, r) + '</td>' +
       '<td><div class="as-acts"><button class="btn btn--icon btn--sm" type="button" data-edit="' + r.id + '" aria-label="Edit ' + esc(r.campaign) + '" data-tip="Edit">' + ic('edit', 'ic--sm') + '</button><button class="btn btn--icon btn--sm btn--danger-soft" type="button" data-del="' + r.id + '" aria-label="Delete ' + esc(r.campaign) + '" data-tip="Delete">' + ic('trash', 'ic--sm') + '</button></div></td></tr>';
   }
   function recCard(ym, r) {
@@ -1023,18 +1140,24 @@
     return b;
   }
 
-  /* By ad account (live monthlySplit): each account's share, a NULL figure under L, then Not Facebook when there is any */
-  function byAcctCard(phone) {
-    var ym = S.month, rows = monthStore(ym).rows;
+  /* By ad account (live monthlySplit): each account's share, a NULL figure under L, then Not Facebook when there is any.
+     The shares add up to the Total tile, so the total is not printed again. */
+  function byAcctItems() {
+    var rows = monthStore(S.month).rows;
     var items = ACCTS.map(function (a) { return { name: a.name, sub: a.id + (a.on ? '' : ' · off'), amt: sum(rows.filter(function (r) { return ownerOf(r) === a.id; }), function (r) { return r.amount; }) }; });
     var nf = rows.filter(function (r) { return r.acct === 'none'; });
     if (nf.length) items.push({ name: 'Not Facebook', sub: 'typed by hand', amt: sum(nf, function (r) { return r.amount; }) });
-    var total = sum(rows, function (r) { return r.amount; });
-    var h = '<section class="card" aria-labelledby="as-ba-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="as-ba-t">By ad account</h2><p class="card__sub">Adds up to the total: ' + inr(total) + '</p></div></div>';
-    if (phone) return h + '<ul class="as-list">' + items.map(function (x) { return '<li class="as-li"><div class="as-li__main"><div class="as-li__title">' + esc(x.name) + '</div><div class="as-li__sub">' + esc(x.sub) + '</div></div><div class="as-li__amt">' + inr(x.amt) + '</div></li>'; }).join('') + '</ul></section>';
-    return h + '<div class="as-tablewrap"><table class="as-table"><thead><tr><th>Account</th><th class="num">Spend, ' + esc(monthWords(ym)) + '</th></tr></thead><tbody>' +
-      items.map(function (x) { return '<tr><td><span class="as-cell-name">' + esc(x.name) + '</span><span class="as-cell-sub">' + esc(x.sub) + '</span></td><td class="num">' + inr(x.amt) + '</td></tr>'; }).join('') +
-      '</tbody><tfoot><tr><td>Total</td><td class="num">' + inr(total) + '</td></tr></tfoot></table></div></section>';
+    return items;
+  }
+  /* phone: its own card after the list */
+  function byAcctCard() {
+    return '<section class="card" aria-labelledby="as-ba-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="as-ba-t">By ad account</h2><p class="card__sub">Each account’s share of the month</p></div></div>' +
+      '<ul class="as-list">' + byAcctItems().map(function (x) { return '<li class="as-li"><div class="as-li__main"><div class="as-li__title">' + esc(x.name) + '</div><div class="as-li__sub">' + esc(x.sub) + '</div></div><div class="as-li__amt">' + inr(x.amt) + '</div></li>'; }).join('') + '</ul></section>';
+  }
+  /* laptop and tablet: under the month's tiles, right below the Total it splits */
+  function byAcctSplit() {
+    return '<div class="as-split" role="group" aria-labelledby="as-ba-t"><h3 class="as-split__t" id="as-ba-t">By ad account <span>· each account’s share of the month</span></h3><ul class="as-split__list">' +
+      byAcctItems().map(function (x) { return '<li><span class="as-split__name"><b>' + esc(x.name) + '</b><span>' + esc(x.sub) + '</span></span><span class="as-split__amt">' + inr(x.amt) + '</span></li>'; }).join('') + '</ul></div>';
   }
 
   /* ------------------------------------------------------------------ May double (live MayDoublePanel) */
@@ -1046,21 +1169,24 @@
     var un = unlabelledHere(ym), unOther = monthCounts(function (m) { return unlabelledHere(m).length; }, ym);
     return { items: items, other: other, un: un, unOther: unOther, otherN: sum(other, function (m) { return m.n; }), show: items.length || other.length || un.length || unOther.length };
   }
-  function doubleSub(st) { /* live mayDoubleSubtitle */
+  /* live mayDoubleSubtitle, in two parts: the sheet's header keeps the first (it stays put while the list scrolls), the rest opens the list */
+  function doubleSubParts(st) {
     var tail = 'If it is the same money it counts twice. Nothing was changed or deleted.', n = st.items.length, o = st.otherN;
-    if (n) return n + ' typed ' + (n === 1 ? 'figure sits' : 'figures sit') + ' beside another account’s Meta figure for the same ad. ' + tail;
-    if (o) return o + ' typed ' + (o === 1 ? 'figure in another month sits' : 'figures in other months sit') + ' beside another account’s Meta figure for the same ad. ' + tail;
-    return 'Figures typed with no account after a new account was added. Nothing was changed or deleted.';
+    if (n) return [n + ' typed ' + (n === 1 ? 'figure sits' : 'figures sit') + ' beside another account’s Meta figure for the same ad.', tail];
+    if (o) return [o + ' typed ' + (o === 1 ? 'figure in another month sits' : 'figures in other months sit') + ' beside another account’s Meta figure for the same ad.', tail];
+    return ['Figures typed with no account after a new account was added.', 'Nothing was changed or deleted.'];
   }
-  function doubleBody(ym) {
-    var st = doubleState(ym), h = '<div class="as-double">';
+  function doubleSub(st) { return doubleSubParts(st).join(' '); }
+  function doubleBody(ym, inSheet) {
+    var st = doubleState(ym), h = '<div class="as-double">' + (inSheet ? '<p class="as-dbl-note">' + esc(doubleSubParts(st)[1]) + '</p>' : '');
     if (st.items.length) h += '<div class="as-double" role="group" aria-label="' + esc(monthWords(ym)) + '"><span class="as-double__m">' + esc(monthWords(ym)) + '</span>' + st.items.map(function (x) {
       var r = x.r;
-      return '<div class="as-dbl"><div class="as-dbl__top"><span class="as-dbl__what">' + esc(r.ad ? r.campaign + ' / ' + r.ad : r.campaign + ' (whole campaign)') + '</span><span class="as-dbl__btns">' +
-        '<button class="btn btn--sm" type="button" data-diff="' + r.id + '" data-owner="' + esc(x.metaOwner) + '" data-tip="Not the same money: stop listing this pair. Editing the figure lists it again if it still matches.">Different money</button>' +
-        '<button class="btn btn--sm" type="button" data-edit="' + r.id + '" data-focus="acct">Edit</button><button class="btn btn--sm btn--danger-soft" type="button" data-del="' + r.id + '">Delete</button></span></div>' +
+      /* the pair: what, the two figures, the stand-in badge, then the decision buttons last */
+      return '<div class="as-dbl"><span class="as-dbl__what">' + esc(r.ad ? r.campaign + ' / ' + r.ad : r.campaign + ' (whole campaign)') + '</span>' +
         '<span class="as-dbl__line">Typed ' + inr(r.amount) + ' (' + esc(ownerWords(x.typedOwner)) + ') · Meta ' + inr(x.metaAmount) + ' (' + esc(ownerWords(x.metaOwner)) + ')</span>' +
-        (standsFor(ym, r) ? '<span>' + GOLD() + '</span>' : '') + '</div>';
+        (standsFor(ym, r) ? '<span>' + GOLD() + '</span>' : '') +
+        '<span class="as-dbl__btns"><button class="btn btn--sm" type="button" data-diff="' + r.id + '" data-owner="' + esc(x.metaOwner) + '" data-tip="Not the same money: stop listing this pair. Editing the figure lists it again if it still matches.">Different money</button>' +
+        '<button class="btn btn--sm" type="button" data-edit="' + r.id + '" data-focus="acct">Edit</button><button class="btn btn--sm btn--danger-soft" type="button" data-del="' + r.id + '">Delete</button></span></div>';
     }).join('') + '</div>';
     if (st.other.length) h += '<div class="as-other"><span>' + (st.items.length ? 'Also in other months:' : 'In other months:') + '</span>' + otherBtns(st.other) + '</div>';
     if (st.un.length || st.unOther.length) h += '<div class="as-na"><span class="as-na__sub">Typed with no account after a new account was added</span>' + naBlock('u', ym, st.un, st.unOther, 'None in ' + monthWords(ym) + '.') + '</div>';
@@ -1069,8 +1195,13 @@
   function doubleCard(phone) {
     var ym = S.month, st = doubleState(ym);
     if (!st.show) return '';
-    if (phone) return '<div class="card as-rows-card">' + rowBtn('as-double-m', 'May double', st.items.length + st.un.length ? String(st.items.length + st.un.length) : 'Other months') + '</div>';
-    return '<section class="card" aria-labelledby="as-md-t"><div class="card__head"><span class="icsq icsq--sm icsq--warn">' + ic('alert', 'ic--sm') + '</span><div class="card__titles"><h2 class="card__title" id="as-md-t">May double</h2><p class="card__sub">' + esc(doubleSub(st)) + '</p></div></div>' + doubleBody(ym) + '</section>';
+    /* phone: one warning row right under the tiles (money may count twice), with the same alert icon as the laptop card */
+    if (phone) { var pv = st.items.length + st.un.length ? String(st.items.length + st.un.length) : 'Other months';
+      return '<div class="card as-rows-card as-dphone"><button class="as-rowbtn" type="button" id="as-double-m" aria-haspopup="dialog"><span class="icsq icsq--warn" aria-hidden="true">' + ic('alert', 'ic--sm') + '</span><span class="as-rowbtn__k">May double</span><span class="as-rowbtn__v" title="' + esc(pv) + '">' + esc(pv) + '</span>' + ic('chevron-right', 'ic--sm') + '</button></div>'; }
+    /* a rare check: one line plus Review, which opens the pairs and the Set account list in the side panel */
+    var n = st.items.length + st.un.length;
+    return '<section class="card as-dcard" aria-labelledby="as-md-t"><div class="as-dline"><div class="card__head"><span class="icsq icsq--sm icsq--warn">' + ic('alert', 'ic--sm') + '</span><div class="card__titles"><h2 class="card__title" id="as-md-t">May double</h2><p class="card__sub">' + esc(doubleSub(st)) + '</p></div></div>' +
+      '<button class="btn btn--sm" type="button" id="as-double-p" aria-haspopup="dialog">' + (n ? 'Review (' + n + ')' : 'Review') + '</button></div></section>';
   }
   /* after a delete / relabel / Set account of L's stand-in (live FetchAfterNote): [Fetch this month] once the change went through */
   function afterNote() {
@@ -1134,7 +1265,8 @@
       st.res = { list: list, value: value }; st.sel = [];
       addAfter(words.filter(function (w) { return list.some(function (o) { return o.id === w.id && o.kind === 'changed'; }); }).map(function (w) { return w.w; }));
       if (!noAcctAll().length) S.noacct = false;
-      rerender();
+      /* the Set account button is gone after the re-render: focus moves to the result box's Dismiss */
+      rerender('[data-na-x="' + sc + '"]');
       H.toast(list.filter(function (o) { return o.kind === 'changed'; }).length + ' changed');
     };
     if (!words.length) { go(); return; }
@@ -1145,13 +1277,13 @@
     var st = S.na[sc], res = st.res; if (!res) return;
     var o = res.list.filter(function (x) { return x.id === id; })[0], hit = findRow(id); if (!o || !hit) return;
     hit.r.acct = res.value; clearAck(hit.ym, id); o.kind = 'changed'; o.matches = null;
-    rerender(); H.toast('Spend updated');
+    rerender('[data-na-x="' + sc + '"]'); H.toast('Spend updated');
   }
   function clearAck(ym, id) { var a = monthStore(ym).ack; Object.keys(a).forEach(function (k) { if (k.indexOf(id + ':') === 0) delete a[k]; }); }
   /* events shared by the page and the phone May double sheet */
   function naClick(b, rerender) {
     if (b.hasAttribute('data-na-set')) { naPress(b.getAttribute('data-na-set'), rerender); return true; }
-    if (b.hasAttribute('data-na-x')) { S.na[b.getAttribute('data-na-x')].res = null; rerender(); return true; }
+    if (b.hasAttribute('data-na-x')) { var sx = b.getAttribute('data-na-x'); S.na[sx].res = null; rerender('as-na-sel-' + sx); return true; }
     if (b.hasAttribute('data-na-again')) { naAgain(b.getAttribute('data-na-again'), b.getAttribute('data-id'), rerender); return true; }
     return false;
   }
@@ -1184,26 +1316,33 @@
     var host = document.getElementById('as-month'), phone = H.isPhone(), ym = S.month;
     var rows = monthRows(ym), t = monthTiles(rows), loading = STATE === 'loading' || STATE === 'error';
     var naCount = noAcctAll().length, showNa = ACCTS.length > 0 && (naCount > 0 || S.noacct);
+    var split = MANY && !S.acct && !S.noacct && !loading; /* By ad account: several accounts, All accounts, the normal list */
     var sorts = [['az', 'Campaign A–Z'], ['high', 'Highest amount'], ['low', 'Lowest amount']];
     var sortL = sorts.filter(function (s) { return s[0] === S.sort; })[0][1];
     var h = '<h2 class="sr-only">Spend by month</h2>';
     if (phone) {
-      h += '<div class="card as-rows-card">' + rowBtn('as-month-m', 'Month', monthWords(ym)) + rowBtn('as-sort-m', 'Sort', sortL) + '</div>';
+      h += '<div class="card as-fcard"><div class="as-fgrid" role="group" aria-label="Month and sort">' + acctFCell('as-acct-mm') + fCell('as-month-m', 'Month', monthWords(ym)) + fCell('as-sort-m', 'Sort', { az: 'A–Z', high: 'Highest', low: 'Lowest' }[S.sort]) + '</div></div>';
       if (showNa) h += '<div class="as-mtools"><button class="chip" type="button" data-noacct aria-pressed="' + S.noacct + '">No account set (' + naCount + ')</button></div>';
     } else {
       h += '<div class="as-mtools">' + pickBtn('as-month-p', 'Month', monthWords(ym), 'calendar') + pickBtn('as-sort-p', 'Sort', sortL, 'sort') +
         (showNa ? '<button class="pill" type="button" data-noacct aria-pressed="' + S.noacct + '">No account set (' + naCount + ')</button>' : '') + '</div>';
     }
-    h += '<section class="card" aria-label="' + esc(monthWords(ym)) + ' totals"><div class="tiles as-mtiles">' +
+    /* the month's totals: the first-row SHORT card (about 250 px on a laptop), so the one live glass card (G3) */
+    h += '<section class="card card--glass" aria-label="' + esc(monthWords(ym)) + ' totals"><div class="tiles as-mtiles">' +
       '<div class="tile"><span class="tile__label">Total spend, ' + esc(monthWords(ym)) + '</span><span class="tile__num">' + (loading ? '—' : inr(t.total)) + '</span></div>' +
       '<div class="tile"><span class="tile__label">From Facebook</span><span class="tile__num">' + (loading ? '—' : inr(t.fb)) + '</span></div>' +
-      '<div class="tile"><span class="tile__label">Entries</span><span class="tile__num">' + (loading ? '—' : t.n) + '</span></div></div></section>';
+      '<div class="tile"><span class="tile__label">Entries</span><span class="tile__num">' + (loading ? '—' : t.n) + '</span></div></div>' +
+      (!phone && split ? byAcctSplit() : '') + '</section>';
     var main = S.noacct ? noAcctCard(phone) : recordedCard(phone);
+    /* the May double warning (money may count twice) comes right after the month's figures, above the work, at every width */
+    var dbl = loading ? '' : doubleCard(phone);
     if (phone) {
-      h += fbCard(true) + afterNote() + main + (MANY && !S.acct && !S.noacct && !loading ? byAcctCard(true) : '') + (loading ? '' : doubleCard(true)) + '<div class="as-fab-space" aria-hidden="true"></div>' +
+      h += dbl + fbCard(true) + afterNote() + main + (split ? byAcctCard() : '') + '<div class="as-fab-space" aria-hidden="true"></div>' +
         '<button class="as-fab" type="button" data-add aria-label="Add an entry by hand" data-lc-ok="floating add button above the tab bar; content ends with a spacer">' + ic('plus') + '</button>';
     } else {
-      h += afterNote() + '<div class="as-mgrid">' + main + fbCard(false) + '</div>' + (MANY && !S.acct && !S.noacct && !loading ? byAcctCard(false) : '') + (loading ? '' : doubleCard(false));
+      /* Recorded spend (or No account set) is the main column; the May double line and From Facebook Ads sit beside it (1200+).
+         Below 1200 one column: May double, the list, then Facebook (split in two inside) */
+      h += afterNote() + '<div class="as-mgrid' + (dbl ? ' as-mgrid--dbl' : '') + '">' + dbl + '<div class="as-mmain">' + main + '</div><div class="as-mside">' + fbCard(false) + '</div></div>';
     }
     host.innerHTML = h;
     fixInd(host);
@@ -1240,13 +1379,13 @@
   function importsSheet() { H.sheet({ title: 'Accounts (' + ACCTS.length + ')', sub: 'The last import from Facebook for each ad account.', size: 'sm', body: importList() }); }
   function doubleSheet() {
     var ym = S.month;
-    var api = H.sheet({ title: 'May double', sub: doubleSub(doubleState(ym)), body: '<div id="as-dbl-sheet">' + doubleBody(ym) + '</div>' });
+    var api = (H.isPhone() ? H.sheet : H.panel)({ title: 'May double', sub: doubleSubParts(doubleState(ym))[0], body: '<div id="as-dbl-sheet">' + doubleBody(ym, true) + '</div>' });
     var box = api.el.querySelector('#as-dbl-sheet'); fixInd(box);
     /* the list re-renders in place (ticks, Set account); the page behind follows */
     var rerender = function (focusSel) {
       renderMonth();
       if (!doubleState(S.month).show) { api.close('done'); return; }
-      box.innerHTML = doubleBody(S.month); fixInd(box);
+      box.innerHTML = doubleBody(S.month, true); fixInd(box);
       var f = typeof focusSel === 'string' && focusSel ? (focusSel.charAt(0) === '[' ? box.querySelector(focusSel) : box.querySelector('#' + focusSel)) : null; if (f) f.focus();
     };
     api.el.addEventListener('click', function (e) {
@@ -1294,8 +1433,9 @@
       acctField + '<div class="as-errbox" id="as-f-r1" role="alert"></div><p class="as-formhint" id="as-f-hint" hidden>Choose an account to save.</p><div id="as-f-other"></div></form>';
     var api = H.panel({
       title: editing ? 'Edit entry' : 'Add an entry by hand',
-      sub: editing ? 'Change the figure, or press Cancel to leave it as it was. Typing over a Facebook figure makes the row yours, so later fetches will leave it alone.'
-        : 'For money Facebook cannot report — spend outside Meta, or a correction. Anything typed here is yours: a fetch will never overwrite it.',
+      /* one short line: the header stays put while the form scrolls, so a long paragraph here leaves no room once the keyboard opens */
+      sub: editing ? (meta ? 'Typing over a Facebook figure makes it yours.' : 'A fetch never overwrites a typed figure.')
+        : 'For spend Facebook can’t report. A fetch never overwrites it.',
       body: body,
       footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="submit" form="as-form" data-save>' + (editing ? 'Save' : 'Add') + '</button>'
     });
@@ -1393,10 +1533,12 @@
   app.addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b || !app.contains(b)) return;
     var id = b.id;
-    if (id === 'as-acct-m') return openAcct(b);
+    if (b.hasAttribute('data-acct')) return openAcct(b);
     if (b.hasAttribute('data-preset')) return setPreset(b.getAttribute('data-preset'));
     if (b.hasAttribute('data-page')) { S.dpage = b.getAttribute('data-page'); persist(); renderDaily(); var p = document.querySelector('[data-page="' + S.dpage + '"]'); if (p) p.focus(); return; }
     if (id === 'as-dates-m') return datesSheet();
+    if (id === 'as-dates-p') return datesPick(b);
+    if (id === 'as-page-m') return pagePick(b);
     if (id === 'as-camp' || id === 'as-camp-m') return campPick(b);
     if (id === 'as-ad' || id === 'as-ad-m') return adPick(b);
     if (b.hasAttribute('data-refresh')) return refresh();
@@ -1412,7 +1554,7 @@
     if (b.hasAttribute('data-run-x')) { S.run = null; renderMonth(); return; }
     if (b.hasAttribute('data-add')) return openForm(null);
     if (id === 'as-imports-m') return importsSheet();
-    if (id === 'as-double-m') return doubleSheet();
+    if (id === 'as-double-m' || id === 'as-double-p') return doubleSheet();
     if (b.closest('.row-acts') || b.classList.contains('row-more') || b.hasAttribute('data-swact')) return;
     handle(b);
   });
@@ -1420,7 +1562,10 @@
   /* re-render the month and put focus back on the control that changed */
   function monthRerender(focusSel) {
     renderMonth();
-    var f = typeof focusSel === 'string' && focusSel ? (focusSel.charAt(0) === '[' ? document.querySelector('#as-month ' + focusSel) : document.getElementById(focusSel)) : null; if (f) f.focus();
+    var f = typeof focusSel === 'string' && focusSel ? (focusSel.charAt(0) === '[' ? document.querySelector('#as-month ' + focusSel) : document.getElementById(focusSel)) : null;
+    /* the control asked for is gone (the list emptied): the main card's title takes focus, never the page body */
+    if (!f && focusSel) { f = document.getElementById('as-na-t') || document.getElementById('as-rec-t'); if (f) f.tabIndex = -1; }
+    if (f) f.focus();
   }
   app.addEventListener('change', function (e) { naChange(e.target, monthRerender); });
   /* arrow keys inside the two tab lists */

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -17,138 +17,242 @@
 <link rel="stylesheet" href="assets/app.css">
 <script src="assets/app.js"></script>
 <style>
-  /* One lead (live: web/src/pages/LeadDetail.tsx). Page-only styles; everything else comes from the shared system.
-     Laptop: hero card + stepper, then a main column (Overview · Timeline · Details) and a side column (Log call, Demo class).
-     Phone: compact hero, sticky tabs, one column, sheets, and the sticky action bar Call · WhatsApp · Log call · Next stage. */
-  .ld { display: flex; flex-direction: column; gap: var(--gap); padding-top: 8px; }
+  /* One lead (live: web/src/pages/LeadDetail.tsx). Page-only LAYOUT; the look (colour, glass, tints) comes from the shared system.
+     Laptop >= 1024: a compact header band (identity · actions · key chips, the stepper as one row; at >= 1280 Source and
+       Shared with are one line each under the actions), then two columns: the MAIN column (Overview · Timeline · Details) and
+       a sticky RIGHT "Log interaction" panel (340 / 400 / 440 px) that stays in view and scrolls inside itself, Save showing.
+     Tablet and phone "Desktop site" 768-1023: the main column alone at full width, and a sticky bottom "Log interaction" bar
+       that opens the same form in a right side panel. Two columns would leave the main column under 300 px at 768-834.
+     Phone: compact hero, sticky tabs, one column, sheets, and the sticky action bar Call · WhatsApp · Log call · Next stage.
+     Rare things are one line plus an action everywhere: Shared with, Source facts, Demo class. */
+  .ld { --ld-side: 340px; --ld-aside: calc(var(--ld-side) - 2 * var(--pad-card)); display: flex; flex-direction: column; gap: var(--gap); padding-top: 8px; }
+  @media (min-width: 1280px) { .ld { --ld-side: 432px; } }
+  @media (min-width: 1440px) { .ld { --ld-side: 440px; } }
 
-  /* ---------- hero */
-  .ld-hero { padding: 28px 28px 24px; }
-  .ld-hero__top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 28px; align-items: start; }
-  .ld-id { display: flex; gap: 18px; min-width: 0; align-items: flex-start; }
-  .ld-av { flex: none; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-tint); color: var(--brand-text); font: 600 21px/1 var(--font-title); }
-  .ld-id__text { min-width: 0; flex: 1; }
-  .ld-over { font-size: var(--fs-label); color: var(--muted); font-weight: 500; }
-  .ld-name { margin-top: 2px; font-family: var(--font-title); font-weight: 500; font-size: 40px; line-height: 1.1; letter-spacing: -.015em; color: var(--ink); overflow-wrap: anywhere; }
-  @media (max-width: 1320px) { .ld-name { font-size: 36px; } }
-  .ld-typed { margin-top: 4px; font-size: var(--fs-label); color: var(--muted); }
-  .ld-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
-  .ld-stagebtn { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px 0 12px; border-radius: var(--r-pill); border: 1px solid transparent; font: 600 13px/1 var(--font-text); cursor: pointer; background: var(--tile); color: var(--ink-2); transition: box-shadow var(--dur) ease, border-color var(--dur) ease; }
-  .ld-stagebtn { position: relative; }
+  /* ---------- header band: identity on the left (code · owner, then the name with its badges on one row, then phone · city ·
+     course), the actions and the two rare lines (Source, Shared with) in a right column exactly as wide as the Log panel's
+     content below it, the facts as one row, the stepper as one row */
+  .ld-hero { padding: var(--pad-card); }
+  /* the header band is the page's one live-glass card (.card--glass: the first row's short card, a lead = blue wash). It is
+     WIDE, so it keeps the live blur only where it stays inside the blur budget (<= 35% of the window with the dock,
+     tools/glasscheck.mjs): below 1366 the facts take their own row and it grows taller, and a short window (the browser
+     viewport of a 1280x800 or 1366x768 laptop is about 700 px tall) would push it past 35%. There it keeps the same glass
+     look with no live blur (the system's kill switch); the shared rules already drop it below 1181 and on touch. */
+  @media (max-width: 1365.98px), (max-height: 759.98px) { .ld-hero { --surface-filter: none; } }
+  .ld-hero__grid { display: grid; grid-template-columns: 48px minmax(0, 1fr) var(--ld-aside); grid-template-areas: "av id right" "av facts facts"; gap: 0 16px; align-items: start; }
+  .ld-av { grid-area: av; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(150deg, var(--blue-50, var(--brand-tint)), var(--blue-100, var(--brand-tint))); color: var(--brand-text); font: 600 18px/1 var(--font-title);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8), 0 1px 2px rgba(16, 42, 94, .08), 0 8px 18px -10px rgba(23, 119, 255, .5); }   /* stands off the hero's blue wash */
+  .ld-id { grid-area: id; min-width: 0; }
+  .ld-right { grid-area: right; min-width: 0; }
+  .ld-acts { display: flex; gap: 8px; justify-content: flex-end; }
+  .ld-acts > .btn:not(.btn--icon) { flex: 1 1 auto; padding: 0 14px; }
+  .ld-factsbox { grid-area: facts; min-width: 0; padding-top: 12px; }
+  .ld-tail { display: none; min-width: 0; }
+  /* the two rare things, Source and Shared with, are one line each under the actions. contain: a long Source summary never
+     widens that column (it ends in an ellipsis; the full text is in its sheet) */
+  .ld-aside { display: flex; flex-direction: column; gap: 8px; contain: inline-size; margin-top: 8px; }
+  .ld-aside .ld-srcbtn { margin-top: 0; min-height: 35px; }
+  .ld-over__share { display: none; }
+  .ld-wa-l { display: none; }   /* 1024-1279: WhatsApp is its green icon (the label is its aria-label and tip) */
+  @media (min-width: 1280px) { .ld-wa-l { display: inline; } }
+  /* >= 1366 the facts fit beside the right column (it runs down past them); below that they take the full row */
+  @media (min-width: 1366px) { .ld-hero__grid { grid-template-areas: "av id right" "av facts right"; } }
+  @media (min-width: 1024px) and (max-width: 1279.98px) {
+    .ld-acts > .btn--wa { flex: none; width: var(--ctl-h); min-width: var(--ctl-h); padding: 0; }
+  }
+  /* tablet and phone "Desktop site" (768-1023): WhatsApp · Call · Log call live in the sticky Log interaction bar at the
+     foot, so the header keeps only ⋯ beside the name; Source is one line under the facts, Shared with is in the line above
+     the name */
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .ld-hero__grid { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "id right" "facts facts" "tail tail"; }
+    .ld-av, .ld-aside { display: none; }
+    .ld-acts > :not([data-go='more']) { display: none; }
+    .ld-tail { display: block; grid-area: tail; }
+    .ld-tail .ld-srcbtn { margin-top: 12px; }
+    .ld-over__share { display: inline; }
+    .ld-steps { margin-top: 12px; }
+  }
+  .ld-nrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 2px; }
+  /* the eyebrow and the meta line: the '·' sits inside the column gap, so it never changes where a line breaks; an item that
+     starts a new line drops it (metaWrap) */
+  .ld-over { display: flex; flex-wrap: wrap; align-items: center; gap: 0 17px; margin: 0; font-size: var(--fs-label); line-height: 1.5; color: var(--muted); font-weight: 500; }
+  .ld-over > span { position: relative; }
+  .ld-over__i::before { content: '·'; position: absolute; left: -11px; }
+  .ld-over__i.is-lead::before { content: none; }   /* an item that wrapped to a new line starts clean (metaWrap) */
+  .ld-linkbtn { position: relative; margin-left: 6px; padding: 1px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--brand-text); font: inherit; font-weight: 600; cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
+  .ld-linkbtn::before { content: ''; position: absolute; inset: -10px -4px; }   /* bigger hit area */
+  @media (hover: hover) { .ld-linkbtn:hover { background: var(--brand-tint); color: var(--brand-text-hover, var(--brand-text)); } }
+  .ld-linkbtn:focus-visible { outline: none; box-shadow: var(--ring); }
+  .ld-name { margin: 0; min-width: 0; font-family: var(--font-title); font-weight: 500; font-size: 28px; line-height: 1.15; letter-spacing: -.015em; color: var(--ink); overflow-wrap: anywhere; }
+  .ld-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ld-stagebtn { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px 0 12px; border-radius: var(--r-pill); border: 1px solid transparent; font: 600 13px/1 var(--font-text); cursor: pointer; background: var(--tile); color: var(--ink-2); transition: box-shadow var(--dur) ease, border-color var(--dur) ease; }
   .ld-stagebtn::before { content: ''; position: absolute; inset: -8px -4px; } /* 44 px tap area */
   .ld-stagebtn .ic { width: 15px; height: 15px; }
   @media (hover: hover) { .ld-stagebtn:hover { border-color: currentColor; } }
   .ld-stagebtn:focus-visible { outline: none; box-shadow: var(--ring); }
   .ld-tone-blue { background: var(--brand-tint); color: var(--brand-text); }
-  .ld-tone-warn { background: var(--warn-tint); color: var(--warn); }
   .ld-tone-good { background: var(--good-tint); color: var(--good); }
   .ld-tone-bad { background: var(--bad-tint); color: var(--bad); }
-  .ld-meta { display: flex; flex-wrap: wrap; gap: 4px 0; margin-top: 12px; color: var(--ink-2); font-size: var(--fs-body); }
-  .ld-meta + .ld-meta { margin-top: 4px; }
-  .ld-meta > span { white-space: nowrap; min-width: 0; }
-  .ld-meta > span + span::before { content: '·'; margin: 0 8px; color: var(--muted); }
+  .ld-meta { display: flex; flex-wrap: wrap; gap: 2px 17px; margin-top: 6px; color: var(--ink-2); font-size: var(--fs-body); }
+  .ld-meta__created { display: none; }   /* >= 1440 only; below it the code's tip and the Source sheet carry it */
+  @media (min-width: 1440px) { .ld-meta > .ld-meta__created { display: inline; } }
+  .ld-meta > span { position: relative; white-space: nowrap; min-width: 0; }
+  .ld-meta > span + span::before { content: '·'; position: absolute; left: -11px; color: var(--muted); }
   .ld-meta > span.is-lead::before { content: none; }   /* an item that wrapped to a new line starts clean (metaWrap) */
-  .ld-meta--2 { color: var(--muted); font-size: var(--fs-sm); }
-  .ld-meta--2 b { font-weight: 600; color: var(--ink-2); }
-  .ld-meta .ld-meta__form { max-width: 340px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; display: inline-block; }
-  .ld-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; font-size: var(--fs-label); color: var(--muted); }
-  .ld-line b { font-weight: 600; color: var(--ink-2); }
-  .ld-line > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-  .ld-tag { flex: none; display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border-radius: 6px; background: var(--tile); color: var(--ink-2); font: 700 12px/1 var(--font-text); letter-spacing: .04em; text-transform: uppercase; }
-  .ld-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-  /* laptop and tablet: everything under the name lines up on the name column (avatar 60 + gap 18), so the hero has one left edge */
-  @media (min-width: 768px) { .ld-hero > .ld-facts, .ld-hero > .ld-nudge, .ld-hero > .ld-line { margin-left: 78px; } }
-  .ld-fact { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: var(--r-pill); background: var(--tile); color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .ld-meta__dim { color: var(--muted); }
+  .ld-facts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ld-fact { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: var(--r-pill); background: var(--tile); color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
   .ld-fact .ic { width: 15px; height: 15px; }
+  .ld-fact .ic { flex: none; }
+  .ld-fact__kv { display: none; }
+  /* G5, by meaning: rose = late / no next step / stuck 14+ days; amber = DUE today only; blue = the next call or the demo
+     ahead (info). A 7-13 day stay is not due: it stays neutral and only sorts first. --warn is kept for the "Not picking
+     up" nudge, a system hint (not a record tone). */
   .ld-fact--bad { background: var(--bad-tint); color: var(--bad); }
+  .ld-fact--due { background: var(--amber-100); color: var(--amber-ink); }
   .ld-fact--warn { background: var(--warn-tint); color: var(--warn); }
   .ld-fact--blue { background: var(--brand-tint); color: var(--brand-text); }
-  .ld-nudge { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: var(--fs-body); font-weight: 600; color: var(--warn); }
-  .ld-nudge .ic { width: 17px; height: 17px; }
-  .ld-acts { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+  /* "Not picking up — try WhatsApp": a warning chip at the end of the facts row; it opens the WhatsApp picker */
+  .ld-nudge { position: relative; border: 0; cursor: pointer; font-family: var(--font-text); transition: box-shadow var(--dur) ease; }
+  .ld-nudge::before { content: ''; position: absolute; inset: -7px -2px; }   /* 44 px tap area */
+  @media (hover: hover) { .ld-nudge:hover { box-shadow: inset 0 0 0 1px currentColor; } }
+  .ld-nudge:focus-visible { outline: none; box-shadow: var(--ring); }
   .btn--wa { border-color: #8FD3A8; color: var(--good); }
   .btn--wa .ic { color: var(--good); }
   @media (hover: hover) { .btn--wa:hover { background: var(--good-tint); border-color: var(--good); color: var(--good); } }
-  .ld-srcbtn { display: none; }
   .ld-fu-done .ic { color: var(--good); }
 
-  /* ---------- stepper (laptop and tablet) */
-  .ld-steps { display: flex; align-items: stretch; gap: 16px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
-  .ld-track { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
-  .ld-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 2px 2px 4px; border: 0; background: none; border-radius: 12px; cursor: pointer; color: var(--muted); font: 500 12.5px/1.2 var(--font-text); text-align: center; transition: background var(--dur) ease, color var(--dur) ease; }
-  .ld-step::before { content: ''; position: absolute; top: 13px; left: -50%; right: 50%; height: 2px; background: var(--line); }
-  .ld-step:first-child::before { display: none; }
-  .ld-step.is-done::before, .ld-step.is-now::before { background: var(--brand); }
-  .ld-step__dot { position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 2px solid var(--line-2); color: #fff; }
-  .ld-step__dot .ic { width: 14px; height: 14px; stroke-width: 3; }
-  .ld-step.is-done { color: var(--ink-2); }
-  .ld-step.is-done .ld-step__dot { background: var(--brand); border-color: var(--brand); }
-  .ld-step.is-now { color: var(--ink); font-weight: 700; }
-  .ld-step.is-now .ld-step__dot { border-color: var(--brand); background: var(--card); box-shadow: 0 0 0 4px var(--brand-tint); }
-  .ld-step.is-now .ld-step__dot::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); }
-  @media (hover: hover) { .ld-step:hover { background: var(--tile); color: var(--ink); } }
-  .ld-step:focus-visible { outline: none; box-shadow: var(--ring); }
-  .ld-ends { flex: none; display: flex; gap: 8px; align-items: center; padding-left: 16px; border-left: 1px solid var(--line); }
-  .ld-end.is-now.ld-end--good { background: var(--good); border-color: var(--good); color: #fff; }
-  .ld-end.is-now.ld-end--bad { background: var(--bad); border-color: var(--bad); color: #fff; }
+  /* Source: a box at >= 1280 (one line per fact, the full text in a tip and in Details), one summary line below 1280 */
+  .ld-srcbtn { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; margin-top: 14px; padding: 0 12px 0 14px; border: 0; border-radius: 12px; background: var(--tile); color: var(--ink-2); font: 500 13px/1.3 var(--font-text); text-align: left; cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
+  .ld-srcbtn__k { flex: none; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .ld-srcbtn__v { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+  .ld-srcbtn__a { flex: none; font-weight: 600; color: var(--brand-text); }
+  .ld-srcbtn .ic { flex: none; width: 16px; height: 16px; color: var(--muted); }
+  @media (hover: hover) { .ld-srcbtn:hover { background: var(--tile-hover-solid); color: var(--ink); } }   /* G9: an opaque hover fill */
+  .ld-srcbtn:focus-visible { outline: none; box-shadow: var(--ring); }
+
+  /* ---------- stage path (laptop and tablet): joined arrows for all ten stages, Admission and Lost included
+     (owner, 18 Dec). Passed stages are soft blue with a tick, the stage now is solid blue (Admission green, Lost red), the rest white.
+     >= 1280 the names are on one line; 768-1279 a two-word name takes two lines, so every stage is always named.
+     The shape is a clip-path, so the focus ring is drawn inside it. */
+  .ld-steps { --ar: 13px; display: flex; align-items: center; gap: 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .ld-track { flex: 1; min-width: 0; display: flex; border-radius: 12px; overflow: hidden; background: var(--blue-300); }   /* shows as the 2px line between arrows */
+  .ld-step { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; margin-left: calc(2px - var(--ar)); padding: 4px calc(var(--ar) + 5px) 4px calc(var(--ar) + 9px); border: 0; cursor: pointer; background: var(--card); color: var(--muted-surface); font: 500 12.5px/1.2 var(--font-text); text-align: center; clip-path: polygon(0 0, calc(100% - var(--ar)) 0, 100% 50%, calc(100% - var(--ar)) 100%, 0 100%, var(--ar) 50%); transition: background var(--dur) ease, color var(--dur) ease; }
+  .ld-step:first-child { margin-left: 0; padding-left: 14px; clip-path: polygon(0 0, calc(100% - var(--ar)) 0, 100% 50%, calc(100% - var(--ar)) 100%, 0 100%); }
+  .ld-step:last-child { padding-right: 14px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--ar) 50%); }
+  .ld-step .ic { flex: none; width: 14px; height: 14px; stroke-width: 2.6; }
+  .ld-step__l { white-space: nowrap; }
+  .ld-step.is-done { background: var(--blue-200); color: var(--blue-900); }
+  .ld-step.is-now { background: var(--brand-btn); color: #fff; font-weight: 700; }
+  @media (hover: hover) {
+    .ld-step:hover { background: var(--brand-tint); color: var(--brand-text); }
+    .ld-step.is-done:hover { background: var(--blue-300); color: var(--blue-900); }
+    .ld-step.is-now:hover { background: var(--blue-700); color: #fff; }
+  }
+  .ld-step:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--blue-700); }
+  .ld-step.is-now:focus-visible { box-shadow: inset 0 0 0 3px #fff; }
+  .ld-step--good.is-now, .ld-step--good.is-now:hover { background: var(--good); }
+  .ld-step--bad.is-now, .ld-step--bad.is-now:hover { background: var(--bad); }
+  @media (min-width: 1280px) and (max-width: 1339.98px) { .ld-step { font-size: 12px; } }   /* ten names and eight ticks must fit (an Admission lead) */
+  @media (min-width: 768px) and (max-width: 1279.98px) {
+    .ld-steps { --ar: 10px; gap: 10px; }
+    .ld-step { padding: 3px calc(var(--ar) + 2px) 3px calc(var(--ar) + 5px); font-size: 12px; line-height: 1.15; }
+    .ld-step:first-child { padding-left: 9px; }
+    .ld-step:last-child { padding-right: 9px; }
+    .ld-step__l { white-space: normal; width: min-content; }
+    .ld-step .ic { display: none; }   /* the fill already says "passed" */
+  }
+  /* 768-939: tighter arrows so all ten names still fit one row; the fact chips drop their icons */
+  @media (min-width: 768px) and (max-width: 939.98px) {
+    .ld-steps { --ar: 7px; }
+    .ld-step { padding: 3px calc(var(--ar) + 1px) 3px calc(var(--ar) + 3px); letter-spacing: -.01em; }
+    .ld-step:first-child { padding-left: 6px; }
+    .ld-step:last-child { padding-right: 6px; }
+    .ld-fact .ic { display: none; }
+    .ld-fact { padding: 0 10px; }
+  }
 
   /* ---------- duplicate band */
-  .ld-dup { background: var(--warn-tint); box-shadow: none; }
+  /* in the main column above the tabs, so the Log panel keeps its place; one line: the title, then the matches inline */
+  .ld-dup { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px var(--pad-card); background: var(--warn-tint); box-shadow: none; }
   .ld-dup__t { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--ink); }
-  .ld-dup__t .ic { color: var(--warn); }
-  .ld-dup__rows { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .ld-duprow { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); background: var(--card); color: var(--ink); text-decoration: none; font-size: var(--fs-sm); border: 1px solid transparent; transition: border-color var(--dur) ease; }
+  .ld-dup__t .ic { color: var(--warn); flex: none; }
+  .ld-dup__rows { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ld-duprow { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 36px; max-width: 100%; padding: 4px 12px; border-radius: var(--r-pill); background: var(--card); color: var(--ink); text-decoration: none; font-size: var(--fs-sm); border: 1px solid transparent; transition: border-color var(--dur) ease; }
   @media (hover: hover) { .ld-duprow:hover { border-color: var(--warn); } }
   .ld-duprow:focus-visible { outline: none; box-shadow: var(--ring); }
   .ld-duprow span { color: var(--muted); }
   .ld-dupbtn { display: none; }
 
   /* ---------- columns + tabs */
-  .ld-cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: start; }
-  @media (max-width: 1179.98px) { .ld-cols { grid-template-columns: minmax(0, 1fr); } }
-  .ld-main, .ld-side { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+  .ld-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  .ld-main { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+  .ld-side { display: none; }
+  @media (min-width: 1024px) {
+    .ld-cols { grid-template-columns: minmax(0, 1fr) var(--ld-side); }
+    .ld-side { display: block; position: sticky; top: calc(var(--shell-top) + 12px); min-width: 0; }
+  }
   .ld-tabs { align-self: flex-start; }
   .ld-tabs .chip__count { margin-left: 2px; }
   .ld-panel { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
   .ld-panel[hidden] { display: none; }
+  .ld-ovgrid, .ld-ovcol { display: contents; }
+  @media (min-width: 1600px) {
+    .ld-ovgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+    .ld-ovcol { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
+    .ld-ovcol:empty { display: none; }
+    .ld-ovgrid:has(> .ld-ovcol:empty) { grid-template-columns: minmax(0, 1fr); }
+  }
 
   /* ---------- form answers */
-  .ld-sub { font-size: var(--fs-label); color: var(--muted); margin-bottom: 10px; }
-  .ld-sub + .ld-qa { margin-top: 0; }
+  .ld-sub { font-size: var(--fs-label); color: var(--muted); margin: 0 0 10px; }
   .ld-subm + .ld-subm { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
-  .ld-qa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px 20px; margin: 0; }
+  .ld-qa { display: grid; grid-template-columns: minmax(140px, 240px) minmax(0, 1fr); gap: 10px 20px; margin: 0; }
   .ld-qa dt { color: var(--muted); font-size: var(--fs-sm); }
   .ld-qa dd { margin: 0; color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
   .ld-qa dd.is-none { color: var(--muted); font-weight: 400; font-style: italic; }
   .ld-qa .is-more { display: contents; }
 
-  /* ---------- follow-ups (Coming up) */
+  /* ---------- next follow-up */
   .ld-fu { padding: 16px; border-radius: var(--r-tile); background: var(--tile); }
   .ld-fu + .ld-fu { margin-top: 10px; }
-  .ld-fu__top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ld-fu__top { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
   .ld-fu__due { font-weight: 600; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
-  .ld-fu__due .ic { width: 16px; height: 16px; }
+  .ld-fu__due .ic { width: 16px; height: 16px; flex: none; }
   .ld-fu__due.is-late { color: var(--bad); }
-  .ld-fu__why { margin-top: 4px; font-size: var(--fs-sm); color: var(--ink-2); }
+  .ld-fu__why { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
   .ld-fu__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .ld-empty { padding: 16px; border-radius: var(--r-tile); background: var(--tile); color: var(--ink-2); font-size: var(--fs-body); }
-  .ld-demoline { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: var(--fs-sm); color: var(--ink-2); }
-  .ld-demoline .ic { width: 16px; height: 16px; color: var(--brand); }
-  .ld-hist { list-style: none; margin: 0; padding: 0; }
-  .ld-hist li { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-  .ld-hist li:last-child { border-bottom: 0; }
-  .ld-hist__row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ld-fu__more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .ld-empty { margin: 0; padding: 16px; border-radius: var(--r-tile); background: var(--tile); color: var(--ink-2); font-size: var(--fs-body); }
 
-  /* ---------- log call */
+  /* ---------- demo class: one line plus an action; the date picker and the rules live in the sheet */
+  .ld-demo__in { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  /* the system icon chip (.icsq--blue, --bad when late) at this card's 40 px */
+  .ld-demo__ic { flex: none; width: 40px; height: 40px; border-radius: 12px; }
+  .ld-demo__ic .ic { width: 20px; height: 20px; }
+  .ld-demo__t { flex: 1 1 200px; min-width: 0; }
+  .ld-demo__t .card__title { margin: 0; }
+  .ld-demo__s { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  .ld-demo__s.is-late { color: var(--bad); font-weight: 600; }
+  .ld-demo__state { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--tile); font-weight: 600; color: var(--ink); }
+  .ld-demo__state .ic { color: var(--brand); flex: none; }
+  .ld-demo__state.is-late { color: var(--bad); }
+  .ld-demo__state.is-late .ic { color: var(--bad); }
+  .ld-demo__state.is-none { color: var(--ink-2); font-weight: 500; }
+  .ld-demo__row { display: flex; gap: 10px; align-items: flex-end; margin-top: 14px; flex-wrap: wrap; }
+  .ld-demo__row .field { flex: 1 1 200px; }
+  .ld-hint { margin: 12px 0 0; font-size: var(--fs-label); color: var(--muted); line-height: 1.5; }
+
+  /* ---------- log interaction */
   .ld-log .card__head { margin-bottom: 6px; }
   .ld-lgrp { margin-top: 16px; }
-  .ld-lgrp__h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .ld-lgrp__h { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; margin-bottom: 8px; }
   .ld-lgrp__l { font-size: var(--fs-label); font-weight: 600; color: var(--ink-2); }
   .ld-lgrp__l .req { color: var(--bad); margin-left: 2px; }
   .ld-lgrp__ph { font-size: var(--fs-label); color: var(--muted); text-align: right; }
   .ld-lgrp .input, .ld-lgrp .select { margin-top: 8px; }
   .ld-lgrp .chips + .input { margin-top: 10px; }
-  .ld-lnext { margin-top: 6px; font-size: var(--fs-label); color: var(--ink-2); }
+  .ld-lnext { margin: 6px 0 0; font-size: var(--fs-label); color: var(--ink-2); }
   .ld-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
   .ld-two .ld-lgrp { margin-top: 16px; }
   .ld-two .select { margin-top: 0; }
@@ -162,21 +266,43 @@
   .ld-alert--x { position: relative; padding-right: 52px; }
   .ld-alert--x .btn { position: absolute; top: 6px; right: 6px; }
   .ld-lfoot { display: flex; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-  .ld-lfoot__hint { flex: 1; min-width: 0; font-size: var(--fs-label); color: var(--muted); }
+  .ld-lfoot__hint { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-label); color: var(--muted); }
   .ld-lfoot__hint.is-bad { color: var(--bad); font-weight: 600; }
   .ld-lfoot__hint.is-good { color: var(--good); font-weight: 600; }
   .ld-lfoot .btn { flex: none; }
-  .ld-kind { font-size: var(--fs-label); color: var(--muted); margin-top: 10px; }
+  .sheet-foot .ld-lfoot { margin: 0; padding: 0; border: 0; }
+  .ld-kind { font-size: var(--fs-label); color: var(--muted); margin: 10px 0 0; }
+  /* >= 1024: the panel is sticky (see .ld-side) and always fits on screen, from where it starts to 16 px above the window's
+     foot, so Save shows from the first paint and the title never slides under the top bar at the page end. fitLog() sets
+     --ld-log-h on load, scroll, resize and tab change; the fallback leaves room for the main padding under the columns.
+     The form scrolls inside it; its edges fade (a mask, so it works on any card surface) while there is more above/below. */
+  @media (min-width: 1024px) {
+    .ld-log { display: flex; flex-direction: column; max-height: var(--ld-log-h, calc(100vh - var(--shell-top) - 92px)); padding-bottom: 0; transition: box-shadow .3s ease; }
+    .ld-log > .card__head { flex: none; margin-bottom: 0; padding-bottom: 10px; border-bottom: 1px solid transparent; transition: border-color var(--dur) ease; }
+    .ld-log.is-scrolled > .card__head { border-bottom-color: var(--line); }
+    .ld-log > .ld-logbody { --fade-t: 0px; --fade-b: 0px; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 calc(-1 * var(--pad-card)); padding: 0 var(--pad-card) 16px; scrollbar-width: thin;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-t), #000 calc(100% - var(--fade-b)), transparent 100%); }
+    .ld-log.is-scrolled > .ld-logbody { --fade-t: 16px; }
+    .ld-log.has-more > .ld-logbody { --fade-b: 28px; }
+    .ld-log > .ld-logbody > .ld-lgrp:first-child { margin-top: 6px; }
+    .ld-log > .ld-logfoot { flex: none; }
+    .ld-log .ld-lfoot { margin-top: 0; padding: 14px 0 var(--pad-card); }
+    .ld-log.is-flash { box-shadow: var(--surface-edge), var(--surface-hairline), var(--shadow-card), var(--ring); }   /* the surface stack + the ring */
+  }
+  @media (min-width: 1024px) and (max-width: 1279.98px) { .ld-two { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 
-  /* ---------- demo */
-  .ld-demo__state { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: var(--r-tile); background: var(--tile); font-weight: 600; color: var(--ink); }
-  .ld-demo__state .ic { color: var(--brand); }
-  .ld-demo__state.is-late { color: var(--bad); }
-  .ld-demo__state.is-late .ic { color: var(--bad); }
-  .ld-demo__state.is-none { color: var(--ink-2); font-weight: 500; }
-  .ld-demo__row { display: flex; gap: 10px; align-items: flex-end; margin-top: 14px; flex-wrap: wrap; }
-  .ld-demo__row .field { flex: 1 1 200px; }
-  .ld-hint { margin-top: 12px; font-size: var(--fs-label); color: var(--muted); line-height: 1.5; }
+  /* ---------- tablet / Desktop site (768-1023): the sticky "Log interaction" bar. Its fill, blur and text shades are the
+     system chrome glass (.glass-bar: solid under a sheet); the page keeps its place, shape, edge and shadow. */
+  .ld-logbar { display: none; }
+  @media (min-width: 768px) and (max-width: 1023.98px) {
+    .ld-logbar { position: sticky; bottom: calc(16px + var(--safe-b, 0px)); z-index: 6; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 20px; border-radius: var(--r-card); border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--shadow-pop); }
+    .ld-logbar__t { flex: 1; min-width: 0; margin: 0; }
+    .ld-logbar__t b { display: block; font-weight: 600; color: var(--ink); }
+    .ld-logbar__t span { display: block; font-size: var(--fs-label); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ld-logbar__t span.is-warn { color: var(--warn); font-weight: 600; }
+    .ld-logbar .btn { flex: none; }
+    .ld-savebar--sticky { bottom: 92px; }
+  }
 
   /* ---------- timeline */
   .ld-tl { list-style: none; margin: 0; padding: 0; }
@@ -185,39 +311,42 @@
   .ld-tl__item:last-child { padding-bottom: 0; }
   .ld-tl__item:last-child::before { display: none; }
   .ld-tl__dot { width: 14px; height: 14px; border-radius: 50%; margin-top: 3px; background: var(--line-2); box-shadow: 0 0 0 3px var(--card); }
-  .ld-tl__dot.t-call { background: var(--brand); }
-  .ld-tl__dot.t-status_change { background: var(--chart-2); }
+  /* the dot colours follow G5 (the words carry the meaning): calls teal, the next call (follow-ups) and a lead enquiring
+     again blue, a stage move neutral (a stage is not a status), WhatsApp its green, an email a light info blue. Violet is
+     HOT only and amber DUE only, so neither is a dot here. */
+  .ld-tl__dot.t-call { background: var(--teal-500); }
+  .ld-tl__dot.t-status_change { background: var(--ink-2); }
   .ld-tl__dot.t-whatsapp { background: #16A34A; }
-  .ld-tl__dot.t-followup_set, .ld-tl__dot.t-followup_done { background: #8B5CF6; }
-  .ld-tl__dot.t-email { background: #0EA5E9; }
-  .ld-tl__dot.t-re_enquiry { background: var(--warn); }
-  .ld-tl__line { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+  .ld-tl__dot.t-followup_set, .ld-tl__dot.t-followup_done { background: var(--blue-600); }
+  .ld-tl__dot.t-email { background: var(--blue-300); }
+  .ld-tl__dot.t-re_enquiry { background: var(--blue-600); }
+  .ld-tl__line { margin: 0; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
   .ld-tl__line.is-old { font-style: italic; font-weight: 500; }
   .ld-tl__line span { font-weight: 500; color: var(--ink-2); }
-  .ld-tl__meta { margin-top: 2px; font-size: var(--fs-label); color: var(--muted); }
-  .ld-tl__note { margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--tile); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; overflow-wrap: anywhere; }
+  .ld-tl__meta { margin: 2px 0 0; font-size: var(--fs-label); color: var(--muted); }
+  .ld-tl__note { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--tile); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; overflow-wrap: anywhere; }
   .ld-tl__more { margin-top: 16px; }
   .ld-full { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
   .ld-full p { flex: 1 1 240px; font-size: var(--fs-label); color: var(--muted); margin: 0; }
 
   /* ---------- details */
   .ld-group + .ld-group { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
-  .ld-group__t { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .ld-group__t { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
   .ld-fgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
   .ld-fgrid .field--wide { grid-column: 1 / -1; }
   .ld-ro { min-height: var(--ctl-h); display: flex; align-items: center; padding: 0 12px; border-radius: var(--r-ctl); background: var(--tile); color: var(--ink-2); }
   .ld-savebar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border-radius: 16px; background: var(--brand-tint); margin-bottom: 18px; }
   .ld-savebar[hidden] { display: none; }
-  .ld-savebar__t { flex: 1 1 160px; min-width: 0; font-weight: 600; color: #0A3C7D; }
+  .ld-savebar__t { flex: 1 1 160px; min-width: 0; margin: 0; font-weight: 600; color: #0A3C7D; }
   .ld-savebar.is-bad { background: var(--bad-tint); }
   .ld-savebar.is-bad .ld-savebar__t { color: var(--bad); }
-  .ld-savebar--sticky { position: sticky; bottom: 16px; z-index: 5; margin: 20px 0 0; box-shadow: var(--shadow-pop); background: #fff; border: 1px solid var(--line); }
+  .ld-savebar--sticky { position: sticky; bottom: 16px; z-index: 5; margin: 20px 0 0; box-shadow: var(--shadow-pop); background: var(--surface-static-solid); border: 1px solid var(--line); }   /* G9: the opaque twin of the surface, not a white band */
   .ld-savebar--sticky .ld-savebar__t { color: var(--ink); }
 
-  /* ---------- share */
+  /* ---------- share (sheet) */
   .ld-share { display: flex; flex-direction: column; gap: 2px; }
   .ld-share .check { width: 100%; }
-  @media (min-width: 768px) { .ld-share[data-share='card'] { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 16px; } }
+  @media (min-width: 768px) { .ld-share { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; } }
   .ld-share .badge { margin-left: 4px; }
 
   /* ---------- sheets made by this page */
@@ -246,7 +375,7 @@
   .ld-cand { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .ld-cand li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
   .ld-cand__t { flex: 1 1 180px; min-width: 0; }
-  .ld-cand__t b { display: block; }
+  .ld-cand__t b { display: block; overflow-wrap: anywhere; }
   .ld-cand__t span { font-size: var(--fs-label); color: var(--muted); }
   .ld-cand__why { flex: 1 1 100%; margin: 0; font-size: var(--fs-label); color: var(--ink-2); }
   .ld-nw { white-space: nowrap; }
@@ -258,20 +387,33 @@
   .ld-cmpc dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: var(--fs-sm); }
   .ld-cmpc dt { color: var(--muted); }
   .ld-cmpc dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
-  .ld-formsd { border-radius: var(--r-tile); background: var(--card); border: 1px solid var(--line); }
+  .ld-formsd { border-radius: var(--r-tile); background: var(--surface-static-solid); border: 1px solid var(--line); }   /* a box in the Log sheet: the opaque surface twin, not #fff */
   .ld-formsd summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; cursor: pointer; list-style: none; font-weight: 600; color: var(--ink); border-radius: var(--r-tile); transition: background var(--dur) ease; }
   .ld-formsd summary::-webkit-details-marker { display: none; }
   .ld-formsd summary span { flex: 1; }
-  .ld-formsd summary .ic { color: var(--muted); }
+  .ld-formsd summary .ic { color: var(--muted); flex: none; }
   .ld-formsd[open] summary .ic:last-child { transform: rotate(180deg); }
-  @media (hover: hover) { .ld-formsd summary:hover { background: var(--tile); } }
+  @media (hover: hover) { .ld-formsd summary:hover { background: var(--tile-solid); } }
   .ld-formsd summary:focus-visible { outline: none; box-shadow: var(--ring); }
   .ld-formsd__b { padding: 4px 14px 14px; }
   .ld-formsd:not([open]) .ld-formsd__b { display: none; }
-  .ld-srcsheet .ld-line { margin-top: 12px; }
+  .ld-formsd .ld-qa { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .ld-formsd .ld-qa dd + dt { margin-top: 10px; }
   .ld-srcsheet dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; margin: 0; }
   .ld-srcsheet dt { color: var(--muted); }
   .ld-srcsheet dd { margin: 0; overflow-wrap: anywhere; }
+  /* Source sheet: the merged / Ad / SMS lines (tag, then text that wraps under itself) */
+  .ld-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 12px; font-size: var(--fs-label); color: var(--muted); }
+  .ld-line b { font-weight: 600; color: var(--ink-2); }
+  .ld-line > span:last-child { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+  .ld-tag { flex: none; display: inline-flex; align-items: center; min-height: 22px; padding: 0 7px; border-radius: 6px; background: var(--tile); color: var(--ink-2); font: 700 12px/1 var(--font-text); letter-spacing: .04em; text-transform: uppercase; }
+
+  /* the Follow-ups panel: its first row sits clear of the panel header (the shared sheet body starts 4 px under it) */
+  .sheet-body > .ld-fu:first-child, .sheet-body > .ld-group:first-child, .sheet-body > .ld-empty:first-child { margin-top: 8px; }
+
+  /* "Did you call?" has three answers: on a narrow phone they wrap (the shared phone footer is one row) */
+  #ld-ask .sheet-foot { flex-wrap: wrap; }
+  #ld-ask .sheet-foot > .sheet-btn { flex: 1 1 auto; }
 
   /* ---------- page states */
   .ld-state { text-align: center; }
@@ -279,7 +421,7 @@
   .ld-state .btns { justify-content: center; margin-top: 18px; }
   .ld-skel { display: flex; flex-direction: column; gap: var(--gap); }
   .ld-skel .card { min-height: 150px; }
-  .ld-sk { height: 14px; border-radius: 8px; background: linear-gradient(90deg, var(--tile) 0%, var(--tile-hover) 50%, var(--tile) 100%); background-size: 200% 100%; animation: ld-sk 1.2s linear infinite; }
+  .ld-sk { height: 14px; border-radius: 8px; background: linear-gradient(90deg, var(--skel-a) 0%, var(--skel-b) 50%, var(--skel-a) 100%); background-size: 200% 100%; animation: ld-sk 1.2s linear infinite; }
   .ld-sk + .ld-sk { margin-top: 12px; }
   .ld-sk--t { height: 34px; width: 46%; }
   .ld-sk--w { width: 72%; }
@@ -287,52 +429,53 @@
 
   .ld-ab { display: none; }
 
-  /* ---------- tablet */
-  @media (min-width: 768px) and (max-width: 1023.98px) {
-    .ld-hero__top { grid-template-columns: minmax(0, 1fr); }
-    .ld-acts { justify-content: flex-start; }
-    .ld-name { font-size: 32px; }
-  }
-  @media (min-width: 768px) and (max-width: 1023.98px) {
-    .ld-steps { flex-wrap: wrap; gap: 14px; }
-    .ld-track { flex: 1 1 100%; }
-    .ld-ends { flex: 1 1 100%; padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--line); justify-content: flex-end; }
-    .ld-step { font-size: 12px; }
-  }
-
   /* ---------- phone */
   @media (max-width: 767.98px) {
     .ld { padding-top: 0; }
     .ld-hero { padding: 18px; }
-    .ld-hero__top { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .ld-id { gap: 12px; }
-    .ld-av { display: none; }
-    .ld-name { font-size: 26px; }
-    .ld-acts, .ld-steps, .ld-meta, .ld-hero .ld-line, .ld-hero .ld-typed { display: none; }
-    .ld-phone { margin-top: 10px; font-size: 16px; font-weight: 600; color: var(--ink); }
+    .ld-hero__grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "facts" "tail"; }
+    .ld-av, .ld-right, .ld-steps, .ld-meta { display: none; }
+    .ld-tail { display: block; grid-area: tail; }
+    .ld-nrow { row-gap: 12px; }
+    .ld-name { flex: 1 1 100%; font-size: 26px; }
+    .ld-factsbox { padding-top: 14px; }
+    .ld-facts .ld-nudge { grid-column: 1 / -1; align-items: center; min-height: 44px; }
+    .ld-hero .ld-nudge .ic { display: block; }
+    .ld-phone { margin: 10px 0 0; font-size: 16px; font-weight: 600; color: var(--ink); }
     /* only four or five facts: they wrap, so nothing sits cut at the card edge (the warning ones come first) */
-    .ld-facts { margin-top: 14px; }
-    .ld-fact { min-height: 34px; font-size: 13.5px; }
-    /* Source details: a plain row under the facts, not a heavy blue block */
-    .ld-srcbtn { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; margin-top: 14px; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink-2); font: 600 15px/1.2 var(--font-text); text-align: left; cursor: pointer; transition: color var(--dur) ease; }
-    .ld-srcbtn .ic { width: 18px; height: 18px; color: var(--muted); flex: none; }
-    .ld-srcbtn:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 10px; }
+    /* facts: two-line tiles, two to a row (they wrap to one a row only when the text is scaled up) */
+    .ld-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 108px), 1fr)); gap: 8px; }
+    .ld-fact { align-items: flex-start; gap: 8px; min-height: 48px; padding: 8px 10px; border-radius: 14px; white-space: normal; }
+    .ld-fact .ic { display: none; }   /* the tile's tint carries the warning; the words say it */
+    .ld-fact { position: relative; }
+    .ld-fact__l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* read aloud; the tile shows it as label + value */
+    .ld-fact__kv { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .ld-fact__k { font-size: 12px; font-weight: 500; line-height: 1.3; opacity: .85; }
+    .ld-fact__v { font-size: 14px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+    /* Source and Shared with: plain rows under the facts, not heavy blocks */
+    .ld-srcbtn { justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 14px; padding: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink-2); font: 600 15px/1.2 var(--font-text); }
+    .ld-srcbtn + .ld-srcbtn { margin-top: 0; }
+    .ld-srcbtn__k { font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+    .ld-srcbtn__v { font-size: 14px; font-weight: 500; color: var(--muted); text-align: right; }
+    .ld-srcbtn__a { font-size: 15px; }
+    .ld-srcbtn .ic { width: 18px; height: 18px; }
+    .ld-srcbtn:focus-visible { border-radius: 10px; }
     .ld-dup .ld-dup__rows, .ld-dup .ld-dup__t { display: none; }
-    .ld-dupbtn { display: flex; width: 100%; justify-content: space-between; min-height: 48px; padding: 0; background: none; border: 0; text-align: left; color: var(--ink); font-weight: 600; cursor: pointer; gap: 10px; border-radius: 12px; }
+    .ld-dupbtn { display: flex; width: 100%; justify-content: space-between; align-items: center; min-height: 48px; padding: 0; background: none; border: 0; text-align: left; color: var(--ink); font-weight: 600; cursor: pointer; gap: 10px; border-radius: 12px; }
     .ld-dupbtn .ic { color: var(--warn); flex: none; }
     .ld-dupbtn:focus-visible { outline: none; box-shadow: var(--ring); }
-    .ld-tabs { position: sticky; top: var(--shell-top); z-index: 6; align-self: stretch; width: auto; max-width: none; margin: 0 -16px; padding: 8px 16px; background: var(--canvas); border-radius: 0; }
+    .ld-tabs { position: sticky; top: var(--shell-top); z-index: 6; align-self: stretch; width: auto; max-width: none; margin: 0 -16px; padding: 8px 16px; border-radius: 0;
+      box-shadow: inset 0 -1px 0 var(--glass-hairline); }   /* .glass-bar.glass-bar--rest: transparent at rest, chrome glass once stuck */
     .ld-tabs.seg { display: flex; }
-    .ld-tabs > [role='tab'] { flex: 1 1 0; }
-    .ld-log-card { display: none; }
-    .ld-side.is-off { display: none; }
-    .ld-share-card { display: none; }
+    .ld-tabs > [role='tab'] { flex: 1 1 auto; padding: 0 10px; gap: 4px; }
+    .ld-tabs .chip__count { flex: none; margin-left: 0; }
     .ld-qa { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     .ld-qa dd + dt { margin-top: 10px; }
     .ld-qa .is-more[hidden] { display: none; }
     .ld-fgrid { grid-template-columns: minmax(0, 1fr); }
     .ld-two { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .ld-fu__acts .btn { flex: 1 1 auto; }
+    .ld-demo__in .btn { flex: 1 1 100%; }
     .ld-savebar--sticky { bottom: calc(var(--shell-bottom) + 84px); }
     .ld-ab { display: flex; }
     .ld-lfoot { position: static; margin-top: 0; padding-top: 0; border-top: 0; flex-wrap: wrap; }
@@ -342,16 +485,25 @@
     .ld-cmpc { display: block; margin-top: 12px; }
     .ld-fuadd { padding-bottom: 12px; }
   }
-  @media (max-width: 767.98px) and (hover: hover) { .ld-srcbtn:hover { color: var(--ink); } }
-  /* the lead keeps the tab bar on phone (Follow-ups stays one tap away); its action bar sits on top of it, so the raised
-     Call button tucks into the bar instead of poking up through the lead's own Call · WhatsApp · Log call row */
+  @media (max-width: 767.98px) and (hover: hover) { .ld-srcbtn:hover { background: transparent; color: var(--ink); } }
+  /* the lead keeps the tab bar on phone (Follow-ups stays one tap away, §00q flow 1), and its own action bar sits on top of
+     it. That bar's Call dials THIS lead, so the tab bar's raised Call (calling mode, a queue) steps out on this page: two
+     "Call" buttons a thumb apart, doing different jobs, read as one. Calling mode stays one tap away from Home, Follow-ups
+     and search. On a short screen (under 700 px tall) the Overview / Timeline / Details tabs scroll with the page instead
+     of pinning a third bar. */
   @media (max-width: 767.98px) {
     html.ld-hasab { --fab-rise: 0px; }
-    html.ld-hasab .b-tab__fab { width: 40px; height: 40px; margin-top: 0; box-shadow: none; background-image: none; }
-    html.ld-hasab .b-tab__fab .ic { width: 22px; height: 22px; }
-    html.ld-hasab .b-tab--call .b-tab__l { margin-top: 0; }
+    html.ld-hasab .b-tabbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    html.ld-hasab .b-tab--call { display: none; }
   }
-  @media (prefers-reduced-motion: reduce) { .ld-sk { animation: none; } }
+  @media (max-width: 767.98px) and (max-height: 699.98px) { .ld-tabs { position: static; } }
+  /* the action bar's four labels at 300-339 px: "Call" and "Stage" (the name is in the hero right above) */
+  /* the shared label rule (parts.css ".row-ab-btn span": every span a two-line clamped block) also matches these nested
+     parts: keep them INLINE inside their one label ("Call Riya" is one line of text) and show exactly one of long / short */
+  #ld-ab .ld-ab-name, #ld-ab .ld-ab-long { display: inline; }
+  #ld-ab .ld-ab-short { display: none; }
+  @media (max-width: 339.98px) { #ld-ab .ld-ab-name, #ld-ab .ld-ab-long { display: none; } #ld-ab .ld-ab-short { display: inline; } }
+  @media (prefers-reduced-motion: reduce) { .ld-sk { animation: none; } .ld-log { transition: none; } }
 </style>
 </head>
 <body>
@@ -474,11 +626,11 @@
   function toneCls(stage) { var t = D.stageTone(stage); return t ? 'ld-tone-' + t : ''; }
   function stageBadge(stage, btn) {
     if (!btn) return '<span class="badge ' + toneCls(stage).replace('ld-tone-', 'badge--') + '">' + esc(stage) + '</span>';
-    return '<button type="button" class="ld-stagebtn ' + toneCls(stage) + '" data-go="stage" aria-label="Stage ' + esc(stage) + '. Change stage" data-tip="Change stage">' + esc(stage) + ic('chevron-down') + '</button>';
+    return '<button type="button" class="ld-stagebtn ' + toneCls(stage) + '" data-go="stage" data-lc-ok="hit area 44px via ::before" aria-label="Stage ' + esc(stage) + '. Change stage" data-tip="Change stage">' + esc(stage) + ic('chevron-down') + '</button>';
   }
   function scoreBadge(L) {
     var band = L.score_band === 'hot' ? 'Hot' : L.score_band === 'warm' ? 'Warm' : 'Cold';
-    var cls = L.score_band === 'hot' ? 'badge--bad' : L.score_band === 'warm' ? 'badge--warn' : '';
+    var cls = L.score_band === 'hot' ? 'badge--hot' : L.score_band === 'warm' ? 'badge--warm' : '';   /* Hot = violet, Warm = neutral (G5) */
     return '<span class="badge ' + cls + '"' + tip('Score ' + L.score + ' of 100') + '>' + (L.score_band === 'hot' ? ic('zap') : '') + band + ' · ' + L.score + '/100</span>';
   }
   function smsLine(L, byAd, hasAd) {          /* lib/smsAdPeriods.ts leadSmsLine */
@@ -504,18 +656,30 @@
       return '<b>' + esc([x.p || 'No platform', x.f].filter(Boolean).join(' · ')) + '</b> (' + esc(when) + ')';
     }).join(' · ') + '</span></div>';
   }
+  /* one fact: a chip on laptop ("Next call 1 day late"); on phone a small two-line tile (label over value), two to a row,
+     so four facts take two short rows instead of four chip lines at 320-340 px */
+  function fact(tone, tipText, icon, text, k, v) {
+    return '<span class="ld-fact' + (tone ? ' ld-fact--' + tone : '') + '"' + (tipText ? tip(tipText) : '') + '>' + (icon ? ic(icon) : '') +
+      '<span class="ld-fact__l">' + esc(text) + '</span><span class="ld-fact__kv" aria-hidden="true"><span class="ld-fact__k">' + esc(k) + '</span><span class="ld-fact__v">' + esc(v) + '</span></span></span>';
+  }
   function factsHTML(d) {
     var L = d.L, out = [];     /* [rank, html]: red first, then amber, then the rest, so a warning is never the one at the end */
     if (L.follow_up_at) {
-      var late = L.follow_up_at < NOW;
-      out.push([late ? 0 : 2, '<span class="ld-fact' + (late ? ' ld-fact--bad' : '') + '"' + tip(full(L.follow_up_at)) + '>' + (late ? ic('alert') : ic('clock')) + 'Next call ' + esc(dueLabel(L.follow_up_at)) + '</span>']);
-    } else out.push([2, '<span class="ld-fact">' + ic('clock') + 'No next call</span>']);
-    out.push([2, L.last_contacted_at ? '<span class="ld-fact"' + tip(full(L.last_contacted_at)) + '>' + ic('phone') + 'Last contact ' + esc(F.ago(L.last_contacted_at)) + '</span>'
-      : '<span class="ld-fact">' + ic('phone') + 'Never contacted</span>']);
+      /* G5: a day late is rose, due today amber (DUE), a later one blue (the next call); the words say which */
+      var dd = dayDiff(L.follow_up_at, NOW), late = L.follow_up_at < NOW, due = dueLabel(L.follow_up_at);
+      out.push([dd < 0 ? 0 : dd === 0 ? 1 : 2, fact(dd < 0 ? 'bad' : dd === 0 ? 'due' : 'blue', full(L.follow_up_at), late ? 'alert' : 'clock', 'Next call ' + due, 'Next call', due)]);
+    } else {
+      /* an open lead that is still chased with no next call is "No next step" (rose); a closed one, or a running demo,
+         needs none (chaseRule.ts), so it stays neutral */
+      var chase = L.isOpen && OPEN_END.indexOf(L.stage) < 0;
+      out.push([chase ? 0 : 2, fact(chase ? 'bad' : '', '', chase ? 'alert' : 'clock', 'No next call', 'Next call', 'None set')]);
+    }
+    out.push([2, L.last_contacted_at ? fact('', full(L.last_contacted_at), 'phone', 'Last contact ' + F.ago(L.last_contacted_at), 'Last contact', F.ago(L.last_contacted_at))
+      : fact('', '', 'phone', 'Never contacted', 'Last contact', 'Never')]);
     var n = L.days_in_stage || 0;
-    out.push([n >= 14 ? 0 : n >= 7 ? 1 : 2, '<span class="ld-fact' + (n >= 14 ? ' ld-fact--bad' : n >= 7 ? ' ld-fact--warn' : '') + '"' + tip(plural(n, 'day') + ' in ' + L.stage + ' — counted from the last stage move') + '>' + n + 'd in ' + esc(L.stage) + '</span>']);
-    if (L.missed_calls >= 1) out.push([L.missed_calls >= 3 ? 0 : 2, '<span class="ld-fact' + (L.missed_calls >= 3 ? ' ld-fact--bad' : '') + '"' + tip('Calls logged with no answer since the last one that connected — a connected call resets it to zero') + '>' + plural(L.missed_calls, 'try', 'tries') + ', no answer</span>']);
-    if (L.demo_at) out.push([2, '<span class="ld-fact ld-fact--blue"' + tip(full(L.demo_at)) + '>' + ic('calendar') + 'Demo ' + esc(dateYear(L.demo_at)) + '</span>']);   /* LD:2895 fmtDate */
+    out.push([n >= 14 ? 0 : n >= 7 ? 1 : 2, fact(n >= 14 ? 'bad' : '', plural(n, 'day') + ' in ' + L.stage + ' — counted from the last stage move', '', n + 'd in ' + L.stage, 'In ' + L.stage, plural(n, 'day'))]);
+    if (L.missed_calls >= 1) out.push([L.missed_calls >= 3 ? 0 : 2, fact(L.missed_calls >= 3 ? 'bad' : '', 'Calls logged with no answer since the last one that connected — a connected call resets it to zero', '', plural(L.missed_calls, 'try', 'tries') + ', no answer', 'No answer', plural(L.missed_calls, 'try', 'tries'))]);
+    if (L.demo_at) out.push([2, fact('blue', full(L.demo_at), 'calendar', 'Demo ' + dateYear(L.demo_at), 'Demo class', dateYear(L.demo_at))]);   /* LD:2895 fmtDate */
     return out.map(function (x, i) { return [x[0], i, x[1]]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; }).join('');
   }
 
@@ -537,30 +701,46 @@
 
     var h = '';
     h += heroHTML(d);
-    if (d.dups.length) h += dupHTML(d);
     h += '<div class="ld-cols">';
     h += '<div class="ld-main">';
-    h += '<div class="seg ld-tabs" role="tablist" aria-label="Lead sections">' +
+    if (d.dups.length) h += dupHTML(d);     /* in the main column, so the Log panel at its right keeps its place */
+    h += '<div class="seg ld-tabs glass-bar glass-bar--rest" role="tablist" aria-label="Lead sections">' +
       tabBtn('overview', 'Overview') + tabBtn('timeline', 'Timeline', d.acts.length) + tabBtn('details', 'Details') + '</div>';
-    h += '<div class="ld-panel" id="p-overview" role="tabpanel" aria-labelledby="t-overview"' + (UI.tab === 'overview' ? '' : ' hidden') + '>' + overviewHTML(d) + '</div>';
+    h += '<div class="ld-panel ld-ov" id="p-overview" role="tabpanel" aria-labelledby="t-overview"' + (UI.tab === 'overview' ? '' : ' hidden') + '>' + overviewHTML(d) + '</div>';
     h += '<div class="ld-panel" id="p-timeline" role="tabpanel" aria-labelledby="t-timeline"' + (UI.tab === 'timeline' ? '' : ' hidden') + '>' + timelineHTML(d) + '</div>';
     h += '<div class="ld-panel" id="p-details" role="tabpanel" aria-labelledby="t-details"' + (UI.tab === 'details' ? '' : ' hidden') + '>' + detailsHTML(d) + '</div>';
     h += '</div>';
-    h += '<div class="ld-side' + (UI.tab === 'overview' ? '' : ' is-off') + '" id="ld-side">';
-    h += '<section class="card ld-log ld-log-card" id="ld-log" aria-labelledby="ld-log-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-log-t">Log interaction</h2><p class="card__sub">What was said, where it goes next — saved together</p></div></div><div id="ld-logbody"></div><div id="ld-logfoot"></div></section>';
-    if (CAN_DEMO) h += demoHTML(d);
-    h += '</div></div>';
+    /* laptop (>= 1024): the daily action has a fixed home at the right, sticky, Save always in view */
+    h += '<aside class="ld-side" id="ld-side" aria-label="Log interaction">';
+    h += '<section class="card wash--calls ld-log" id="ld-log" aria-labelledby="ld-log-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-log-t">Log interaction</h2><p class="card__sub">What was said, where it goes next — saved together</p></div></div><div class="ld-logbody" id="ld-logbody"></div><div class="ld-logfoot" id="ld-logfoot"></div></section>';
+    h += '</aside></div>';
+    /* tablet and phone "Desktop site" (768-1023): the same form, one tap away from a sticky bar */
+    h += '<div class="ld-logbar glass-bar" id="ld-logbar" role="region" aria-label="Log interaction"></div>';
     root.innerHTML = h;
     H.hydrate(root);
     renderLog(document.getElementById('ld-logbody'), document.getElementById('ld-logfoot'));
     if (UI.logSheet) renderLog(UI.logSheet.body, UI.logSheet.foot);
     syncDet();
     renderBar(d);
+    syncLogbar();
     metaWrap();
+    fitLog();
+  }
+  /* the tablet bar says where the log stands: unsaved picks first, else the last call */
+  function syncLogbar() {
+    var el = document.getElementById('ld-logbar'), d = get(); if (!el || !d) return;
+    var L = d.L, dirty = LOG && rule(d).dirty, sub;
+    if (dirty) sub = '<span class="is-warn">Not saved yet — open it to finish</span>';
+    else if (L.last_call_status) sub = '<span>Last call: ' + esc(L.last_call_status) + (L.last_call_at ? ' · ' + esc(F.ago(L.last_call_at)) : '') + '</span>';
+    else sub = '<span>No call logged yet</span>';
+    /* the header keeps only ⋯ at this width: the bar is where WhatsApp, Call and Log call live (no second copy on screen) */
+    var call = L.phone ? '<button type="button" class="btn btn--wa" data-go="wa" aria-label="WhatsApp" data-tip="WhatsApp">' + ic('whatsapp') + '<span class="ld-logbar__wl">WhatsApp</span></button><a class="btn" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone') + 'Call</a>'
+      : '<button type="button" class="btn" disabled data-tip="No phone number">' + ic('phone') + 'Call</button>';
+    el.innerHTML = '<p class="ld-logbar__t"><b>Log interaction</b>' + sub + '</p>' + call + '<button type="button" class="btn btn--primary" data-go="log">' + ic('note') + (dirty ? 'Finish log' : 'Log call') + '</button>';
   }
   /* the meta separators sit before each item; one that starts a new line drops its dot */
   function metaWrap() {
-    document.querySelectorAll('.ld-meta').forEach(function (m) {
+    document.querySelectorAll('.ld-meta, .ld-over').forEach(function (m) {
       var prev = null;
       Array.prototype.forEach.call(m.children, function (c) { c.classList.remove('is-lead'); });
       var lead = Array.prototype.filter.call(m.children, function (c) { var y = prev && c.offsetTop > prev.offsetTop + 2; prev = c; return y; });
@@ -571,7 +751,32 @@
   }
   var mwRaf = 0;
   window.addEventListener('resize', function () { cancelAnimationFrame(mwRaf); mwRaf = requestAnimationFrame(metaWrap); });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { metaWrap(); });
+  /* laptop: the Log panel runs from where it starts (under the header, or the sticky top once scrolled) to 16 px above the
+     window's foot, and never past the end of the main column, so its title and Save are both on screen at every scroll */
+  function fitLog() {
+    var c = document.getElementById('ld-log'), side = document.getElementById('ld-side');
+    if (!c || !side) return;
+    if (!H.isLaptop()) { c.style.removeProperty('--ld-log-h'); return; }
+    var cols = side.parentNode, main = cols.querySelector('.ld-main'), st = parseFloat(getComputedStyle(side).top) || 0;
+    var top = Math.max(cols.getBoundingClientRect().top, st);
+    var bottom = Math.min(window.innerHeight - 16, Math.max(main.getBoundingClientRect().bottom, top + 360));
+    c.style.setProperty('--ld-log-h', Math.max(280, Math.round(bottom - top)) + 'px');
+    logEdges();
+  }
+  /* the form's scroll edges: a fade and a hairline while there is more above, a fade while there is more below */
+  function logEdges() {
+    var c = document.getElementById('ld-log'), b = document.getElementById('ld-logbody'); if (!c || !b) return;
+    c.classList.toggle('is-scrolled', b.scrollTop > 2);
+    c.classList.toggle('has-more', b.scrollTop + b.clientHeight < b.scrollHeight - 2);
+  }
+  var fitRaf = 0;
+  function fitSoon() { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitLog); }
+  /* the browser sends scroll once a frame already, so it fits there and then (a frame later would show a step) */
+  window.addEventListener('scroll', fitLog, { passive: true });
+  window.addEventListener('resize', fitSoon);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) fitLog(); });
+  document.addEventListener('scroll', function (e) { if (e.target && e.target.id === 'ld-logbody') logEdges(); }, true);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { metaWrap(); fitLog(); });
   function tabBtn(k, label, n) {
     return '<button type="button" role="tab" id="t-' + k + '" aria-controls="p-' + k + '" aria-selected="' + (UI.tab === k) + '" tabindex="' + (UI.tab === k ? 0 : -1) + '" data-tab="' + k + '">' + label + (n != null ? ' <span class="chip__count">' + n + '</span>' : '') + '</button>';
   }
@@ -581,52 +786,78 @@
     var c = document.querySelector('.b-crumbs__cur'); if (c && c.textContent !== name) { c.textContent = name; c.setAttribute('title', name); }
   }
 
+  /* Source facts (form, ad, SMS check, other enquiries): [label, full text, short text for the one-line summary] */
+  function alsoGroups(touches) {
+    var g = [];
+    (touches || []).forEach(function (t) { var k = (t.platform || '') + '|' + (t.form_name || '') + '|' + (t.merged_lead_id || ''); var x = g.filter(function (y) { return y.k === k; })[0]; if (x) { x.n++; if (t.touched_at > x.at) x.at = t.touched_at; } else g.push({ k: k, p: t.platform, f: t.form_name, at: t.touched_at, n: 1, m: t.merged_lead_id }); });
+    return g;
+  }
+  function srcFacts(d) {
+    var L = d.L, sms = smsLine(L, d.smsByAd, d.hasAd), r = [];
+    if (L.form_name) r.push(['Form', L.form_name, L.form_name]);
+    if (L.ad_name) r.push(['Ad', L.ad_name + (L.ad_campaign_name ? ' · ' + L.ad_campaign_name : ''), 'Ad ' + L.ad_name]);
+    if (sms) r.push(['SMS check', sms.word + ' · ' + sms.why, 'SMS ' + sms.word]);
+    var g = alsoGroups(d.touches);
+    if (g.length) r.push(['Also enquired', g.map(function (x) {
+      var when = [x.n > 1 ? x.n + '×, last ' + F.dayShort(x.at) : F.dayShort(x.at), x.m ? 'merged ' + F.code(x.m) : null].filter(Boolean).join(', ');
+      return [x.p || 'No platform', x.f].filter(Boolean).join(' · ') + ' (' + when + ')';
+    }).join('; '), 'also via ' + g.map(function (x) { return x.p || 'another form'; }).join(', ')]);
+    return r;
+  }
+  function srcLineHTML(d) {
+    var r = srcFacts(d), sum = r.length ? r.map(function (x) { return x[2]; }).join(' · ') : 'No form or ad';
+    return '<button type="button" class="ld-srcbtn" data-go="source" aria-haspopup="dialog" aria-label="Source details: ' + esc(sum) + '"' + tip(sum) + '><span class="ld-srcbtn__k">Source</span><span class="ld-srcbtn__v">' + esc(sum) + '</span>' + ic('chevron-right') + '</button>';
+  }
+  /* Shared with, one line: "Shared with nobody · Change" (owner / admin / Master Counsellor only, like live) */
+  function shareWord(d) { var n = d.shares.length; return n === 0 ? 'nobody' : n === 1 ? d.shares[0].name : n + ' people'; }
+  function shareLineHTML(d, cls) {
+    return '<button type="button" class="ld-srcbtn' + cls + '" data-go="share" aria-haspopup="dialog" aria-label="Shared with ' + esc(shareWord(d)) + '. Change"' + tip(shareNames(d)) + '><span class="ld-srcbtn__k">Shared with</span><span class="ld-srcbtn__v">' + esc(shareWord(d)) + '</span><span class="ld-srcbtn__a">Change</span></button>';
+  }
+  function shareNames(d) { return d.shares.length ? d.shares.map(function (s) { return s.name; }).join(', ') : 'Nobody else can open this lead'; }
   function heroHTML(d) {
-    var L = d.L, sms = smsLine(L, d.smsByAd, d.hasAd);
-    var meta = [L.phone ? esc(F.phone(L.phone)) : 'No phone', esc(L.city || ''), esc(L.course || '')];   /* the code is in the eyebrow above the name */
-    var metaH = '<div class="ld-meta">' + meta.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>';
-    metaH += '<div class="ld-meta ld-meta--2">' + (L.form_name ? '<span>Form <b class="ld-meta__form"' + tip(L.form_name) + '>' + esc(L.form_name) + '</b></span>' : '') +
-      '<span>Created ' + esc(full(L.created_at)) + '</span></div>';
+    var L = d.L;
+    /* phone · city · course on one line; "Created …" shows here from 1440 (below it: the code's tip and the Source sheet) */
+    var meta = [L.phone ? esc(F.phone(L.phone)) : 'No phone', esc(L.city || ''), esc(L.course || '')].filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; });
+    if (L.name_display && L.name_display !== L.name) meta.push('<span class="ld-meta__dim">Typed as ' + esc(L.name) + '</span>');
+    meta.push('<span class="ld-meta__dim ld-meta__created">Created ' + esc(full(L.created_at)) + '</span>');
+    var metaH = '<div class="ld-meta">' + meta.join('') + '</div>';
     var badges = stageBadge(L.stage, true) + scoreBadge(L) +
       '<span class="badge">' + esc(SRC_BADGE[L.source] || L.sourceLabel || 'Manual') + '</span>' +
       (L.fb_page_slot ? '<span class="badge"' + tip('Came from the Facebook page of ' + L.pageCity) + '>' + esc(L.pageCity) + '</span>' : '') +
       (L.source === 'facebook' && L.sms_verified === 'verified' ? '<span class="badge badge--good"' + tip('This lead passed Facebook\'s SMS verification on the form') + '>' + ic('verified') + 'SMS verified</span>' : '') +
-      (L.re_enquiry_count > 0 ? '<span class="badge badge--warn">x' + (L.re_enquiry_count + 1) + ' enquiry</span>' : '');
+      (L.re_enquiry_count > 0 ? '<span class="badge badge--blue">x' + (L.re_enquiry_count + 1) + ' enquiry</span>' : '');
     var acts = '';
-    if (L.phone) acts += '<button type="button" class="btn btn--wa" data-go="wa">' + ic('whatsapp') + 'WhatsApp</button>';
+    if (L.phone) acts += '<button type="button" class="btn btn--wa" data-go="wa" aria-label="WhatsApp" data-tip="WhatsApp">' + ic('whatsapp') + '<span class="ld-wa-l">WhatsApp</span></button>';
     acts += L.phone ? '<a class="btn btn--primary" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone') + 'Call</a>'
       : '<button type="button" class="btn btn--primary" disabled data-tip="No phone number">' + ic('phone') + 'Call</button>';
     acts += '<button type="button" class="btn" data-go="log">' + ic('note') + 'Log call</button>';
     acts += '<button type="button" class="btn btn--icon" data-go="more" aria-haspopup="menu" aria-label="More actions" data-tip="More actions">' + ic('dots') + '</button>';
-    var h = '<section class="card ld-hero" aria-label="Lead">';
-    h += '<div class="ld-hero__top"><div class="ld-id"><span class="ld-av" aria-hidden="true">' + esc(L.initials) + '</span><div class="ld-id__text">' +
-      '<p class="ld-over">' + esc(L.code) + '<span class="hide-phone"> · ' + (L.assigned_name ? 'Owner ' + esc(L.assigned_name) : 'Unassigned') + '</span></p>' +
-      '<h1 class="ld-name">' + esc(L.name_display || L.name) + '</h1>' +
-      (L.name_display && L.name_display !== L.name ? '<p class="ld-typed">Typed as ' + esc(L.name) + '</p>' : '') +
-      '<div class="ld-badges">' + badges + '</div>' +
-      '<p class="ld-phone only-phone">' + (L.phone ? esc(F.phone(L.phone)) : 'No phone') + '</p>' +
-      metaH + laterLine(d.touches) +
-      '</div></div><div class="ld-acts">' + acts + '</div></div>';
-    h += '<div class="ld-facts strip-ph">' + factsHTML(d) + '</div>';
-    if (L.missed_calls >= 3) h += '<p class="ld-nudge">' + ic('whatsapp') + 'Not picking up — try WhatsApp instead</p>';
-    if (L.ad_name) h += '<div class="ld-line"><span class="ld-tag">Ad</span><span><b>' + esc(L.ad_name) + '</b>' + (L.ad_campaign_name ? ' · ' + esc(L.ad_campaign_name) : '') + '</span></div>';
-    if (sms) h += '<div class="ld-line"><span class="ld-tag">SMS</span><span><b>' + esc(sms.word) + '</b> · ' + esc(sms.why) + '</span></div>';
-    h += '<button type="button" class="ld-srcbtn" data-go="source" aria-haspopup="dialog"><span>Source details</span>' + ic('chevron-right') + '</button>';
-    h += stepperHTML(L);
-    h += '</section>';
+    var over = '<span' + tip('Created ' + full(L.created_at)) + '>' + esc(L.code) + '</span><span class="ld-over__i hide-phone">' + (L.assigned_name ? 'Owner ' + esc(L.assigned_name) : 'Unassigned') + '</span>';
+    if (SEESALL) over += '<span class="ld-over__i ld-over__share"><span' + tip(shareNames(d)) + '>Shared with ' + esc(shareWord(d)) + '</span><button type="button" class="ld-linkbtn" data-go="share" data-lc-ok="hit area 40px via ::before" aria-haspopup="dialog" aria-label="Change who this lead is shared with">Change</button></span>';
+    var h = '<section class="card card--glass wash--blue ld-hero" aria-label="Lead"><div class="ld-hero__grid">';   /* the header band: the first row's short card, live glass at >= 1181 with a mouse; a lead = blue */
+    h += '<span class="ld-av" aria-hidden="true">' + esc(L.initials) + '</span>';
+    h += '<div class="ld-id"><p class="ld-over">' + over + '</p>' +
+      '<div class="ld-nrow"><h1 class="ld-name">' + esc(L.name_display || L.name) + '</h1><div class="ld-badges">' + badges + '</div></div>' +
+      '<p class="ld-phone only-phone">' + (L.phone ? esc(F.phone(L.phone)) : 'No phone') + '</p>' + metaH + '</div>';
+    /* the actions, and under them (>= 1024) the two rare things as one line each (Source, Shared with) */
+    h += '<div class="ld-right"><div class="ld-acts">' + acts + '</div><div class="ld-aside">' + srcLineHTML(d) + (SEESALL ? shareLineHTML(d, '') : '') + '</div></div>';
+    h += '<div class="ld-factsbox"><div class="ld-facts">' + factsHTML(d) +
+      (L.missed_calls >= 3 && L.phone ? '<button type="button" class="ld-fact ld-fact--warn ld-nudge" data-go="wa" data-lc-ok="hit area 44px via ::before">' + ic('whatsapp') + 'Not picking up — try WhatsApp</button>' : '') + '</div></div>';
+    /* tablet: Source under the facts; phone: Source and Shared with as two plain rows */
+    h += '<div class="ld-tail">' + srcLineHTML(d) + (SEESALL ? shareLineHTML(d, ' only-phone') : '') + '</div>';
+    h += '</div>' + stepperHTML(L) + '</section>';
     return h;
   }
   function stepperHTML(L) {
-    var st = D.lookups.stages, cur = D.stageIndex(L.stage), open = st.filter(function (s) { return !s.terminal; });
-    var h = '<div class="ld-steps" role="group" aria-label="Stage, in pipeline order"><div class="ld-track">';
-    open.forEach(function (s, i) {
-      var cls = L.stage === s.name ? 'is-now' : (!D.isClosedStage(L.stage) && i < cur) || (L.stage === 'Admission') ? 'is-done' : '';
-      h += '<button type="button" class="ld-step ' + cls + '" data-stage="' + esc(s.name) + '"' + (cls === 'is-now' ? ' aria-current="step"' : '') + ' aria-label="' + esc(s.name) + (cls === 'is-now' ? ' (now)' : '') + '"><span class="ld-step__dot">' + (cls === 'is-done' ? ic('check') : '') + '</span><span>' + esc(s.name) + '</span></button>';
-    });
-    h += '</div><div class="ld-ends">';
-    h += '<button type="button" class="chip ld-end ld-end--good' + (L.stage === 'Admission' ? ' is-now' : '') + '" data-stage="Admission"' + (L.stage === 'Admission' ? ' aria-current="step"' : '') + '>' + ic('cap') + 'Admission</button>';
-    h += '<button type="button" class="chip ld-end ld-end--bad' + (L.stage === 'Lost' ? ' is-now' : '') + '" data-stage="Lost"' + (L.stage === 'Lost' ? ' aria-current="step"' : '') + '>' + ic('x-circle') + 'Lost</button>';
-    return h + '</div></div>';
+    var cur = D.stageIndex(L.stage), closed = D.isClosedStage(L.stage);
+    return '<div class="ld-steps" role="group" aria-label="Stage, in pipeline order"><div class="ld-track" data-lc-ok="arrow shapes: the boxes overlap, the clipped shapes do not">' +
+      D.lookups.stages.map(function (s, i) {
+        var now = L.stage === s.name, done = !now && !s.terminal && (closed ? L.stage === 'Admission' : i < cur);
+        var cls = (now ? ' is-now' : done ? ' is-done' : '') + (s.name === 'Admission' ? ' ld-step--good' : s.name === 'Lost' ? ' ld-step--bad' : '');
+        /* a two-word name may take two lines; "Follow-up" must not break at its hyphen */
+        return '<button type="button" class="ld-step' + cls + '" data-stage="' + esc(s.name) + '"' + (now ? ' aria-current="step"' : '') + ' aria-label="' + esc(s.name) + (now ? ' (now)' : '') + '" data-tip="' + esc(now ? 'The stage now: ' + s.name : 'Move to ' + s.name) + '">' +
+          (done ? ic('check') : '') + '<span class="ld-step__l">' + esc(s.name).replace(/-/g, '\u2011') + '</span></button>';
+      }).join('') + '</div></div>';
   }
   function dupHTML(d) {
     var n = d.dups.length, t = 'This may already be in the CRM — ' + plural(n, 'similar lead');
@@ -636,12 +867,20 @@
   }
 
   /* ---------- Overview */
+  /* the daily task first (when to call next), then what they told us, the demo in one line, and the latest few entries */
+  /* >= 1600 the main column is wide enough for two: what they told us (and the demo) beside the latest entries, under the
+     follow-up card. Below it the two stacks are display: contents, so the order is one column as before. */
   function overviewHTML(d) {
-    var h = formsHTML(d.forms, 'card');
+    var h = '', a = formsHTML(d.forms, 'card') + (CAN_DEMO ? demoCardHTML(d) : '');
     if (CAN_FU) h += comingHTML(d);
-    if (SEESALL) h += shareCardHTML(d);
-    if (!h) h = '<div class="card"><p class="ld-empty">Nothing else to show for this lead.</p></div>';
+    h += '<div class="ld-ovgrid"><div class="ld-ovcol">' + a + '</div><div class="ld-ovcol">' + recentHTML(d) + '</div></div>';
     return h;
+  }
+  function recentHTML(d) {
+    var n = d.acts.length;
+    return '<section class="card" aria-labelledby="ld-ra-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-ra-t">Recent activity</h2></div>' +
+      (n > 3 ? '<div class="card__actions"><button type="button" class="btn btn--sm" data-go="tlopen">See all ' + n + '</button></div>' : '') + '</div>' +
+      (n ? '<ol class="ld-tl">' + tlItems(d.acts.slice(0, 3)) + '</ol>' : '<p class="ld-empty">No activity yet</p>') + '</section>';
   }
   function formsHTML(forms, mode) {
     var subs = forms.filter(function (s) { return s.questions.some(function (q) { return q.answer != null && q.answer !== ''; }); });
@@ -660,7 +899,7 @@
     return '<section class="card" aria-labelledby="ld-fa-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-fa-t">Form answers</h2></div></div>' + body + more + '</section>';
   }
   function fuStatus(f) {
-    if (f.status === 'pending') return '<span class="badge badge--warn">Pending</span>';
+    if (f.status === 'pending') { var dd = dayDiff(f.due_at, NOW); return '<span class="badge' + (dd < 0 ? ' badge--bad' : dd === 0 ? ' tone--due' : '') + '">Pending</span>'; }   /* G5: amber only when due today, rose when late */
     if (f.status === 'done') return '<span class="badge badge--good">Done</span>';
     if (f.status === 'missed') return '<span class="badge badge--bad">Missed</span>';
     if (f.status === 'cancelled' && f.done_at) return '<span class="badge">Closed</span>';
@@ -685,16 +924,12 @@
   }
   function comingHTML(d) {
     var L = d.L;
-    var h = '<section class="card" aria-labelledby="ld-cu-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-cu-t">Follow-ups</h2></div>' +
+    var h = '<section class="card" aria-labelledby="ld-cu-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-cu-t">' + (d.pend.length > 1 ? 'Next follow-ups' : 'Next follow-up') + '</h2></div>' +
       '<div class="card__actions"><button type="button" class="btn btn--sm" data-go="fuall">All follow-ups (' + d.fus.length + ')</button></div></div>';
     if (d.pend.length) h += d.pend.map(function (f) { return fuRow(f, true); }).join('');
-    else h += '<p class="ld-empty">' + (L.isOpen ? 'No follow-up set — add one below so this lead comes back to you' : 'No follow-up needed — this lead is closed') + '</p>';
-    if (L.isOpen) h += '<div class="btns" style="margin-top:12px"><button type="button" class="btn btn--sm btn--soft" data-go="fuadd">' + ic('plus') + 'Add follow-up</button></div>';
-    if (L.demo_at && L.isOpen && CAN_DEMO) h += '<p class="ld-demoline">' + ic('calendar') + 'Demo class ' + esc(full(L.demo_at)) + '</p>';
+    else h += '<p class="ld-empty">' + (L.isOpen ? 'No follow-up set — add one so this lead comes back to you' : 'No follow-up needed — this lead is closed') + '</p>';
+    if (L.isOpen) h += '<div class="ld-fu__more"><button type="button" class="btn btn--sm btn--soft" data-go="fuadd">' + ic('plus') + 'Add follow-up</button></div>';
     return h + '</section>';
-  }
-  function shareCardHTML(d) {
-    return '<section class="card ld-share-card" aria-labelledby="ld-sh-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-sh-t">Shared with</h2><p class="card__sub">They can open and edit this lead. It still belongs to its owner and counts on their card only.</p></div></div>' + shareBody(d, 'card') + '</section>';
   }
   function shareBody(d, where) {
     var L = d.L, have = d.shares.map(function (s) { return s.user_id; });
@@ -705,13 +940,20 @@
       h += '<label class="check"><input type="checkbox" value="' + u.id + '"' + (have.indexOf(u.id) >= 0 ? ' checked' : '') + '>' + esc(u.name) + (u.is_active ? '' : ' <span class="badge">deactivated</span>') + '</label>';
     });
     h += '</div><p class="ld-hint">' + (L.assigned_name ? esc(L.assigned_name) + ' owns this lead.' : 'This lead is unassigned — nobody owns it.') + '</p>';
-    if (where === 'card') h += '<div class="btns" style="margin-top:14px"><button type="button" class="btn btn--primary btn--sm" data-go="sharesave" disabled>Save sharing</button><button type="button" class="btn btn--sm btn--ghost" data-go="sharereset" disabled>Discard</button></div>';
     return h;
   }
 
-  /* ---------- Demo */
-  function demoHTML(d) {
-    return '<section class="card" id="ld-demo" aria-labelledby="ld-dm-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-dm-t">Demo class</h2><p class="card__sub">Every student takes a 3-day demo before admission</p></div></div>' + demoBody(d.L, 'ld-demo-at', true) + '</section>';
+  /* ---------- Demo: one line plus an action; the sheet holds the picker and the rules */
+  function demoCardHTML(d) {
+    var L = d.L, at = L.demo_at, late = at && !L.demo_started_at && at < NOW, s;
+    if (L.demo_started_at) {
+      var day = Math.max(1, dayDiff(NOW, L.demo_started_at) + 1);
+      late = day > 3;
+      s = 'Running · ' + (day > 3 ? 'Overdue — Day ' + day : 'Day ' + day + ' of 3') + ' · started ' + dateYear(L.demo_started_at);
+    } else s = at ? 'Booked for ' + full(at) : 'No class booked yet';
+    return '<section class="card ld-demo" id="ld-demo" aria-labelledby="ld-dm-t"><div class="ld-demo__in"><span class="icsq ' + (late ? 'icsq--bad' : 'icsq--blue') + ' ld-demo__ic" aria-hidden="true">' + ic(late ? 'alert' : 'calendar') + '</span>' +
+      '<div class="ld-demo__t"><h2 class="card__title" id="ld-dm-t">Demo class</h2><p class="ld-demo__s' + (late ? ' is-late' : '') + '">' + esc(s) + '</p></div>' +
+      '<button type="button" class="btn btn--sm" data-go="demo" aria-haspopup="dialog">' + (at ? 'Reschedule demo' : 'Schedule demo') + '</button></div></section>';
   }
   var DEMO_HINT = 'Booking a demo moves the lead to Demo Booked — a lead already on Visit Booked or Visit Done keeps its stage. It does not create a follow-up — set one above if you also want a reminder call.';
   function demoState(L) {
@@ -725,11 +967,10 @@
     }
     return h;
   }
-  function demoBody(L, inId, withBtn) {
+  function demoBody(L, inId) {
     var at = L.demo_at;
     return demoState(L) +
-      '<div class="ld-demo__row"><div class="field"><label class="field__label" for="' + inId + '">' + (at ? 'Move the class to' : 'Book the class for') + '</label><input class="input" type="datetime-local" id="' + inId + '" data-demoin min="' + MIN + '" value=""></div>' +
-      (withBtn ? '<button type="button" class="btn btn--black" data-go="demosave" disabled data-tip="' + (at ? 'Move this demo to another day or time' : 'Book the class so somebody is expecting the student') + '">' + (at ? 'Reschedule demo' : 'Schedule demo') + '</button>' : '') + '</div>' +
+      '<div class="ld-demo__row"><div class="field"><label class="field__label" for="' + inId + '">' + (at ? 'Move the class to' : 'Book the class for') + '</label><input class="input" type="datetime-local" id="' + inId + '" data-demoin min="' + MIN + '" value=""></div></div>' +
       '<p class="ld-hint">' + DEMO_HINT + '</p>';
   }
 
@@ -758,18 +999,22 @@
     if (a.type === 'note' && a.next_action) return [a.note, 'Next action: ' + a.next_action].filter(Boolean).join(' · ');
     return a.note || '';
   }
+  function tlItems(list) {
+    var prev = '';
+    return list.map(function (a) {
+      var day = a.at.slice(0, 10), when = day !== prev ? F.when(a.at) : F.time(a.at); prev = day;
+      var by = a.by || (a.byId && D.user(a.byId) ? D.user(a.byId).name : '');
+      var n = noteOf(a);
+      var ttl = esc(line(a)) + (a.type === 'followup_set' && a.due_at && !n ? ' <span>for ' + esc(full(a.due_at)) + '</span>' : '');   /* the note already says "Follow-up set for …" */
+      return '<li class="ld-tl__item"><span class="ld-tl__dot t-' + esc(a.type) + '" aria-hidden="true"></span><div><p class="ld-tl__line' + (a.type === 'imported' ? ' is-old' : '') + '">' + ttl + '</p><p class="ld-tl__meta">' + esc(when) + (by ? ' · ' + esc(by) : '') + '</p>' + (n ? '<p class="ld-tl__note">' + esc(n) + '</p>' : '') + '</div></li>';
+    }).join('');
+  }
   function timelineHTML(d) {
-    var acts = d.acts, shown = UI.tlAll ? acts : acts.slice(0, 10), prev = '';
+    var acts = d.acts, shown = UI.tlAll ? acts : acts.slice(0, 10);
     var h = '<section class="card" aria-labelledby="ld-tl-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-tl-t">Timeline</h2><p class="card__sub">Newest first · ' + plural(acts.length, 'entry', 'entries') + '</p></div></div>';
     if (!acts.length) h += '<p class="ld-empty">No activity yet</p>';
     else {
-      h += '<ol class="ld-tl">' + shown.map(function (a) {
-        var day = a.at.slice(0, 10), when = day !== prev ? F.when(a.at) : F.time(a.at); prev = day;
-        var by = a.by || (a.byId && D.user(a.byId) ? D.user(a.byId).name : '');
-        var n = noteOf(a);
-        var ttl = esc(line(a)) + (a.type === 'followup_set' && a.due_at && !n ? ' <span>for ' + esc(full(a.due_at)) + '</span>' : '');   /* the note already says "Follow-up set for …" */
-        return '<li class="ld-tl__item"><span class="ld-tl__dot t-' + esc(a.type) + '" aria-hidden="true"></span><div><p class="ld-tl__line' + (a.type === 'imported' ? ' is-old' : '') + '">' + ttl + '</p><p class="ld-tl__meta">' + esc(when) + (by ? ' · ' + esc(by) : '') + '</p>' + (n ? '<p class="ld-tl__note">' + esc(n) + '</p>' : '') + '</div></li>';
-      }).join('') + '</ol>';
+      h += '<ol class="ld-tl">' + tlItems(shown) + '</ol>';
       if (acts.length > 10) h += '<div class="ld-tl__more"><button type="button" class="btn btn--sm" data-go="tlmore">' + (UI.tlAll ? 'Show less' : 'Show ' + (acts.length - 10) + ' earlier entries') + '</button></div>';
     }
     if (AUDIT) h += '<div class="card__foot ld-full"><a class="btn btn--sm" href="activity-log.html?lead=' + d.L.id + '">' + ic('history') + 'Full history</a><p>Adds the field edits — a corrected phone, a renamed lead, a changed course — that write no timeline entry.</p></div>';
@@ -834,7 +1079,7 @@
   }
   function saveBar(where) {
     return '<div class="ld-savebar' + (where === 'sticky' ? ' ld-savebar--sticky' : '') + '" data-savebar hidden><p class="ld-savebar__t" data-savebar-t>Unsaved changes</p>' +
-      '<button type="button" class="btn btn--sm btn--ghost" data-go="detdiscard">Discard</button><button type="button" class="btn btn--sm btn--primary" data-go="detsave">Save changes</button></div>';
+      '<button type="button" class="btn btn--sm btn--ghost" data-go="detdiscard">Discard</button><button type="button" class="btn btn--sm btn--primary" data-go="detsave">Save details</button></div>';
   }
   function detChanges(L) { return FIELDS.filter(function (k) { return k in DET.vals && DET.vals[k] !== orig(L, k); }); }
   function syncDet() {
@@ -848,7 +1093,9 @@
   }
 
   /* ---------------------------------------------------------------- Log call (LD:3126-3495) */
-  function lastPh(L, k) { var v = L[k]; if (v) return 'Last: ' + v; return k === 'last_call_status' && !L.last_call_at && !L.last_contacted_at ? 'Not Initiated' : '—'; }
+  /* the last value beside a group's label; nothing when there is none (a bare dash read as a collapse control) */
+  function lastPh(L, k) { var v = L[k]; if (v) return 'Last: ' + v; return k === 'last_call_status' && !L.last_call_at && !L.last_contacted_at ? 'Not Initiated' : ''; }
+  function phH(t) { return t ? '<span class="ld-lgrp__ph">' + esc(t) + '</span>' : ''; }
   function rule(d) {
     var L = d.L, isCall = !!(LOG.status || LOG.outcome), moved = LOG.stage && LOG.stage !== L.stage, after = moved ? LOG.stage : L.stage;
     var need = (isCall || moved) && OPEN_END.indexOf(after) < 0 && !(D.isClosedStage(after));
@@ -871,9 +1118,9 @@
     var d = get(); if (!d) return; var L = d.L, r = rule(d);
     var h = '';
     if (LOG.notice) h += '<div class="ld-alert ld-alert--warn ld-alert--x" role="status"><b>' + esc(LOG.notice.title) + '</b>You picked ' + esc(full(LOG.notice.dt)) + ' — nothing is scheduled for it. The timeline below records that.<button type="button" class="btn btn--icon btn--sm btn--ghost" data-go="noticex" aria-label="Close">' + ic('close') + '</button></div>';
-    h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><span class="ld-lgrp__l">Call status</span><span class="ld-lgrp__ph">' + esc(lastPh(L, 'last_call_status')) + '</span></div>' + chipGroup('status', D.lookups.callStatuses, LOG.status) + '</div>';
-    h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><span class="ld-lgrp__l">Outcome</span><span class="ld-lgrp__ph">' + esc(lastPh(L, 'last_outcome')) + '</span></div>' + chipGroup('outcome', D.lookups.outcomes, LOG.outcome) + '</div>';
-    h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><span class="ld-lgrp__l">Next action</span><span class="ld-lgrp__ph">' + esc(lastPh(L, 'last_next_action')) + '</span></div>' + chipGroup('action', NEXT_ACTIONS, LOG.action) + '</div>';
+    h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><span class="ld-lgrp__l">Call status</span>' + phH(lastPh(L, 'last_call_status')) + '</div>' + chipGroup('status', D.lookups.callStatuses, LOG.status) + '</div>';
+    h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><span class="ld-lgrp__l">Outcome</span>' + phH(lastPh(L, 'last_outcome')) + '</div>' + chipGroup('outcome', D.lookups.outcomes, LOG.outcome) + '</div>';
+    h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><span class="ld-lgrp__l">Next action</span>' + phH(lastPh(L, 'last_next_action')) + '</div>' + chipGroup('action', NEXT_ACTIONS, LOG.action) + '</div>';
     var q = quick();
     h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><label class="ld-lgrp__l" for="' + host.id + '-next">Next follow-up' + (r.need ? '<span class="req" aria-hidden="true">*</span>' : '') + '</label>' + (r.need ? '<span class="ld-lgrp__ph">Required</span>' : '') + '</div>' +
       '<div class="chips" role="group" aria-label="Quick times">' + q.map(function (c) { return '<button type="button" class="chip" data-lg="next" data-v="' + c.v + '" aria-pressed="' + (LOG.next === c.v) + '" data-tip="' + esc(full(c.v)) + '">' + c.l + '</button>'; }).join('') + '</div>' +
@@ -886,7 +1133,6 @@
       '<p class="ld-lnext">Interested in the online batch?</p></div></div>';
     if (r.moved && r.after === 'Lost') h += '<div class="ld-lgrp"><label class="ld-lgrp__l" for="' + host.id + '-lost">Lost reason<span class="req" aria-hidden="true">*</span></label><select class="select" id="' + host.id + '-lost" data-lgin="lost"' + (r.noLost ? ' aria-invalid="true"' : '') + '><option value="">Pick a reason</option>' +
       D.lookups.lostReasons.map(function (x) { return '<option' + (LOG.lost === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>';
-    if (r.moved) h += '<p class="ld-hint">Not saved yet — press Save changes. Until then this lead stays in ' + esc(L.stage) + ' on Pipeline.</p>';
     h += '<div class="ld-lgrp"><label class="ld-lgrp__l" for="' + host.id + '-note">Note</label><textarea class="textarea ld-note" id="' + host.id + '-note" data-lgin="note" rows="3" placeholder="Summary of the conversation…">' + esc(LOG.note) + '</textarea></div>';
     h += '<div data-logwarn></div>';
     host.innerHTML = h;
@@ -896,9 +1142,10 @@
   function renderWarn(host, d) {
     var w = host.querySelector('[data-logwarn]'); if (!w) return; var r = rule(d), L = d.L, h = '';
     if (r.missingNext) h += '<div class="ld-alert ld-alert--warn" role="alert"><b>Pick the next call — ' + esc(r.after) + ' is still being chased.</b>A logged call or a stage move has to say when to call next — a date booked earlier does not count, because this call or move is what decides the next one. If the lead should stop being chased, move it to Admission, Lost or Demo Initiated instead.</div>';
-    if (r.moved) h += '<div class="ld-alert ld-alert--info"><b>Save changes will move ' + esc(L.name) + ' from ' + esc(L.stage) + ' to ' + esc(r.after) + '.</b>' + (r.noLost ? 'Pick a lost reason above first — the server will not close a lead without one.' : '') + '</div>';
+    /* one message per rule: the move (and that nothing moves until Save) here; a missing lost reason only at the Save row */
+    if (r.moved) h += '<div class="ld-alert ld-alert--info"><b>Save changes will move ' + esc(L.name) + ' from ' + esc(L.stage) + ' to ' + esc(r.after) + '.</b>Until then it stays in ' + esc(L.stage) + ' on Pipeline.</div>';
     if (r.after === 'Demo Initiated' && LOG.next) h += '<div class="ld-alert ld-alert--warn"><b>Saving this will not set the next call for ' + esc(full(LOG.next)) + '.</b>The next call for ' + esc(full(LOG.next)) + ' will not be saved: a lead in a running demo is chased by the demo alerts. Clear it, or put the date in the note.</div>';
-    if (r.dirty && (r.isCall || LOG.note.trim() || LOG.action)) h += '<p class="ld-kind">' + (r.isCall ? 'Saves as a call' : 'Saves as a note — pick a call status to record a call') + '</p>';
+    if (r.dirty && !r.isCall && (LOG.note.trim() || LOG.action)) h += '<p class="ld-kind">Saves as a note — pick a call status to record a call</p>';
     w.innerHTML = h;
   }
   function renderFoot(foot, d) {
@@ -908,7 +1155,7 @@
     else if (r.noStatus) { hint = 'Pick a call status for this call'; cls = 'is-bad'; }
     var ok = r.dirty && !r.noLost && !r.missingNext && !r.noStatus;
     if (!hint) {     /* live LD:2304, 3424-3474: no line when there is nothing to say; the next-call rule lives in its alert */
-      if (ok) hint = 'Not saved yet — press Save changes';
+      if (ok) hint = r.isCall ? 'Not saved yet — saves as a call' : 'Not saved yet — press Save changes';
       else if (LOG.justLogged && !r.dirty) { hint = 'Call logged. Change anything here to log another.'; cls = 'is-good'; }
     }
     foot.innerHTML = '<div class="ld-lfoot"><p class="ld-lfoot__hint ' + cls + '" aria-live="polite">' + esc(hint) + '</p><button type="button" class="btn btn--primary" data-go="logsave"' + (ok ? '' : ' disabled') + '>Save changes</button></div>';
@@ -916,11 +1163,13 @@
   function relog() {
     var hosts = [[document.getElementById('ld-logbody'), document.getElementById('ld-logfoot')]];
     if (UI.logSheet) hosts.push([UI.logSheet.body, UI.logSheet.foot]);
-    hosts.forEach(function (x) { if (x[0]) { var a = document.activeElement, key = a && a.getAttribute && (a.getAttribute('data-lg') ? '[data-lg="' + a.getAttribute('data-lg') + '"][data-v="' + a.getAttribute('data-v') + '"]' : a.getAttribute('data-lgin') ? '[data-lgin="' + a.getAttribute('data-lgin') + '"]' : null), inHost = a && x[0].contains(a); renderLog(x[0], x[1]); if (inHost && key) { var n = x[0].querySelector(key); if (n) n.focus({ preventScroll: true }); } } });
+    hosts.forEach(function (x) { if (x[0]) { var a = document.activeElement, key = a && a.getAttribute && (a.getAttribute('data-lg') ? '[data-lg="' + a.getAttribute('data-lg') + '"][data-v="' + a.getAttribute('data-v') + '"]' : a.getAttribute('data-lgin') ? '[data-lgin="' + a.getAttribute('data-lgin') + '"]' : null), inHost = a && x[0].contains(a), top = x[0].scrollTop; renderLog(x[0], x[1]); x[0].scrollTop = top; if (inHost && key) { var n = x[0].querySelector(key); if (n) n.focus({ preventScroll: true }); } } });   /* the laptop panel scrolls inside itself: a pick never jumps it back to the top */
+    syncLogbar(); logEdges();
   }
   function refoot() {
     var d = get(); if (!d) return;
     [[document.getElementById('ld-logbody'), document.getElementById('ld-logfoot')]].concat(UI.logSheet ? [[UI.logSheet.body, UI.logSheet.foot]] : []).forEach(function (x) { if (x[0]) { renderWarn(x[0], d); renderFoot(x[1], d); } });
+    syncLogbar();
   }
 
   /* ---------------------------------------------------------------- saving (one save for the whole log) */
@@ -928,7 +1177,7 @@
   function didYouCall(what, name, needNext) {
     return new Promise(function (resolve) {
       var done = false;
-      var api = H.sheet({ title: 'Did you call?', size: 'sm',
+      var api = H.sheet({ title: 'Did you call?', size: 'sm', id: 'ld-ask',
         body: '<p style="margin:0">You\'re saving ' + esc(what) + ' for ' + esc(name) + '.</p>' + (needNext ? '<p class="ld-hint" style="color:var(--bad);font-weight:600">Pick the next follow-up first to save this as a call.</p>' : ''),
         footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-ans="none">Didn\'t call</button><button class="sheet-btn" type="button" data-ans="not"' + (needNext ? ' disabled' : '') + '>Not picked up</button><button class="sheet-btn sheet-btn--primary" type="button" data-ans="picked"' + (needNext ? ' disabled' : '') + ' autofocus>Picked up</button>',
         onClose: function () { if (!done) resolve(null); } });
@@ -1008,17 +1257,21 @@
 
   /* ---------------------------------------------------------------- sheets and menus */
   function openLog() {
-    if (!H.isPhone()) {
-      var c = document.getElementById('ld-log'); if (!c) return;
-      c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    /* laptop: the panel is already in view (sticky); bring its form to the top, light it up, focus the first pick */
+    if (H.isLaptop()) {
+      var c = document.getElementById('ld-log'), b = document.getElementById('ld-logbody'); if (!c) return;
+      var r = c.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (b) b.scrollTo({ top: 0, behavior: 'smooth' });
+      c.classList.add('is-flash'); setTimeout(function () { c.classList.remove('is-flash'); }, 900);
       setTimeout(function () { var f = c.querySelector('[data-lg="status"]'); if (f) f.focus({ preventScroll: true }); }, 350);
       return;
     }
     if (UI.logSheet) return;
     var d = get(); if (!d) return;
-    var body = document.createElement('div'); body.id = 'ld-logsheet';
-    var api = H.sheet({ title: 'Log call', sub: d.L.name + ' · ' + F.phone(d.L.phone), size: 'full', body: (formsHTML(d.forms, 'details') ? '<div id="ld-lsforms">' + formsHTML(d.forms, 'details') + '</div>' : '') + '<div id="ld-logsheet-b"></div>', footer: '<div id="ld-logsheet-f" style="width:100%"></div>',
-      onClose: function () { UI.logSheet = null; } });
+    /* phone: a full-height bottom sheet; tablet / Desktop site: the right side panel */
+    var phone = H.isPhone(), forms = formsHTML(d.forms, 'details');
+    var api = (phone ? H.sheet : H.panel)({ title: phone ? 'Log call' : 'Log interaction', sub: d.L.name + (d.L.phone ? ' · ' + F.phone(d.L.phone) : ''), size: phone ? 'full' : '', body: (forms ? '<div id="ld-lsforms">' + forms + '</div>' : '') + '<div id="ld-logsheet-b"></div>', footer: '<div id="ld-logsheet-f" style="width:100%"></div>',
+      onClose: function () { UI.logSheet = null; syncLogbar(); } });
     UI.logSheet = { api: api, body: api.el.querySelector('#ld-logsheet-b'), foot: api.el.querySelector('#ld-logsheet-f') };
     renderLog(UI.logSheet.body, UI.logSheet.foot);
   }
@@ -1031,7 +1284,7 @@
     var vals = { name: shown.split(/\s+/)[0] || shown, course: (L.course || '').trim() || 'course', counsellor: (me.name || '').trim(), date: '' };   /* the lead page passes no date (LD:2975) */
     var fill = function (t) { return t.replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(vals, k) && vals[k] !== '' ? vals[k] : m; }); };
     var tpls = D.waTemplates || [];
-    var body = tpls.length ? '<ul class="ld-wa">' + tpls.map(function (t, i) { return '<li><button type="button" data-wa="' + i + '"><b>' + esc(t.name) + '</b><span>' + esc(fill(t.text)) + '</span></button></li>'; }).join('') +
+    var body = tpls.length ? '<ul class="ld-wa">' + tpls.map(function (t, i) { return '<li><button type="button" data-wa="' + i + '" title="' + esc(fill(t.text)) + '"><b>' + esc(t.name) + '</b><span>' + esc(fill(t.text)) + '</span></button></li>'; }).join('') +   /* the preview shows two lines; the whole message is the button's title, as live's picker (WhatsAppButton.tsx: title={fill(t.text)}) */
       '<li class="ld-wa__div" role="separator"></li><li><button type="button" class="ld-wa__open" data-wa="open">' + ic('whatsapp') + '<b>Open chat without a message</b></button></li></ul>'
       : '<p class="ld-empty">No templates — the owner can add them in Settings</p>';
     var api = H.sheet({ title: 'WhatsApp ' + L.first, sub: F.phone(L.phone) + ' · pick a message', body: body });
@@ -1195,9 +1448,8 @@
     }
   }
   function openDemo() {
-    if (!H.isPhone()) { var c = document.getElementById('ld-demo'); if (c) { if (UI.tab !== 'overview' && window.innerWidth < 1180) setTab('overview'); c.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { var i = document.getElementById('ld-demo-at'); if (i) i.focus({ preventScroll: true }); }, 350); } return; }
     var L = get().L;
-    var api = H.sheet({ title: 'Demo class', sub: L.name + ' · every student takes a 3-day demo before admission', body: demoBody(L, 'ld-demo-sh', false),
+    var api = H.sheet({ title: 'Demo class', sub: L.name + ' · every student takes a 3-day demo before admission', body: demoBody(L, 'ld-demo-sh'),
       footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-demosave disabled>' + (L.demo_at ? 'Reschedule demo' : 'Schedule demo') + '</button>' });
     var inp = api.el.querySelector('#ld-demo-sh'), btn = api.el.querySelector('[data-demosave]');
     inp.addEventListener('input', function () { btn.disabled = !inp.value; });
@@ -1249,13 +1501,13 @@
     function cand(x) {
       var first = x.created_at < L.created_at || (x.created_at === L.created_at && x.id < L.id);   /* mergePlan.ts cameFirst */
       return '<li><span class="ld-cand__t"><b>' + esc(x.name) + '</b><span>' + esc(x.code) + ' · ' + esc(F.phone(x.phone)) + '</span></span>' + stageBadge(x.stage) +
-        (first ? '<span class="badge badge--warn">Came first</span><a class="btn btn--sm" href="lead.html?id=' + x.id + '">Open ' + esc(x.code) + '</a><p class="ld-cand__why">' + esc(x.code) + ' came first — open it and merge this one into it.</p>' : '<button type="button" class="btn btn--sm btn--soft" data-mg="' + x.id + '">Choose</button>') + '</li>';
+        (first ? '<span class="badge badge--blue">Came first</span><a class="btn btn--sm" href="lead.html?id=' + x.id + '">Open ' + esc(x.code) + '</a><p class="ld-cand__why">' + esc(x.code) + ' came first — open it and merge this one into it.</p>' : '<button type="button" class="btn btn--sm btn--soft" data-mg="' + x.id + '">Choose</button>') + '</li>';
     }
     function pick() {
       var res = q.length >= 2 ? D.search(q, { user: ME }).map(function (x) { return D.lead(x.id || x) || x; }).filter(function (x) { return x && x.id !== L.id; }).slice(0, 8) : [];
       var h = '<p style="margin:0">Pick the duplicate record. The lead that came first always stays, so a newer duplicate is merged into this one. A duplicate that came first is marked: open it and merge this lead into it there.</p>';
       if (d.dups.length) h += '<p class="ld-group__t" style="margin-top:18px">Likely duplicates</p><ul class="ld-cand">' + d.dups.map(function (m) { return cand(m.lead); }).join('') + '</ul>';
-      h += '<div class="field" style="margin-top:18px"><label class="field__label" for="ld-mg-q">' + (d.dups.length ? 'Or search for it' : 'Search for the duplicate') + '</label><input class="input" id="ld-mg-q" placeholder="Name / phone / email — at least 2 characters" value="' + esc(q) + '" autocomplete="off"></div>';
+      h += '<div class="field" style="margin-top:18px"><label class="field__label" for="ld-mg-q">' + (d.dups.length ? 'Or search for it' : 'Search for the duplicate') + '</label><input class="input" id="ld-mg-q" placeholder="Name, phone or email" aria-describedby="ld-mg-qh" value="' + esc(q) + '" autocomplete="off"><p class="field__hint" id="ld-mg-qh">Type at least 2 characters</p></div>';
       if (q.length >= 2) h += res.length ? '<ul class="ld-cand">' + res.map(cand).join('') + '</ul>' : '<p class="ld-hint">No other leads found</p>';
       host.innerHTML = h; foot.innerHTML = '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button>';
     }
@@ -1314,10 +1566,10 @@
   /* ---------------------------------------------------------------- phone action bar */
   function renderBar(d) {
     var L = d.L;
-    abEl.innerHTML = (L.phone ? '<a class="row-ab-btn row-ab-btn--call" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone', 'row-ic') + '<span>Call ' + esc(L.first || '') + '</span></a>' : '<button type="button" class="row-ab-btn" disabled>' + ic('phone', 'row-ic') + '<span>No phone</span></button>') +
+    abEl.innerHTML = (L.phone ? '<a class="row-ab-btn row-ab-btn--call" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone', 'row-ic') + '<span>Call<span class="ld-ab-name"> ' + esc(L.first || '') + '</span></span></a>' : '<button type="button" class="row-ab-btn" disabled>' + ic('phone', 'row-ic') + '<span>No phone</span></button>') +
       (L.phone ? '<button type="button" class="row-ab-btn row-ab-btn--wa" data-go="wa">' + ic('whatsapp', 'row-ic') + '<span>WhatsApp</span></button>' : '') +
       '<button type="button" class="row-ab-btn row-ab-btn--primary" data-go="log">' + ic('note', 'row-ic') + '<span>Log call</span></button>' +
-      '<button type="button" class="row-ab-btn" data-go="stage">' + ic('arrow-right', 'row-ic') + '<span>' + (L.isOpen ? 'Next stage' : 'Move stage') + '</span></button>';
+      '<button type="button" class="row-ab-btn" data-go="stage">' + ic('arrow-right', 'row-ic') + '<span><span class="ld-ab-long">' + (L.isOpen ? 'Next stage' : 'Move stage') + '</span><span class="ld-ab-short">Stage</span></span></button>';
     abEl.hidden = false;
     document.documentElement.classList.add('ld-hasab');
     setMoreAction(true);
@@ -1335,7 +1587,7 @@
       var t = document.getElementById('t-' + x), p = document.getElementById('p-' + x); if (!t || !p) return;
       t.setAttribute('aria-selected', x === k); t.tabIndex = x === k ? 0 : -1; p.hidden = x !== k;
     });
-    var s = document.getElementById('ld-side'); if (s) s.classList.toggle('is-off', k !== 'overview');
+    fitSoon();
     try { var u = new window.URL (location.href); if (k === 'overview') u.searchParams.delete('tab'); else u.searchParams.set('tab', k); history.replaceState(history.state, '', u.toString()); } catch (e) { /* ignore */ }
   }
 
@@ -1363,13 +1615,13 @@
     else if (go === 'dups') openDups();
     else if (go === 'fuall') openFollowups(false);
     else if (go === 'fuadd') openFollowups(true);
-    else if (go === 'demosave') { var di = document.getElementById('ld-demo-at'); if (di && di.value) saveDemoAt(fromIn(di.value)); }
+    else if (go === 'demo') openDemo();
+    else if (go === 'share') openShare();
+    else if (go === 'tlopen') { setTab('timeline'); var tt = document.getElementById('t-timeline'); if (tt) { tt.focus({ preventScroll: true }); tt.scrollIntoView({ block: 'nearest' }); } }
     else if (go === 'logsave') saveLog();
     else if (go === 'noticex') { LOG.notice = null; relog(); }
-    else if (go === 'tlmore') { UI.tlAll = !UI.tlAll; var p = document.getElementById('p-timeline'); p.innerHTML = timelineHTML(get()); H.hydrate(p); }
-    else if (go === 'formsall') { g.closest('.card').querySelectorAll('[data-more]').forEach(function (n) { n.hidden = false; }); g.remove(); }
-    else if (go === 'sharesave') saveShare(g.closest('.card').querySelector('[data-share]'));
-    else if (go === 'sharereset') render();
+    else if (go === 'tlmore') { UI.tlAll = !UI.tlAll; var p = document.getElementById('p-timeline'); p.innerHTML = timelineHTML(get()); H.hydrate(p); fitSoon(); }
+    else if (go === 'formsall') { g.closest('.card').querySelectorAll('[data-more]').forEach(function (n) { n.hidden = false; }); g.remove(); fitSoon(); }
     else if (go === 'detsave') saveDet();
     else if (go === 'detdiscard') discardDet();
     else if (go === 'retry') { H.busy(g, 600, function () { try { var u = new window.URL (location.href); u.searchParams.delete('state'); u.hash = ''; history.replaceState(history.state, '', u.toString()); P = new URLSearchParams(u.search); } catch (x) { /* ignore */ } render(); H.toast('Loaded'); }); }
@@ -1377,17 +1629,14 @@
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (t.matches('[data-lgin="note"]')) { LOG.note = t.value; LOG.justLogged = false; refoot(); return; }
-    if (t.matches('#ld-demo-at')) { var db = document.querySelector('#ld-demo [data-go="demosave"]'); if (db) db.disabled = !t.value; return; }
     if (t.matches('[data-df]')) { DET.vals[t.getAttribute('data-df')] = t.value; DET.failed = false; var err = document.getElementById(t.id + '-err'); if (err) { err.hidden = true; t.removeAttribute('aria-invalid'); } syncDet(); return; }
   });
   document.addEventListener('change', function (e) {
     var t = e.target;
-    if (t.matches('#ld-demo-at')) { var db2 = document.querySelector('#ld-demo [data-go="demosave"]'); if (db2) db2.disabled = !t.value; return; }
     if (t.matches('[data-lgin="next"]')) { LOG.next = fromIn(t.value); LOG.justLogged = false; LOG.notice = null; relog(); return; }
     if (t.matches('[data-lgin="stage"]')) { LOG.stage = t.value; if (t.value !== 'Lost') LOG.lost = ''; LOG.justLogged = false; relog(); return; }
     if (t.matches('[data-lgin="lost"]')) { LOG.lost = t.value; relog(); return; }
     if (t.matches('[data-df]')) { DET.vals[t.getAttribute('data-df')] = t.value; if (t.getAttribute('data-df').indexOf('referral_') === 0 && t.getAttribute('data-df') !== 'referral_given' && t.value) { DET.vals.referral_given = '1'; var rg = document.getElementById('df-referral_given'); if (rg) rg.value = '1'; } syncDet(); return; }
-    if (t.closest('[data-share="card"]')) { var c = t.closest('.card'); c.querySelectorAll('[data-go="sharesave"],[data-go="sharereset"]').forEach(function (b) { b.disabled = false; }); }
   });
   document.addEventListener('keydown', function (e) {
     var t = e.target.closest && e.target.closest('[role="tab"][data-tab]'); if (!t) return;
@@ -1452,23 +1701,35 @@
   /* + New lead hands its message over ("Lead created" / "Enquiry logged on the existing lead") */
   try { var fl = sessionStorage.getItem('hsim.flash'); if (fl) { sessionStorage.removeItem('hsim.flash'); fl = JSON.parse(fl); if (fl && fl.msg) H.toast(fl.msg, fl.type ? { type: fl.type } : undefined); } } catch (e) { /* ignore */ }
   /* Demo control (§00y): other cases of this page, never a visible prototype panel */
-  if (H.demo) {
-    var CASES = [
-      { id: 2214, label: 'A lead in Follow-up' },
-      { id: 2238, label: 'Possible duplicate (same email)' },
-      { id: 2253, label: 'Not picking up' },
-      { id: 2240, label: 'Demo running' },
-      { id: 2202, label: 'Admission (closed)' },
-      { id: 2201, label: 'Lost, with a merged duplicate' },
-      { id: 2200, label: 'A lead that was merged away' }
-    ].filter(function (c) { return D.lead(c.id) || (D.mergedLead && D.mergedLead(c.id)); });
-    H.demo.add({ id: 'lead-demo', title: 'This lead', sub: 'Open another case', items: CASES.map(function (c) { return { label: c.label, checked: ID === c.id, href: 'lead.html?id=' + c.id }; }) });
-    H.demo.states(['loading', 'empty', 'error', 'offline']);
+  /* each case is picked at load from the sample data by the state it names (a fixed id breaks when the data changes);
+     the usual id is tried first, and a lead the viewer can open wins over one they cannot */
+  function pickCase(pref, test) {
+    var pool = [D.lead(pref)].concat(D.leads || []).filter(function (L) { return L && test(L); });
+    var x = pool.filter(canOpen)[0] || pool[0]; return x ? x.id : null;
   }
+  function addCases() {
+    if (!H.demo) return;
+    who();
+    var open = function (L) { return !D.isClosedStage(L.stage); };
+    var detail = function (L) { return D.leadDetail(L.id) || {}; };
+    var ids = (D.leads || []).map(function (L) { return L.id; }), lo = Math.min.apply(null, ids.concat([ID])) - 300, hi = Math.max.apply(null, ids.concat([ID])) + 50, away = null;
+    if (D.mergedLead) { if (!D.lead(2047) && D.mergedLead(2047)) away = 2047; for (var i = lo; !away && i <= hi; i++) if (!D.lead(i) && D.mergedLead(i)) away = i; }
+    var CASES = [
+      { id: pickCase(2214, function (L) { return L.stage === 'Follow-up' && L.phone; }), label: 'A lead in Follow-up' },
+      { id: pickCase(2342, function (L) { return (detail(L).duplicates || []).length > 0; }), label: 'Possible duplicate' },
+      { id: pickCase(2178, function (L) { return L.missed_calls >= 3 && open(L) && L.stage !== 'Demo Initiated' && L.phone; }), label: 'Not picking up' },
+      { id: pickCase(2347, function (L) { return L.stage === 'Demo Initiated' && L.demo_started_at; }), label: 'Demo running' },
+      { id: pickCase(2056, function (L) { return L.stage === 'Admission'; }), label: 'Admission (closed)' },
+      { id: pickCase(2048, function (L) { return L.stage === 'Lost' && (detail(L).touches || []).some(function (t) { return t.merged_lead_id; }); }), label: 'Lost, with a merged duplicate' },
+      { id: away, label: 'A lead that was merged away' }
+    ].filter(function (c) { return c.id != null; });
+    H.demo.add({ id: 'lead-demo', title: 'This lead', sub: 'Open another case', items: CASES.map(function (c) { return { label: c.label, checked: ID === c.id, href: 'lead.html?id=' + c.id }; }) });
+  }
+  if (H.demo) { addCases(); H.demo.states(['loading', 'empty', 'error', 'offline']); }
   var phoneMQ = window.matchMedia('(max-width: 767.98px)');
   if (phoneMQ.addEventListener) phoneMQ.addEventListener('change', function () { if (!UI.logSheet) render(); });   /* tips are focus stops on laptop only */
   window.addEventListener('hashchange', render);
-  document.addEventListener('hsim:role', function () { resetLog(null); LOG = null; resetDet(); render(); });
+  document.addEventListener('hsim:role', function () { resetLog(null); LOG = null; resetDet(); render(); addCases(); });
   if (P.get('log') === '1') setTimeout(openLog, 120);
 })();
 </script>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -19,7 +19,12 @@
 <style>
 /* Reports (live: web/src/pages/Reports.tsx + components/reports/**). One file for laptop and phone.
    Laptop: report bar card, tabs, full-width cards. Phone (< 768): chip grid, sideways pill strip, sticky tabs + context line,
-   card lists instead of tables, every picker is a bottom sheet. Cards stay solid; glass only on popovers, sheets and the sticky tabs. */
+   card lists instead of tables, every picker is a bottom sheet.
+   Look A (Aurora glass): the dates and filters bar is the page's one live-glass card (card--glass, first row, short); every
+   other card is the static surface. The seven tiles are toned by meaning (Leads blue, Calls teal, Follow-ups due amber,
+   Lost rose, Admissions green; Follow-ups done / set untoned) and their sparklines follow the tone; the stage ladder stays
+   one plain strip. Head washes by meaning: Needs attention (overdue), Work by day (calls), Why lost (lost), Courses
+   (admissions). The phone tabs bar is a resting glass bar (glass-bar--rest: clear until it pins under the app bar). */
 .rp { --c-fb: #1777FF; --c-ig: #FF8A3D; --c-web: #16A34A; --c-wa: #0EA5B7; --c-gs: #64748B; --c-other: #A3AAB5;
   --c-onday: #16A34A; --c-late: #1777FF; --c-closed: #A3AAB5; --c-overdue: #E5484D; --c-waiting: #9CC3FF;
   --c-conn: #1777FF; --c-nconn: #FF8A3D; --c-never: #A3AAB5; --c-spoken: #FF8A3D; }
@@ -41,21 +46,31 @@
 .rp-bar__row { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; min-width: 0; }
 .rp-bar__row .rp-grow { flex: 1 1 0; min-width: 8px; }
 .rp-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+/* laptop/tablet: the date chips flow in row A itself, so Compare can share the last line of dates; Compare sits at the end
+   of its row (after the dates, or after the pills when the dates fill the row), and starts the line when it is alone on it */
+.rp-bar__row--a { column-gap: 8px; }
+.rp-bar__row--a > .rp-presets { display: contents; }
+.rp-bar__row > .rp-cmp { margin-left: auto; }
+.rp-bar__row > .rp-cmp.is-alone { margin-left: 0; }
+.rp-more { gap: 6px; }
 .rp-date { gap: 8px; }
 .rp-date.is-custom { background: var(--black); border-color: var(--black); color: #fff; }
 @media (hover: hover) { .rp-date.is-custom:hover { background: var(--black-hover); border-color: var(--black-hover); color: #fff; } }
 .rp-cmp { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .rp-cmp__btn { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px 0 6px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; transition: background var(--dur) ease, color var(--dur) ease; }
 .rp-cmp__btn small { font-size: 13.5px; font-weight: 500; color: var(--muted); }
-@media (hover: hover) { .rp-cmp__btn:hover { background: var(--tile); color: var(--ink); } }
+@media (hover: hover) { .rp-cmp__btn:hover { background: var(--tile-solid); color: var(--ink); } }
 .rp-sw { position: relative; flex: none; width: 40px; height: 24px; border-radius: var(--r-pill); background: #8C94A1; transition: background var(--dur) ease; }
 .rp-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform var(--dur) var(--ease); }
 .rp-cmp__btn[aria-checked='true'] .rp-sw { background: var(--brand-btn); }
 .rp-cmp__btn[aria-checked='true'] .rp-sw::after { transform: translateX(16px); }
 .rp-i { position: relative; flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; padding: 0; transition: background var(--dur) ease, color var(--dur) ease; }
 .rp-i .ic { width: 17px; height: 17px; }
-@media (hover: hover) { .rp-i:hover { background: var(--tile-hover); color: var(--ink); } }
+@media (hover: hover) { .rp-i:hover { background: var(--tile-hover-solid); color: var(--ink); } }
 .rp-pills { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+/* laptop/tablet row B: the page toggle and the pills flow as one row of items, so the toggle never sits alone on a line
+   while the pills drop under it as a block (the row itself carries the group's name) */
+.rp-bar__row--b > .rp-pills { display: contents; }
 .rp-pill { gap: 6px; padding: 0 12px 0 14px; }
 .rp-pill b { font-weight: 600; color: var(--ink); }
 .rp-pill .ic { width: 16px; height: 16px; }
@@ -68,7 +83,7 @@
 .rp-asof b { color: var(--ink-2); font-weight: 600; }
 .rp-asof .is-loading { color: var(--brand-text); font-weight: 600; }
 .rp-lines { display: flex; flex-direction: column; gap: 10px; }
-.rp-line { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow-card); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.rp-line { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-radius: 16px; background: var(--surface-bg-static); box-shadow: var(--surface-edge), var(--surface-hairline), var(--shadow-card); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .rp-line > .ic { flex: none; margin-top: 2px; color: var(--brand-text); }
 .rp-line--warn { background: var(--warn-tint); box-shadow: none; }
 .rp-line--warn > .ic { color: var(--warn); }
@@ -76,6 +91,38 @@
 .rp-line .btn { margin-left: auto; flex: none; }
 .rp-headtools { display: flex; align-items: center; gap: 8px; }
 .rp-loadw { color: var(--brand-text); font-weight: 600; }
+/* phone bar line 2: one 44 px Filters button that says what is set; it opens the Filters sheet */
+.rp-fbtn { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 44px; padding: 0 12px 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--card); color: var(--ink-2); font: 500 14px/1.3 var(--font-text); text-align: left; cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease; }
+.rp-fbtn:active { background: var(--tile-solid); }
+@media (hover: hover) { .rp-fbtn:hover { background: var(--tile-solid); border-color: var(--line-2); } }
+.rp-fbtn > .ic { flex: none; color: var(--ink-2); }
+.rp-fbtn__t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.rp-fbtn__t b { font-weight: 600; color: var(--ink); }
+.rp-fbtn__n { flex: none; display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: var(--r-pill); background: var(--black); color: #fff; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* the Filters sheet (phone): Compare, the page, Staff and Platform as chips (1 tap each), the rarer filters one line each */
+.rp-fs { display: flex; flex-direction: column; gap: 20px; }
+.rp-fs__sec { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.rp-fs__h { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
+.rp-fs .chips .chip { min-height: 44px; max-width: 100%; padding: 6px 14px; font-size: 14px; line-height: 1.25; white-space: normal; text-align: left; }
+.rp-fs__more { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.rp-fs__row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font: 600 15px/1.3 var(--font-text); text-align: left; cursor: pointer; }
+.rp-fs__row small { display: block; margin-top: 2px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.rp-fs__row .rp-grow { flex: 1 1 auto; min-width: 0; }
+.rp-fs__row > .ic { flex: none; color: var(--ink-2); transition: transform var(--dur) ease; }
+.rp-fs__row[aria-expanded='true'] > .ic { transform: rotate(180deg); }
+.rp-fs__opts { padding: 4px 0 16px; border-bottom: 1px solid var(--line); }
+.rp-fs .rp-cmprow .rp-cmp { width: 100%; }
+.rp-fs .rp-cmprow .rp-cmp__btn { flex: 1 1 auto; min-width: 0; min-height: 44px; padding-left: 0; }
+.rp-fs .rp-cmprow .rp-cmp__btn small { display: block; font-size: 14px; }
+.rp-fs .rp-asof { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; font-size: 14px; white-space: normal; }
+.rp-fs .rp-asof .rp-grow { flex: 1 1 0; min-width: 0; }
+.rp-fs .rp-asof .btn { min-height: 44px; margin-left: auto; }
+.rp-fsfoot { flex-wrap: nowrap; }
+.rp-fsfoot > .btn--black { flex: 1 1 auto; }
+.rp-fsfoot > .btn--ghost { flex: none; }
+/* a title with its (i): the (i) stays at the end of the title (a two-line title keeps it beside, not under) */
+.rp-ttl { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.rp-ttl > h2, .rp-ttl > h3 { min-width: 0; }
 
 /* ---------- tabs ---------- */
 .rp-tabsbar { display: flex; flex-direction: column; gap: 0; }
@@ -85,10 +132,10 @@
 
 /* ---------- overview ---------- */
 .rp-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
-.rp-tile { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 14px 14px; border-radius: var(--r-tile); background: var(--tile); }
+.rp-tile { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 14px 14px; border-radius: var(--r-tile); background: var(--tone-fill, var(--tile)); box-shadow: var(--tone-edge, none); }   /* no --spark here: an untoned tile's line is --spark-neutral (G7) */
 .rp-tile__l { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .rp-lbl { border: 0; background: transparent; padding: 2px 4px; margin: -2px -4px; border-radius: 8px; font: 600 13.5px/1.3 var(--font-text); color: var(--ink-2); text-align: left; cursor: pointer; text-decoration: underline dotted #A3AAB5; text-underline-offset: 3px; transition: background var(--dur) ease, color var(--dur) ease; }
-@media (hover: hover) { .rp-lbl:hover { background: var(--tile-hover); color: var(--ink); text-decoration-color: var(--ink); } }
+@media (hover: hover) { .rp-lbl:hover { background: var(--tile-hover-solid); color: var(--ink); text-decoration-color: var(--ink); } }
 .rp-tile__n { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .rp-big { font: 600 30px/1.05 var(--font-title); letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .rp-big--z { color: var(--muted); }
@@ -97,20 +144,25 @@ button.rp-big { border: 0; background: transparent; padding: 0 4px; margin: 0 -4
 .rp-chg { display: inline-flex; align-items: center; gap: 3px; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 600; white-space: nowrap; background: #ECEEF1; color: #4A5160; font-variant-numeric: tabular-nums; }
 .rp-chg--good { background: var(--good-tint); color: var(--good); }
 .rp-chg--bad { background: var(--bad-tint); color: var(--bad); }
-.rp-tile__sub { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.rp-tile__sub { font-size: 13px; line-height: 1.45; color: var(--tone-mu, var(--muted)); }
 .rp-tile__sub .rp-a, .rp-subline .rp-a { font-weight: 600; }
+.rp-u { display: inline-flex; align-items: center; gap: 4px; }
 .rp-a { border: 0; background: transparent; padding: 0 2px; margin: 0 -2px; border-radius: 6px; font: inherit; color: var(--brand-text); cursor: pointer; text-decoration: underline; text-decoration-color: rgba(15,95,214,.35); text-underline-offset: 3px; transition: background var(--dur) ease, color var(--dur) ease; }
 @media (hover: hover) { .rp-a:hover { background: var(--brand-tint); color: var(--brand-text-hover); text-decoration-color: currentColor; } }
 a.rp-a { display: inline; }
 .rp-spark { display: block; width: 100%; height: 26px; margin-top: auto; }
-.rp-spark path { fill: none; stroke: var(--rule, var(--brand)); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
-.rp-spark .rp-spark__a { fill: var(--rule, var(--brand)); opacity: .08; stroke: none; }
+/* the line follows the tile's tone (core.css .spark hook, G7): --tone-700 on a toned tile, else the neutral --spark-neutral (Follow-ups done / set have no status meaning) */
+.rp-spark path { fill: none; stroke: var(--spark-c); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.rp-spark .rp-spark__a { fill: var(--spark-c); opacity: .08; stroke: none; }
 .rp-stagehead { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 22px 0 12px; }
 .rp-stagehead .rp-h3 { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
 .rp-stagehead small { font-size: 13.5px; color: var(--muted); }
-.rp-ladder { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
-.rp-ladder .rp-tile { --rule: var(--brand); background: var(--card); border: 1px solid var(--line); }
-.rp-ladder .rp-tile + .rp-tile::after { content: '›'; position: absolute; left: -10px; top: 50%; width: 10px; margin-top: -11px; text-align: center; font: 600 16px/22px var(--font-text); color: #A3AAB5; }
+/* the stage ladder is ONE light stepped strip (label, number, change; no sparkline, no box per stage), so only the seven
+   tiles above read as stat cards (§00k: at most one row of KPI cards) */
+.rp-ladder { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; padding: 6px 0; border-radius: var(--r-tile); border: 1px solid var(--line); }
+.rp-ladder .rp-tile { --rule: var(--brand); background: transparent; box-shadow: none; border-radius: 0; padding: 10px 14px; gap: 4px; }   /* one plain strip: no tile edge per stage */
+.rp-ladder .rp-big { font-size: 24px; }
+.rp-ladder .rp-tile + .rp-tile::after { content: '›'; position: absolute; left: -6px; top: 50%; width: 12px; margin-top: -11px; text-align: center; font: 600 16px/22px var(--font-text); color: #A3AAB5; }
 .rp-scope { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; font-size: 14px; color: var(--ink-2); }
 .rp-scope--also { align-items: flex-start; flex-wrap: nowrap; margin-top: 10px; line-height: 1.5; }
 .rp-scope--also .ic { flex: none; margin-top: 3px; color: var(--brand-text); }
@@ -123,6 +175,11 @@ a.rp-a { display: inline; }
 .rp-t td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink); }
 .rp-t tr:last-child td { border-bottom: 0; }
 .rp-t th:first-child, .rp-t td:first-child { padding-left: 0; }
+/* a wide table that still scrolls sideways (View by with money columns at 980-1279 px, the Day sheet) keeps its name or
+   date column in place. The column paints its opaque fill only once the table is slid sideways (.is-slid, set on its
+   scroll): at rest it is the translucent card itself, so no lighter band shows down the names when nothing is under them */
+.rp-tw--stick .rp-t :is(th, td):first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; }
+.rp-tw--stick.is-slid .rp-t :is(th, td):first-child:not([colspan]) { background: var(--surface-static-solid); box-shadow: calc(-1 * var(--pad-card)) 0 0 var(--surface-static-solid), 1px 0 0 var(--line-solid); }   /* a hairline where the figures slide under */
 .rp-t th:last-child, .rp-t td:last-child { padding-right: 0; }
 .rp-t .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rp-t th.n { text-align: right; }
@@ -135,7 +192,7 @@ a.rp-a { display: inline; }
 .rp-z { color: var(--muted); font-variant-numeric: tabular-nums; }
 .rp-who { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .rp-name { border: 0; background: transparent; padding: 2px 4px; margin: -2px -4px; border-radius: 6px; font: 600 14px/1.35 var(--font-text); color: var(--ink); text-align: left; cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
-@media (hover: hover) { .rp-name:hover { background: var(--tile); color: var(--brand-text); } }
+@media (hover: hover) { .rp-name:hover { background: var(--tile-solid); color: var(--brand-text); } }
 .rp-bar1 { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: #EDEFF2; overflow: hidden; min-width: 60px; }
 .rp-bar1 > i { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
 .rp-split { display: flex; height: 6px; margin-top: 6px; border-radius: 999px; overflow: hidden; background: #EDEFF2; min-width: 60px; }
@@ -147,7 +204,7 @@ a.rp-a { display: inline; }
 /* ---------- charts ---------- */
 .rp-cols { display: flex; align-items: flex-end; gap: 3px; height: 170px; padding-top: 8px; }
 .rp-col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; border: 0; padding: 0; background: transparent; cursor: pointer; border-radius: 6px 6px 0 0; transition: background var(--dur) ease; }
-@media (hover: hover) { .rp-col:hover { background: var(--tile); } }
+@media (hover: hover) { .rp-col:hover { background: var(--tile-solid); } }
 .rp-col > i { display: block; width: 100%; }
 .rp-col > i:last-child { border-radius: 4px 4px 0 0; }
 .rp-colx { display: flex; gap: 3px; margin-top: 6px; font-size: 12px; color: var(--muted); }
@@ -160,7 +217,18 @@ a.rp-a { display: inline; }
 .rp-hb__v { text-align: right; white-space: nowrap; font-size: 14px; color: var(--muted); }
 .rp-hb__v .rp-n { font-size: 15px; }
 .rp-hb--div { border-top: 1px dashed var(--line-2); padding-top: 8px; margin-top: 4px; }
+/* laptop/tablet: every row of a bar chart shares one set of columns, so every track starts and ends at the same x
+   (a row's own grid made a 2-digit row's track shorter than a 1-digit row's, which misreads the bars) */
+@media (min-width: 768px) {
+  .rp-hbars { display: grid; grid-template-columns: minmax(110px, 200px) minmax(0, 1fr) auto; column-gap: 14px; row-gap: 6px; }
+  .rp-hbars > .rp-hb { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  .rp-hbars--crs { grid-template-columns: minmax(130px, 240px) minmax(0, 1fr) auto; }
+  .rp-hbars--crs > .rp-crs { grid-column: 1 / -1; grid-template-columns: subgrid; }
+}
 .rp-viewrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* a note that ends in an (i): the (i) stays at the end of the words instead of dropping to a line of its own */
+.rp-note.rp-viewrow { flex-wrap: nowrap; align-items: flex-start; }
+.rp-note.rp-viewrow > .rp-i { margin-top: calc((1.5em - 28px) / 2); }
 /* How calls went: one 100% bar per platform, Connected against Not connected (live CallsBySource) */
 .rp-cq { display: flex; flex-direction: column; }
 .rp-cq__row { display: grid; grid-template-columns: minmax(110px, 180px) minmax(0, 1fr) 150px; align-items: center; gap: 6px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -208,7 +276,7 @@ a.rp-a { display: inline; }
 .rp-fold { padding: 0; }
 .rp-fold > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 var(--pad-card); cursor: pointer; border-radius: var(--r-card); transition: background var(--dur) ease; }
 .rp-fold > summary::-webkit-details-marker { display: none; }
-@media (hover: hover) { .rp-fold > summary:hover { background: var(--tile); } }
+@media (hover: hover) { .rp-fold > summary:hover { background: var(--tile-solid); } }
 .rp-fold > summary .rp-grow { flex: 1; }
 .rp-fold > summary .ic { transition: transform var(--dur) ease; color: var(--ink-2); }
 .rp-fold[open] > summary .ic { transform: rotate(180deg); }
@@ -275,7 +343,7 @@ button.rp-pc { position: relative; padding-right: 30px; }
 .rp-plist { display: flex; flex-direction: column; }
 .rp-prow2 { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; border-radius: 0; transition: background var(--dur) ease; }
 .rp-prow2:first-child { border-top: 0; padding-top: 2px; }
-.rp-prow2:active { background: var(--tile); }
+.rp-prow2:active { background: var(--tile-solid); }
 @media (hover: hover) { .rp-prow2:hover .rp-prow2__n { color: var(--brand-text-hover); } .rp-prow2:hover > .ic { color: var(--ink); } }
 .rp-prow2__m { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .rp-prow2__n { font: 600 15px/1.35 var(--font-text); color: var(--ink); }
@@ -285,13 +353,14 @@ button.rp-pc { position: relative; padding-right: 30px; }
 .rp-crsbar { height: auto; min-height: 44px; padding: 4px 0; justify-content: center; border-radius: 10px; }
 .rp-crsbar .rp-hb__track { width: 100%; }
 .rp-crs__end .rp-n { font-weight: 600; }
+.rp-n--w > span { font-weight: 400; color: var(--muted); }
+@media (hover: hover) { .rp-n--w:hover > span { color: inherit; } }
+.rp-crs__end.rp-inl { justify-content: flex-end; }
 .rp-bar__row--b > .rp-page { flex: none; }
 
 /* ---------- list sheet + popover ---------- */
 .rp-pop { position: fixed; z-index: 70; min-width: 240px; max-width: min(420px, calc(100vw - 16px)); max-height: min(440px, calc(100vh - 120px)); overflow: auto; padding: 8px; border-radius: 18px;
-  background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow), 0 0 0 1px var(--glass-hairline); --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .rp-pop { background: var(--glass-bg-solid); } }
-@media (prefers-reduced-transparency: reduce) { .rp-pop { background: #FBFBFC; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow), var(--shadow-pop); --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); --brand-text-hover: var(--glass-brand-text-hover); }   /* the shared menu glass (.b-menu--pop); tokens.css makes it solid in the G10 fallbacks */
 .rp-pop__h { padding: 8px 10px 6px; font: 600 14px/1.3 var(--font-text); color: var(--ink); }
 .rp-pop__p { padding: 0 10px 8px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
 .rp-pop__p b { color: var(--ink); }
@@ -302,18 +371,23 @@ button.rp-pc { position: relative; padding-right: 30px; }
 .rp-opt .ic { width: 18px; height: 18px; flex: none; color: var(--ink); visibility: hidden; }
 .rp-opt[aria-checked='true'] { font-weight: 700; }
 .rp-opt[aria-checked='true'] .ic { visibility: visible; }
-@media (hover: hover) { .rp-opt:hover { background: rgba(17,24,39,.07); } }
+.rp-opt .ic.rp-opt__go { visibility: visible; color: var(--muted); }
+@media (hover: hover) { .rp-opt:hover { background: rgba(255, 255, 255, .95); } }   /* as the shared menu rows (.b-mi) on glass */
 .rp-rules { display: flex; flex-direction: column; gap: 10px; }
 .rp-rule { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .rp-rule b { color: var(--ink); font-weight: 600; }
+.rp-rule--wide { grid-template-columns: 104px minmax(0, 1fr); }
+.rp-pc b.rp-mfig--none { color: var(--muted); }
 .rp-ls__count { font-size: 14px; color: var(--ink-2); margin-bottom: 12px; line-height: 1.5; }
 .rp-ls__chips { margin-bottom: 12px; }
 .rp-ls__list { display: flex; flex-direction: column; }
 /* one row = one tap: the whole row opens the lead (a muted row for a lead this viewer cannot open) */
-.rp-li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 8px; margin: 0 -8px; border-top: 1px solid var(--line); border-radius: 12px; min-width: 0; color: var(--ink); text-decoration: none; transition: background var(--dur) ease; }
-.rp-li:first-child { border-top-color: transparent; }
+.rp-li { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 8px; margin: 0 -8px; border-radius: 12px; min-width: 0; color: var(--ink); text-decoration: none; transition: background var(--dur) ease; }
+/* the divider is a straight line at the text inset (a border on the rounded row would curl at both ends) */
+.rp-li + .rp-li::before { content: ''; position: absolute; top: 0; left: 8px; right: 8px; height: 1px; background: var(--line); }
+.rp-li__tm { display: none; }
 a.rp-li { cursor: pointer; }
-@media (hover: hover) { a.rp-li:hover { background: var(--tile); } a.rp-li:hover .rp-li__n { color: var(--brand-text-hover); } }
+@media (hover: hover) { a.rp-li:hover { background: var(--tile-solid); } a.rp-li:hover .rp-li__n { color: var(--brand-text-hover); } }
 a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .rp-li__m { flex: 1; min-width: 0; }
 .rp-li__n { display: block; font-weight: 600; color: var(--ink); transition: color var(--dur) ease; }
@@ -325,8 +399,32 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .rp-ls__more { margin-top: 8px; }
 .rp-sheetfoot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; }
 .rp-sheetfoot .rp-grow { flex: 1; }
+/* figure sheets (a row's every figure): a Day's people fold open one by one */
+.rp-dd { border-top: 1px solid var(--line); }
+.rp-dd:last-child { border-bottom: 1px solid var(--line); }
+.rp-dd > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 0; cursor: pointer; }
+.rp-dd > summary::-webkit-details-marker { display: none; }
+.rp-dd > summary .rp-grow { flex: 1 1 auto; min-width: 0; }
+.rp-dd > summary b { display: block; font-weight: 600; color: var(--ink); }
+.rp-dd > summary small { display: block; font-size: 14px; color: var(--muted); }
+.rp-dd > summary > .ic { flex: none; transition: transform var(--dur) ease; }
+.rp-dd[open] > summary > .ic { transform: rotate(180deg); }
+.rp-dd > .rp-pgrid { padding: 2px 0 14px; }
+.rp-fsh { margin: 18px 0 6px; font: 600 15px/1.3 var(--font-text); color: var(--ink); }
+.rp-morebtn { width: 100%; min-height: 44px; margin-top: 4px; justify-content: center; gap: 6px; }
+.rp-morebtn > .ic { transition: transform var(--dur) ease; }
+.rp-morebtn[aria-expanded="true"] > .ic { transform: rotate(180deg); }
+.rp-sheetbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.rp-sheetbtns .btn { min-height: 44px; height: auto; max-width: 100%; padding-top: 8px; padding-bottom: 8px; white-space: normal; text-align: left; line-height: 1.3; }
+/* rows of figures on a tablet sit two side by side (not one stretched phone column) */
+@media (min-width: 768px) {
+  .rp-plist--grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .rp-plist--grid > .rp-prow2:nth-child(2) { border-top: 0; padding-top: 2px; }
+}
 .rp-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .rp-dim { opacity: .5; transition: opacity 120ms ease; }
+/* the empty result is the shared state panel itself (no card around it); its title never leaves a month alone */
+.rp .state-title { text-wrap: balance; }
 
 /* ---------- laptop widths ---------- */
 /* the Funnel and the lost card sit side by side only where the lost table has room (else one under the other) */
@@ -336,6 +434,33 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   .rp-ladder .rp-tile:nth-child(4n+1)::after { display: none; }
   .rp-money { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  /* seven tiles in two full rows, four then three (a 12-column grid), so no row ends in an empty slot */
+  .rp-tiles, .rp-ladder { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .rp-tiles > .rp-tile, .rp-ladder > .rp-tile { grid-column: span 3; }
+  .rp-tiles > .rp-tile:nth-child(n+5), .rp-ladder > .rp-tile:nth-child(n+5) { grid-column: span 4; }
+  /* Work by person: a name stays on one line; long column heads may take two (never inside "Follow-ups") */
+  #rp-wbp .rp-t th { white-space: normal; }
+}
+/* tablet / phone "Desktop site": the page tools stay beside the title (Refresh as an icon, its word in the tooltip and
+   the name), so they never take a row of their own above the bar */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .rp .b-head { flex-wrap: nowrap; align-items: flex-end; }
+  .rp .b-head__text { flex: 1 1 0; }
+  .rp .b-head__tools { flex: none; flex-wrap: nowrap; }
+  #rp-refresh { width: 44px; padding: 0; justify-content: center; }
+  #rp-refresh .rp-reflbl { display: none; }
+}
+@media (min-width: 768px) and (max-width: 1179.98px) {
+  /* Needs attention now, full width here: its four lists sit two by two instead of one long column */
+  .rp-att { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+  .rp-att__row:nth-child(2) { border-top: 0; padding-top: 0; }
+}
+.rp-nw { white-space: nowrap; }
+.rp-t .rp-name { white-space: nowrap; }
+/* the Day sheet's date toggle (chevron + date): one flex line, so the column is as wide as the date (as an inline-block its
+   min-content let the icon wrap, the column came out 12 px narrow and the date ran into the next column) */
+.rp-t th > .rp-name[data-act='dstoggle'] { display: inline-flex; align-items: center; gap: 4px; }
 @media (max-width: 1179.98px) { .rp-fun, .rp-two { grid-template-columns: minmax(0, 1fr); } .rp-cg { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- phone ---------- */
@@ -348,38 +473,39 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   .rp .b-head { margin-bottom: 12px; }
   .rp .b-head__over, .rp .b-head__tools { display: none; }
   .rp .b-head__sub { font-size: 14px; }
-  .rp-bar { gap: 12px; padding-top: 14px; padding-bottom: 12px; }
-  .rp-bar__row--a { display: none; }
-  /* the date chips: 3 + 3 + own dates, every one 1 tap (3 a row so "Last month" is whole at 360) */
-  .rp-pgrid7 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .rp-pgrid7 .chip { min-height: 44px; min-width: 0; padding: 0 6px; font-size: 14px; justify-content: center; }
-  .rp-pgrid7 .chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .rp-pgrid7 .rp-date { grid-column: 1 / -1; }
-  .rp-cmprow .rp-cmp { width: 100%; }
-  .rp-cmprow .rp-cmp__btn { flex: 1 1 auto; min-width: 0; min-height: 44px; padding-left: 0; }
-  .rp-cmprow .rp-cmp__btn small { font-size: 14px; }
-  .rp-asof { display: flex; align-items: center; gap: 4px; font-size: 14px; margin: 0; white-space: nowrap; }
-  .rp-asof .rp-grow { flex: 1 1 auto; }
-  .rp-asof .btn { min-height: 44px; }
+  /* the bar is two lines (§00k: one row of filters): line 1 is every date preset, 1 tap each, in ONE sideways strip
+     (chips size to their words; the next chip peeks at the card edge; the strip starts and ends at the card inset);
+     line 2 is the Filters button. Set filters show under it as removable pills, only when there are any. */
+  .rp-bar { gap: 10px; padding-top: 12px; padding-bottom: 12px; }
+  .rp-dstrip { gap: 8px; padding-top: 0; padding-bottom: 0; }
+  .rp-dstrip > .chip { min-height: 44px; padding: 0 14px; font-size: 14px; }
+  /* the filters that are set: one sideways line of removable pills under the Filters button (Clear all last) */
+  .rp-setstrip { gap: 8px; padding-top: 0; padding-bottom: 0; }
+  .rp-setstrip > .pill, .rp-setstrip > .btn { min-height: 44px; font-size: 14px; white-space: nowrap; }
   .rp-i { width: 44px; height: 44px; }
-  .rp-pills { flex-wrap: nowrap; }
-  .rp-pills.strip { margin: 0 calc(-1 * var(--pad-card)); padding: 2px var(--pad-card) 4px; gap: 8px; scroll-padding-inline: var(--pad-card); }
+  .rp-note.rp-viewrow > .rp-i { margin-top: calc((1.5em - 44px) / 2); }
   .rp-pill { min-height: 44px; }
   .rp-pillx { width: 36px; height: 36px; }
-  .rp-bar__row--b { gap: 8px; }
-  .rp-bar__row--b .rp-grow { display: none; }
-  .rp-tabsbar { position: sticky; top: var(--shell-top); z-index: 6; margin: 0 -16px; padding: 8px 16px; background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); border-bottom: 1px solid var(--glass-hairline); --muted: var(--glass-muted); }
-  html.sheet-lock .rp-tabsbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-bg-solid); }
-  .rp-tabs { width: 100%; overflow: hidden; }
-  .rp-tabs > [role='tab'] { flex: 1 1 auto; min-width: 0; padding: 0 6px; font-size: 13.5px; }
+  .rp-tabsbar { position: sticky; top: var(--shell-top); z-index: 6; margin: 0 -16px; padding: 8px 16px; border-bottom: 1px solid var(--glass-hairline); }   /* .glass-bar.glass-bar--rest: transparent at rest, chrome glass once stuck */
+  /* the five tabs share the row; a tab never squeezes its word (with large text the row scrolls instead of cutting it) */
+  .rp-tabs { width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .rp-tabs::-webkit-scrollbar { display: none; }
+  .rp-tabs > [role='tab'] { flex: 1 0 auto; min-width: max-content; padding: 0 6px; font-size: 13.5px; }
   .rp-ctx { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 6px; font-size: 13.5px; color: var(--ink-2); }
   .rp-ctx[hidden] { display: none; }
-  .rp-ctx span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* dates · who · how many filters: up to two lines, never cut in the middle of the part that matters */
+  .rp-ctx span { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; }
   .rp-ctx .btn { flex: none; min-height: 44px; }
-  .rp-tiles, .rp-ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .rp-tiles > .rp-tile:last-child:nth-child(odd), .rp-ladder > .rp-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .rp-tile__l .rp-lbl { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 40px; padding-top: 2px; padding-bottom: 2px; }
-  .rp-sub--lap { display: none; }
+  .rp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  /* Follow-ups due takes the whole row, so its "of these, done · open · other" fits on one line of real 44 px links;
+     the other six pair up with no lone tile */
+  .rp-tiles > .rp-tile--wide { grid-column: 1 / -1; }
+  .rp-ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px 0; }
+  .rp-ladder > .rp-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .rp-ladder .rp-tile { padding: 8px 12px; }
+  .rp-ladder .rp-big { font-size: 22px; }
+  /* a tile's label wraps onto a second line at 320-340 instead of being cut ("Follow-up stage", "Follow-ups done") */
+  .rp-tile__l .rp-lbl { display: inline-flex; align-items: center; max-width: 100%; min-height: 44px; white-space: normal; line-height: 1.3; overflow-wrap: anywhere; }
   .rp-crs { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .rp-crs__end { text-align: left; }
   .rp-ladder .rp-tile::after { display: none; }
@@ -388,29 +514,61 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   button.rp-big { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
   .rp-lbl { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; font-size: 14px; }
   .rp-tile__sub { font-size: 14px; line-height: 1.5; }
-  /* phone hit areas: a 44 x 44 expander behind the word, so figures and words keep their own line and edges */
+  /* phone hit areas: a figure or a word inside a sentence keeps its line and gets a 44 px tall expander behind it, as wide
+     as the word (at least 44); markHits() tags those with data-lc-ok only after checking that no expander covers a
+     neighbouring control (the check tools cannot see pseudo boxes) */
   .rp-a, .rp-n { position: relative; }
-  .rp-a::before, .rp-n::before, .rp-seg::before { content: ''; position: absolute; top: calc(50% - 22px); bottom: calc(50% - 22px); left: calc(50% - 22px); right: calc(50% - 22px); }
+  .rp-a::before, .rp-n::before, .rp-seg::before { content: ''; position: absolute; top: calc(50% - 22px); bottom: calc(50% - 22px); left: min(0px, calc(50% - 22px)); right: min(0px, calc(50% - 22px)); }
   .rp-n { display: inline-block; padding: 1px 2px; margin: -1px -2px; }
+  /* links that share a line with other links ("of these, 291 done · 15 open · 0 other") get REAL 44 px boxes in a wrapping
+     row: an expander there would cover the next line's link (tapping "291 done" opened "15 open") */
+  .rp-tile__sub, .rp-inl { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 0; }
+  .rp-tile__sub .rp-a, .rp-inl .rp-a, .rp-inl .rp-n { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+  .rp-tile__sub .rp-a::before, .rp-inl .rp-a::before, .rp-inl .rp-n::before { content: none; }
+  /* links that stand on a line of their own, and the attention totals, get a real 44 px box instead */
+  a.rp-golink, a.rp-crsname, .rp-cg__r .rp-a, .rp-foot .rp-a { display: inline-flex; align-items: center; min-height: 44px; }
+  .rp-n.rp-att__n, .rp-z.rp-att__n, .rp-plain.rp-att__n { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; }
   .rp-name, .rp-rowname { min-height: 44px; display: inline-flex; align-items: center; font-size: 15px; }
   .rp-pchip { min-height: 44px; }
   .rp-stagehead { gap: 0 2px; }
   .rp-stagehead small { flex: 1 1 100%; order: 3; font-size: 14px; line-height: 1.45; }
   .rp-line { flex-wrap: nowrap; }
   .rp-pc { min-height: 0; }
-  .rp-pc > span:first-child { min-height: 2.6em; font-size: 13px; }
+  /* figure boxes: as many columns as 96 px boxes fit (two at 320-390, three from ~400), so a one-word label never runs past
+     its box; the label takes the top and the figure sits at the bottom, so figures in a row line up */
+  .rp-pgrid { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+  .rp-pc > span:first-child { margin-bottom: auto; font-size: 13px; overflow-wrap: anywhere; }
   .rp-pc .rp-cellsub { font-size: 13px; }
-  .rp-ls__chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -20px 12px; padding: 2px 20px 4px; scroll-padding-inline: 20px; }
-  .rp-ls__chips::-webkit-scrollbar { display: none; }
-  .rp-ls__chips .chip { flex: none; min-height: 44px; }
+  /* the list sheet's narrowing chips wrap and stay compact (the count is a plain number, not a second pill) */
+  .rp-ls__chips { flex-wrap: wrap; gap: 8px; }
+  .rp-ls__chips .chip { flex: 0 1 auto; min-height: 44px; max-width: 100%; padding: 0 12px; gap: 5px; }
+  .rp-ls__chips .chip .chip__count { min-width: 0; padding: 0; background: none; color: inherit; font-size: 13px; }
   .rp-li__m small, .rp-li__t { font-size: 14px; }
   .rp-mfig small, .rp-acnote { font-size: 14px; }
-  .rp-cq__row { grid-template-columns: minmax(0, 1fr) auto; }
-  .rp-cq__bar { grid-column: 1 / -1; order: 3; }
-  .rp-cq__words { grid-column: 1 / -1; order: 4; font-size: 14px; gap: 0 10px; }
+  /* How calls went, phone: one row per platform (name, bar, calls and connect rate); the row opens every status */
+  .rp-cqrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .rp-cqrow:first-child { border-top: 0; padding-top: 2px; }
+  .rp-cqrow:active { background: var(--tile-solid); }
+  @media (hover: hover) { .rp-cqrow:hover { background: var(--tile-solid); } }   /* a phone-width window with a mouse: the row shows it is tappable */
+  .rp-cqrow__m { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .rp-cqrow__top { display: flex; flex-direction: column; gap: 2px; }
+  .rp-cqrow__f { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .rp-cqrow__f b { font-weight: 600; color: var(--ink); }
+  /* bar charts: every row shares one set of columns (label on its own line, track, figure), so every track ends at the
+     same x whatever the figure's digits */
+  .rp-hbars:not(.rp-hbars--crs) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 6px; }
+  .rp-hbars:not(.rp-hbars--crs) > .rp-hb { grid-column: 1 / -1; grid-template-columns: subgrid; row-gap: 4px; }
   .rp-hb { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
   .rp-hb__l { grid-column: 1 / -1; font-size: 14px; }
   .rp-hb__track { grid-column: 1; }
+  /* list rows below ~400 px: the time joins the meta line (name on line 1, what and when on line 2), so a person's name
+     is never split by a fixed time column */
+  .rp-li__t { display: none; }
+  .rp-li__tm { display: inline; }
+  .rp-sheetfoot { flex-wrap: nowrap; }
+  .rp-sheetfoot > .btn--ghost { flex: 1 1 auto; min-width: 0; min-height: 44px; justify-content: flex-start; white-space: normal; text-align: left; line-height: 1.3; }
+  .rp-dlbtn.is-icon { flex: none; width: 44px; padding: 0; justify-content: center; }
+  .rp-dlbtn.is-icon .rp-dlbtn__t { display: none; }
   .rp-speed__row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .rp-cols { height: 150px; gap: 2px; }
   .rp-colx { gap: 2px; }
@@ -419,6 +577,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   .rp-money--one { grid-template-columns: minmax(0, 1fr); }
   .rp-mfig b { font-size: 20px; }
   .rp-crs__end { white-space: normal; }
+  .rp-crs__end.rp-inl { justify-content: flex-start; }
   .rp-fold > summary { min-height: 64px; }
   .rp-li__t { font-size: 13px; }
   .rp-opt { min-height: 52px; font-size: 15px; }
@@ -427,6 +586,36 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   .rp-line { font-size: 14px; }
   .rp-line .btn { min-height: 44px; }
   .rp-colbtnfix { min-height: 44px; }
+}
+/* a touch screen in the laptop/tablet layout (a tablet, or a phone with Chrome "Desktop site", ~980 px): the page's own small
+   figures, words and (i)s get 44 px hit areas the same way as on the phone (markHits tags the expanders for the check tools) */
+@media (min-width: 768px) and (pointer: coarse) {
+  .rp-a, .rp-n, .rp-seg { position: relative; }
+  .rp-a::before, .rp-n::before, .rp-seg::before { content: ''; position: absolute; top: calc(50% - 22px); bottom: calc(50% - 22px); left: min(0px, calc(50% - 22px)); right: min(0px, calc(50% - 22px)); }
+  /* tile labels and names get real 44 px boxes (an expander there would cover the figure right under the label) */
+  .rp-lbl, .rp-name, .rp-rowname { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+  .rp-i { width: 44px; height: 44px; }
+  button.rp-big { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; }
+  .rp-pchip { min-height: 44px; }
+  a.rp-golink, a.rp-crsname, .rp-cg__r .rp-a, .rp-foot .rp-a { display: inline-flex; align-items: center; min-height: 44px; }
+  .rp-n.rp-att__n, .rp-z.rp-att__n, .rp-plain.rp-att__n { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; }
+  /* the page's own date chips, filter pills, switches, tabs and small buttons (shared classes, 32-36 px tall above 768 px):
+     44 px on a touch screen; see the shared proposal for doing this once for every page */
+  #rp .chip, #rp .pill, #rp .seg > *, #rp .btn--sm, .rp-ls__chips .chip { min-height: 44px; }
+  /* links that share a line with other links get real 44 px boxes in a wrapping row (no expander over the next line) */
+  .rp-tile__sub, .rp-cq__words, .rp-inl { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 0; }
+  .rp-tile__sub .rp-a, .rp-cq__words .rp-a, .rp-inl .rp-a, .rp-inl .rp-n { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+  .rp-tile__sub .rp-a::before, .rp-cq__words .rp-a::before, .rp-inl .rp-a::before, .rp-inl .rp-n::before { content: none; }
+}
+/* narrow phones (Samsung screen zoom, ~300-359) */
+@media (max-width: 359.98px) {
+  /* a two-to-four-way switch ("View by", "Work by person view") keeps every choice in sight instead of scrolling
+     sideways: tighter sides, and a two-word choice may take a second line inside its own button */
+  #rp .seg.seg--sm { overflow: visible; }
+  #rp .seg.seg--sm > * { flex: 1 1 auto; min-width: 44px; padding: 4px 6px; font-size: 13px; white-space: normal; line-height: 1.2; text-align: center; }
+  /* the five report tabs become a sideways strip (each keeps 12 px inside its pill; the next tab peeks at the edge and the
+     chosen one is scrolled into view; 10 px inside each pill), instead of squeezing every word to the pill's edge */
+  .rp-tabs > [role='tab'] { flex: none; min-width: max-content; padding: 0 10px; font-size: 13.5px; }
 }
 </style>
 </head>
@@ -612,7 +801,8 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     if (d === 0) return '<span class="rp-chg" title="' + esc(title) + '">same</span>';
     var tone = g === 0 ? '' : ((d > 0) === (g > 0) ? ' rp-chg--good' : ' rp-chg--bad');
     var txt = (d > 0 ? '▲ ' : '▼ ') + (prev >= 10 ? num(Math.abs(d)) + ' · ' + Math.round(Math.abs(d) / prev * 100) + '%' : num(prev) + ' → ' + num(cur));
-    return '<span class="rp-chg' + tone + '" title="' + esc(title) + '"><span class="sr-only">Change ' + esc(P.words) + ': </span>' + txt + '</span>';
+    /* the screen-reader words sit beside the chip, not in it, so the chip's box holds only what it shows */
+    return '<span class="sr-only">Change ' + esc(P.words) + ': ' + txt + '</span><span class="rp-chg' + tone + '" title="' + esc(title) + '" aria-hidden="true">' + txt + '</span>';
   }
   function signed(d) { return d === 0 ? 'same' : (d > 0 ? '+' : '−') + num(Math.abs(d)); }
 
@@ -623,13 +813,60 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     if (!n) return cls === 'rp-big' ? '<span class="rp-big rp-big--z">0</span>' : '<span class="rp-z">0</span>';
     return '<button class="' + (cls || 'rp-n') + '" type="button" data-l="' + L(spec) + '" aria-label="' + esc(num(n) + ' ' + (spec.label || '') + ': open the list') + '">' + num(n) + '</button>';
   }
+  /* rows of figures instead of a wide table: on a phone, and on a tablet / "Desktop site" below 980 px, where a table of
+     seven to twelve columns would scroll sideways with columns cut off (Work by person, View by) */
+  var NARROW_W = 980;
+  function narrow() { return H.isPhone() || window.innerWidth < NARROW_W; }
+  /* phone bars: one button per bar that opens its parts (touch screens in the laptop layout too: a bar's small parts
+     side by side are too small to tap one by one) */
+  function touchBars() { return H.isPhone() || COARSE.matches; }
+  /* a figure box: the whole box is the button to its list (a figure with no list, or 0, is plain) */
+  function figBox(label, n, spec) {
+    var shown = typeof n === 'number' ? num(n) : n;
+    if (spec && typeof n === 'number' && n) return '<button class="rp-pc" type="button" data-l="' + L(spec) + '" aria-label="' + esc(label + ': ' + shown + '. Open the list') + '"><span>' + esc(label) + '</span><b>' + shown + '</b>' + ic('chevron-right', 'rp-pc__go') + '</button>';
+    return '<div class="rp-pc"><span>' + esc(label) + '</span><b' + (n === 0 || n === '—' ? ' class="rp-mfig--none"' : '') + '>' + esc(String(shown)) + '</b></div>';
+  }
+  /* a row that opens a sheet with every figure (RS holds what each row's sheet shows; reset on every draw) */
+  var RS = [];
+  function rowBtn(entry, nameHtml, subHtml, lineHtml, aria, extra) {
+    var i = RS.push(entry) - 1;
+    return '<button class="rp-prow2" type="button" data-act="rsheet" data-i="' + i + '" aria-label="' + esc(aria + '. Open every figure') + '"><span class="rp-prow2__m"><span class="rp-prow2__n">' + nameHtml + (subHtml ? ' <small>' + subHtml + '</small>' : '') + '</span>' + (extra || '') + '<span class="rp-prow2__f">' + lineHtml + '</span></span>' + ic('chevron-right', 'rp-li__go') + '</button>';
+  }
+  /* phone: a long list of rows shows its first few; the rest wait behind one "Show n more" line (it stays open across redraws) */
+  var MORE_OPEN = {};
+  function foldList(key, items, keep) {
+    if (!H.isPhone() || items.length <= keep + 1) return { rows: items.join(''), btn: '' };
+    var open = !!MORE_OPEN[key];
+    return {
+      rows: items.map(function (h, i) { return i < keep ? h : h.replace(/^<button /, '<button data-more="' + key + '"' + (open ? '' : ' hidden') + ' '); }).join(''),
+      btn: '<button class="btn btn--ghost rp-morebtn" type="button" data-act="morerows" data-k="' + key + '" data-n="' + (items.length - keep) + '" aria-expanded="' + open + '">' + (open ? 'Show fewer' : 'Show ' + (items.length - keep) + ' more') + ic('chevron-down', 'ic--sm') + '</button>'
+    };
+  }
+  function fig(n, w1, wn) { return '<span class="rp-nw"><b>' + num(n) + '</b> ' + (n === 1 ? w1 : (wn || w1 + 's')) + '</span>'; }
+  function dots(a) { return a.join('&nbsp;· '); }
+  function txt(html) { return String(html).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' '); }
+  /* the sheet a row opens: its figures (each one tap to its list), then any extra lines and buttons */
+  function figSheet(title, html, sub) {
+    var api = H.sheet({ title: title, sub: sub || '', body: '<div class="rp-figsheet">' + html + '</div>', id: 'rp-break' });
+    markHits(api.body);
+    api.body.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-l]');
+      if (b) { var sp = LS[+b.getAttribute('data-l')]; api.close(); setTimeout(function () { openList(sp); }, 280); return; }
+      var a = e.target.closest('[data-sact]'); if (!a) return;
+      var act = a.getAttribute('data-sact'), v = a.getAttribute('data-v');
+      if (act === 'platall') { api.close(); setTimeout(function () { S.platform = v; setAndRender('filter'); H.toast('Whole page filtered to ' + v); }, 280); }
+      else if (act === 'staffas') { api.close(); setTimeout(function () { S.staff = v; setAndRender('filter'); window.scrollTo({ top: 0, behavior: 'smooth' }); }, 280); }
+      else if (act === 'rule') { var k = a.getAttribute('data-k'); infoSheet(a, RULES[k].label, ruleHtml(k)); }
+    });
+    return api;
+  }
 
   /* ---------------------------------------------------------------- page head + bar */
   function headSub(R) {
     var bits = [rl(R)];
-    /* phone: the Compare words and the as-of time sit in the bar itself */
+    /* phone: the Compare words sit in the Filters sheet and each card's own line, not here */
     if (S.cmp === '1' && !H.isPhone()) bits.push(cmpWords(R));
-    if (!H.isPhone()) bits.push('as of ' + ASOF);
+    bits.push('as of ' + ASOF);
     doc.getElementById('rp-headsub').innerHTML = esc(bits.join(' · ')) + '<span class="rp-loadw" aria-live="polite"></span>';
   }
   /* the Stage pill (live reportService stageFilterExpr, data.js stageOptions): Lost is where a lead stops, so it is
@@ -654,30 +891,56 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     defs.push({ k: 'call', l: 'Call status', all: 'All', opts: D.lookups.callStatuses.map(function (c) { return { v: c, l: c }; }).concat([{ v: 'none', l: 'No status logged' }]) });
     return defs;
   }
-  function optLabel(def, v) { var o = def.opts.filter(function (x) { return x.v === v; })[0]; return o ? o.l : v; }
-  function pillsHtml() {
-    var defs = pillDefs(), set = 0;
-    /* phone: the set pills come first, so a set filter is never hidden past the strip's edge */
-    if (H.isPhone()) defs = defs.filter(function (d) { return S[d.k]; }).concat(defs.filter(function (d) { return !S[d.k]; }));
-    var h = defs.map(function (d) {
-      var v = S[d.k], on = !!v;
-      if (on) set++;
-      var val = on ? (d.chip ? d.chip + ' ' : '') + optLabel(d, v) : d.all;
-      if (d.k === 'acct' && on) val = optLabel(d, v).split(' · ')[0];
-      var name = d.name || d.l;
-      return '<button class="pill rp-pill' + (on ? ' is-set' : '') + '" type="button" data-act="pill" data-k="' + d.k + '" aria-haspopup="true" aria-expanded="false" aria-label="' + esc(name + ': ' + (on ? val + '. Change it, or tap the cross to clear' : (d.allLong || val))) + '">' + esc(d.l) + ' <b>' + esc(val) + '</b>' +
-        (on ? '<span class="rp-pillx" data-act="pillclear" data-k="' + d.k + '" aria-hidden="true">' + ic('close', 'ic--sm') + '</span>' : ic('chevron-down', 'ic--sm')) + '</button>';
-    }).join('');
+  /* a Staff value that is not a roster option (a team lead's own row, picked from Work by person) still shows the name */
+  function optLabel(def, v) { var o = def.opts.filter(function (x) { return x.v === v; })[0]; return o ? o.l : def.k === 'staff' ? (personName(v === 'none' ? 'none' : +v) || v) : v; }
+  /* laptop/tablet: the rarely used pills (after the first two) that are not set, when the bar folds them (LAY.fold) */
+  /* filters past the first two that are not set fold into one "More filters" pill: always on the phone (the pills wrap
+     there, so six of them would take three lines over the figures), and on laptop/tablet when row B would wrap.
+     A set filter is never folded: it always shows as its own pill with its value and a cross. */
+  function foldedDefs() {
+    if (!H.isPhone() && !LAY.fold) return [];
+    var rest = pillDefs().slice(H.isPhone() ? 2 : LAY.keep).filter(function (d) { return !S[d.k]; });
+    return rest.length >= 2 ? rest : [];
+  }
+  function pillHtml(d) {
+    var v = S[d.k], on = !!v;
+    var val = on ? (d.chip ? d.chip + ' ' : '') + optLabel(d, v) : d.all;
+    if (d.k === 'acct' && on) val = optLabel(d, v).split(' · ')[0];
+    var name = d.name || d.l;
+    return '<button class="pill rp-pill' + (on ? ' is-set' : '') + '" type="button" data-act="pill" data-k="' + d.k + '" aria-haspopup="true" aria-expanded="false" aria-label="' + esc(name + ': ' + (on ? val + '. Change it, or tap the cross to clear' : (d.allLong || val))) + '">' + esc(d.l) + ' <b>' + esc(val) + '</b>' +
+      (on ? '<span class="rp-pillx" data-act="pillclear" data-k="' + d.k + '" aria-hidden="true">' + ic('close', 'ic--sm') + '</span>' : ic('chevron-down', 'ic--sm')) + '</button>';
+  }
+  /* Clear all shows once two things are narrowed (a set pill, the page, or a month / own-dates window it also resets) */
+  function clearAllShown() {
+    var set = pillDefs().filter(function (d) { return S[d.k]; }).length;
     var windowCounts = (S.preset === 'month' || S.preset === 'lastmonth' || S.preset === 'custom') ? 1 : 0;
-    if (set + windowCounts + (S.fb_page ? 1 : 0) >= 2) h += '<button class="btn btn--ghost" type="button" data-act="clearall">Clear all</button>';
+    return set + windowCounts + (S.fb_page ? 1 : 0) >= 2;
+  }
+  var CLEAR_BTN = '<button class="btn btn--ghost" type="button" data-act="clearall">Clear all</button>';
+  function pillsHtml() {
+    var defs = pillDefs(), folded = foldedDefs();
+    if (folded.length) defs = defs.filter(function (d) { return !folded.some(function (x) { return x.k === d.k; }); });
+    var h = defs.map(pillHtml).join('');
+    if (folded.length) h += '<button class="pill rp-pill rp-more" type="button" data-act="morefilters" aria-haspopup="true" aria-expanded="false" aria-label="' + esc('More filters: ' + folded.map(function (d) { return d.l; }).join(', ')) + '">More filters' + ic('chevron-down', 'ic--sm') + '</button>';
+    if (clearAllShown()) h += CLEAR_BTN;
     return h;
+  }
+  /* phone: only the filters that are set, as removable pills under the Filters button (the page first) */
+  function filterCount() { return leadFilterCount() + (!SCOPED && S.staff !== '' ? 1 : 0); }
+  function setPillsHtml() {
+    var h = S.fb_page ? '<button class="pill rp-pill is-set" type="button" data-act="filters" aria-haspopup="dialog" aria-label="' + esc('Facebook page: ' + S.fb_page + '. Change it, or tap the cross to clear') + '">Page <b>' + esc(S.fb_page) + '</b><span class="rp-pillx" data-act="pillclear" data-k="fb_page" aria-hidden="true">' + ic('close', 'ic--sm') + '</span></button>' : '';
+    h += pillDefs().filter(function (d) { return S[d.k]; }).map(pillHtml).join('');
+    return h + (clearAllShown() ? CLEAR_BTN : '');
   }
   function dateLabel(R) { return R.from === R.to ? F.dayShort(R.from) + ' 2026' : F.dayShort(R.from) + ' – ' + F.dayShort(R.to) + ' 2026'; }
   function presetsHtml(R) {
     return PRESETS.map(function (p) { return '<button class="chip" type="button" data-act="preset" data-v="' + p.k + '" aria-pressed="' + (S.preset === p.k) + '">' + p.l + '</button>'; }).join('');
   }
+  /* laptop: the Compare words ("vs 28 Nov – 4 Dec till 4:10 PM") are already in the page subtitle, so the switch says only
+     Compare there (the words stay for screen readers); the phone has no subtitle line for them, so they stay on the switch */
   function cmpHtml(R) {
-    return '<span class="rp-cmp"><button class="rp-cmp__btn" type="button" role="switch" aria-checked="' + (S.cmp === '1') + '" data-act="cmp"><span class="rp-sw" aria-hidden="true"></span><span>Compare <small>' + esc(cmpWords(R)) + '</small></span></button>' +
+    var words = H.isPhone() ? ' <small>' + esc(cmpWords(R)) + '</small>' : '<span class="sr-only"> ' + esc(cmpWords(R)) + '</span>';
+    return '<span class="rp-cmp"><button class="rp-cmp__btn" type="button" role="switch" aria-checked="' + (S.cmp === '1') + '" data-act="cmp"><span class="rp-sw" aria-hidden="true"></span><span>Compare' + words + '</span></button>' +
       '<button class="rp-i" type="button" data-act="cmpinfo" aria-label="How Compare works">' + ic('info') + '</button></span>';
   }
   /* ALL | KARNAL | CHANDIGARH (live FbPageToggle): one tap each way and always on show; leads the pills on a laptop, a
@@ -691,20 +954,143 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   function barHtml(R) {
     var custom = S.preset === 'custom', dl = dateLabel(R);
     if (H.isPhone()) {
-      /* phone (spec §7 phone, flow 10): every preset on the page, 1 tap, in a 4 + 3 grid with Custom last; Compare with its
-         words under them; the page toggle; the pills scrolling sideways; then the as-of time with Refresh. Export sits in
-         the app bar. */
+      /* phone (§00k one row of filters; flows 10 and 12): line 1 is every preset, 1 tap each, in one sideways strip with
+         Custom last; line 2 is one Filters button saying what is set, which opens the Filters sheet (Compare, the page,
+         Staff and Platform 1 tap each, the rarer filters, the as-of time and Refresh). Set filters show under it as
+         removable pills. Export sits in the app bar. */
       var cl = custom ? (R.from === R.to ? F.dayShort(R.from) : F.dayShort(R.from) + ' – ' + F.dayShort(R.to)) : 'Custom dates';
-      return '<section class="card rp-bar" id="rp-bar" aria-label="Dates and filters">' +
-        '<div class="rp-pgrid7" role="group" aria-label="Dates">' + presetsHtml(R) + '<button class="chip rp-date' + (custom ? ' is-custom' : '') + '" type="button" data-act="date" aria-haspopup="dialog" aria-pressed="' + custom + '" aria-label="' + esc(custom ? 'Your own dates, ' + rl(R) + '. Change them' : 'Choose your own dates') + '">' + ic('calendar', 'ic--sm') + '<span>' + esc(cl) + '</span></button></div>' +
-        '<div class="rp-cmprow">' + cmpHtml(R) + '</div>' + pageToggleHtml() +
-        '<div class="rp-pills strip" role="group" aria-label="Filters">' + pillsHtml() + '</div>' +
-        '<p class="rp-asof">Figures as of <b>' + esc(ASOF) + '</b><button class="rp-i" type="button" data-act="pastday" aria-label="Why can a past day change?">' + ic('info') + '</button><span class="rp-grow"></span><button class="btn btn--sm btn--soft" type="button" data-ptr-refresh>' + ic('refresh', 'ic--sm') + 'Refresh</button></p></section>';
+      var n = filterCount(), sum = [staffLabel()].concat(S.cmp === '1' ? [] : ['Compare off']).join(' · ');  /* a set page shows as its own pill below */
+      return '<section class="card card--glass rp-bar" id="rp-bar" aria-label="Dates and filters">' +
+        '<div class="strip rp-dstrip" role="group" aria-label="Dates">' + presetsHtml(R) + '<button class="chip rp-date' + (custom ? ' is-custom' : '') + '" type="button" data-act="date" aria-haspopup="dialog" aria-pressed="' + custom + '" aria-label="' + esc(custom ? 'Your own dates, ' + rl(R) + '. Change them' : 'Choose your own dates') + '">' + ic('calendar', 'ic--sm') + '<span>' + esc(cl) + '</span></button></div>' +
+        '<button class="rp-fbtn" type="button" data-act="filters" aria-haspopup="dialog" title="' + esc('Filters · ' + sum) + '" aria-label="' + esc('Filters: ' + sum + (n ? ', ' + pl(n, 'filter') + ' set' : ', none set') + '. Open the filters') + '">' + ic('filter', 'ic--sm') +
+        '<span class="rp-fbtn__t"><b>Filters</b> · ' + esc(sum) + '</span>' + (n ? '<span class="rp-fbtn__n" aria-hidden="true">' + n + '</span>' : '') + ic('chevron-right', 'ic--sm') + '</button>' +
+        (n ? '<div class="strip rp-setstrip" role="group" aria-label="Filters set">' + setPillsHtml() + '</div>' : '') + '</section>';
     }
-    var presets = presetsHtml(R) + '<button class="chip rp-date' + (custom ? ' is-custom' : '') + '" type="button" data-act="date" aria-label="Dates ' + esc(dl) + '. Choose your own dates">' + ic('calendar', 'ic--sm') + '<span>' + esc(dl) + '</span></button>';
-    return '<section class="card rp-bar" id="rp-bar" aria-label="Dates and filters">' +
-      '<div class="rp-bar__row rp-bar__row--a"><div class="rp-presets" role="group" aria-label="Dates">' + presets + '</div>' + cmpHtml(R) + '</div>' +
-      '<div class="rp-bar__row rp-bar__row--b">' + pageToggleHtml() + '<div class="rp-pills" role="group" aria-label="Filters">' + pillsHtml() + '</div></div></section>';
+    /* the date chip names the range only when it is your own; a preset's range is the page subtitle's first words */
+    var presets = presetsHtml(R) + '<button class="chip rp-date' + (custom ? ' is-custom' : '') + '" type="button" data-act="date" aria-haspopup="dialog" aria-pressed="' + custom + '" aria-label="' + esc(custom ? 'Your own dates, ' + dl + '. Change them' : 'Choose your own dates') + '">' + ic('calendar', 'ic--sm') + '<span>' + esc(custom ? dl : 'Custom dates') + '</span></button>';
+    var cmp = cmpHtml(R);
+    return '<section class="card card--glass rp-bar" id="rp-bar" aria-label="Dates and filters">' +
+      '<div class="rp-bar__row rp-bar__row--a"><div class="rp-presets" role="group" aria-label="Dates">' + presets + '</div>' + (LAY.cmpB ? '' : cmp) + '</div>' +
+      '<div class="rp-bar__row rp-bar__row--b" role="group" aria-label="Filters">' + pageToggleHtml() + '<div class="rp-pills">' + pillsHtml() + '</div>' + (LAY.cmpB ? cmp : '') + '</div></section>';
+  }
+  /* laptop/tablet bar fit: two rows where they can be. Row A: the dates, then Compare; row B: the page toggle, then the
+     pills. When the pills would wrap, the rarely used unset ones fold behind one "More filters" pill (a set filter always
+     stays out, with its cross); when the dates fit a row but Compare would drop under them alone, Compare moves to the end
+     of row B, if it fits there. Measured after each draw, so it follows the role's pills and the text size. */
+  var LAY = { fold: false, cmpB: false, keep: 2 };
+  function rowWraps(sel) {
+    var tops = [].slice.call(doc.querySelectorAll(sel)).filter(function (e) { return e.offsetParent !== null; }).map(function (e) { return e.getBoundingClientRect().top; });
+    return tops.length > 1 && Math.max.apply(null, tops) - Math.min.apply(null, tops) > 4;
+  }
+  function redrawBar() {
+    var b = doc.getElementById('rp-bar'); if (!b || !LAST_R) return;
+    var tmp = doc.createElement('div'); tmp.innerHTML = barHtml(LAST_R);
+    var nb = tmp.firstChild; b.parentNode.replaceChild(nb, b); H.hydrate(nb); observeBar();
+  }
+  function fitBar() {
+    if (H.isPhone() || !doc.getElementById('rp-bar')) return;
+    var A = '.rp-bar__row--a .rp-presets > *, .rp-bar__row--a > .rp-cmp', A0 = '.rp-bar__row--a .rp-presets > *';
+    var B = '.rp-bar__row--b > .rp-page, .rp-bar__row--b .rp-pills > *, .rp-bar__row--b > .rp-cmp';
+    if (rowWraps(B)) { LAY.fold = true; redrawBar(); }
+    if (rowWraps(A) && !rowWraps(A0)) {
+      /* Compare would sit alone on its own row (about 980 px, "Desktop site" on a phone): try it at the end of row B, also with
+         one more unset pill folded, and keep whichever bar is shortest */
+      var hOf = function () { return doc.getElementById('rp-bar').getBoundingClientRect().height; };
+      var best = { cmpB: false, keep: 2, h: hOf() };
+      [[true, 2], [true, 1]].forEach(function (t) {
+        if (t[1] === 1 && !LAY.fold) return;
+        LAY.cmpB = t[0]; LAY.keep = t[1]; redrawBar();
+        var h = hOf(); if (h < best.h - 4) best = { cmpB: t[0], keep: t[1], h: h };
+      });
+      if (LAY.cmpB !== best.cmpB || LAY.keep !== best.keep) { LAY.cmpB = best.cmpB; LAY.keep = best.keep; redrawBar(); }
+    }
+    var c = doc.querySelector('#rp-bar .rp-cmp'), ct = c ? c.getBoundingClientRect().top : 0;
+    if (c && ![].slice.call(c.parentNode.querySelectorAll('.rp-presets > *, .rp-page, .rp-pills > *')).some(function (e) { return Math.abs(e.getBoundingClientRect().top - ct) < 8; })) c.classList.add('is-alone');
+  }
+  var FIT_T = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(FIT_T);
+    FIT_T = setTimeout(function () {
+      /* crossing 980 px swaps the wide tables and their rows of figures */
+      if (LAST_NARROW !== null && narrow() !== LAST_NARROW) { closePop(); rerender(); return; }
+      if (H.isPhone()) return; LAY.fold = false; LAY.cmpB = false; LAY.keep = 2; redrawBar(); fitBar();
+    }, 150);
+  });
+  /* "More filters": the folded pills as rows with their value; a row opens that filter's choices in the same place */
+  function openMore(anchor) {
+    var defs = foldedDefs(); if (!defs.length) return;
+    chooser(anchor, 'More filters', '<div role="menu">' + defs.map(function (d) {
+      return '<button class="rp-opt" type="button" role="menuitem" data-morek="' + d.k + '" aria-haspopup="true"><span class="rp-grow">' + esc(d.l) + '<small>' + esc(d.all) + '</small></span>' + ic('chevron-right', 'rp-opt__go') + '</button>';
+    }).join('') + '</div>', function (root, close) {
+      /* laptop: that filter's own popover replaces this one. Phone: the same sheet steps into that filter's choices (one
+         sheet, one Back entry: closing this sheet and opening another at once races the two history steps and can leave
+         the page on Back) */
+      root.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-morek]');
+        if (b && !H.isPhone()) { closePop(); openPill(anchor, b.getAttribute('data-morek')); return; }
+        if (b) {
+          var k = b.getAttribute('data-morek'), def = pillDefs().filter(function (d) { return d.k === k; })[0]; if (!def) return;
+          var sh = root.closest('.sheet-panel'), t = sh && sh.querySelector('.sheet-title, .sheet-head h2, h2');
+          if (t) t.textContent = def.l;
+          root.innerHTML = optsHtml(def); root.setAttribute('data-morestep', k);
+          var first = root.querySelector('[data-optsearch], [data-optv]'); if (first) first.focus();
+          return;
+        }
+        var o = e.target.closest('[data-optv]'), step = root.getAttribute('data-morestep');
+        if (o && step) { S[step] = o.getAttribute('data-optv'); close(); setAndRender('filter'); }
+      });
+      root.addEventListener('input', function (e) {
+        var s = e.target.closest('[data-optsearch]'); if (!s) return; var q = s.value.trim().toLowerCase();
+        root.querySelectorAll('[data-optv]').forEach(function (b) { b.hidden = q && b.textContent.toLowerCase().indexOf(q) < 0; });
+      });
+    });
+  }
+  /* phone Filters sheet: Compare, the Facebook page, Staff and Platform as chips (flow 12: the Filters button, then 1 tap),
+     the rarer filters one line each (a line opens its choices in place), then the as-of time with Refresh. Every tap
+     applies at once: the page behind redraws and the sheet shows the new choice; "Show figures" closes it. */
+  function openFilters() {
+    var openK = '';
+    var api = H.sheet({ title: 'Filters', sub: 'The figures change as you tap', body: '<div class="rp-fs"></div>', id: 'rp-filters',
+      footer: '<div class="rp-sheetfoot rp-fsfoot"><button class="btn btn--ghost" type="button" data-fs="clear">Clear all</button><button class="btn btn--black" type="button" data-fs="done">Show figures</button></div>' });
+    var host = api.body.querySelector('.rp-fs'), clr = api.panel.querySelector('[data-fs="clear"]');
+    var chipsOf = function (d) {
+      var all = [{ v: '', l: d.all }].concat(d.opts);
+      return '<div class="chips" role="group" aria-label="' + esc(d.l) + '">' + all.map(function (o) { return '<button class="chip" type="button" data-fs="opt" data-k="' + d.k + '" data-v="' + esc(o.v) + '" aria-pressed="' + (S[d.k] === o.v) + '">' + esc(o.l) + '</button>'; }).join('') + '</div>';
+    };
+    var paint = function (focusSel) {
+      var R = rangeR(), defs = pillDefs(), y = api.body.scrollTop;
+      var top = defs.filter(function (d) { return d.k === 'staff' || d.k === 'platform'; }), rest = defs.filter(function (d) { return d.k !== 'staff' && d.k !== 'platform'; });
+      var h = '<div class="rp-cmprow"><span class="rp-cmp"><button class="rp-cmp__btn" type="button" role="switch" aria-checked="' + (S.cmp === '1') + '" data-fs="cmp"><span class="rp-sw" aria-hidden="true"></span><span>Compare <small>' + esc(cmpWords(R)) + '</small></span></button>' +
+        '<button class="rp-i" type="button" data-fs="cmpinfo" aria-label="How Compare works">' + ic('info') + '</button></span></div>';
+      h += '<section class="rp-fs__sec" aria-labelledby="rp-fs-page"><h3 class="rp-fs__h" id="rp-fs-page">Facebook page</h3><div class="seg seg--block rp-page" role="group" aria-labelledby="rp-fs-page">' +
+        [['', 'All'], ['Karnal', 'Karnal'], ['Chandigarh', 'Chandigarh']].map(function (o) { return '<button type="button" data-fs="page" data-v="' + o[0] + '" aria-pressed="' + (S.fb_page === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></section>';
+      top.forEach(function (d) { h += '<section class="rp-fs__sec" aria-labelledby="rp-fs-' + d.k + '"><h3 class="rp-fs__h" id="rp-fs-' + d.k + '">' + esc(d.l) + '</h3>' + chipsOf(d) + '</section>'; });
+      h += '<section class="rp-fs__sec" aria-labelledby="rp-fs-more"><h3 class="rp-fs__h" id="rp-fs-more">More filters</h3><div class="rp-fs__more">' + rest.map(function (d) {
+        var on = openK === d.k, val = S[d.k] ? optLabel(d, S[d.k]) : d.all;
+        return '<button class="rp-fs__row" type="button" data-fs="more" data-k="' + d.k + '" aria-expanded="' + on + '"' + (on ? ' aria-controls="rp-fs-o-' + d.k + '"' : '') + '><span class="rp-grow">' + esc(d.l) + '<small>' + esc(val) + '</small></span>' + ic('chevron-down', 'ic--sm') + '</button>' +
+          (on ? '<div class="rp-fs__opts" id="rp-fs-o-' + d.k + '">' + chipsOf(d) + '</div>' : '');
+      }).join('') + '</div></section>';
+      h += '<p class="rp-asof"><span>As of <b>' + esc(ASOF) + '</b></span><button class="rp-i" type="button" data-fs="pastday" aria-label="Why can a past day change?">' + ic('info') + '</button><span class="rp-grow"></span><button class="btn btn--sm btn--soft" type="button" data-ptr-refresh>' + ic('refresh', 'ic--sm') + 'Refresh</button></p>';
+      host.innerHTML = h;
+      clr.hidden = !(filterCount() || S.preset === 'month' || S.preset === 'lastmonth' || S.preset === 'custom');
+      api.body.scrollTop = y;
+      var f = focusSel && host.querySelector(focusSel); if (f) f.focus({ preventScroll: true });
+    };
+    var apply = function (focusSel) { saveState(); rerender(); paint(focusSel); };
+    paint();
+    api.panel.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-fs]'); if (!t) return;
+      var a = t.getAttribute('data-fs'), k = t.getAttribute('data-k'), v = t.getAttribute('data-v');
+      var sel = '[data-fs="' + a + '"]' + (k ? '[data-k="' + k + '"]' : '') + (v != null ? '[data-v="' + v.replace(/"/g, '\\"') + '"]' : '');
+      if (a === 'done') api.close();
+      else if (a === 'clear') { ['staff', 'platform', 'fb_page', 'acct', 'stage', 'outcome', 'call'].forEach(function (x) { S[x] = ''; }); if (S.preset === 'month' || S.preset === 'lastmonth' || S.preset === 'custom') { S.preset = '7d'; S.from = S.to = ''; } openK = ''; apply('[data-fs="cmp"]'); }
+      else if (a === 'cmp') { S.cmp = S.cmp === '1' ? '0' : '1'; apply(sel); }
+      else if (a === 'page') { if (S.fb_page !== v) { S.fb_page = v; apply(sel); } }
+      else if (a === 'opt') { if (S[k] !== v) { S[k] = v; apply(sel); } }
+      else if (a === 'more') { openK = openK === k ? '' : k; paint(sel); }
+      else if (a === 'cmpinfo') infoSheet(t, 'Compare', CMP_LINES.map(function (x) { return '<p class="rp-rule"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></p>'; }).join(''));
+      else if (a === 'pastday') pastDay(t);
+    });
   }
   /* laptop: Refresh and "why can a past day change" beside Export in the page head (the as-of time is in the subtitle) */
   function headTools() {
@@ -713,7 +1099,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     if (ex) ex.hidden = STATE === 'empty';
     if (!doc.getElementById('rp-refresh')) {
       var span = doc.createElement('span'); span.className = 'rp-headtools';
-      span.innerHTML = '<button class="btn btn--ghost" type="button" id="rp-refresh" data-ptr-refresh>' + ic('refresh', 'ic--sm') + 'Refresh</button>' +
+      span.innerHTML = '<button class="btn btn--ghost" type="button" id="rp-refresh" data-ptr-refresh aria-label="Refresh">' + ic('refresh', 'ic--sm') + '<span class="rp-reflbl">Refresh</span></button>' +
         '<button class="rp-i" type="button" data-act="pastday" aria-label="Why can a past day change?">' + ic('info') + '</button>';
       t.insertBefore(span, t.firstChild);
     }
@@ -763,10 +1149,11 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     }
     return out.length ? '<div class="rp-lines">' + out.join('') + '</div>' : '';
   }
-  function line(kind, html, btn) { return '<p class="rp-line' + (kind === 'warn' ? ' rp-line--warn' : '') + '">' + ic(kind === 'warn' ? 'alert' : 'info') + '<span>' + html + '</span>' + (btn || '') + '</p>'; }
+  function line(kind, html, btn) { return '<p class="rp-line on-surface' + (kind === 'warn' ? ' rp-line--warn' : '') + '">' + ic(kind === 'warn' ? 'alert' : 'info') + '<span>' + html + '</span>' + (btn || '') + '</p>'; }
   function tabsHtml(R) {
-    var ctx = labelPreset(R) + ' · ' + (S.cmp === '1' ? cmpWords(R) + ' · ' : '') + staffLabel() + ' · ' + (leadFilterCount() ? pl(leadFilterCount(), 'filter') : 'no filters');
-    return '<div class="rp-tabsent" id="rp-tabsent" aria-hidden="true"></div><div class="rp-tabsbar" id="rp-tabsbar"><div class="seg rp-tabs" role="tablist" aria-label="Report tabs">' + TABS.map(function (t) {
+    /* the words that matter while scrolling: the dates, who, and how many filters (Compare is in every card's own line) */
+    var ctx = labelPreset(R) + ' · ' + staffLabel() + ' · ' + (leadFilterCount() ? pl(leadFilterCount(), 'filter') : 'no filters');
+    return '<div class="rp-tabsent" id="rp-tabsent" aria-hidden="true"></div><div class="rp-tabsbar glass-bar glass-bar--rest" id="rp-tabsbar"><div class="seg rp-tabs" role="tablist" aria-label="Report tabs">' + TABS.map(function (t) {
       return '<button type="button" role="tab" id="rp-tab-' + t.k + '" aria-controls="rp-panel" aria-selected="' + (TAB === t.k) + '" tabindex="' + (TAB === t.k ? 0 : -1) + '" data-act="tab" data-v="' + t.k + '">' + t.l + '</button>';
     }).join('') + '</div><div class="rp-ctx" id="rp-ctx" hidden><span>' + esc(ctx) + '</span><button class="btn btn--sm btn--soft" type="button" data-act="ctxchange">Change</button></div></div>';
   }
@@ -778,7 +1165,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var max = Math.max.apply(null, vals.concat([1])), w = 100, h = 26, n = vals.length;
     var pts = vals.map(function (v, i) { return [(i / (n - 1)) * w, h - 2 - (v / max) * (h - 5)]; });
     var d = 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' L');
-    return '<svg class="rp-spark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path class="rp-spark__a" d="' + d + ' L100 26 L0 26Z"/><path d="' + d + '"/></svg>';
+    return '<svg class="rp-spark spark" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path class="rp-spark__a" d="' + d + ' L100 26 L0 26Z"/><path d="' + d + '"/></svg>';
   }
   function ruleBtn(key, label, extra) { return '<button class="rp-lbl" type="button" title="' + esc(label) + '" data-act="rule" data-k="' + key + '"' + (extra ? ' data-x="' + esc(extra) + '"' : '') + ' aria-label="' + esc(label) + ': how it is counted">' + esc(label) + '</button>'; }
   function overviewHtml(R, f) {
@@ -787,25 +1174,24 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var sp = function (fn) { return days ? spark(days.map(function (d) { return fn(d.t); })) : ''; };
     var cleared = T.cleared, open = T.stillOpen, other = T.other;
     var defs = [
-      { k: 'leads', rule: 'leads', l: 'Leads', n: T.leads, p: TP && TP.leads, c: 'var(--brand)', s: sp(function (t) { return t.leads; }), list: { kind: 'leads', label: 'Leads' } },
-      { k: 'calls', rule: 'calls', l: 'Calls', n: T.calls, p: TP && TP.calls, c: 'var(--brand)', s: sp(function (t) { return t.calls; }), list: { kind: 'calls', label: 'Calls' },
+      { k: 'leads', rule: 'leads', l: 'Leads', n: T.leads, p: TP && TP.leads, c: 'var(--brand)', t: 'leads', s: sp(function (t) { return t.leads; }), list: { kind: 'leads', label: 'Leads' } },
+      { k: 'calls', rule: 'calls', l: 'Calls', n: T.calls, p: TP && TP.calls, c: 'var(--teal-700)', t: 'calls', s: sp(function (t) { return t.calls; }), list: { kind: 'calls', label: 'Calls' },
         sub: T.connected ? '<button class="rp-a" type="button" data-l="' + L({ kind: 'connected', label: 'Connected calls' }) + '">' + num(T.connected) + ' connected</button>' : '0 connected' },
       { k: 'fuDone', rule: 'fuDone', l: 'Follow-ups done', n: T.fuDone, p: TP && TP.fuDone, c: 'var(--brand)', s: sp(function (t) { return t.fuDone; }), list: { kind: 'fuDone', label: 'Follow-ups done' } },
       { k: 'fuSet', rule: 'fuSet', l: 'Follow-ups set', n: T.fuSet, p: TP && TP.fuSet, c: 'var(--brand)', s: sp(function (t) { return t.fuSet; }), list: { kind: 'fuSet', label: 'Follow-ups set' } },
-      { k: 'fuDue', rule: 'fuDue', l: 'Follow-ups due', n: T.fuDue, p: TP && TP.fuDue, c: 'var(--brand)', s: sp(function (t) { return t.fuDue; }), list: { kind: 'fuDue', label: 'Follow-ups due' },
-        sub: T.fuDue ? 'of these, ' + subLink(cleared, 'done', { kind: 'fuDue', label: 'Follow-ups due · done', part: 'done' }) + ' · ' + subLink(open, 'open', { kind: 'fuDue', label: 'Follow-ups due · open', part: 'open' }) + ' · ' + subLink(other, 'other', { kind: 'fuDue', label: 'Follow-ups due · other', part: 'other' }) : '' },
-      { k: 'lost', rule: 'lost', l: 'Lost', n: T.lost, p: TP && TP.lost, c: 'var(--bad)', s: sp(function (t) { return t.lost; }), list: { kind: 'lost', label: 'Lost' } },
-      { k: 'admissions', rule: 'admissions', l: 'Admissions', n: T.admissions, p: TP && TP.admissions, c: 'var(--good)', s: sp(function (t) { return t.admissions; }), list: { kind: 'admissions', label: 'Admissions' } }
+      { k: 'fuDue', rule: 'fuDue', l: 'Follow-ups due', n: T.fuDue, p: TP && TP.fuDue, c: 'var(--amber-700)', t: 'due', s: sp(function (t) { return t.fuDue; }), list: { kind: 'fuDue', label: 'Follow-ups due' },
+        sub: T.fuDue ? '<span class="rp-u">of these,</span> ' + unit(subLink(cleared, 'done', { kind: 'fuDue', label: 'Follow-ups due · done', part: 'done' }), true) + ' ' + unit(subLink(open, 'open', { kind: 'fuDue', label: 'Follow-ups due · open', part: 'open' }), true) + ' ' + unit(subLink(other, 'other', { kind: 'fuDue', label: 'Follow-ups due · other', part: 'other' })) : '' },
+      { k: 'lost', rule: 'lost', l: 'Lost', n: T.lost, p: TP && TP.lost, c: 'var(--bad)', t: 'lost', s: sp(function (t) { return t.lost; }), list: { kind: 'lost', label: 'Lost' } },
+      { k: 'admissions', rule: 'admissions', l: 'Admissions', n: T.admissions, p: TP && TP.admissions, c: 'var(--good)', t: 'admissions', s: sp(function (t) { return t.admissions; }), list: { kind: 'admissions', label: 'Admissions' } }
     ];
     var tilesH = defs.map(function (d) {
-      return '<div class="rp-tile" style="--rule:' + d.c + '"><div class="rp-tile__l">' + ruleBtn(d.rule, d.l) + '</div>' +
+      return '<div class="rp-tile' + (d.t ? ' tone--' + d.t : '') + (d.k === 'fuDue' ? ' rp-tile--wide' : '') + '" style="--rule:' + d.c + '"><div class="rp-tile__l">' + ruleBtn(d.rule, d.l) + '</div>' +
         '<div class="rp-tile__n">' + nb(d.n, d.list, 'rp-big') + (TP ? chg(d.n, d.p, d.k, P) : '') + '</div>' +
         (d.sub ? '<div class="rp-tile__sub">' + d.sub + '</div>' : '') + d.s + '</div>';
     }).join('');
     var lad = LADDER.map(function (s) {
       var n = T.reached[s.name], p = TP ? TP.reached[s.name] : null;
-      return '<div class="rp-tile"><div class="rp-tile__l">' + ruleBtn('reached', s.tile, s.tile) + '</div><div class="rp-tile__n">' + nb(n, { kind: 'reached:' + s.name, label: s.tile }, 'rp-big') + (TP ? chg(n, p, 'reached', P) : '') + '</div>' +
-        sp(function (t) { return t.reached[s.name]; }) + '</div>';
+      return '<div class="rp-tile"><div class="rp-tile__l">' + ruleBtn('reached', s.tile, s.tile) + '</div><div class="rp-tile__n">' + nb(n, { kind: 'reached:' + s.name, label: s.tile }, 'rp-big') + (TP ? chg(n, p, 'reached', P) : '') + '</div></div>';
     }).join('');
     var scope = '';
     if (!SCOPED && S.staff !== '') scope = '<p class="rp-scope">' + ic('user', 'ic--sm') + '<span>Only ' + esc(staffLabel()) + '’s own work' + (leadFilterCount() ? ', among the filtered leads' : '') + '.</span><button class="btn btn--sm" type="button" data-act="showall">Show everyone</button></p>';
@@ -822,6 +1208,13 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       '<div class="rp-tiles">' + tilesH + '</div>' +
       '<div class="rp-stagehead"><h3 class="rp-h3">Reached for the first time</h3><button class="rp-i" type="button" data-act="rule" data-k="reached" aria-label="Reached for the first time: how it is counted">' + ic('info') + '</button><small>A lead that jumps ahead counts the stages it skipped.</small></div>' +
       '<div class="rp-ladder">' + lad + '</div>' + scope + '</section>';
+  }
+  /* a part of a wrapping line of links: the separator trails its part, so a wrapped line never starts with "·" */
+  function unit(html, sep) { return '<span class="rp-u">' + html + (sep ? ' <span aria-hidden="true">·</span>' : '') + '</span>'; }
+  function nbw(n, w1, wn, spec) {
+    var w = n === 1 ? w1 : wn;
+    if (!n) return '<span class="rp-z">0 ' + w + '</span>';
+    return '<button class="rp-n rp-n--w" type="button" data-l="' + L(spec) + '" aria-label="' + esc(num(n) + ' ' + (spec.label || '') + ': open the list') + '">' + num(n) + ' <span>' + w + '</span></button>';
   }
   function subLink(n, word, spec) { return n ? '<button class="rp-a" type="button" data-l="' + L(spec) + '">' + num(n) + ' ' + word + '</button>' : '0 ' + word; }
 
@@ -851,9 +1244,12 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var pv = function (r) { if (!prev) return null; return prev.filter(function (x) { return x.userId === r.userId; })[0] || null; };
     var whose = V.wbp === 'work' ? 'Calls, Connected, Not connected and Follow-ups set: by whoever did them · Follow-ups done and due: on the follow-up’s person' : 'Stages: the first time a lead reached each one, by whoever moved it · Lost and Admissions: on the lead’s owner';
     var subText = whose + (prev ? ' · change ' + cmpWords(R) : '') + ' · tap a number for its list, a name to see the page as that person';
-    head += '<p class="rp-sub rp-sub--lap">' + esc(subText) + '</p></div><div class="rp-head__a">' +
+    var rowsView = narrow();
+    /* rows (phone, tablet): what the figures count sits behind an (i) at the end of the title; the table: a line under it */
+    if (rowsView) head = head.replace('<h2 class="rp-h2">Work by person</h2>', '<div class="rp-ttl"><h2 class="rp-h2">Work by person</h2><button class="rp-i" type="button" data-act="wbpinfo" aria-label="Work by person: what the figures count">' + ic('info') + '</button></div>');
+    head += (rowsView ? '' : '<p class="rp-sub">' + esc(subText) + '</p>') + '</div><div class="rp-head__a">' +
       segH('wbp', V.wbp, [['work', 'Calls &amp; follow-ups'], ['stages', 'Stages &amp; results']], 'Work by person view') +
-      (H.isPhone() ? '<button class="rp-i" type="button" data-act="wbpinfo" aria-label="Work by person: what the figures count">' + ic('info') + '</button>' : '<button class="btn btn--icon btn--ghost" type="button" data-act="dens" data-k="dens" aria-label="Row spacing" data-tip="Row spacing">' + ic('list') + '</button>') + '</div></div>';
+      (rowsView ? '' : '<button class="btn btn--icon btn--ghost" type="button" data-act="dens" data-k="dens" aria-label="Row spacing" data-tip="Row spacing">' + ic('list') + '</button>') + '</div></div>';
     WBP.info = subText.replace(' · tap a number for its list, a name to see the page as that person', '');
     if (!rows.length) return '<section class="card">' + head + emptyBox('Nobody is on the roster for these dates.') + '</section>';
     var maxCalls = Math.max.apply(null, rows.map(function (r) { return r.calls; }).concat([1]));
@@ -881,20 +1277,21 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
         .concat([{ h: 'Lost', f: function (r, p) { return cell(r, 'lost', 'Lost', r.lost, p && p.lost); } }, { h: 'Admissions', f: function (r, p) { return cell(r, 'admissions', 'Admissions', r.admissions, p && p.admissions); } }]);
     }
     var body;
-    if (H.isPhone()) {
-      /* phone: one compact row per person (name, then one line of figures); the row opens a sheet with every figure */
+    if (rowsView) {
+      /* phone and tablet: one compact row per person (name, then one line of figures); the row opens a sheet with every
+         figure (two rows side by side on a tablet) */
       WBP.rows = rows.map(function (r) { return { r: r, p: pv(r), sub: subOf(r), nm: nmOf(r) }; }); WBP.cols = cols;
       var fig = function (n, w) { return '<b>' + num(n) + '</b> ' + w; };
-      body = '<div class="rp-plist">' + WBP.rows.map(function (x, i) {
+      body = '<div class="rp-plist' + (H.isPhone() ? '' : ' rp-plist--grid') + '">' + WBP.rows.map(function (x, i) {
         var r = x.r, line = V.wbp === 'work' ? [fig(r.calls, r.calls === 1 ? 'call' : 'calls'), fig(r.connected, 'connected'), fig(r.fuDone, 'done')]
           : [fig(r.reached['Visit Done'], 'Visit Done'), fig(r.lost, 'lost'), fig(r.admissions, r.admissions === 1 ? 'admission' : 'admissions')];
         return '<button class="rp-prow2" type="button" data-act="wbprow" data-i="' + i + '" aria-label="' + esc(x.nm + ': ' + line.join(', ').replace(/<\/?b>/g, '') + '. Open every figure') + '"><span class="rp-prow2__m"><span class="rp-prow2__n">' + esc(x.nm) + (x.sub && r.userId !== null ? ' <small>' + esc(x.sub) + '</small>' : '') + '</span><span class="rp-prow2__f">' + line.join(' · ') + '</span></span>' + ic('chevron-right', 'rp-li__go') + '</button>';
       }).join('') + '</div>';
     } else {
-      body = '<div class="rp-tw"><table class="rp-t' + (V.dens === 'compact' ? ' is-compact' : '') + '"><thead><tr><th scope="col">Person</th>' + cols.map(function (c) { return '<th scope="col">' + esc(c.h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      body = '<div class="rp-tw"><table class="rp-t' + (V.dens === 'compact' ? ' is-compact' : '') + '"><thead><tr><th scope="col">Person</th>' + cols.map(function (c) { return '<th scope="col">' + esc(c.h).replace('Follow-ups', '<span class="rp-nw">Follow-ups</span>') + '</th>'; }).join('') + '</tr></thead><tbody>' +
         rows.map(function (r) { var p = pv(r); return '<tr><td>' + nameCell(r) + '</td>' + cols.map(function (c) { return '<td>' + c.f(r, p) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     }
-    var legend = V.wbp === 'work' && !H.isPhone() ? '<div class="rp-legend" aria-label="Follow-ups due bar">' + '<span>Follow-ups due:</span>' + DUE.filter(function (d) { return rows.some(function (r) { return r.dueSplit && r.dueSplit[d.k]; }); }).map(function (d) { return '<span><i style="background:' + d.c + '"></i>' + esc(D.lookups.dueParts.filter(function (x) { return x.key === d.k; })[0].words) + '</span>'; }).join('') + '</div>' : '';
+    var legend = V.wbp === 'work' && !rowsView ? '<div class="rp-legend" aria-label="Follow-ups due bar">' + '<span>Follow-ups due:</span>' + DUE.filter(function (d) { return rows.some(function (r) { return r.dueSplit && r.dueSplit[d.k]; }); }).map(function (d) { return '<span><i style="background:' + d.c + '"></i>' + esc(D.lookups.dueParts.filter(function (x) { return x.key === d.k; })[0].words) + '</span>'; }).join('') + '</div>' : '';
     return '<section class="card" id="rp-wbp">' + head + body + legend + '</section>';
   }
   function personSheet(i) {
@@ -904,6 +1301,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       (x.p ? '<p class="rp-note" style="margin:12px 0 0">' + esc('Under each figure: the change ' + cmpWords(rangeR()) + '.') + '</p>' : '') +
       '<div class="btns" style="margin-top:16px"><button class="btn btn--block" type="button" data-staffas="' + sfv + '">' + ic('user', 'ic--sm') + esc('See the page as ' + x.nm) + '</button></div>';
     var api = H.sheet({ title: x.nm + (x.sub && r.userId !== null ? ' · ' + x.sub : '') + ' · ' + rl(rangeR()), body: html, id: 'rp-person' });
+    markHits(api.body);
     api.body.addEventListener('click', function (e) {
       var b = e.target.closest('[data-l]');
       if (b) { var sp = LS[+b.getAttribute('data-l')]; api.close(); setTimeout(function () { openList(sp); }, 280); return; }
@@ -986,7 +1384,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       var parts = [sv ? pl(sv, 'visit') : '', sd ? pl(sd, 'demo') : ''].filter(Boolean);
       if (parts.length) notes.push('Your list also shows ' + parts.join(' and ') + ' still waiting on leads shared with you, which this card counts for their owner.');
     }
-    return '<section class="card" id="rp-att"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Needs attention now</h2><p class="rp-sub">Overdue and no next step: right now, any date · Visits and demos: booked in these dates</p></div></div>' + body +
+    return '<section class="card wash--overdue" id="rp-att"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Needs attention now</h2><p class="rp-sub">Overdue and no next step: right now, any date · Visits and demos: booked in these dates</p></div></div>' + body +
       (notes.length ? '<p class="rp-note">' + esc(notes.join(' ')) + '</p>' : '') + '</section>';
   }
   function fuMatch(x, f) {
@@ -1015,7 +1413,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   var SPEED_ROWS = [];
   function speedHtml(R, f) {
     var d = speedData(R, f); SPEED_ROWS = [];
-    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">How fast new leads were first called</h2><p class="rp-sub">Leads that came in ' + esc(cameWords(R)) + ', by lead owner · ' + (H.isPhone() ? 'tap a bar for its parts' : 'tap a part of a bar for its leads') + '</p></div><div class="rp-head__a">' + segH('speedMode', V.speedMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div></div>';
+    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">How fast new leads were first called</h2><p class="rp-sub">Leads that came in ' + esc(cameWords(R)) + ', by lead owner · ' + (touchBars() ? 'tap a bar for its parts' : 'tap a part of a bar for its leads') + '</p></div><div class="rp-head__a">' + segH('speedMode', V.speedMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div></div>';
     if (!d.rows.length) return '<section class="card">' + head + emptyBox(R.key === 'today' ? 'No lead came in today.' : 'No lead came in ' + cameWords(R) + '.') + '</section>';
     var notCalled = sum(d.rows, function (r) { return r.not.length; });
     var body;
@@ -1031,8 +1429,9 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       body = '<div>' + d.rows.map(function (r) {
         var tot = r.n || 1;
         var who = '<div class="rp-speed__who"><b>' + esc(r.name) + '</b><small>' + (r.mins.length ? 'Half called within ' + minsW(median(r.mins)) : 'No lead called yet') + '</small><small class="rp-speed__n">' + pl(r.n, 'lead') + '</small></div>';
-        /* laptop: each part of the bar is its own button, one click to its leads; phone: the bar opens its parts in a sheet */
-        if (!H.isPhone()) return '<div class="rp-speed__row">' + who + '<div class="rp-segs" role="group" aria-label="' + esc(r.name + ': first calls') + '">' + SPEED.map(function (b) {
+        /* laptop: each part of the bar is its own button, one click to its leads; phone and touch screens: the bar opens its
+           parts in a sheet (small parts side by side are too small to tap one by one) */
+        if (!touchBars()) return '<div class="rp-speed__row">' + who + '<div class="rp-segs" role="group" aria-label="' + esc(r.name + ': first calls') + '">' + SPEED.map(function (b) {
           var n = r[b.k].length; if (!n) return '';
           return '<button class="rp-seg" type="button" data-l="' + L(CU(r, b.k)) + '" style="flex:' + n + ' 1 0;background:' + b.c + (b.fg ? ';color:' + b.fg : '') + '" title="' + esc(b.l + ': ' + pl(n, 'lead')) + '" aria-label="' + esc(r.name + ', ' + b.l + ': ' + pl(n, 'lead') + '. Open the list') + '">' + (n / tot >= 0.08 ? '<span aria-hidden="true">' + num(n) + '</span>' : '') + '</button>';
         }).join('') + '</div></div>';
@@ -1064,9 +1463,9 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">' + title + '</h2><p class="rp-sub">' + esc(rl(R)) + (weekly ? ' · each bar is a week, Monday to Sunday, cut to these dates' : '') + ' · tap a ' + (weekly ? 'week' : 'day') + ' for its figures</p></div><div class="rp-head__a">' +
       segH('wbd', V.wbd, [['calls', 'Calls'], ['fu', 'Follow-ups']], 'Calls or follow-ups') + segH('wbdMode', V.wbdMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div></div>';
     var anyWork = pts.some(function (p) { return p.t.calls || p.t.fuDue || p.t.fuDone || p.t.fuSet; });
-    if (!anyWork) return '<section class="card" id="rp-wbd">' + head + emptyBox('Nothing was logged ' + inWords(R) + '.') + '</section>';
+    if (!anyWork) return '<section class="card wash--calls" id="rp-wbd">' + head + emptyBox('Nothing was logged ' + inWords(R) + '.') + '</section>';
     var body, take;
-    if (V.wbdMode === 'table') body = daySheetHtml(R, f, pts, weekly);
+    if (V.wbdMode === 'table') body = H.isPhone() ? dayRowsHtml(R, f, pts, weekly) : daySheetHtml(R, f, pts, weekly);
     else {
       var segs = V.wbd === 'calls' ? [{ k: 'connected', c: 'var(--c-conn)', l: 'Connected' }, { k: 'notConnected', c: 'var(--c-nconn)', l: 'Not connected' }] : DUE.map(function (d) { return { k: d.k, c: d.c, l: d.l, due: true }; });
       var val = function (t, s) { return s.due ? t.dueSplit[s.k] : t[s.k]; };
@@ -1083,24 +1482,43 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     }
     if (V.wbd === 'calls') { var withCalls = pts.filter(function (p) { return p.t.calls; }).length; take = withCalls === pts.length ? 'Calls were logged on every ' + (weekly ? 'week' : 'day') + ' in these dates.' : 'Calls were logged on ' + withCalls + ' of ' + pts.length + ' ' + (weekly ? 'weeks' : 'days') + ' in these dates.'; }
     else { var dueDays = pts.filter(function (p) { return p.t.fuDue; }), ok = dueDays.filter(function (p) { return p.t.fuDone >= p.t.fuDue; }).length; take = !dueDays.length ? 'No follow-up fell due in these dates.' : ok * 2 >= dueDays.length ? 'On most ' + (weekly ? 'weeks' : 'days') + ', at least as many follow-ups were done as fell due.' : 'On most ' + (weekly ? 'weeks' : 'days') + ', fewer follow-ups were done than fell due.'; }
-    return '<section class="card" id="rp-wbd">' + head + body + '<p class="rp-take">' + esc(take) + '</p></section>';
+    return '<section class="card wash--calls" id="rp-wbd">' + head + body + '<p class="rp-take">' + esc(take) + '</p></section>';
   }
   var WBD_PTS = [], WBD_WEEKLY = false, DS_OPEN = {};
   var DS_COLS = function () { return [['callsNew', 'New-lead calls'], ['callsFollowup', 'Follow-up calls'], ['calls', 'Calls'], ['connected', 'Connected'], ['pct', 'Connect %'], ['fuDone', 'Follow-ups done'], ['fuSet', 'Follow-ups set'], ['fuDue', 'Follow-ups due']].concat(LADDER.map(function (s) { return ['reached:' + s.name, s.tile]; })).concat([['lost', 'Lost'], ['admissions', 'Admissions']]); };
   function dsVal(t, k) { if (k === 'pct') return t.calls ? pct0(t.connected, t.calls) : '—'; var m = /^reached:(.+)$/.exec(k); return m ? t.reached[m[1]] : t[k]; }
+  /* phone Day sheet: one row a day (date, then calls · done · due); the row opens every Day-sheet column as a figure and
+     each person's figures (one fold each), so nothing of the wide sheet is lost and nothing scrolls sideways */
+  function busyRow(x) { return x.calls || x.fuDue || x.fuDone || x.fuSet || x.lost || x.admissions || LADDER.some(function (s) { return x.reached[s.name]; }); }
+  function dayLine(t) { return dots([fig(t.calls, 'call'), fig(t.fuDone, 'done', 'done'), fig(t.fuDue, 'due', 'due')]); }
+  function dayRowsHtml(R, f, pts, weekly) {
+    var fl = foldList('day', pts.slice().reverse().map(function (p) {
+      var lab = weekly ? F.dayShort(p.date) + ' – ' + F.dayShort(p.to) : F.day(p.date), line = dayLine(p.t);
+      return rowBtn({ title: lab, body: function () { return daySheetBody(p, f); } }, esc(lab), '', line, lab + ': ' + txt(line));
+    }), 7);
+    return '<div class="rp-plist">' + fl.rows + '</div>' + fl.btn + '<p class="rp-note">' + (weekly ? 'One row a week' : 'One row a day') + '; tap one for every Day-sheet figure and each person’s figures.</p>';
+  }
+  function daySheetBody(p, f) {
+    var cols = DS_COLS();
+    var figsOf = function (t, staff) { return cols.map(function (c) { var v = dsVal(t, c[0]); return [c[1], v, c[0] === 'pct' ? null : { kind: c[0], label: c[1], from: p.date, to: p.to, staff: staff }]; }); };
+    var ppl = team({ from: p.date, to: p.to }, f).filter(busyRow);
+    return figGrid(figsOf(p.t)) + TAP_HINT + '<h3 class="rp-fsh">By person</h3>' + (ppl.length ? '<div>' + ppl.map(function (x) {
+      return '<details class="rp-dd"><summary><span class="rp-grow"><b>' + esc(x.name) + '</b><small>' + dayLine(x) + '</small></span>' + ic('chevron-down', 'ic--sm') + '</summary>' + figGrid(figsOf(x, x.userId === null ? 'none' : x.userId)) + '</details>';
+    }).join('') + '</div>' : '<p class="rp-sub">Nothing logged by anyone this day.</p>');
+  }
   function daySheetHtml(R, f, pts, weekly) {
     var cols = DS_COLS();
     var rows = pts.slice().reverse().map(function (p) {
       var key = p.date, open = !!DS_OPEN[key], lab = weekly ? F.dayShort(p.date) + ' – ' + F.dayShort(p.to) : F.day(p.date);
-      var r = '<tr><th scope="row" style="position:sticky;left:0;background:var(--card);z-index:1;text-align:left;font-weight:600;color:var(--ink);padding-left:0"><button class="rp-name" type="button" data-act="dstoggle" data-v="' + key + '" aria-expanded="' + open + '">' + ic(open ? 'chevron-up' : 'chevron-down', 'ic--sm') + ' ' + esc(lab) + '</button></th>' +
+      var r = '<tr><th scope="row" style="text-align:left;font-weight:600;color:var(--ink);padding-left:0"><button class="rp-name" type="button" data-act="dstoggle" data-v="' + key + '" aria-expanded="' + open + '">' + ic(open ? 'chevron-up' : 'chevron-down', 'ic--sm') + ' ' + esc(lab) + '</button></th>' +
         cols.map(function (c) { var v = dsVal(p.t, c[0]); return '<td class="n">' + (c[0] === 'pct' ? v : nb(v, { kind: c[0], label: c[1], from: p.date, to: p.to })) + '</td>'; }).join('') + '</tr>';
       if (open) {
         var ppl = team({ from: p.date, to: p.to }, f).filter(function (x) { return x.calls || x.fuDue || x.fuDone || x.fuSet || x.lost || x.admissions || LADDER.some(function (s) { return x.reached[s.name]; }); });
-        r += ppl.map(function (x) { var sf = x.userId === null ? 'none' : x.userId; return '<tr><th scope="row" style="position:sticky;left:0;background:var(--card);z-index:1;text-align:left;font-weight:500;color:var(--ink-2);padding-left:22px">' + esc(x.name) + '</th>' + cols.map(function (c) { var v = dsVal(x, c[0]); return '<td class="n">' + (c[0] === 'pct' ? v : nb(v, { kind: c[0], label: c[1], from: p.date, to: p.to, staff: sf })) + '</td>'; }).join('') + '</tr>'; }).join('') || '<tr><td colspan="' + (cols.length + 1) + '" class="rp-sub">Nothing logged by anyone this day.</td></tr>';
+        r += ppl.map(function (x) { var sf = x.userId === null ? 'none' : x.userId; return '<tr><th scope="row" style="text-align:left;font-weight:500;color:var(--ink-2);padding-left:22px">' + esc(x.name) + '</th>' + cols.map(function (c) { var v = dsVal(x, c[0]); return '<td class="n">' + (c[0] === 'pct' ? v : nb(v, { kind: c[0], label: c[1], from: p.date, to: p.to, staff: sf })) + '</td>'; }).join('') + '</tr>'; }).join('') || '<tr><td colspan="' + (cols.length + 1) + '" class="rp-sub">Nothing logged by anyone this day.</td></tr>';
       }
       return r;
     }).join('');
-    return '<div class="rp-tw" tabindex="0" role="region" aria-label="Day sheet, scrolls sideways"><table class="rp-t"><thead><tr><th style="position:sticky;left:0;background:var(--card);z-index:1">' + (weekly ? 'Week' : 'Date') + '</th>' + cols.map(function (c) { return '<th class="n">' + esc(c[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div><p class="rp-note">The Day sheet: one row a ' + (weekly ? 'week' : 'day') + '; open a row for each person’s figures.</p>';
+    return '<div class="rp-tw rp-tw--stick" tabindex="0" role="region" aria-label="Day sheet, scrolls sideways"><table class="rp-t"><thead><tr><th>' + (weekly ? 'Week' : 'Date') + '</th>' + cols.map(function (c) { return '<th class="n">' + esc(c[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div><p class="rp-note">The Day sheet: one row a ' + (weekly ? 'week' : 'day') + '; open a row for each person’s figures.</p>';
   }
 
   /* Changes in these dates (live ChangesBody): every audit row in the dates is one change, counted by its action key, by
@@ -1153,7 +1571,13 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     else if (view === 'owner') {
       var cols = [['leads', 'Leads'], ['Qualified', 'Qualified'], ['Visit Booked', 'Visit Booked'], ['Visit Done', 'Visit Done'], ['admissions', 'Admission'], ['lost', 'Lost']];
       var cellO = function (r, c) { var v = c[0] === 'leads' ? r.leads : c[0] === 'admissions' ? r.admissions : c[0] === 'lost' ? r.lost : r.reached[c[0]]; var kind = c[0] === 'leads' ? 'leads' : c[0] === 'admissions' ? 'admissions' : c[0] === 'lost' ? 'lost' : 'reached:' + c[0]; return nb(v, { kind: kind, label: r.label + ' · ' + c[1], pred: { owner: r.key } }); };
-      if (H.isPhone()) body = '<div class="rp-pcards">' + owners.map(function (r) { return '<div class="rp-pcard"><div class="rp-pcard__h"><div class="rp-grow"><b>' + esc(r.label) + '</b><small>Conversion ' + pct1(r.arrivalsAdmitted, r.leads) + '</small></div></div><div class="rp-pgrid">' + cols.map(function (c) { return '<div class="rp-pc"><span>' + c[1] + '</span>' + cellO(r, c) + '</div>'; }).join('') + '</div></div>'; }).join('') + '</div>';
+      /* phone: one row per owner (leads · admissions · lost · conversion); the row opens every figure */
+      var specO = function (r, c) { var kind = c[0] === 'leads' ? 'leads' : c[0] === 'admissions' ? 'admissions' : c[0] === 'lost' ? 'lost' : 'reached:' + c[0]; return { kind: kind, label: r.label + ' · ' + c[1], pred: { owner: r.key } }; };
+      var valO = function (r, c) { return c[0] === 'leads' ? r.leads : c[0] === 'admissions' ? r.admissions : c[0] === 'lost' ? r.lost : r.reached[c[0]]; };
+      if (H.isPhone()) body = '<div class="rp-plist">' + owners.map(function (r) {
+        var line = dots([fig(r.leads, 'lead'), fig(r.admissions, 'admission'), fig(r.lost, 'lost', 'lost'), '<span class="rp-nw"><b>' + pct1(r.arrivalsAdmitted, r.leads) + '</b> conv.</span>']);
+        return rowBtn({ title: r.label + ' · ' + rl(R), body: function () { return figGrid(cols.map(function (c) { return [c[1], valO(r, c), specO(r, c)]; }).concat([['Conversion', pct1(r.arrivalsAdmitted, r.leads), null]])) + TAP_HINT; } }, esc(r.label), '', line, r.label + ': ' + txt(line));
+      }).join('') + '</div>';
       else body = '<div class="rp-tw"><table class="rp-t"><thead><tr><th>Person</th>' + cols.map(function (c) { return '<th class="n">' + c[1] + '</th>'; }).join('') + '<th class="n">Conversion</th></tr></thead><tbody>' + owners.map(function (r) { return '<tr><td><b>' + esc(r.label) + '</b></td>' + cols.map(function (c) { return '<td class="n">' + cellO(r, c) + '</td>'; }).join('') + '<td class="n">' + pct1(r.arrivalsAdmitted, r.leads) + '</td></tr>'; }).join('') + '</tbody></table></div>';
       var ten = owners.filter(function (r) { return r.leads >= 10; });
       var best = ten.slice().sort(function (a, b) { return b.arrivalsAdmitted / b.leads - a.arrivalsAdmitted / a.leads; })[0];
@@ -1181,7 +1605,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var Lr = D.reports.lostReasons(R, f), by = V.lost;
     var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Why leads were lost</h2><p class="rp-sub">The leads in the Lost tile: marked Lost ' + esc(inWords(R)) + ' and still Lost, on their owner</p></div><div class="rp-head__a">' + segH('lost', by, [['reason', H.isPhone() ? 'Reason' : 'By reason'], ['stage', H.isPhone() ? 'Stage lost from' : 'By stage lost from']], 'Lost by reason or stage') +
       (H.isPhone() ? '' : segH('lostMode', V.lostMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table')) + '</div></div>';
-    if (!Lr.total) return '<section class="card" id="rp-lost">' + head + emptyBox('No lead was marked Lost ' + inWords(R) + ' and is still Lost.') + '</section>';
+    if (!Lr.total) return '<section class="card wash--lost" id="rp-lost">' + head + emptyBox('No lead was marked Lost ' + inWords(R) + ' and is still Lost.') + '</section>';
     var keyOf = by === 'reason' ? function (l) { return l.lost_reason || 'No reason'; } : function (l) { return l.lostFrom; };
     var groups = (by === 'reason' ? Lr.byReason.map(function (x) { return x.reason; }) : Lr.byStage.map(function (x) { return x.stage; })).map(function (k) {
       var ls = Lr.leads.filter(function (l) { return keyOf(l) === k; });
@@ -1206,7 +1630,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var top = pool.slice().sort(function (a, b) { return b.n - a.n; }), tie = top.length > 1 && top[1].n === top[0].n, take;
     if (by === 'reason') take = (tie ? 'No one top reason: the top is shared.' : 'Top reason: ' + top[0].k + '.') + ' ' + shareWord(never / total) + ' were never spoken to.';
     else take = tie ? 'No one stage lost the most: the top is shared.' : (top[0].n / total >= 0.4 ? shareWord(top[0].n / total) + ' were lost from ' + top[0].k + '.' : 'More were lost from ' + top[0].k + ' than from any other stage.');
-    return '<section class="card" id="rp-lost">' + head + body + '<p class="rp-take">' + esc(take) + '</p></section>';
+    return '<section class="card wash--lost" id="rp-lost">' + head + body + '<p class="rp-take">' + esc(take) + '</p></section>';
   }
 
   /* ---------------------------------------------------------------- SOURCES */
@@ -1383,15 +1807,27 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var moneyCells = function (r) { var vd = r.reached['Visit Done']; return [['Spend', r.spend ? F.inr(r.spend) : '—'], ['₹ / lead', r.spend && r.leads ? F.inr(Math.round(r.spend / r.leads)) : '—'], ['₹ / Visit Done', r.spend && vd ? F.inr(Math.round(r.spend / vd)) : '—'], ['₹ / admission', r.spend && r.admissions ? F.inr(Math.round(r.spend / r.admissions)) : '—']]; };
     if (!rows.length) return emptyBox('No leads came in and no stage moved ' + inWords(R) + '.');
     var html;
-    if (H.isPhone()) {
-      html = '<div class="rp-pcards">' + rows.map(function (r) {
-        return '<div class="rp-pcard"><div class="rp-pcard__h"><div class="rp-grow">' + nameOf(r) + '<small>Conversion ' + pct1(r.arrivalsAdmitted, r.leads) + '</small></div></div><div class="rp-pgrid">' +
-          VB_COLS.map(function (c) { return '<div class="rp-pc"><span>' + c[1] + '</span>' + cellV(r, c) + '</div>'; }).join('') +
-          (viaOn ? '<div class="rp-pc"><span>Also came via</span>' + viaCell(r) + '</div>' : '') +
-          (money ? moneyCells(r).map(function (m) { return '<div class="rp-pc"><span>' + m[0] + '</span><b style="font-size:16px">' + m[1] + '</b></div>'; }).join('') : '') + '</div></div>';
-      }).join('') + '</div>';
+    if (narrow()) {
+      /* phone and tablet below 980 px: one row per platform / campaign / ad / tier / course (leads · admissions · lost ·
+         conversion); the row opens a sheet with every figure, each one tap to its list, Also came via and the money */
+      var vbSpec = function (r, c) { return { kind: vbKind(c[0]), label: r.label + ' · ' + c[1], pred: predFor(by, r.key) }; };
+      var sheetOf = function (r) {
+        var figs = VB_COLS.map(function (c) { return [c[1], vbVal(r, c[0]), vbSpec(r, c)]; }).concat([['Conversion', pct1(r.arrivalsAdmitted, r.leads), null]]);
+        if (viaOn) figs.push(['Also came via', via.withheld || r.via == null ? '—' : r.via, via.withheld || r.via == null ? null : { custom: 'via:' + r.key, label: r.label + ' · Also came via' }]);
+        if (money) moneyCells(r).forEach(function (m) { figs.push([m[0], m[1], null]); });
+        var btns = [];
+        if (by === 'platform') btns.push('<button class="btn" type="button" data-sact="platall" data-v="' + esc(r.key) + '">' + ic('filter', 'ic--sm') + esc('Filter the whole page to ' + r.label) + '</button>');
+        if (by === 'course' && !(S.stage || S.outcome || S.call) && r.key !== 'Not set' && r.leads) btns.push('<a class="btn"' + hrefAttr(leadsHref(R, { course: r.key })) + '>' + esc(leadsLinkWords(!!S.platform)) + ' →</a>');
+        if (viaOn && !via.withheld) btns.push('<button class="btn btn--ghost" type="button" data-sact="rule" data-k="came_via">' + ic('info', 'ic--sm') + 'Also came via: how it is counted</button>');
+        return figGrid(figs) + TAP_HINT + (btns.length ? '<div class="rp-sheetbtns">' + btns.join('') + '</div>' : '');
+      };
+      var vfl = foldList('vb-' + by, rows.map(function (r) {
+        var line = dots([fig(r.leads, 'lead'), fig(r.admissions, 'admission'), fig(r.lost, 'lost', 'lost'), '<span class="rp-nw"><b>' + pct1(r.arrivalsAdmitted, r.leads) + '</b> conv.</span>']);
+        return rowBtn({ title: r.label + ' · ' + rl(R), sub: r.campaign || '', body: function () { return sheetOf(r); } }, esc(r.label), r.campaign ? esc(r.campaign) : '', line, r.label + (r.campaign ? ' (' + r.campaign + ')' : '') + ': ' + txt(line));
+      }), 5);
+      html = '<div class="rp-plist' + (H.isPhone() ? '' : ' rp-plist--grid') + '">' + vfl.rows + '</div>' + vfl.btn;
     } else {
-      html = '<div class="rp-tw"><table class="rp-t' + (V.vbDens === 'compact' ? ' is-compact' : '') + '"><thead><tr><th>' + esc({ platform: 'Platform', campaign: 'Campaign', ad: 'Ad', tier: 'Tier', course: 'Course' }[by]) + '</th>' +
+      html = '<div class="rp-tw rp-tw--stick"><table class="rp-t' + (V.vbDens === 'compact' ? ' is-compact' : '') + '"><thead><tr><th>' + esc({ platform: 'Platform', campaign: 'Campaign', ad: 'Ad', tier: 'Tier', course: 'Course' }[by]) + '</th>' +
         VB_COLS.map(function (c) { return '<th class="n">' + c[1] + '</th>'; }).join('') + '<th class="n">Conversion</th>' + (money ? '<th class="n">Spend</th><th class="n">₹ / lead</th><th class="n">₹ / Visit Done</th><th class="n">₹ / admission</th>' : '') + (viaOn ? '<th class="n"><button class="rp-lbl" type="button" data-act="rule" data-k="came_via" aria-label="Also came via: how it is counted" style="font-size:13px">Also came via</button></th>' : '') + '</tr></thead><tbody>' +
         rows.map(function (r) {
           return '<tr><td>' + nameOf(r) + '</td>' + VB_COLS.map(function (c, i) { return '<td class="n">' + cellV(r, c) + (i === 0 ? '<span class="rp-bar1" aria-hidden="true"><i style="width:' + Math.round(r.leads / maxL * 100) + '%"></i></span>' : '') + '</td>'; }).join('') +
@@ -1399,20 +1835,31 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
         }).join('') + '</tbody></table></div>';
     }
     var one = rows.length === 1 ? '<p class="rp-note">All the leads and stage moves here are ' + (isCourses ? 'for ' : 'from ') + esc(rows[0].label) + '.</p>' : '';
-    var moveNote = '<p class="rp-note">Leads are the leads that came in ' + esc(rl(R)) + '. The stage columns count leads whose stage moved in ' + esc(rl(R)) + ', even if the lead came earlier, so each column adds up to its tile on Overview. A row with 0 Leads is here only because older leads moved. Conversion = the leads that came in and are admitted now ÷ Leads, so it is not the Admission column.</p>';
+    /* how the columns count (and Also came via, and Spend) is in the View by (i), not in paragraphs under the table */
+    VB_INFO = { by: by, isCourses: isCourses, via: viaOn && !via.withheld, money: money };
     var extra = '';
     if (viaOn) {
       if (via.withheld) extra = '<p class="rp-note">' + esc('Also came via is not shown while the ' + via.withheld.join(', ') + ' ' + (via.withheld.length === 1 ? 'filter is' : 'filters are') + ' set — the Leads list cannot narrow that way.') + '</p>';
       else {
         var shown = {}; rows.forEach(function (r) { shown[r.key] = 1; });
         var missing = Object.keys(via.by).filter(function (P) { return !shown[P]; });
-        if (missing.length) extra += '<p class="rp-note">Also came via, with no first enquiry here: ' + missing.map(function (P) { return esc(P) + ' ' + nb(via.by[P], { custom: 'via:' + P, label: P + ' · Also came via' }); }).join(' · ') + '</p>';
-        extra += '<p class="rp-note">' + esc(VIA_EXPLAIN + (SCOPED ? ' It counts the leads you own, like the rest of this tab; your Leads list also holds any shared with you.' : '')) + '</p>';
+        if (missing.length) extra += '<p class="rp-note rp-inl"><span>Also came via, with no first enquiry here:</span>' + missing.map(function (P, i) { return (i ? '<span aria-hidden="true">·</span>' : '') + '<span>' + esc(P) + '</span>' + nb(via.by[P], { custom: 'via:' + P, label: P + ' · Also came via' }); }).join('') + '</p>';
       }
     }
     if (money === false && MONEY && !isCourses && (by === 'campaign' || by === 'ad') && moneyBlocked()) extra += '<p class="rp-note">Ad money is for the whole campaign; clear the filter to see it.</p>';
-    if (money) extra += '<p class="rp-note">' + esc('Spend is the Ad Spend ledger for ' + (ledger(R).label || 'these dates') + ', whole months, on the ' + (by === 'ad' ? 'ads' : 'campaigns') + ' that brought a lead in these dates; money typed for a whole campaign is shared over its ads by leads. Rounded to the rupee.') + '</p>';
-    return html + one + moveNote + extra;
+    return html + one + extra;
+  }
+  /* the View by (i) (and the Courses one): the column rules, word for word what the notes under the table said */
+  var VB_INFO = null;
+  function vbInfoHtml(R) {
+    var x = VB_INFO || { by: 'platform', isCourses: false, via: false, money: false }, lines = [];
+    lines.push(['Leads', 'The leads that came in ' + rl(R) + '.']);
+    lines.push(['Stages', (x.isCourses && V.crsMode !== 'table' ? 'The stage columns in Table count' : 'The stage columns count') + ' leads whose stage moved in ' + rl(R) + ', even if the lead came earlier, so each column adds up to its tile on Overview. A row with 0 Leads is here only because older leads moved.']);
+    lines.push(['Conversion', 'The leads that came in and are admitted now ÷ Leads, so it is not the Admission column.']);
+    if (x.via) lines.push(['Also came via', VIA_EXPLAIN.replace(/^Also came via: l/, 'L') + (SCOPED ? ' It counts the leads you own, like the rest of this tab; your Leads list also holds any shared with you.' : '')]);
+    if (x.money) lines.push(['Spend', 'The Ad Spend ledger for ' + (ledger(R).label || 'these dates') + ', whole months, on the ' + (x.by === 'ad' ? 'ads' : 'campaigns') + ' that brought a lead in these dates; money typed for a whole campaign is shared over its ads by leads. Rounded to the rupee.']);
+    if (x.isCourses && V.crsMode !== 'table') lines.push(['Bars', 'Tap a bar for the course’s figures.']);
+    return lines.map(function (l) { return '<p class="rp-rule rp-rule--wide"><b>' + esc(l[0]) + '</b><span>' + esc(l[1]) + '</span></p>'; }).join('');
   }
   var VIA_EXPLAIN = 'Also came via: leads that came through this platform in these dates, but only by a later or merged enquiry; each is counted under the platform and date on the lead itself. Not added to Leads: one lead can come via several platforms.';
   /* How calls went (live CallsBySource): one 100% bar per platform, Connected against Not connected, the % beside it,
@@ -1421,24 +1868,33 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   var FEW = 10;
   function callsBySourceHtml(R, f) {
     var calls = list('calls', R, f), statuses = D.lookups.callStatuses;
-    var head = '<div class="rp-sec__h"><h3>How calls went, by where the lead came from</h3><button class="rp-i" type="button" data-act="rule" data-k="callq" aria-label="How calls went: how it is counted">' + ic('info') + '</button><span class="rp-grow"></span>' + (calls.length ? segH('cbsMode', V.cbsMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') : '') + '</div>' +
-      (calls.length ? '<p class="rp-sub" style="margin:-8px 0 14px">The calls in the Calls tile, by the platform of the lead called · tap a status to see those calls</p>' : '');
+    /* phone: rows that open every status (the Table switch has nothing more to show there, so it is not offered) */
+    var ph = H.isPhone();
+    var head = '<div class="rp-sec__h"><div class="rp-ttl"><h3>How calls went, by where the lead came from</h3><button class="rp-i" type="button" data-act="rule" data-k="callq" aria-label="How calls went: how it is counted">' + ic('info') + '</button></div><span class="rp-grow"></span>' + (calls.length && !ph ? segH('cbsMode', V.cbsMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') : '') + '</div>' +
+      (calls.length ? '<p class="rp-sub" style="margin:-8px 0 14px">' + (ph ? 'Tap a platform for its statuses' : 'The calls in the Calls tile, by the platform of the lead called · tap a status to see those calls') + '</p>' : '');
     if (!calls.length) return head + emptyBox('No calls were logged ' + inWords(R) + '.');
     var by = {}; calls.forEach(function (c) { var p = c.lead.platform, r = by[p] || (by[p] = { p: p, n: 0, s: {} }); r.n++; r.s[c.status] = (r.s[c.status] || 0) + 1; });
     var rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n - a.n || (a.p < b.p ? -1 : 1); });
     var spec = function (r, st) { return { kind: 'calls', label: r.p + ' · ' + (st || 'Calls'), pred: st ? { platform: r.p, status: st } : { platform: r.p } }; };
-    var body;
-    if (V.cbsMode === 'table' && !H.isPhone()) {
+    var body, cfl;
+    var barOf = function (r) { var c = r.s.Connected || 0; return r.n < FEW ? '<i style="width:100%;background:#C9CED6"></i>' : (c ? '<i style="width:' + (c / r.n * 100) + '%;background:var(--c-conn)"></i>' : '') + (r.n - c ? '<i style="width:' + ((r.n - c) / r.n * 100) + '%;background:#A3AAB5"></i>' : ''); };
+    if (ph) {
+      body = '<div class="rp-legend" style="margin:0 0 12px"><span><i style="background:var(--c-conn)"></i>Connected</span><span><i style="background:#A3AAB5"></i>Not connected</span></div><div class="rp-cq">' + (cfl = foldList('cq', rows.map(function (r) {
+        var c = r.s.Connected || 0, few = r.n < FEW, line = dots([fig(r.n, 'call'), few ? '<span class="rp-nw">too few to compare</span>' : '<span class="rp-nw"><b>' + Math.round(c / r.n * 100) + '%</b> connected</span>']);
+        var i = RS.push({ title: r.p + ' · calls · ' + rl(R), body: function () { return figGrid([['Calls', r.n, spec(r)]].concat(statuses.filter(function (st) { return r.s[st]; }).map(function (st) { return [st, r.s[st], spec(r, st)]; }))) + TAP_HINT; } }) - 1;
+        return '<button class="rp-cqrow" type="button" data-act="rsheet" data-i="' + i + '" aria-label="' + esc(r.p + ': ' + pl(r.n, 'call') + ', ' + num(c) + ' connected' + (few ? ', too few to compare' : ' (' + Math.round(c / r.n * 100) + '%)') + '. Open every status') + '"><span class="rp-cqrow__m"><span class="rp-cqrow__top"><span class="rp-cq__name">' + esc(r.p) + '</span><span class="rp-cqrow__f">' + line + '</span></span><span class="rp-cq__bar" aria-hidden="true">' + barOf(r) + '</span></span>' + ic('chevron-right', 'rp-li__go') + '</button>';
+      }), 5)).rows + '</div>' + cfl.btn;
+    } else if (V.cbsMode === 'table') {
       var cols = statuses.filter(function (s) { return s !== 'Connected'; });
       body = '<div class="rp-tw"><table class="rp-t"><thead><tr><th>Platform</th><th class="n">Calls</th><th class="n">Connected</th><th class="n">Connect %</th>' + cols.map(function (s) { return '<th class="n">' + esc(s) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         rows.map(function (r) { return '<tr><td><b>' + esc(r.p) + '</b></td><td class="n">' + nb(r.n, spec(r)) + '</td><td class="n">' + nb(r.s.Connected || 0, spec(r, 'Connected')) + '</td><td class="n">' + (r.n >= FEW ? pct1(r.s.Connected || 0, r.n) : '<span class="rp-z">too few</span>') + '</td>' +
           cols.map(function (s) { return '<td class="n">' + nb(r.s[s] || 0, spec(r, s)) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     } else {
       body = '<div class="rp-legend" style="margin:0 0 12px"><span><i style="background:var(--c-conn)"></i>Connected</span><span><i style="background:#A3AAB5"></i>Not connected</span></div><div class="rp-cq">' + rows.map(function (r) {
-        var c = r.s.Connected || 0, few = r.n < FEW, pct = Math.round(c / r.n * 100);
-        var bar = few ? '<i style="width:100%;background:#C9CED6"></i>' : (c ? '<i style="width:' + (c / r.n * 100) + '%;background:var(--c-conn)"></i>' : '') + (r.n - c ? '<i style="width:' + ((r.n - c) / r.n * 100) + '%;background:#A3AAB5"></i>' : '');
+        var c = r.s.Connected || 0, few = r.n < FEW, pct = Math.round(c / r.n * 100), bar = barOf(r);
         var word = function (st, text, strong) { return '<button class="rp-a' + (strong ? ' is-strong' : '') + '" type="button" data-l="' + L(spec(r, st)) + '" aria-label="' + esc(r.p + ': ' + text + '. Open these calls') + '">' + esc(text) + '</button>'; };
-        var words = word(null, pl(r.n, 'call'), true) + '<span aria-hidden="true">:</span>' + statuses.filter(function (s) { return r.s[s]; }).map(function (s, i) { return (i ? '<span aria-hidden="true">·</span>' : '') + word(s, s + ' ' + num(r.s[s])); }).join('');
+        var used = statuses.filter(function (s) { return r.s[s]; });
+        var words = '<span class="rp-u">' + word(null, pl(r.n, 'call'), true) + '<span aria-hidden="true">:</span></span>' + used.map(function (s, i) { return unit(word(s, s + ' ' + num(r.s[s])), i < used.length - 1); }).join('');
         return '<div class="rp-cq__row"><span class="rp-cq__name">' + esc(r.p) + '</span><span class="rp-cq__bar" role="img" aria-label="' + esc(r.p + ': ' + pl(r.n, 'call') + ', ' + num(c) + ' connected' + (few ? ', too few to compare' : ' (' + pct + '%)')) + '">' + bar + '</span>' +
           '<span class="rp-cq__end">' + (few ? 'too few to compare' : '<b>' + pct + '%</b> connected') + '</span><div class="rp-cq__words">' + words + '</div></div>';
       }).join('') + '</div>';
@@ -1450,9 +1906,9 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   }
   function sourcesHtml(R, f) {
     var vb = V.viewby;
-    var vbHead = '<div class="rp-sec__h"><h3>View by</h3>' + segH('viewby', vb, [['platform', 'Platform'], ['campaign', 'Campaign'], ['ad', 'Ad'], ['tier', 'Tier']], 'View by') + '<span class="rp-grow"></span>' +
-      '<button class="btn btn--sm" type="button" data-act="vbcsv">' + ic('download', 'ic--sm') + 'Download CSV</button>' + (H.isPhone() ? '' : '<button class="btn btn--icon btn--ghost" type="button" data-act="dens" data-k="vbDens" aria-label="Row spacing" data-tip="Row spacing">' + ic('list') + '</button>') + '</div>';
-    return '<section class="card" id="rp-sources"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Where leads come from, and what they cost</h2><p class="rp-sub">Leads that came in ' + esc(rl(R)) + ', by the first platform they came from · stage columns count the moves in ' + esc(rl(R)) + ' · tap a part or a number for its leads</p></div></div>' +
+    var vbHead = '<div class="rp-sec__h"><div class="rp-ttl"><h3>View by</h3><button class="rp-i" type="button" data-act="vbinfo" aria-label="View by: how the columns count">' + ic('info') + '</button></div>' + segH('viewby', vb, [['platform', 'Platform'], ['campaign', 'Campaign'], ['ad', 'Ad'], ['tier', 'Tier']], 'View by') + '<span class="rp-grow"></span>' +
+      '<button class="btn btn--sm" type="button" data-act="vbcsv">' + ic('download', 'ic--sm') + 'Download CSV</button>' + (narrow() ? '' : '<button class="btn btn--icon btn--ghost" type="button" data-act="dens" data-k="vbDens" aria-label="Row spacing" data-tip="Row spacing">' + ic('list') + '</button>') + '</div>';
+    return '<section class="card" id="rp-sources"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Where leads come from, and what they cost</h2><p class="rp-sub">Leads that came in ' + esc(rl(R)) + ', by the first platform they came from' + (H.isPhone() ? '' : ' · stage columns count the moves in ' + esc(rl(R)) + ' · tap a part or a number for its leads') + '</p></div></div>' +
       platformDaysHtml(R, f) + moneyHtml(R, f) + accountNotesHtml(R) +
       '<div class="rp-sec">' + vbHead + viewByHtml(R, f, vb, false) + '</div>' +
       '<div class="rp-sec">' + callsBySourceHtml(R, f) + '</div></section>';
@@ -1471,30 +1927,31 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var rows = courseRows(R, f).slice();
     if (V.crsSort === 'conv') rows.sort(function (a, b) { return (b.leads ? b.arrivalsAdmitted / b.leads : -1) - (a.leads ? a.arrivalsAdmitted / a.leads : -1) || b.leads - a.leads; });
     var canLeads = !(S.stage || S.outcome || S.call), many = rows.length > 1;
-    var head = '<div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2">Courses: demand and admissions</h2>' + (rows.length ? '<p class="rp-sub">Leads that came in ' + esc(cameWords(R)) + ', by the course they asked about · stage columns count the moves in ' + esc(rl(R)) + (canLeads && many ? ' · tap a course name to open it in Leads' : '') + '</p>' : '') + '</div>' +
+    var head = '<div class="rp-head"><div class="rp-head__t"><div class="rp-ttl"><h2 class="rp-h2">Courses: demand and admissions</h2>' + (many ? '<button class="rp-i" type="button" data-act="vbinfo" aria-label="Courses: how the figures count">' + ic('info') + '</button>' : '') + '</div>' + (rows.length ? '<p class="rp-sub">Leads that came in ' + esc(cameWords(R)) + ', by the course they asked about · stage columns count the moves in ' + esc(rl(R)) + (canLeads && many ? ' · tap a course name to open it in Leads' : '') + '</p>' : '') + '</div>' +
       (many ? '<div class="rp-head__a">' + segH('crsSort', V.crsSort, [['leads', 'Leads'], ['conv', 'Conversion']], 'Sort courses by') + segH('crsMode', V.crsMode, [['chart', 'Chart'], ['table', 'Table']], 'Chart or table') + '</div>' : '') + '</div>';
-    if (!rows.length) return '<section class="card" id="rp-courses">' + head + emptyBox('No leads came in and no stage moved ' + inWords(R) + '.') + '</section>';
+    if (!rows.length) return '<section class="card wash--admissions" id="rp-courses">' + head + emptyBox('No leads came in and no stage moved ' + inWords(R) + '.') + '</section>';
     /* one course is the Leads tile and the stage tiles again: said, not drawn (live) */
-    if (!many) return '<section class="card" id="rp-courses">' + head + '<p class="rp-note" style="margin-top:0">' + esc(rows[0].key === 'Not set' ? 'No lead here has a course set.' : 'All the leads and stage moves here are for ' + rows[0].label + '.') + '</p></section>';
+    if (!many) return '<section class="card wash--admissions" id="rp-courses">' + head + '<p class="rp-note" style="margin-top:0">' + esc(rows[0].key === 'Not set' ? 'No lead here has a course set.' : 'All the leads and stage moves here are for ' + rows[0].label + '.') + '</p></section>';
     var body; CRS_ROWS = rows;
     if (V.crsMode === 'table') body = viewByHtml(R, f, 'course', true);
     else {
       var max = Math.max.apply(null, rows.map(function (r) { return r.leads; }).concat([1]));
-      body = '<div class="rp-hbars">' + rows.map(function (r, i) {
+      body = '<div class="rp-hbars rp-hbars--crs">' + rows.map(function (r, i) {
         var pred = { course: r.key };
-        var end = nb(r.leads, { kind: 'leads', label: r.label + ' · Leads', pred: pred }) + ' <span>' + (r.leads === 1 ? 'lead' : 'leads') + ' ·</span> ' +
-          nb(r.admissions, { kind: 'admissions', label: r.label + ' · Admission', pred: pred }) + ' <span>' + (r.admissions === 1 ? 'admission' : 'admissions') + ' ·</span> <span class="rp-tnum">' + esc(convText(r.arrivalsAdmitted, r.leads)) + '</span>';
+        /* each figure carries its word inside its own button ("20 leads"), so on a touch screen it is a real 44 px box */
+        var end = unit(nbw(r.leads, 'lead', 'leads', { kind: 'leads', label: r.label + ' · Leads', pred: pred }), true) + ' ' +
+          unit(nbw(r.admissions, 'admission', 'admissions', { kind: 'admissions', label: r.label + ' · Admission', pred: pred }), true) + ' <span class="rp-u rp-tnum">' + esc(convText(r.arrivalsAdmitted, r.leads)) + '</span>';
         var aria = r.label + ': ' + pl(r.leads, 'lead') + ', ' + pl(r.admissions, 'admission') + '. Open its figures';
         return '<div class="rp-crs"><span class="rp-hb__l rp-crs__l">' + courseName(R, r) + '</span>' +
           '<button class="rp-col rp-crsbar" type="button" data-act="crsbreak" data-i="' + i + '" aria-label="' + esc(aria) + '"><span class="rp-hb__track">' + (r.arrivalsAdmitted ? '<i style="width:' + (r.arrivalsAdmitted / max * 100) + '%;background:var(--brand-btn-active)"></i>' : '') + (r.leads - r.arrivalsAdmitted > 0 ? '<i style="width:' + ((r.leads - r.arrivalsAdmitted) / max * 100) + '%;background:var(--brand)"></i>' : '') + '</span></button>' +
-          '<span class="rp-crs__end">' + end + '</span></div>';
-      }).join('') + '</div><div class="rp-legend"><span><i style="background:var(--brand)"></i>Leads that came in</span>' + (rows.some(function (r) { return r.arrivalsAdmitted; }) ? '<span><i style="background:var(--brand-btn-active)"></i>Came in and admitted now</span>' : '') + '</div>' +
-        '<p class="rp-note">Leads are the leads that came in ' + esc(rl(R)) + '. The stage columns in Table count leads whose stage moved in ' + esc(rl(R)) + ', even if the lead came earlier, so each column adds up to its tile on Overview. Conversion = the leads that came in and are admitted now ÷ Leads, so it is not the Admission column. Tap a bar for the course’s figures.</p>';
+          '<span class="rp-crs__end rp-inl">' + end + '</span></div>';
+      }).join('') + '</div><div class="rp-legend"><span><i style="background:var(--brand)"></i>Leads that came in</span>' + (rows.some(function (r) { return r.arrivalsAdmitted; }) ? '<span><i style="background:var(--brand-btn-active)"></i>Came in and admitted now</span>' : '') + '</div>';
+      VB_INFO = { by: 'course', isCourses: true, via: false, money: false };
     }
     var linkNote = canLeads && rows.some(function (r) { return r.key !== 'Not set' && r.leads; }) && leadsLinkWords(!!S.platform) !== 'Open in Leads' ? '<p class="rp-note">' + esc('A course name opens it in Leads, which also lists ' + leadsLinkWords(!!S.platform).replace('Open in Leads, which also lists ', '') + '.') + '</p>' : '';
     var top = rows.filter(function (r) { return r.key !== 'Not set'; }).sort(function (a, b) { return b.leads - a.leads; }), tot = sum(rows, function (r) { return r.leads; });
     var take = top[0] && top[0].leads ? (top[1] && top[1].leads === top[0].leads ? 'No one course is asked about most: the top is shared.' : top[0].label + ' is asked about most: ' + top[0].leads + ' of ' + tot + ' leads.') : '';
-    return '<section class="card" id="rp-courses">' + head + body + linkNote + (take ? '<p class="rp-take">' + esc(take) + '</p>' : '') + '</section>';
+    return '<section class="card wash--admissions" id="rp-courses">' + head + body + linkNote + (take ? '<p class="rp-take">' + esc(take) + '</p>' : '') + '</section>';
   }
   function courseBreak(i) {
     var r = CRS_ROWS[i]; if (!r) return;
@@ -1508,22 +1965,29 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   /* ---------------------------------------------------------------- render */
   var LAST_R;
   function render(keepScroll) {
-    who(); MEMO = {}; LS = []; CUSTOM = {};
-    var R = rangeR(), f = filt(); LAST_R = R;
+    who(); MEMO = {}; LS = []; CUSTOM = {}; RS = []; VB_INFO = null;
+    var R = rangeR(), f = filt(); LAST_R = R; LAY.fold = false; LAY.cmpB = false; LAY.keep = 2;
     headSub(R); headTools();
     var panel = STATE === 'empty' ? emptyHtml(R) : TAB === 'overview' ? overviewHtml(R, f) : TAB === 'team' ? teamHtml(R, f) : TAB === 'funnel' ? funnelHtml(R, f) : TAB === 'sources' ? sourcesHtml(R, f) : coursesHtml(R, f);
     BODY.innerHTML = barHtml(R) + linesHtml(R, f) + tabsHtml(R) + '<div id="rp-panel" role="tabpanel" aria-labelledby="rp-tab-' + TAB + '" class="rp-stack" tabindex="-1">' + panel + '</div>' +
       (H.isPhone() && STATE !== 'empty' ? '<p class="rp-note" style="margin:0">Tap a label to see how it is counted.</p>' : '');
     H.hydrate(BODY);
-    observeBar();
+    /* the tabs bar was just rebuilt: the shell marks a pinned glass bar (.is-stuck) only on scroll, so a redraw that keeps
+       the scroll (a Chart | Table toggle on a phone) left the pinned bar see-through. Ask the shell to look again. */
+    if (H.shell && typeof H.shell.stuckBars === 'function') H.shell.stuckBars(); else window.dispatchEvent(new Event('scroll'));
+    observeBar(); fitBar(); markHits(BODY);
+    if (doc.fonts && doc.fonts.ready && !FONTS_IN) doc.fonts.ready.then(function () { FONTS_IN = true; markHits(BODY); });
+    /* a sideways strip opens with its chosen item in view (the date strip; the report tabs on a narrow phone) */
+    revealIn(BODY.querySelector('.rp-dstrip'), '[aria-pressed="true"]'); revealIn(BODY.querySelector('.rp-tabs'), '[aria-selected="true"]');
+    LAST_NARROW = narrow();
     if (STATE === 'error' || STATE === 'loading' || STATE === 'offline') H.state(STATE);
   }
   /* the empty result keeps the dates, filters and tabs, so there is a way out (not the shared "Nothing here yet") */
   function emptyHtml(R) {
     var wider = S.preset === '30d' ? ['lastmonth', 'Try last month'] : ['30d', 'Try 30 days'];
-    return '<section class="card"><div class="state-block state-block--empty" role="status" style="margin:0 auto">' + '<div class="state-ic">' + ic('inbox', 'state-ic-svg') + '</div>' +
-      '<h2 class="state-title">' + esc('No leads or work ' + inWords(R)) + '</h2><p class="state-text">No lead came in, no call was logged and no follow-up fell due ' + esc(inWords(R)) + (anyFilter() ? ' with these filters' : '') + '. Try a wider date range' + (anyFilter() ? ' or clear the filters' : '') + '.</p>' +
-      '<div class="btns" style="justify-content:center"><button class="btn btn--black" type="button" data-act="emptywider" data-v="' + wider[0] + '">' + wider[1] + '</button>' + (anyFilter() ? '<button class="btn" type="button" data-act="emptyclear">Clear filters</button>' : '') + '</div></div></section>';
+    return '<div class="state-block state-block--empty" role="status">' + '<div class="state-ic">' + ic('inbox', 'state-ic-svg') + '</div>' +
+      '<h2 class="state-title">' + esc('No leads or work ' + inWords(R).replace(/ (?=\S+$)/, '\u00a0')) + '</h2><p class="state-text">No lead came in, no call was logged and no follow-up fell due ' + esc(inWords(R)) + (anyFilter() ? ' with these filters' : '') + '. Try a wider date range' + (anyFilter() ? ' or clear the filters' : '') + '.</p>' +
+      '<div class="btns" style="justify-content:center"><button class="btn btn--black" type="button" data-act="emptywider" data-v="' + wider[0] + '">' + wider[1] + '</button>' + (anyFilter() ? '<button class="btn" type="button" data-act="emptyclear">Clear filters</button>' : '') + '</div></div>';
   }
   function leaveEmpty() {
     STATE = '';
@@ -1531,12 +1995,44 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     try { var u = new UrlC(location.href); u.searchParams.delete('state'); history.replaceState(history.state, '', u.toString()); } catch (e) { /* ignore */ }
   }
   function rerender() { var y = window.scrollY; render(); window.scrollTo(0, y); }
+  var LAST_NARROW = null, FONTS_IN = false;
+  function revealIn(strip, sel) {
+    var it = strip && strip.querySelector(sel); if (!it || strip.scrollWidth <= strip.clientWidth + 1) return;
+    var a = it.getBoundingClientRect(), b = strip.getBoundingClientRect(), pad = parseFloat(getComputedStyle(strip).paddingLeft) || 0;
+    if (a.left >= b.left + pad - 1 && a.right <= b.right - pad + 1) return;
+    strip.scrollLeft += a.left - b.left - Math.max(pad, (b.width - a.width) / 2);
+  }
   function setAndRender(dim) {
     saveState();
     if (!dim) return rerender();
     var p = doc.getElementById('rp-panel'), w = doc.querySelector('.rp-loadw');
     if (p) p.classList.add('rp-dim'); if (w) { w.className = 'rp-loadw is-loading'; w.textContent = ' · ' + (dim === 'dates' ? 'Loading these dates' : 'Loading this filter'); }
     setTimeout(rerender, 260);
+  }
+
+  /* phone: a figure or word link inside a sentence or a cell keeps its line; its 44 px hit area is the ::before expander
+     (phone CSS), which the check tools cannot see, so it is tagged for them. Links on a line of their own have real boxes. */
+  var COARSE = window.matchMedia('(pointer: coarse)');
+  /* Self-check: an expander is tagged only when it covers no other control. If one would (two links on wrapped lines, two
+     narrow bar parts side by side), the tag is withheld, so the check tools flag that control as too small to tap and the
+     layout must give it a real box instead. Geometry only, so it also checks what is off screen. */
+  function markHits(root) {
+    var phone = H.isPhone(); if (!root || !(phone || COARSE.matches)) return;
+    var els = [].slice.call(root.querySelectorAll('.rp-a, .rp-n, .rp-seg')).filter(function (el) {
+      el.removeAttribute('data-lc-ok'); el.removeAttribute('data-hit-clash');
+      return getComputedStyle(el, '::before').content !== 'none' && el.getClientRects().length;
+    });
+    if (!els.length) return;
+    /* the sticky tab bar floats over whatever scrolls under it, so it is no neighbour */
+    var ctrls = [].slice.call(root.querySelectorAll('button, a[href], [role="tab"], summary')).filter(function (c) { return c.getClientRects().length && !c.closest('#rp-tabsbar'); }).map(function (c) { return { el: c, r: [].slice.call(c.getClientRects()) }; });
+    var hit = function (a, b) { return a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5; };
+    els.forEach(function (el) {
+      var r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var ex = { left: Math.min(r.left, cx - 22), right: Math.max(r.right, cx + 22), top: cy - 22, bottom: cy + 22 };
+      var clash = ctrls.filter(function (c) { return c.el !== el && !c.el.contains(el) && !el.contains(c.el) && c.r.some(function (q) { return hit(ex, q); }); })[0];
+      if (clash) { el.setAttribute('data-hit-clash', (clash.el.textContent || '').trim().slice(0, 40)); return; }
+      el.setAttribute('data-lc-ok', 'hit area 44 px tall via ::before (a figure or word inside a sentence or cell); checked by markHits: covers no other control');
+    });
   }
 
   /* sticky context line on phone, once the bar scrolls away */
@@ -1576,6 +2072,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && POP) { e.preventDefault(); closePop(true); } });
   window.addEventListener('resize', function () { closePop(); });
   window.addEventListener('scroll', function () { closePop(); }, { passive: true });
+  doc.addEventListener('scroll', function (e) { var t = e.target; if (t && t.classList && t.classList.contains('rp-tw--stick')) t.classList.toggle('is-slid', t.scrollLeft > 0); }, { passive: true, capture: true });
   function chooser(anchor, title, html, bind) {
     if (H.isPhone()) { var api = H.sheet({ title: title, body: '<div>' + html + '</div>' }); if (bind) bind(api.body, function () { api.close(); }); return; }
     popover(anchor, title, '<div class="rp-pop__h">' + esc(title) + '</div>' + html, bind);
@@ -1707,7 +2204,8 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       if (type === 'call') det = x.status + ' · by ' + x.by + (x.first ? ' · first call' : ' · follow-up call');
       else if (type === 'fu') { var part = duePartOf(x); det = (part ? DUE.filter(function (d) { return d.k === part; })[0].l : x.status) + ' · ' + (x.assignedName || 'Unassigned') + (x.done_at ? ' · done ' + F.when(x.done_at) : ''); }
       else det = 'Now in ' + l.stage + ' · ' + (l.owner || 'Unassigned') + ' · ' + l.platform + (spec.kind === 'lost' && l.lost_reason ? ' · ' + l.lost_reason : '');
-      var inner = '<span class="rp-li__m"><span class="rp-li__n">' + esc(l.name) + '</span><small>' + esc(det) + '</small></span><span class="rp-li__t">' + esc(t) + '</span>' + ic('chevron-right', 'rp-li__go');
+      /* phone: name on line 1, what and when on line 2 (the time column moves into the meta line) */
+      var inner = '<span class="rp-li__m"><span class="rp-li__n">' + esc(l.name) + '</span><small>' + esc(det) + '<span class="rp-li__tm"> · ' + esc(t) + '</span></small></span><span class="rp-li__t">' + esc(t) + '</span>' + ic('chevron-right', 'rp-li__go');
       /* the whole row opens the lead; a lead this viewer cannot open stays a muted row (live: no link to a lead you cannot see) */
       return VIS[l.id] ? '<a class="rp-li"' + hrefAttr(go('lead.html', { id: l.id })) + ' aria-label="' + esc(l.name + ', ' + det + ', ' + t + '. Open the lead') + '">' + inner + '</a>'
         : '<div class="rp-li rp-li--off" title="Not your lead: only its owner and the team leads can open it">' + inner + '</div>';
@@ -1726,7 +2224,9 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       go2 = '<a class="btn btn--ghost"' + hrefAttr(leadsHref(R, { platform: pp, course: spec.pred && spec.pred.course, staff: SCOPED ? '' : (spec.staff != null ? String(spec.staff) : S.staff) })) + '>' + esc(leadsLinkWords(!!pp)) + ' →</a>';
     }
     if (type === 'fu') go2 = '<a class="btn btn--ghost"' + hrefAttr('followups.html' + (spec.custom === 'overdue' ? '#overdue' : '')) + '>Open the Follow-ups board →</a>';
-    var foot = '<div class="rp-sheetfoot"><button class="btn" type="button" data-lsdl>' + ic('download', 'ic--sm') + 'Download this list</button><span class="rp-grow"></span>' + go2 + '</div>';
+    /* phone with a link to the full page: Download is an icon button beside it, so the footer stays one row */
+    var dlIcon = H.isPhone() && !!go2;
+    var foot = '<div class="rp-sheetfoot"><button class="btn rp-dlbtn' + (dlIcon ? ' is-icon' : '') + '" type="button" data-lsdl aria-label="Download this list"' + (dlIcon ? ' data-tip="Download this list"' : '') + '>' + ic('download', 'ic--sm') + '<span class="rp-dlbtn__t">Download this list</span></button>' + (dlIcon ? '' : '<span class="rp-grow"></span>') + go2 + '</div>';
     var api = H.sheet({ title: title, sub: '', body: '<div class="rp-ls"></div>', footer: foot, size: 'lg', id: 'rp-list' });
     var host = api.body.querySelector('.rp-ls');
     var paint = function () {
@@ -1749,11 +2249,9 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       download(fname(spec.label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''), R), rows);
     });
   }
-  function breakdown(title, figs) {
-    var html = '<div class="rp-pgrid rp-pgrid--2">' + figs.map(function (x) { return x[2] && x[1] ? '<button class="rp-pc" type="button" data-l="' + L(x[2]) + '" aria-label="' + esc(x[0] + ': ' + num(x[1]) + '. Open the list') + '"><span>' + esc(x[0]) + '</span><b>' + num(x[1]) + '</b>' + ic('chevron-right', 'rp-pc__go') + '</button>' : '<div class="rp-pc"><span>' + esc(x[0]) + '</span><b>' + num(x[1]) + '</b></div>'; }).join('') + '</div><p class="rp-note" style="margin:12px 0 0">Tap a figure with an arrow for its list.</p>';
-    var api = H.sheet({ title: title, body: html, id: 'rp-break' });
-    api.body.addEventListener('click', function (e) { var b = e.target.closest('[data-l]'); if (!b) return; var sp = LS[+b.getAttribute('data-l')]; api.close(); setTimeout(function () { openList(sp); }, 280); });
-  }
+  function figGrid(figs) { return '<div class="rp-pgrid rp-pgrid--2">' + figs.map(function (x) { return figBox(x[0], x[1], x[2]); }).join('') + '</div>'; }
+  var TAP_HINT = '<p class="rp-note" style="margin:12px 0 0">Tap a figure with an arrow for its list.</p>';
+  function breakdown(title, figs, extra) { figSheet(title, figGrid(figs) + TAP_HINT + (extra || '')); }
 
   /* ---------------------------------------------------------------- events */
   BODY.addEventListener('click', function (e) {
@@ -1770,6 +2268,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       case 'emptywider': leaveEmpty(); H.state(''); S.preset = v; S.from = S.to = ''; setAndRender('dates'); break;
       case 'emptyclear': leaveEmpty(); H.state(''); ['staff', 'platform', 'fb_page', 'acct', 'stage', 'outcome', 'call'].forEach(function (x) { S[x] = ''; }); setAndRender('filter'); break;
       case 'pill': openPill(b, k); break;
+      case 'morefilters': openMore(b); break;
       case 'pillclear': S[k] = ''; setAndRender('filter'); break;
       case 'clearall': ['staff', 'platform', 'fb_page', 'acct', 'stage', 'outcome', 'call'].forEach(function (x) { S[x] = ''; }); if (S.preset === 'month' || S.preset === 'lastmonth' || S.preset === 'custom') { S.preset = '7d'; S.from = S.to = ''; } setAndRender('filter'); break;
       case 'pastday': pastDay(b); break;
@@ -1792,6 +2291,15 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       case 'wbprow': personSheet(+b.getAttribute('data-i')); break;
       case 'wbpinfo': infoSheet(b, 'Work by person', '<p class="rp-rule" style="grid-template-columns:minmax(0,1fr)"><span>' + esc(WBP.info || '') + '</span></p><p class="rp-rule" style="grid-template-columns:minmax(0,1fr)"><span>Tap a person for every figure, and a figure for its list.</span></p>'); break;
       case 'crsbreak': courseBreak(+b.getAttribute('data-i')); break;
+      case 'rsheet': var rs = RS[+b.getAttribute('data-i')]; if (rs) figSheet(rs.title, rs.body(), rs.sub); break;
+      case 'morerows':
+        var mk = b.getAttribute('data-k'), mo = MORE_OPEN[mk] = !MORE_OPEN[mk];
+        BODY.querySelectorAll('[data-more="' + mk + '"]').forEach(function (r) { r.hidden = !mo; });
+        b.setAttribute('aria-expanded', String(mo));
+        b.innerHTML = (mo ? 'Show fewer' : 'Show ' + b.getAttribute('data-n') + ' more') + ic('chevron-down', 'ic--sm');
+        markHits(BODY); break;
+      case 'vbinfo': infoSheet(b, VB_INFO && VB_INFO.isCourses ? 'Courses: how the figures count' : 'View by: how the columns count', vbInfoHtml(rangeR())); break;
+      case 'filters': openFilters(); break;
       case 'speedbreak': var sr = SPEED_ROWS[+b.getAttribute('data-i') - 1]; if (!sr) return; breakdown(sr.r.name + ' · first calls', sr.specs); break;
       case 'pdbreak': var q = PD_PTS[+b.getAttribute('data-i')]; if (!q) return;
         breakdown(R0lab(q), [['Leads', q.n, { kind: 'leads', label: 'Leads', from: q.from, to: q.to }]].concat(Object.keys(q.by).map(function (k2) { return [k2, q.by[k2], { kind: 'leads', label: k2, from: q.from, to: q.to, pred: { platGroup: k2 } }]; }))); break;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -21,36 +21,57 @@
      not on the live CRM yet). Live's Light / Dark / Auto switch sits in its Topbar, not on Profile; the new design has
      no dark colours yet, so it is not offered here (a choice with no visible result would be a dummy control).
      The DOM is in the phone order (My info, Change password, My notifications, Your access, Account), so Tab follows
-     what you see at every width. Laptop >= 1180 places the same cards in two columns with grid areas:
-     My info | Change password, then My notifications | Your access (each at its own height). */
+     what you see at every width; the placement per width is described at .pf-grid below. */
+  /* Look A: the identity card is the page's one LIVE glass card (.card--glass: first row, short, ~13% of 1366x768; it
+     blurs only at >= 1181 px with a mouse and fades on scroll) with the primary card's blue head wash (as the Lead hero).
+     Every other card stays the static surface; the long My notifications card and the sheets never blur. */
   .pf-id { display: flex; align-items: center; gap: 20px; margin-bottom: var(--gap); }
-  /* the same avatar look as the shell's .b-av (dock and phone app bar), larger */
+  /* the same avatar colours as the shell's .b-av (dock and phone app bar), larger; on the washed card it carries the
+     lit edge (white rim + soft blue lift) so it does not sink into the wash */
   .pf-av { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; flex: none;
     background-color: #FFDDBF; background-image: linear-gradient(145deg, #FFE3CC, #FFD0A8); color: #6B2E05;
-    box-shadow: 0 0 0 1px var(--line); font: 700 22px/1 var(--font-title); letter-spacing: .02em; }
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .8), 0 1px 2px rgba(16, 42, 94, .08), 0 8px 18px -10px rgba(23, 119, 255, .5);
+    font: 700 22px/1 var(--font-title); letter-spacing: .02em; }
   .pf-id__text { flex: 1 1 auto; min-width: 0; }
   .pf-id__name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
   .pf-id__name h2 { font: 500 26px/1.2 var(--font-title); letter-spacing: -.015em; color: var(--ink); overflow-wrap: anywhere; }
-  .pf-id__meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 8px; color: var(--ink-2); font-size: var(--fs-body); }
-  .pf-id__meta > span { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
-  .pf-id__meta .ic { width: 16px; height: 16px; color: var(--muted); flex: none; }
   .pf-id__tools { display: flex; align-items: center; gap: 10px; flex: none; }
 
+  /* Placement (12 Dec, owner on "Desktop site" ~980 px: no endless stack). The identity card is the header only
+     (avatar, name, role badge; Install app and Log out from 768): email and phone are read once, in My info.
+     The DOM order is the phone order and the Tab order at every width: My info, Change password, (phone: My
+     notifications row), Your access row, My notifications card (tablet/laptop), Account (phone).
+       - phone < 768: one column; Change password, My notifications and Your access are one line each (Change password
+         opens in place, the other two open a sheet);
+       - 768-959 (tablet, Desktop site on small phones): My info on the left; Change password with the Your access line
+         under it on the right; then My notifications full width. Every card keeps its own height (no stretched void);
+       - >= 960 (Desktop site ~980, every laptop): two columns: My info, Change password and the Your access line on the
+         left, My notifications (the long, newest card) on the right. Every card ends at its content; a short right
+         column (a counsellor sees 4 alert kinds, not 6) leaves page background below it, never a blank card. */
   .pf-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
-  @media (min-width: 1180px) {
-    .pf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; grid-template-areas: "info pw" "notif access"; }
-    #pf-info { grid-area: info; } #pf-pw { grid-area: pw; } #pf-notif { grid-area: notif; } #pf-access { grid-area: access; }
-    #pf-notif, #pf-access { align-self: start; }
-    /* row 1 cards share one height: the Save / Change password bars line up at the bottom */
-    #pf-info, #pf-pw { display: flex; flex-direction: column; }
-    #pf-info form, #pf-pw form { flex: 1 1 auto; display: flex; flex-direction: column; }
-    #pf-info .pf-fields, #pf-pw .pf-fields { flex: 1 0 auto; align-content: start; }
+  @media (min-width: 768px) {
+    .pf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #pf-info { grid-area: info; } #pf-pw { grid-area: pw; } #pf-notif { grid-area: notif; } #pf-access-row { grid-area: access; }
+  }
+  @media (min-width: 768px) and (max-width: 959.98px) {
+    .pf-grid { grid-template-areas: "info pw" "info access" "notif notif"; }
+  }
+  @media (min-width: 960px) {
+    /* the last row takes any extra height when the right card is the taller one, so the left cards stay packed */
+    .pf-grid { grid-template-areas: "info notif" "pw notif" "access notif"; grid-template-rows: auto auto 1fr; }
   }
 
   .pf-card .card__head { align-items: flex-start; }
   .pf-card .card__head .icsq { margin-top: -1px; }
   .pf-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px 20px; }
-  @media (min-width: 768px) { .pf-fields--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* Name | Phone side by side only when the card itself is wide enough (not by screen width); Email (read-only, with
+     its hint) takes the full row under them. The role is the badge in the header card, so it is not repeated here. */
+  #pf-info-form { container: pfinfo / inline-size; }
+  @container pfinfo (min-width: 440px) { .pf-fields--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pf-fields--2 > .pf-ro { grid-column: 1 / -1; } }
+  /* a wide Change password card (laptop >= ~1180) uses the same two columns: Current on its own row, New | Confirm
+     side by side, so no password field runs ~700 px wide at 1920 */
+  #pf-pw-form { container: pfpw / inline-size; }
+  @container pfpw (min-width: 440px) { .pf-fields--pw { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pf-fields--pw > .field:nth-child(2) { grid-column: 1; } }
   .pf-fields .field__hint { text-wrap: pretty; }
   .pf-ro__val { min-height: 24px; display: flex; align-items: center; font-size: var(--fs-body); color: var(--ink); overflow-wrap: anywhere; }
   .pf-dirty { font-size: var(--fs-label); color: var(--muted); }
@@ -63,13 +84,23 @@
     display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer;
     transition: background var(--dur) ease, color var(--dur) ease; }
   .pf-eye .ic { width: 18px; height: 18px; }
-  @media (hover: hover) { .pf-eye:hover { background: var(--tile-hover); color: var(--ink); } }
+  /* the eye is 36 px inside a 40 px field on tablet/laptop; a touch on "Desktop site" (~980 px) still gets 44 px */
+  .pf-eye::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+  @media (hover: hover) { .pf-eye:hover { background: var(--tile-hover-solid); color: var(--ink); } }
   .pf-eye:focus-visible { outline: 2px solid var(--brand-text); outline-offset: -2px; }
 
-  /* Your access: one row per section (new navigation names), a mark on the left and the word on the right */
+  /* Your access (in its sheet): one row per section (new navigation names), a mark on the left and the word on the
+     right; Allowed first, then No access, each in navigation order. A wide sheet (tablet/laptop dialog, ~510 px body)
+     shows two columns filled top to bottom, so all ~15 rows and the "Need more access?" line fit without scrolling;
+     the phone sheet stays one column. */
+  .pf-accwrap { container: pfacc / inline-size; }
   .pf-acc { display: flex; flex-direction: column; }
   .pf-acc__row { display: flex; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid var(--line); }
   .pf-acc > .pf-acc__row:first-child { border-top: 0; }
+  @container pfacc (min-width: 460px) {
+    .pf-acc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--pf-acc-rows, 8), auto); grid-auto-flow: column; column-gap: 24px; }
+    .pf-acc > .pf-acc__row.is-coltop { border-top: 0; }
+  }
   .pf-acc__label { flex: 1 1 auto; font-size: var(--fs-body); color: var(--ink); min-width: 0; }
   .pf-acc__word { flex: none; font-size: var(--fs-label); color: var(--ink-2); }
   .pf-acc__row.is-off .pf-acc__label { color: var(--ink-2); }
@@ -79,14 +110,35 @@
   .pf-acc__row.is-off .pf-acc__ic { background: var(--tile); color: var(--muted); }
   .pf-note { margin-top: 14px; font-size: var(--fs-label); color: var(--muted); line-height: 1.45; }
 
-  /* phone: tappable rows (Your access, Account) */
+  /* one-line rows that open a sheet or open in place (Your access at every width; My notifications and Change password on phone) */
   button.pf-rowcard { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer; border: 0; font: inherit; color: inherit;
     transition: background var(--dur) ease; }
-  @media (hover: hover) { button.pf-rowcard:hover { background: var(--tile-hover); } }
+  @media (hover: hover) { button.pf-rowcard:not(.card):hover { background: var(--tile-hover-solid); } }
   .pf-rowcard__t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .pf-rowcard__t b { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font: 500 var(--fs-h2)/1.3 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
-  .pf-rowcard__t span { font-size: var(--fs-label); color: var(--muted); }
-  .pf-rowcard > .ic { color: var(--muted); flex: none; }
+  .pf-rowcard__t > span { font-size: var(--fs-label); color: var(--muted); }
+  /* phone: the "New" mark is a compact badge so "My notifications New" stays on one line down to 320 (it wraps under
+     the title only below that, never cut) */
+  @media (max-width: 767.98px) {
+    #pf-notif-row .pf-rowcard__t b { gap: 4px 6px; }
+    #pf-notif-row .badge { min-height: 22px; padding: 0 7px; font-size: 12px; }
+  }
+  /* the trailing chevron (the <i data-i> holder, so it can turn) */
+  .pf-rowcard > i[data-i] { color: var(--muted); flex: none; transition: transform var(--dur) ease; }
+  #pf-access-row { align-self: start; }
+  /* tablet/laptop: the line sits among cards whose heads use the small icon square, so its icon and title line up with theirs */
+  @media (min-width: 768px) { #pf-access-row .icsq { width: 34px; height: 34px; border-radius: 10px; } }
+
+  /* Change password on phone: a rare task, so one line that opens the form in place (no sheet: the phone keyboard
+     would cover a sheet's Save). Tablet/laptop: the card is always open and the line is not there. */
+  .pf-pwtog { border-radius: var(--r-card); background: transparent; padding: var(--pad-card); }
+  @media (max-width: 767.98px) {
+    #pf-pw { padding: 0; }
+    #pf-pw:not(.is-open) .pf-pwbody { display: none; }
+    #pf-pw.is-open .pf-pwtog { border-radius: var(--r-card) var(--r-card) 0 0; }
+    .pf-pwtog[aria-expanded="true"] > i[data-i] { transform: rotate(90deg); }
+    .pf-pwbody { padding: 0 var(--pad-card) var(--pad-card); }
+  }
 
   .pf-acts { display: flex; flex-direction: column; }
   .pf-act { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 10px 0; border: 0; border-top: 1px solid var(--line);
@@ -96,45 +148,63 @@
   .pf-act__t b { font: 600 15px/1.3 var(--font-text); }
   .pf-act__t span { font-size: var(--fs-label); color: var(--muted); line-height: 1.4; }
   .pf-act--bad { color: var(--bad); }
-  .pf-act--bad .icsq { background: var(--bad-tint); color: var(--bad); }
   @media (hover: hover) { .pf-act:hover { color: var(--brand-text); } .pf-act--bad:hover { color: #A82222; } }
 
-  /* phone: sticky Save bar while My info has unsaved changes (sits on the tab bar) */
+  /* phone: sticky Save bar while My info has unsaved changes (sits on the tab bar). Its bottom padding grows by the
+     shell's --fab-rise (22 px; 0 when there is no tab bar), so "Unsaved changes" and Save sit above the raised Call
+     button instead of under it (the same rule as Settings' dirty bar). */
   .pf-savebar { display: none; }
   .pf-savebar-spacer { display: none; }
   @media (max-width: 767.98px) {
-    .pf-id { gap: 14px; align-items: flex-start; }
+    .pf-id { gap: 14px; }
     .pf-av { width: 52px; height: 52px; font-size: 18px; }
     .pf-id__name h2 { font-size: 21px; }
-    .pf-id__meta { flex-direction: column; gap: 4px; margin-top: 6px; font-size: 15px; }
     .pf-pwfoot .btn { flex: 1 1 auto; }
-    .pf-savebar { position: fixed; left: 0; right: 0; bottom: var(--shell-bottom, var(--safe-b, 0px)); z-index: calc(var(--z-bar, 40) + 1);
-      display: flex; align-items: center; gap: 12px; padding: 10px 16px;
-      background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--chrome-filter, var(--glass-filter)); backdrop-filter: var(--chrome-filter, var(--glass-filter));
-      border-top: 1px solid var(--glass-border); box-shadow: 0 -1px 0 var(--glass-hairline), 0 -6px 24px rgba(15, 23, 42, .06);
-      --muted: var(--glass-muted); }
+    .pf-pwfoot { scroll-margin-bottom: calc(var(--shell-bottom-clear) + 12px); }
+    .pf-savebar { position: fixed; left: 0; right: 0; bottom: var(--shell-bottom-clear); z-index: calc(var(--z-bar, 40) + 1);
+      display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + var(--fab-rise, 0px));
+      border-top: 1px solid var(--glass-border); box-shadow: 0 -1px 0 var(--glass-hairline), 0 -6px 24px rgba(16, 42, 94, .06); }   /* fill: .glass-bar--phone */
     .pf-savebar[hidden] { display: none; }
     .pf-savebar__t { flex: 1 1 auto; min-width: 0; font-size: 15px; color: var(--ink-2); }
     .pf-savebar .btn { flex: none; min-width: 128px; }
-    .pf-savebar-spacer { display: block; height: 76px; }
+    .pf-savebar-spacer { display: block; height: calc(76px + var(--fab-rise, 0px)); }
     .pf-savebar-spacer[hidden] { display: none; }
-    html.sheet-lock .pf-savebar, html.b-pal-lock .pf-savebar { background: var(--glass-bg-solid); }
   }
 
-  /* My notifications (NEW, brief §00z): this device, then one switch per kind, then quiet hours */
-  .pf-dev { display: flex; align-items: flex-start; gap: 12px; padding: 16px; border-radius: var(--r-tile); background: var(--tile); }
+  /* My notifications (NEW, brief §00z): this device, then one switch per kind, then quiet hours.
+     The same body sits in the laptop card (~370-700 px wide) and in the phone sheet (~250-380 px), so it follows its
+     OWN width (container query), not the screen: narrow = each option on its own line under its switch, the device
+     buttons on their own line; wide = options on the switch's line, buttons beside the device text. */
+  [data-pf="nt"], [data-pf-ntsheet] { container: pfnt / inline-size; }
+  /* the device box: narrow = icon | text, the result message under the text, the buttons full width under both;
+     wide (>= 440) = icon | text | buttons on one line, and the message under the text AND the buttons, so it never
+     squeezes into the text column beside the buttons */
+  .pf-dev { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ic t" ". msg" "acts acts"; column-gap: 12px; align-items: start;
+    padding: 14px; border-radius: var(--r-tile); background: var(--tile); }
+  .pf-dev__ic { grid-area: ic; }
+  .pf-dev__t { grid-area: t; }
+  .pf-dev__live { grid-area: msg; min-width: 0; }
+  .pf-dev__live > .pf-dev__msg { margin-top: 6px; }
   .pf-dev__ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--card); color: var(--ink-2); }
   .pf-dev__ic .ic { width: 20px; height: 20px; }
   .pf-dev.is-on .pf-dev__ic { background: var(--good-tint); color: var(--good); }
   .pf-dev.is-bad .pf-dev__ic { background: var(--bad-tint); color: var(--bad); }
-  .pf-dev__t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .pf-dev__t { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .pf-dev__h { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font: 600 var(--fs-body)/1.35 var(--font-text); color: var(--ink); }
   .pf-dev__h .badge:not(.badge--good):not(.badge--bad) { background: var(--card); box-shadow: inset 0 0 0 1px var(--line-2); }
   .pf-dev__p { font-size: var(--fs-label); color: var(--ink-2); line-height: 1.45; text-wrap: pretty; }
-  .pf-dev__msg { font-size: var(--fs-label); color: var(--good); font-weight: 600; line-height: 1.45; display: flex; align-items: center; gap: 6px; }
+  /* the icon sits on the first line when the message wraps */
+  .pf-dev__msg { font-size: var(--fs-label); color: var(--good); font-weight: 600; line-height: 1.45; display: flex; align-items: flex-start; gap: 6px; }
   .pf-dev__msg.is-bad { color: var(--bad); }
-  .pf-dev__msg .ic { width: 16px; height: 16px; flex: none; }
-  .pf-dev__acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: none; }
+  .pf-dev__msg.is-info { color: var(--ink-2); font-weight: 500; }   /* nothing changed: neither good nor bad */
+  .pf-dev__msg .ic { width: 16px; height: 16px; flex: none; margin-top: calc((1.45em - 16px) / 2); }
+  .pf-dev__acts { grid-area: acts; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; min-width: 0; }
+  .pf-dev__acts .btn { flex: 1 1 auto; }
+  @container pfnt (min-width: 440px) {
+    .pf-dev { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "ic t acts" ". msg msg"; padding: 16px; }
+    .pf-dev__acts { margin-top: 0; flex-wrap: nowrap; }
+    .pf-dev__acts .btn { flex: none; }
+  }
   .pf-nk { margin-top: 8px; }
   .pf-nk__h { margin: 18px 0 2px; font-size: var(--fs-label); font-weight: 600; color: var(--muted); }
   .pf-nk__row { border-top: 1px solid var(--line); padding: 12px 0; }
@@ -151,30 +221,35 @@
     .pf-nk__opt .select:not(:disabled):hover { border-color: #8C95A3; background-color: #FCFCFD; transition: none; }
   }
   .pf-nk__sw .switch { flex: none; }
-  .pf-nk__opt { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 8px; font-size: var(--fs-label); color: var(--ink-2); }
-  .pf-nk__opt .select { width: auto; min-width: 136px; }
+  /* narrow (phone sheet, laptop card < 460 px): "Remind me [select]" on its own line under the switch; quiet hours as
+     "From [select]" over "Until [select]"; the labels share one width so the selects line up */
+  .pf-nk__opt { display: flex; align-items: center; gap: 8px 10px; margin-top: 8px; font-size: var(--fs-label); color: var(--ink-2); }
   .pf-nk__opt.is-off { color: var(--muted); }
-  .pf-nk__pair { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  /* laptop/tablet: Remind me and Send at sit on the switch's line (the label box steps aside, so the whole text still toggles) */
-  @media (min-width: 768px) {
+  .pf-nk__opt label { flex: none; width: 5.75em; }
+  .pf-nk__opt .select { flex: 1 1 auto; width: auto; min-width: 0; }
+  .pf-nk__opt--pairs { flex-direction: column; align-items: stretch; gap: 8px; }
+  .pf-nk__pair { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+  .pf-nk__pair label::first-letter { text-transform: uppercase; }
+  /* wide: every option sits on its switch's line, right before the switch (the label box steps aside, so the whole
+     text still toggles): "Remind me [..]", "Send at [..]", and quiet hours as "From [..]" over "Until [..]" with the
+     selects' right edges in line with the others; from 640 the quiet pair reads as one line, "From [..] until [..]" */
+  @container pfnt (min-width: 460px) {
+    .pf-nk__opt { flex-wrap: wrap; }
+    .pf-nk__opt label { width: auto; }
+    .pf-nk__opt .select { flex: none; min-width: 136px; }
+    .pf-nk__pair { flex: none; }
     .pf-nk__row--inline { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 16px; }
     .pf-nk__row--inline .pf-nk__sw { display: contents; }
     .pf-nk__row--inline .pf-nk__t { grid-column: 1; grid-row: 1; cursor: pointer; }
     .pf-nk__row--inline .pf-nk__opt { grid-column: 2; grid-row: 1; margin-top: 0; flex-wrap: nowrap; }
+    .pf-nk__row--inline .pf-nk__opt--pairs { flex-direction: column; align-items: stretch; gap: 8px; }
+    .pf-nk__row--inline .pf-nk__pair label { width: 2.75em; }
     .pf-nk__row--inline .switch { grid-column: 3; grid-row: 1; }
   }
-  /* phone sheet: the same body, full width */
-  @media (max-width: 767.98px) {
-    .pf-dev { flex-wrap: wrap; padding: 14px; }
-    .pf-dev__t { flex: 1 1 0; }
-    .pf-dev__acts { flex: 1 1 100%; }
-    .pf-dev__acts .btn { flex: 1 1 0; min-width: 0; }
-    .pf-nk__opt { flex-wrap: nowrap; }
-    .pf-nk__opt--pairs { flex-direction: column; align-items: stretch; gap: 8px; }
-    .pf-nk__pair { flex: 1 1 auto; }
-    .pf-nk__opt label { flex: none; width: 80px; }
-    .pf-nk__pair label::first-letter { text-transform: uppercase; }
-    .pf-nk__opt .select { flex: 1 1 auto; min-width: 0; }
+  @container pfnt (min-width: 640px) {
+    .pf-nk__row--inline .pf-nk__opt--pairs { flex-direction: row; align-items: center; gap: 16px; }
+    .pf-nk__row--inline .pf-nk__pair label { width: auto; }
+    .pf-nk__pair + .pf-nk__pair label::first-letter { text-transform: none; }
   }
   /* the Turn on explainer */
   .pf-ask p { margin: 0 0 12px; color: var(--ink-2); line-height: 1.5; }
@@ -188,7 +263,6 @@
 
   /* Password changed (sheet body) */
   .pf-done { display: flex; align-items: flex-start; gap: 14px; }
-  .pf-done .icsq { background: var(--good-tint); color: var(--good); }
   .pf-done p { margin: 0; color: var(--ink-2); line-height: 1.5; }
 </style>
 </head>
@@ -201,15 +275,11 @@
     </div>
   </header>
 
-  <!-- who you are -->
-  <section class="card pf-id" aria-label="You">
+  <!-- who you are (the header only: email and phone are in My info right below) -->
+  <section class="card card--glass wash--blue pf-id" aria-label="You">
     <div class="pf-av" aria-hidden="true" data-pf="av"></div>
     <div class="pf-id__text">
       <div class="pf-id__name"><h2 data-pf="name"></h2><span class="badge badge--dark" data-pf="role"></span></div>
-      <div class="pf-id__meta">
-        <span><i data-i="mail"></i><span data-pf="email"></span></span>
-        <span data-pf="phone-wrap"><i data-i="phone"></i><span data-pf="phone"></span></span>
-      </div>
     </div>
     <div class="pf-id__tools hide-phone">
       <button class="btn" type="button" data-install><i data-i="download"></i><span>Install app</span></button>
@@ -236,14 +306,10 @@
             <input class="input" id="pf-phone" name="phone" type="tel" inputmode="tel" placeholder="98765 43210" autocomplete="tel" aria-describedby="pf-phone-err">
             <p class="field__err" id="pf-phone-err" hidden></p>
           </div>
-          <div class="field">
+          <div class="field pf-ro">
             <span class="field__label" id="pf-email-l">Email</span>
             <div class="pf-ro__val" aria-labelledby="pf-email-l" data-pf="email2"></div>
             <p class="field__hint">Contact an owner or admin to change your email</p>
-          </div>
-          <div class="field">
-            <span class="field__label" id="pf-role-l">Role</span>
-            <div class="pf-ro__val" aria-labelledby="pf-role-l" data-pf="role2"></div>
           </div>
         </div>
         <div class="card__foot hide-phone">
@@ -255,25 +321,32 @@
 
     <!-- 2 · Change password -->
     <section class="card pf-card" id="pf-pw" aria-labelledby="pf-pw-t">
-      <div class="card__head">
+      <!-- phone: one line that opens the form in place -->
+      <button class="pf-rowcard pf-pwtog only-phone" type="button" id="pf-pw-tog" aria-expanded="false" aria-controls="pf-pw-body">
+        <span class="icsq" aria-hidden="true"><i data-i="lock"></i></span>
+        <span class="pf-rowcard__t"><b>Change password</b><span>At least 6 characters</span></span>
+        <i data-i="chevron-right"></i>
+      </button>
+      <div class="card__head hide-phone">
         <span class="icsq icsq--sm" aria-hidden="true"><i data-i="lock"></i></span>
         <div class="card__titles"><h2 class="card__title" id="pf-pw-t" tabindex="-1">Change password</h2><p class="card__sub">At least 6 characters</p></div>
       </div>
+      <div class="pf-pwbody" id="pf-pw-body">
       <form id="pf-pw-form" novalidate>
-        <div class="pf-fields">
+        <div class="pf-fields pf-fields--pw">
           <div class="field">
             <label class="field__label" for="pf-cur">Current password</label>
-            <div class="pf-pw"><input class="input" id="pf-cur" type="password" autocomplete="current-password" maxlength="72" aria-describedby="pf-cur-err"><button class="pf-eye" type="button" data-show="pf-cur" aria-controls="pf-cur" aria-label="Show password" aria-pressed="false"><i data-i="eye"></i></button></div>
+            <div class="pf-pw"><input class="input" id="pf-cur" type="password" autocomplete="current-password" maxlength="72" aria-describedby="pf-cur-err"><button class="pf-eye" type="button" data-lc-ok="hit area 44px via ::after" data-show="pf-cur" aria-controls="pf-cur" aria-label="Show password" aria-pressed="false"><i data-i="eye"></i></button></div>
             <p class="field__err" id="pf-cur-err" hidden></p>
           </div>
           <div class="field">
             <label class="field__label" for="pf-new">New password</label>
-            <div class="pf-pw"><input class="input" id="pf-new" type="password" autocomplete="new-password" maxlength="72" aria-describedby="pf-new-err"><button class="pf-eye" type="button" data-show="pf-new" aria-controls="pf-new" aria-label="Show password" aria-pressed="false"><i data-i="eye"></i></button></div>
+            <div class="pf-pw"><input class="input" id="pf-new" type="password" autocomplete="new-password" maxlength="72" aria-describedby="pf-new-err"><button class="pf-eye" type="button" data-lc-ok="hit area 44px via ::after" data-show="pf-new" aria-controls="pf-new" aria-label="Show password" aria-pressed="false"><i data-i="eye"></i></button></div>
             <p class="field__err" id="pf-new-err" hidden></p>
           </div>
           <div class="field">
             <label class="field__label" for="pf-conf">Confirm new password</label>
-            <div class="pf-pw"><input class="input" id="pf-conf" type="password" autocomplete="new-password" maxlength="72" aria-describedby="pf-conf-err"><button class="pf-eye" type="button" data-show="pf-conf" aria-controls="pf-conf" aria-label="Show password" aria-pressed="false"><i data-i="eye"></i></button></div>
+            <div class="pf-pw"><input class="input" id="pf-conf" type="password" autocomplete="new-password" maxlength="72" aria-describedby="pf-conf-err"><button class="pf-eye" type="button" data-lc-ok="hit area 44px via ::after" data-show="pf-conf" aria-controls="pf-conf" aria-label="Show password" aria-pressed="false"><i data-i="eye"></i></button></div>
             <p class="field__err" id="pf-conf-err" hidden></p>
           </div>
         </div>
@@ -281,16 +354,7 @@
           <button class="btn btn--primary" type="submit" id="pf-pw-btn" disabled>Change password</button>
         </div>
       </form>
-    </section>
-
-    <!-- 3 · My notifications (NEW, brief §00z; laptop/tablet: inline card) -->
-    <section class="card pf-card hide-phone" id="pf-notif" aria-labelledby="pf-notif-t">
-      <div class="card__head">
-        <span class="icsq icsq--sm" aria-hidden="true"><i data-i="bell"></i></span>
-        <div class="card__titles"><h2 class="card__title" id="pf-notif-t">My notifications</h2><p class="card__sub">Saved to your account as soon as you change them</p></div>
-        <div class="card__actions"><span class="badge badge--blue">New</span></div>
       </div>
-      <div data-pf="nt"></div>
     </section>
 
     <!-- 3 · My notifications (phone: one row that opens a sheet) -->
@@ -300,23 +364,22 @@
       <i data-i="chevron-right"></i>
     </button>
 
-    <!-- 4 · Your access (laptop/tablet: inline card) -->
-    <section class="card pf-card hide-phone" id="pf-access" aria-labelledby="pf-access-t">
-      <div class="card__head">
-        <span class="icsq icsq--sm icsq--good" aria-hidden="true"><i data-i="key"></i></span>
-        <div class="card__titles"><h2 class="card__title" id="pf-access-t">Your access</h2><p class="card__sub">Sections you are allowed to open</p></div>
-        <div class="card__actions"><span class="badge" data-pf="acc-count"></span></div>
-      </div>
-      <div class="pf-acc" data-pf="acc"></div>
-      <p class="pf-note">Need more access? Ask an owner or admin to change it in Users → Access.</p>
-    </section>
-
-    <!-- 4 · Your access (phone: one row that opens a sheet) -->
-    <button class="card pf-rowcard only-phone" type="button" id="pf-access-row" aria-haspopup="dialog">
-      <span class="icsq icsq--good" aria-hidden="true"><i data-i="key"></i></span>
-      <span class="pf-rowcard__t"><b>Your access</b><span data-pf="acc-count2"></span></span>
+    <!-- 4 · Your access (rarely needed: one line at every width that opens the full list in a sheet) -->
+    <button class="card pf-rowcard" type="button" id="pf-access-row" aria-haspopup="dialog">
+      <span class="icsq" aria-hidden="true"><i data-i="key"></i></span>
+      <span class="pf-rowcard__t"><b>Your access</b><span data-pf="acc-count"></span></span>
       <i data-i="chevron-right"></i>
     </button>
+
+    <!-- 3 · My notifications (NEW, brief §00z; tablet/laptop: the card, right column from 960 px) -->
+    <section class="card pf-card hide-phone" id="pf-notif" aria-labelledby="pf-notif-t">
+      <div class="card__head">
+        <span class="icsq icsq--sm" aria-hidden="true"><i data-i="bell"></i></span>
+        <div class="card__titles"><h2 class="card__title" id="pf-notif-t">My notifications</h2><p class="card__sub">Saved to your account as soon as you change them</p></div>
+        <div class="card__actions"><span class="badge badge--blue">New</span></div>
+      </div>
+      <div data-pf="nt"></div>
+    </section>
 
     <!-- 5 · Account (phone) -->
     <section class="card pf-card only-phone" id="pf-account" aria-labelledby="pf-account-t">
@@ -329,7 +392,7 @@
           <span class="pf-act__t"><b>Install app</b><span>Open HSIM from its own icon</span></span>
         </button>
         <button class="pf-act pf-act--bad" type="button" data-pf-logout>
-          <span class="icsq" aria-hidden="true"><i data-i="logout"></i></span>
+          <span class="icsq icsq--bad" aria-hidden="true"><i data-i="logout"></i></span>
           <span class="pf-act__t"><b>Log out</b><span>Signs you out here only; your other browsers stay signed in</span></span>
         </button>
       </div>
@@ -337,7 +400,7 @@
   </div>
 
   <div class="pf-savebar-spacer" data-pf="spacer" hidden></div>
-  <div class="pf-savebar" data-pf="savebar" hidden role="region" aria-label="Unsaved changes">
+  <div class="pf-savebar glass-bar--phone" data-pf="savebar" hidden role="region" aria-label="Unsaved changes">
     <span class="pf-savebar__t">Unsaved changes</span>
     <button class="btn btn--primary" type="button" id="pf-save2">Save</button>
   </div>
@@ -376,14 +439,22 @@
     return D.modules.map(function (m) { var n = navLabel(m); return { id: m.id, label: n.label, live: n.live, ok: u.role === 'owner' || !!eff[m.id] }; })
       .filter(function (r) { return listed(r.id, r.ok, giver); });
   }
+  /* Allowed first, then No access (each in navigation order), so a counsellor's list scans in two runs; a wide sheet
+     fills two columns top to bottom (--pf-acc-rows rows each; the first row of the second column has no top rule) */
   function accessHTML(rows) {
-    return '<div class="pf-acc">' + rows.map(function (r) {
-      return '<div class="pf-acc__row' + (r.ok ? '' : ' is-off') + '"><span class="pf-acc__ic" aria-hidden="true">' + H.icon(r.ok ? 'check' : 'close') + '</span>' +
+    var list = rows.filter(function (r) { return r.ok; }).concat(rows.filter(function (r) { return !r.ok; }));
+    var half = Math.ceil(list.length / 2);
+    return '<div class="pf-accwrap"><div class="pf-acc" style="--pf-acc-rows: ' + half + '">' + list.map(function (r, i) {
+      return '<div class="pf-acc__row' + (r.ok ? '' : ' is-off') + (i === half ? ' is-coltop' : '') + '"><span class="pf-acc__ic" aria-hidden="true">' + H.icon(r.ok ? 'check' : 'close') + '</span>' +
         '<span class="pf-acc__label"' + (r.live ? ' title="Called ' + esc(r.live) + ' on the old CRM"' : '') + '>' + esc(r.label) + '</span>' +
         '<span class="pf-acc__word">' + (r.ok ? 'Allowed' : 'No access') + '</span></div>';
-    }).join('') + '</div>';
+    }).join('') + '</div></div>';
   }
-  function countWords(rows) { var n = rows.filter(function (r) { return r.ok; }).length; return n + ' of ' + rows.length + ' sections'; }
+  /* the one line on the Your access row (the sheet lists each section and says how to get more) */
+  function countWords(rows) {
+    var n = rows.filter(function (r) { return r.ok; }).length;
+    return n === rows.length ? 'All ' + n + ' sections allowed' : n + ' of ' + rows.length + ' sections allowed';
+  }
 
   /* ------------------------------------------------------------ fields */
   var nameIn = $('#pf-name'), phoneIn = $('#pf-phone'), save = $('#pf-save'), save2 = $('#pf-save2');
@@ -401,18 +472,12 @@
     pf('av').textContent = u.initials;
     pf('name').textContent = u.name;
     pf('role').textContent = cap(u.role);
-    pf('email').textContent = u.email;
+    pf('role').className = 'badge ' + ({ owner: 'badge--dark', admin: 'badge--blue' }[u.role] || 'badge--outline');   /* as on Users */
     pf('email2').textContent = u.email;
-    pf('role2').textContent = cap(u.role);
-    pf('phone').textContent = showPhone(u.phone);
-    pf('phone-wrap').hidden = !u.phone;
     base = { name: u.name, phone: showPhone(u.phone) };
     nameIn.value = base.name; phoneIn.value = base.phone;
     serverErr = { name: null, phone: null, cur: null };
-    var rows = accessRows(u);
-    pf('acc').outerHTML = accessHTML(rows).replace('class="pf-acc', 'data-pf="acc" class="pf-acc');
-    pf('acc-count').textContent = countWords(rows);
-    pf('acc-count2').textContent = countWords(rows);
+    pf('acc-count').textContent = countWords(accessRows(u));
     [cur, nw, conf].forEach(function (i) { i.value = ''; });
     syncInfo(); syncPw();
     ntMsg = null; ntRender();
@@ -432,7 +497,8 @@
     pf('dirty').hidden = !(s.dirty && !busy);
     var bar = s.dirty;
     pf('savebar').hidden = !bar; pf('spacer').hidden = !bar;
-    if (bar && matchMedia('(max-width: 767.98px)').matches) root.style.setProperty('--toast-offset', '68px'); else root.style.removeProperty('--toast-offset');
+    /* toasts clear the bar, which is taller by the raised Call button's --fab-rise */
+    if (bar && matchMedia('(max-width: 767.98px)').matches) root.style.setProperty('--toast-offset', 'calc(68px + var(--fab-rise, 0px))'); else root.style.removeProperty('--toast-offset');
   }
   nameIn.addEventListener('input', function () { serverErr.name = null; syncInfo(); });
   phoneIn.addEventListener('input', function () { serverErr.phone = null; syncInfo(); });
@@ -505,18 +571,30 @@
       $$('[data-show]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Show password'); b.innerHTML = H.icon('eye'); });
       serverErr.cur = null; syncPw();
       /* The sheet is the confirmation (no toast: on phone it would sit on the sheet's text). The button is disabled now
-         that the fields are empty, so the card title takes focus first and the sheet hands focus back to it on close. */
-      var pwTitle = $('#pf-pw-t');
+         that the fields are empty, so the card title (phone: the Change password line) takes focus first and the sheet
+         hands focus back to it on close. */
+      if (isPhone()) pwOpen(false, true);   /* done: the form folds back into its line */
+      var pwTitle = isPhone() ? pwTog : $('#pf-pw-t');
       try { pwTitle.focus({ preventScroll: true }); } catch (x) { pwTitle.focus(); }
       H.sheet({
         title: 'Password changed', size: 'sm',
-        body: '<div class="pf-done"><span class="icsq icsq--sm" aria-hidden="true">' + H.icon('check-circle') + '</span><p>Your new password is set, and you are still signed in here. Anywhere else you were signed in has been signed out — use the new password there.</p></div>',
+        body: '<div class="pf-done"><span class="icsq icsq--sm icsq--good" aria-hidden="true">' + H.icon('check-circle') + '</span><p>Your new password is set, and you are still signed in here. Anywhere else you were signed in has been signed out — use the new password there.</p></div>',
         footer: '<button class="sheet-btn sheet-btn--primary" type="button" data-sheet-close autofocus>Done</button>'
       });
     }, 500);
   });
 
-  /* Your access on phone: a sheet */
+  /* Change password on phone: the line opens the form in place */
+  var pwCard = $('#pf-pw'), pwTog = $('#pf-pw-tog');
+  function isPhone() { return matchMedia('(max-width: 767.98px)').matches; }
+  function pwOpen(on, quiet) {
+    pwCard.classList.toggle('is-open', on); pwTog.setAttribute('aria-expanded', on ? 'true' : 'false');
+    /* the opened form comes fully into view (only as far as needed; the line itself stays on screen) */
+    if (on && !quiet && isPhone()) { try { pwCard.scrollIntoView({ block: 'nearest' }); } catch (x) { pwCard.scrollIntoView(false); } }
+  }
+  pwTog.addEventListener('click', function () { pwOpen(!pwCard.classList.contains('is-open')); });
+
+  /* Your access (every width): a sheet with every section */
   $('#pf-access-row').addEventListener('click', function () {
     var rows = accessRows(me());
     H.sheet({
@@ -593,20 +671,25 @@
   }
   function ntHTML(px) {
     var u = me(), p = N.prefs.get(), d = DEV[devState()];
-    var msg = ntMsg ? '<p class="pf-dev__msg' + (ntMsg.bad ? ' is-bad' : '') + '">' + H.icon(ntMsg.bad ? 'alert' : 'check-circle') + '<span>' + esc(ntMsg.text) + '</span></p>' : '';
+    var msg = ntMsg ? '<p class="pf-dev__msg' + (ntMsg.bad ? ' is-bad' : ntMsg.info ? ' is-info' : '') + '">' + H.icon(ntMsg.bad ? 'alert' : ntMsg.info ? 'info' : 'check-circle') + '<span>' + esc(ntMsg.text) + '</span></p>' : '';
     return '<div class="pf-dev' + d.cls + '"><span class="pf-dev__ic" aria-hidden="true">' + H.icon(d.ic) + '</span>' +
-      '<div class="pf-dev__t"><p class="pf-dev__h">This device ' + d.badge + '</p><p class="pf-dev__p">' + esc(d.p) + '</p><div role="status" aria-live="polite">' + msg + '</div></div>' +
-      (d.acts ? '<div class="pf-dev__acts">' + d.acts + '</div>' : '') + '</div>' +
+      '<div class="pf-dev__t"><p class="pf-dev__h">This device ' + d.badge + '</p><p class="pf-dev__p">' + esc(d.p) + '</p></div>' +
+      (d.acts ? '<div class="pf-dev__acts">' + d.acts + '</div>' : '') +
+      '<div class="pf-dev__live" role="status" aria-live="polite">' + msg + '</div></div>' +
       '<div class="pf-nk"><h3 class="pf-nk__h">Alerts</h3>' + kinds(u).map(function (k) {
         return rowHTML(px, k.t, k.s, k.k, p[k.k], k.opt ? optHTML(px, k.opt, p) : '', !!k.opt);
       }).join('') +
-      '<h3 class="pf-nk__h">Quiet hours</h3>' + rowHTML(px, 'Pause alerts at night', 'They wait in the bell until the morning', 'quiet', p.quiet, optHTML(px, 'quiet', p)) + '</div>';
+      '<h3 class="pf-nk__h">Quiet hours</h3>' + rowHTML(px, 'Pause alerts at night', 'They wait in the bell until the morning', 'quiet', p.quiet, optHTML(px, 'quiet', p), true) + '</div>';
   }
   var ntSheet = null;   /* the phone sheet's body holder, while it is open */
   var ntShown = null;   /* the device state last drawn (a change made elsewhere redraws the card) */
+  /* the phone row's one short line (it stays one line down to ~300 px): this device's state, then how many alert
+     kinds are on; the two states that need a step first say only that step (the sheet explains it) */
   function ntSub() {
-    var u = me(), p = N.prefs.get(), ks = kinds(u), n = ks.filter(function (k) { return p[k.k]; }).length;
-    var w = { on: 'On here', off: 'Off on this device', ask: 'Off on this device', denied: 'Blocked in this browser', unsupported: 'Not available in this browser', ios: 'Install the app first' }[devState()];
+    var u = me(), p = N.prefs.get(), ks = kinds(u), n = ks.filter(function (k) { return p[k.k]; }).length, st = devState();
+    if (st === 'unsupported') return 'Not available here';
+    if (st === 'ios') return 'Install the app first';
+    var w = { on: 'On here', off: 'Off here', ask: 'Off here', denied: 'Blocked here' }[st];
     return w + ' · ' + n + ' of ' + ks.length + ' alerts';
   }
   function ntRender(only) {
@@ -649,7 +732,7 @@
     /* never asked: the shell's explainer, then the browser's own question inside the "Allow" tap (it sends a test
        when allowed); blocked or dismissed, the shell's sheet says what to do and onDone runs when it is closed */
     N.turnOn({ onDone: function (res) {
-      ntMsg = res === 'granted' ? { text: 'Alerts are on for this device. A test is on its way.' } : res === 'default' ? { text: 'Nothing changed. Turn them on when you are ready.' } : null;
+      ntMsg = res === 'granted' ? { text: 'Alerts are on for this device. A test is on its way.' } : res === 'default' ? { text: 'Nothing changed. Turn them on when you are ready.', info: true } : null;
       ntRender(); setTimeout(function () { focusAct(res === 'granted' ? 'test' : 'on'); }, 280);
     } });
   }
@@ -670,7 +753,8 @@
     var api = H.sheet({
       title: 'My notifications', sub: 'Saved to your account as soon as you change them', id: 'pf-nt-sheet',
       body: '<div data-pf-ntsheet></div>',
-      footer: '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" data-sheet-close>Done</button>',
+      /* a quiet Done: every change saves at once, so it only closes; "Turn on" / "How to add" stays the one primary */
+      footer: '<button class="sheet-btn sheet-btn--block" type="button" data-sheet-close>Done</button>',
       onClose: function () { ntSheet = null; }
     });
     ntSheet = $('[data-pf-ntsheet]', api.el);
@@ -689,7 +773,8 @@
   /* ------------------------------------------------------------ Log out: the shell's confirm, then the caches are emptied (live clearPwaCaches) */
   $$('[data-pf-logout]').forEach(function (b) {
     b.addEventListener('click', function () {
-      H.confirm({ title: 'Log out of HSIM?', text: 'This device forgets your session. Leads are never kept offline after you log out.', ok: 'Log out' }).then(function (y) {
+      /* danger: the confirm's Log out is red like the buttons that open it, and focus starts on Cancel */
+      H.confirm({ title: 'Log out of HSIM?', text: 'This device forgets your session. Leads are never kept offline after you log out.', ok: 'Log out', danger: true }).then(function (y) {
         if (!y) return;
         if (window.HSIM_PWA && typeof window.HSIM_PWA.signOut === 'function') window.HSIM_PWA.signOut('login.html'); else location.href = 'login.html';
       });
@@ -698,6 +783,7 @@
 
   /* Demo control (§00y): the prototype's password rule is reachable without visible prototype text */
   function demoPw(curVal) {
+    pwOpen(true);
     $('#pf-pw').scrollIntoView({ block: 'center' });
     cur.value = curVal; nw.value = 'newpass1'; conf.value = 'newpass1'; serverErr.cur = null; syncPw();
     $('#pf-pw-form').requestSubmit ? $('#pf-pw-form').requestSubmit() : pwBtn.click();

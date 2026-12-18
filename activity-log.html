@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,10 +18,11 @@
 <script src="assets/app.js"></script>
 <style>
   /* Activity log (live: web/src/pages/Audit.tsx, route /audit; server streamRepo.js). Page-only styles.
-     Laptop/tablet: date presets as one segmented row (1 click) + "More dates" popover, 4 filter pills, one solid card of
-     rich rows (grid from 900 px). Phone: ONE control row (Filters pill + a sideways date-chip strip), applied chips on one
-     sideways line, a Filters sheet of tap-to-pick chips with a sticky Apply, card rows with sticky day headers, Load more,
-     pull to refresh. */
+     Laptop/tablet: date presets as one segmented row (1 click) + "More dates" popover, 4 filter pills sized to their
+     words (short keys at 768-979), one solid card of rows: two-line rows with who/when on the right at 768-899, When · Who · What(+Detail)
+     at 900-1279, four columns from 1280. Phone: ONE control row (Filters pill + a sideways date-chip strip that fades at
+     the edges it continues past), applied chips that WRAP, a Filters sheet of tap-to-pick chips with a sticky Apply,
+     card rows with sticky day headers, Load more, pull to refresh. */
 
   /* ---------- head */
   .al-head .b-head__sub { text-wrap: pretty; }
@@ -32,20 +33,23 @@
   .al-count { display: inline-flex; align-items: center; min-height: 32px; padding: 0 2px; font-size: 13.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .al-datebtn .al-caret { display: inline-flex; color: var(--muted); transition: transform var(--dur) ease; }
   .al-datebtn[aria-pressed='true'] .al-caret { color: inherit; }
-  .al-datebtn[aria-expanded='true']:not([aria-pressed='true']) { background: var(--tile); border-color: var(--line-2); color: var(--ink); }
+  .al-datebtn[aria-expanded='true']:not([aria-pressed='true']) { background: var(--tile-solid); border-color: var(--line-2); color: var(--ink); }
   .al-datebtn[aria-expanded='true'] .al-caret { transform: rotate(180deg); }
   .al-leadchip { min-height: 40px; font-size: 14px; }
+  /* the lead chip's name opens the lead (the rows no longer repeat it in one-lead mode) */
+  .al-leadchip__a { align-self: stretch; display: inline-flex; align-items: center; min-width: 0; margin: -1px 0; color: inherit; text-decoration: none; border-radius: 6px; }   /* -1 px: the chip's full 44 px height is the tap target */
+  @media (hover: hover) { .al-leadchip__a:hover { text-decoration: underline; text-underline-offset: 3px; } }
+  .al-leadchip__a:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
 
-  /* "More dates" popover (laptop/tablet): glass, floating chrome */
+  /* "More dates" popover (laptop/tablet): glass, floating chrome. It lives in the head (never inside a card), and the
+     no-blur / reduced-transparency looks come from the glass tokens (tokens.css G10), so the page keeps no copy. */
   .al-pop {
     position: fixed; right: 24px; top: 120px; z-index: 35; width: 372px; max-width: calc(100vw - 24px); padding: 12px;
     border-radius: 20px; border: 1px solid var(--glass-border); outline: 1px solid var(--glass-hairline);
     background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
-    box-shadow: var(--glass-shadow), var(--shadow-pop); --muted: var(--glass-muted);
+    box-shadow: var(--glass-shadow), var(--shadow-pop); --muted: var(--glass-muted); --brand-text: var(--glass-brand-text);
   }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .al-pop { background: var(--glass-bg-solid); } }
-  @media (prefers-reduced-transparency: reduce) { .al-pop { background: #FBFBFC; -webkit-backdrop-filter: none; backdrop-filter: none; } }
-  .al-pop__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .al-pop__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }   /* chips wrap, never a fixed grid */
   .al-pop__opt { min-height: 40px; padding: 0 8px; font-size: 14px; }
   .al-pop__custom { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .al-pop__custom .field__label { color: var(--ink-2); }
@@ -64,7 +68,7 @@
   .al-pill__v { color: var(--ink); }
   .al-pill__face .ic { width: 16px; height: 16px; color: var(--muted); }
   .al-pill__sel { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; font-size: 16px; appearance: none; -webkit-appearance: none; }
-  @media (hover: hover) { .al-pill:hover { background: var(--tile); border-color: var(--line-2); } .al-pill:hover .al-pill__v { color: var(--ink); } }
+  @media (hover: hover) { .al-pill:hover { background: var(--tile-solid); border-color: var(--line-2); } .al-pill:hover .al-pill__v { color: var(--ink); } }
   .al-pill:has(.al-pill__sel:focus-visible) { outline: 2px solid var(--brand-text); outline-offset: 2px; }
   .al-pill.is-set { background: var(--brand-tint); border-color: var(--brand-tint); }
   .al-pill.is-set .al-pill__k { color: var(--brand-text); }
@@ -76,12 +80,14 @@
   .al-pill__x { position: absolute; right: 5px; top: 50%; margin-top: -14px; z-index: 1; }
   .al-pill__x .ic { width: 16px; height: 16px; }
   .al-clear { margin-left: 2px; }
+  /* short pill words for 768-979 (al-n); the full words from 980 (al-w) */
+  .al-n { display: none; }
 
-  /* ---------- notes under the filters (one quiet line each, only when true) */
-  .al-notes { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
-  .al-note { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
-  .al-note > .ic { width: 16px; height: 16px; flex: none; margin-top: 1px; color: var(--muted); }
-  .al-note__short { display: none; }
+  /* ---------- notes under the filters: one short line each, only when true; the full sentence behind the (i) (§00k) */
+  .al-notes { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; }
+  .al-note { display: flex; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+  .al-note > .ic, .al-note__long { display: none; }
+  .al-note__short .tip { margin-left: 2px; vertical-align: -5px; }
 
   /* ---------- the list card */
   .al-card { padding: 6px 0 4px; }
@@ -90,12 +96,12 @@
   /* day heading: one text flow ("Today · Fri 11 Dec · 117 events", even dots); a hairline only while it is stuck */
   .al-day {
     position: sticky; top: var(--shell-top, 0px); z-index: 2; display: block;
-    margin: 0; padding: 12px var(--pad-card) 8px; background: var(--card);
+    margin: 0; padding: 12px var(--pad-card) 8px; background: var(--surface-static-solid);   /* G9: the opaque twin of the card surface, not a white band */
     font: 600 13px/1.3 var(--font-text); color: var(--ink-2); letter-spacing: .01em;
     transition: box-shadow var(--dur) ease;
   }
-  .al-day.is-stuck { box-shadow: 0 1px 0 var(--line), 0 6px 12px -10px rgba(17, 24, 39, .18); }
-  .al-group:first-child .al-day { border-radius: var(--r-card) var(--r-card) 0 0; }
+  .al-day.is-stuck { box-shadow: 0 1px 0 var(--line-solid), 0 6px 12px -10px rgba(16, 42, 94, .18); }
+  @media (max-width: 899.98px) { .al-group:first-child .al-day { border-radius: var(--r-card) var(--r-card) 0 0; } }   /* only where the heading is the card's top edge */
   .al-day__n { font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
   .al-rows { display: flex; flex-direction: column; }
   .al-row {
@@ -104,29 +110,32 @@
     padding: 12px var(--pad-card); border-top: 1px solid var(--line); transition: background var(--dur) ease;
   }
   .al-row:first-child { border-top: 0; }
-  @media (hover: hover) { .al-row:hover { background: #F8F9FB; } }
+  @media (hover: hover) { .al-row:hover { background: var(--row-hover); } }
+  /* the kind tile (phone card) by meaning (look A): calls teal, contact & notes blue (info), stage moves, lead changes
+     and system & admin neutral (amber means DUE only) */
   .al-ic { grid-area: ic; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--tile); color: var(--ink-2); }
   .al-ic .ic { width: 17px; height: 17px; }
-  .al-ic--calls { background: #E8F1FF; color: #0F5FD6; }
+  .al-ic--calls { background: linear-gradient(150deg, var(--teal-50), var(--teal-100)); color: var(--teal-700); }
   .al-ic--stage { background: var(--frame); color: var(--ink); }
-  .al-ic--contact { background: #E2F4F7; color: #0A6474; }
-  .al-ic--lead { background: var(--tile); color: var(--ink-2); }
-  .al-ic--system { background: #FFF3DD; color: #845000; }
+  .al-ic--contact { background: linear-gradient(150deg, var(--blue-50), var(--blue-100)); color: var(--brand); }
+  .al-ic--lead, .al-ic--system { background: var(--tile); color: var(--ink-2); }
   .al-when, .al-who { display: none; }
   .al-what { grid-area: what; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; min-height: 26px; }
   .al-verb { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 8px; font-size: 12.5px; font-weight: 600; line-height: 1.3; background: var(--tile); color: var(--ink-2); }
-  .al-verb--blue { background: #E8F1FF; color: #0F5FD6; }
+  /* the verb chip takes the same meaning as its kind tile (the tone's -100 pastel + its ink, as a toned badge) */
+  .al-verb--teal { background: var(--teal-100); color: var(--teal-ink); }
+  .al-verb--blue { background: var(--blue-100); color: var(--blue-ink); }
   .al-verb--slate { background: var(--frame); color: var(--ink); }
-  .al-verb--cyan { background: #E2F4F7; color: #0A6474; }
-  .al-verb--gold { background: #FFF3DD; color: #845000; }
-  .al-verb--red { background: var(--bad-tint); color: var(--bad); }
-  .al-verb--orange { background: #FFF1E8; color: #A8410A; }
-  .al-verb--green { background: var(--good-tint); color: var(--good); }
+  .al-verb--red { background: var(--rose-100); color: var(--rose-ink); }     /* only a delete (the record is lost) */
+  .al-verb--green { background: var(--green-100); color: var(--green-ink); } /* only Restored lead */
   .al-lead { font-size: 14px; white-space: normal; text-align: left; overflow-wrap: anywhere; }
   .al-gone { font-size: 14px; color: var(--muted); }
   .al-subj { font-size: 14px; font-weight: 600; color: var(--ink); }
   .al-detail { grid-area: detail; font-size: 13px; line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; word-break: break-word; min-width: 0; }
   .al-detail.is-none { color: var(--muted); }
+  /* a cut edit list ("… · +1 more") opens in place on every screen; laptop hover still shows it as a tooltip */
+  .al-xbtn { position: relative; font-size: inherit; vertical-align: baseline; margin-left: 4px; }
+  .al-xbtn::before { content: ''; position: absolute; inset: -12px -8px; }
   @media (max-width: 899.98px) { .al-detail.is-none { display: none; } }   /* the card leaves the detail out when it is "—" (A:736-781) */
   .al-meta { grid-area: meta; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .al-meta b { font-weight: 600; color: var(--ink-2); }
@@ -134,8 +143,9 @@
 
   /* wide: four columns (When · Who · What · Detail), as live at 900 px and up */
   @media (min-width: 900px) {
-    /* What is sized to its content (verb chip + lead name, about 250 px); the rest goes to Detail so notes stay on one line */
-    .al-cols, .al-row { grid-template-columns: 96px minmax(140px, 190px) minmax(220px, 300px) minmax(260px, 1fr); column-gap: 20px; }
+    /* Who fits an avatar + a name (about 120 px) and What a verb chip + lead name (about 250 px); everything else goes to
+       Detail, so a typical note stays on one line at 1280 */
+    .al-cols, .al-row { grid-template-columns: 96px minmax(120px, 150px) minmax(200px, 260px) minmax(260px, 1fr); column-gap: 20px; }
     .al-cols { display: grid; padding: 10px var(--pad-card) 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
     .al-row { grid-template-areas: 'when who what detail'; align-items: center; padding-top: 10px; padding-bottom: 10px; min-height: 56px; }
     .al-ic, .al-meta { display: none; }
@@ -147,8 +157,51 @@
     .al-detail { max-width: 720px; font-size: 13px; }
     .al-day { padding-top: 14px; }
   }
-  .al-avatar { width: 30px; height: 30px; font-size: 11.5px; }
+  .al-avatar { width: 30px; height: 30px; font-size: 12px; }
   .al-avatar .ic { width: 15px; height: 15px; }
+  /* 900-1279 (small laptop, and Chrome "Desktop site" on a phone at ~980): a fourth column would squeeze Detail into a
+     ~200 px strip of 3-4 lines, so Detail sits under What (one wide column); When and Who stay as columns */
+  @media (min-width: 900px) and (max-width: 1279.98px) {
+    .al-cols, .al-row { grid-template-columns: 84px minmax(130px, 180px) minmax(0, 1fr); column-gap: 16px; }
+    .al-row { grid-template-areas: 'when who what' 'when who detail'; row-gap: 2px; }
+    .al-cols > span:last-child { display: none; }
+    .al-detail { max-width: 760px; }
+    .al-detail.is-none { display: none; }
+  }
+
+  /* one-lead history at 1280+: What holds only the verb chip (the lead is in the head chip), so Detail takes that room */
+  @media (min-width: 1280px) {
+    .al-card.is-lead .al-cols, .al-card.is-lead .al-row { grid-template-columns: 96px minmax(120px, 150px) minmax(160px, 200px) minmax(260px, 1fr); }
+  }
+
+  /* tablet (768-899): a two-line row, not a stretched phone card: what happened + lead on the left, who and when on
+     the right of the same line, the detail under it */
+  @media (min-width: 768px) and (max-width: 899.98px) {
+    .al-row { grid-template-columns: 36px minmax(0, 1fr) auto; grid-template-areas: 'ic what meta' 'ic detail detail'; column-gap: 12px; }
+    .al-meta { line-height: 26px; text-align: right; white-space: nowrap; }
+  }
+  /* touch tablets and Chrome "Desktop site" on a phone (768+ with a finger): 44 px targets for the page's own small
+     controls; the lead name gets the same ::before hit area as on the phone */
+  @media (min-width: 768px) and (pointer: coarse) {
+    .al-seg > button { min-height: 44px; }
+    .al-datebtn, .al-pill, .al-leadchip, .al-count { min-height: 44px; }
+    .al-pill__face { min-height: 42px; }
+    .al-pop__opt, .al-pop__apply, .al-clear { min-height: 44px; }
+    .al-pager .al-pager__nav .pill { min-height: 44px; min-width: 44px; }
+    .al-lead { position: relative; }
+    .al-lead::before { content: ''; position: absolute; inset: -12px -6px; }
+  }
+  /* tablet / Desktop site (768-979): the four filters in ONE row sized to their words (short keys, "Any"), wrapping
+     only when several long values are set; Clear all follows the last pill on the same line */
+  @media (min-width: 768px) and (max-width: 979.98px) {
+    .al-w { display: none; }
+    .al-n { display: inline; }
+    .al-pill__face { padding-left: 14px; padding-right: 12px; }
+    .al-pill.is-set .al-pill__face { padding-right: 38px; }
+  }
+
+  /* the empty state's centred lines are balanced, so a wrapped title and its sentence read as one tidy block */
+  #al-empty .state-title, #al-empty .state-text { text-wrap: balance; }
 
   /* refreshing (live: list at 60 % with aria-busy) */
   .al-card[aria-busy='true'] .al-list { opacity: .6; transition: opacity 120ms ease; }
@@ -176,8 +229,9 @@
     .al-sub-short .tip { margin-left: 2px; vertical-align: -5px; }
     .al-tools { width: auto; }
     .al-tools { display: none; }                      /* phone: the lead chip sits in the control row instead */
-    .al-leadchip--p { flex: 0 1 auto; min-width: 0; min-height: 44px; margin-right: 16px; }
-    .al-leadchip--p > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    /* the lead chip WRAPS (a long or unknown id is read in full, never cut); its name opens the lead */
+    .al-leadchip--p { flex: 0 1 auto; min-width: 0; min-height: 44px; margin-right: 16px; white-space: normal; text-align: left; line-height: 1.25; }
+    .al-leadchip--p > :first-child { min-width: 0; overflow-wrap: anywhere; }
     .al-leadchip--p .chip__x { flex: none; }
     .al-leadchip--p[hidden] { display: none; }
     .al-seg, .al-datewrap, .al-count, .al-filters { display: none; }
@@ -190,27 +244,31 @@
     .al-fpill .count { margin-left: 2px; }
     .al-dstrip {
       flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-      padding: 2px 16px 2px 2px; scroll-padding-inline: 18px 16px;
+      padding: 2px 16px 2px 2px; scroll-padding-inline: 24px 40px;   /* = each edge fade + 8 px, so a picked chip never sits in a fade */
     }
     /* once scrolled, the chips fade out under the Filters pill instead of ending in a hard cut */
     .al-dstrip.is-scrolled { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px); mask-image: linear-gradient(to right, transparent 0, #000 16px); }
+    /* while more chips sit past the right edge, the edge fades too: on a 300-340 px phone the next chip may not peek */
+    .al-dstrip.has-more { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 32px); mask-image: linear-gradient(to left, transparent 0, #000 32px); }
+    .al-dstrip.is-scrolled.has-more {
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 32px), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 32px), transparent 100%);
+    }
     .al-dstrip > .chip:focus-visible { outline-offset: -3px; }
     .al-dstrip::-webkit-scrollbar { display: none; }
     .al-dstrip > .chip { flex: none; min-height: 44px; padding: 0 14px; }
     .al-dstrip[hidden] { display: none; }
-    /* applied filters: one sideways line; same edge-to-edge bleed, chips start and end at the 16 px gutter */
-    .al-abox { margin: 0 -16px; }
+    /* applied filters WRAP (12 Dec rule): every applied filter and its x stays in view; a long one wraps inside its chip */
     .al-abox:not(:has(.chip)) { display: none; }
-    .al-applied { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 0 16px; scroll-padding-inline: 16px; }
-    .al-applied::-webkit-scrollbar { display: none; }
-    .al-applied .chip { flex: none; min-height: 36px; font-size: 14px; }
+    .al-applied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; }
+    .al-applied .chip { max-width: 100%; min-height: 40px; padding: 4px 4px 4px 12px; gap: 4px; font-size: 14px; line-height: 1.25; white-space: normal; text-align: left; justify-content: flex-start; }
+    .al-applied .chip > span { min-width: 0; overflow-wrap: anywhere; }
+    .al-applied .chip__x { flex: none; }
+    .al-aclear { padding: 0 8px; font-size: 14px; }
+    .al-what { row-gap: 6px; }
     .al-lead { position: relative; }
-    .al-lead::before { content: ''; position: absolute; inset: -12px -6px; }
-    .al-notes { gap: 4px; margin-bottom: 12px; }
-    .al-note { font-size: 14px; align-items: center; }
-    .al-note > .ic, .al-note__long { display: none; }
-    .al-note__short { display: inline; }
-    .al-note__short .tip { margin-left: 2px; vertical-align: -5px; }
+    .al-lead::before { content: ''; position: absolute; inset: -12px -6px; }   /* 44 px hit area on a one-line link */
+    .al-note { font-size: 14px; }
     .al-foot { font-size: 14px; }
     .al-detail { font-size: 14px; }
     .al-meta { font-size: 13px; }
@@ -219,13 +277,20 @@
     .al-group:first-child .al-day { border-radius: 0; }
     .al-card { overflow: clip; }
   }
+  /* small phones (the owner's ~333 px): no kind tile, so the verb chip and the lead name share a line and more events
+     fit on a screen; the coloured verb chip already names the kind */
+  @media (max-width: 359.98px) {
+    .al-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'what' 'detail' 'meta'; }
+    .al-ic { display: none; }
+  }
   /* phone Filters sheet: each filter is a group of tap-to-pick chips (one tap picks, no native picker in between) */
   .al-sgroup { margin: 0; padding: 0; border: 0; min-width: 0; }
   .al-sgroup + .al-sgroup { margin-top: 20px; }
   .al-sgroup__k { padding: 0; margin: 0 0 10px; font: 600 15px/1.2 var(--font-text); color: var(--ink); }
   .al-schips { gap: 8px; }
   .al-schips .chip { min-height: 44px; font-size: 14px; white-space: normal; text-align: left; line-height: 1.2; padding: 6px 14px; }
-  .al-sclear { margin-top: 20px; }
+  /* Clear all sits in the sticky footer beside "Show N events" (never at the end of a long scroll) */
+  #al-sheet-filters .sheet-foot > .al-sclear { flex: 0 0 auto; }
   .al-sdates { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
   @media (prefers-reduced-motion: reduce) { .al-row, .al-pill, .al-datebtn .al-caret, .al-day { transition: none; } }
@@ -315,6 +380,9 @@
   ];
   var $ = function (id) { return document.getElementById(id); };
   var ic = function (n) { return H.icon(n); };
+  /* core.css gives .tip and .chip__x a 44 px hit area with ::before; the checkers cannot see pseudo boxes, so it is said */
+  var HIT = ' data-lc-ok="hit area 44px via ::before (core.css)"';
+  function tipBtn(text, label) { return H.tip.button(text, label).replace('<button class="tip"', '<button class="tip"' + HIT); }
   var CARET = '<svg class="ic ic--sm" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';
 
   /* ------------------------------------------------------------------ who is looking */
@@ -384,10 +452,16 @@
   }
 
   /* ------------------------------------------------------------------ live words (Audit.tsx verbOf / detailOf / whoCell / leadCell) */
-  /* Kind colours follow live's KIND_COLOR, inside this app's palette: calls blue, stage moves a slate neutral (the app
-     has no purple), contact cyan, lead changes grey, system & admin gold. Destructive reads red, additive green. */
-  var KIND_COLOR = { calls: 'blue', stage: 'slate', contact: 'cyan', lead: 'default', system: 'gold' };
-  var ACTION_COLOR = { 'delete': 'red', deactivate: 'red', reset_password: 'orange', permissions: 'orange', create: 'green', restore: 'green' };
+  /* Kind colours follow live's KIND_COLOR (calls blue, stage purple, contact cyan, lead default, system gold) and
+     ACTION_COLOR (delete/deactivate red, reset_password/permissions orange, create/restore green), said in this app's
+     colour meanings (look A): calls teal (the colour of calls everywhere), contact & notes blue (info), stage moves a
+     slate neutral (a stage is never toned), lead changes grey; system & admin and live's orange (reset a password,
+     permissions) read neutral, because amber means DUE only. Of live's red and green actions only two keep a colour: a
+     delete reads rose (the record is lost) and a restore green (a lead came back, good). create (an added record or a
+     money entry: Ad spend added, Ad account added) and deactivate (Sign-in turned off, which can be undone) read neutral,
+     because green means admissions or good, money is never toned, and rose is kept for lost / overdue / error. */
+  var KIND_COLOR = { calls: 'teal', stage: 'slate', contact: 'blue', lead: 'default', system: 'default' };
+  var ACTION_COLOR = { 'delete': 'red', restore: 'green' };
   /* one glyph per kind of event (the phone card shows it); three are drawn here because the shared set lacks them */
   var OWN_ICONS = {
     'calendar-plus': '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18M12 12.5v6M9 15.5h6"/>',
@@ -529,7 +603,7 @@
       } else if (x.edits && x.edits.length) {
         var cut = false, word = function (e) { return e.said ? e.field : (FIELD_WORDS[e.field] || cap(e.field)); };
         var shown = x.edits.slice(0, 3).map(function (e) { var a = val(e.from), b = val(e.to); if (a !== full(e.from) || b !== full(e.to)) cut = true; return word(e) + ': ' + a + ' → ' + b; });
-        o.detail = shown.join(' · ') + (x.edits.length > 3 ? ' · +' + (x.edits.length - 3) + ' more' : '') + (x.where ? ' · ' + x.where : '');
+        o.detail = shown.join(' · ') + (x.edits.length > 3 ? ' · +' + (x.edits.length - 3) + '\u00a0more' : '') + (x.where ? ' · ' + x.where : '');
         if (cut || x.edits.length > 3) o.tip = x.edits.map(function (e) { return word(e) + ': ' + full(e.from) + ' → ' + full(e.to); }).join(' · ');
       } else if (x.summary) o.detail = x.summary;
     }
@@ -565,10 +639,11 @@
     var sts = fc.call_statuses.slice(); if (F.status && F.status !== NO_STATUS && sts.indexOf(F.status) < 0) sts.push(F.status);
     sts.sort();
     return {
-      kind: { label: 'Kind', none: 'Everything', opts: KINDS.map(function (k) { return { value: k.id, label: k.label }; }) },
-      user: { label: 'Who', none: 'Anyone', opts: users },
-      stage: { label: 'Moved into stage', none: 'Any stage', opts: fc.stages.map(function (s) { return { value: s, label: s }; }) },
-      status: { label: 'Call status', none: 'Any call status', opts: sts.map(function (s) { return { value: s, label: s }; }).concat([{ value: NO_STATUS, label: 'No status logged' }]) }
+      /* k2/none2: the short pill words at 768-979; pre: how the phone's applied chip names the value (the key is read out) */
+      kind: { label: 'Kind', none: 'Everything', k2: 'Kind', none2: 'Everything', pre: '', opts: KINDS.map(function (k) { return { value: k.id, label: k.label }; }) },
+      user: { label: 'Who', none: 'Anyone', k2: 'Who', none2: 'Anyone', pre: '', opts: users },
+      stage: { label: 'Moved into stage', none: 'Any stage', k2: 'Stage', none2: 'Any', pre: 'Into ', opts: fc.stages.map(function (s) { return { value: s, label: s }; }) },
+      status: { label: 'Call status', none: 'Any call status', k2: 'Call status', none2: 'Any', pre: 'Call: ', opts: sts.map(function (s) { return { value: s, label: s }; }).concat([{ value: NO_STATUS, label: 'No status logged', chip: 'Call: no status' }]) }
     };
   }
   function optLabel(def, v, short) { if (!v) return def.none; for (var i = 0; i < def.opts.length; i++) if (def.opts[i].value === v) return short && def.opts[i].short ? def.opts[i].short : def.opts[i].label; return def.none; }
@@ -596,7 +671,7 @@
   function renderHead(total) {
     var s = LEAD ? SUB.lead : SUB.all;
     /* laptop: the full sentence; phone: one short line, the full sentence behind the (i) */
-    $('al-sub').innerHTML = '<span class="al-sub-long">' + esc(s.long) + '</span><span class="al-sub-short">' + esc(s.short) + ' ' + H.tip.button(s.long, 'About this page') + '</span>';
+    $('al-sub').innerHTML = '<span class="al-sub-long">' + esc(s.long) + '</span><span class="al-sub-short">' + esc(s.short) + ' ' + tipBtn(s.long, 'About this page') + '</span>';
     var st = demoState();
     $('al-count').hidden = st === 'loading' || st === 'error';
     if (st === 'empty') total = 0;
@@ -616,7 +691,8 @@
     ['al-leadchip', 'al-leadchip-p'].forEach(function (id) {
       var lc = $(id);
       lc.hidden = !LEAD;
-      lc.innerHTML = LEAD ? '<span title="' + esc(LEAD.name) + '">Lead: ' + esc(LEAD.name) + '</span><button class="chip__x al-leadx" type="button" aria-label="Leave one-lead history">' + ic('close') + '</button>' : '';
+      var name = 'Lead: ' + esc(LEAD ? LEAD.name : '');
+      lc.innerHTML = LEAD ? (LEAD.missing ? '<span>' + name + '</span>' : '<a class="al-leadchip__a" href="' + leadHref(LEAD.id) + '">' + name + '</a>') + '<button class="chip__x al-leadx" type="button"' + HIT + ' aria-label="Leave one-lead history">' + ic('close') + '</button>' : '';
     });
   }
 
@@ -624,10 +700,11 @@
   function renderFilters(op) {
     var html = ['kind', 'user', 'stage', 'status'].map(function (k) {
       var def = op[k], v = F[k];
-      return '<div class="al-pill' + (v ? ' is-set' : '') + '"><span class="al-pill__face" aria-hidden="true"><span class="al-pill__k">' + esc(def.label) + '</span>' +
-        '<span class="al-pill__v">' + esc(optLabel(def, v, true)) + '</span>' + CARET + '</span>' +
+      var both = function (a, b) { return a === b ? esc(a) : '<span class="al-w">' + esc(a) + '</span><span class="al-n">' + esc(b) + '</span>'; };
+      return '<div class="al-pill on-surface' + (v ? ' is-set' : '') + '"><span class="al-pill__face" aria-hidden="true"><span class="al-pill__k">' + both(def.label, def.k2) + '</span>' +
+        '<span class="al-pill__v">' + (v ? esc(optLabel(def, v, true)) : both(def.none, def.none2)) + '</span>' + CARET + '</span>' +
         selectHTML(def, v, 'al-pill__sel', 'al-f-' + k) +
-        (v ? '<button class="chip__x al-pill__x" type="button" data-clear="' + k + '" aria-label="Clear ' + esc(def.label) + '">' + ic('close') + '</button>' : '') + '</div>';
+        (v ? '<button class="chip__x al-pill__x" type="button"' + HIT + ' data-clear="' + k + '" aria-label="Clear ' + esc(def.label) + '">' + ic('close') + '</button>' : '') + '</div>';
     }).join('');
     if (setCount(F) > 1) html += '<button class="btn btn--ghost btn--sm al-clear" type="button" data-clear="all">Clear all</button>';
     var box = $('al-filters'), had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.id || document.activeElement.getAttribute('data-clear') : null;
@@ -649,20 +726,26 @@
     var n = setCount(F);
     $('al-fbtn').innerHTML = ic('filter') + '<span>Filters</span>' + (n ? '<span class="count count--blue">' + n + '</span>' : '');
     $('al-fbtn').setAttribute('aria-label', 'Filters' + (n ? ', ' + n + ' on' : ''));
+    /* the value only ("Simran Kaur", "Into Demo Initiated", "Call: Busy"), so 2-3 share a row; the key is read out */
     $('al-applied').innerHTML = ['kind', 'user', 'stage', 'status'].filter(function (k) { return F[k]; }).map(function (k) {
-      var def = op[k];
-      return '<span class="chip chip--applied"><span>' + esc(def.label) + ': ' + esc(optLabel(def, F[k], true)) + '</span><button class="chip__x" type="button" data-clear="' + k + '" aria-label="Remove ' + esc(def.label) + ' filter">' + ic('close') + '</button></span>';
-    }).join('');
+      var def = op[k], o = def.opts.filter(function (x) { return x.value === F[k]; })[0], words = o && o.chip ? o.chip : def.pre + optLabel(def, F[k], true);
+      return '<span class="chip chip--applied"><span><span class="sr-only">' + esc(def.label) + ': </span>' + esc(words) + '</span><button class="chip__x" type="button"' + HIT + ' data-clear="' + k + '" aria-label="Remove ' + esc(def.label) + ' filter">' + ic('close') + '</button></span>';
+    }).join('') + (n > 1 ? '<button class="link al-aclear" type="button" data-clear="all">Clear all</button>' : '');
   }
 
   function showPicked() {
     var strip = $('al-dates'), on = strip.querySelector('[aria-pressed="true"]');
     if (on && !strip.hidden && H.isPhone()) {
-      var pl = 18, pr = 16, l = on.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft, r = l + on.offsetWidth;
+      /* the edge fades are 16 px (left) and 32 px (right): leave each one plus 8 px, so the picked chip is never faded */
+      var pl = 24, pr = 40, l = on.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft, r = l + on.offsetWidth;
       if (l - pl < strip.scrollLeft) strip.scrollLeft = Math.max(0, l - pl);
       else if (r + pr > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r + pr - strip.clientWidth;
     }
+    edges(strip);
+  }
+  function edges(strip) {
     strip.classList.toggle('is-scrolled', strip.scrollLeft > 1);
+    strip.classList.toggle('has-more', strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2);
   }
   /* the chip widths change once the web fonts arrive, so the picked chip is brought into view again then */
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(showPicked);
@@ -672,7 +755,7 @@
     var n = [];
     /* laptop: the full sentence; phone: one short line with an (i) that opens the full sentence */
     var line = function (short, long) {
-      n.push('<p class="al-note">' + ic('info') + '<span class="al-note__long">' + esc(long) + '</span><span class="al-note__short">' + esc(short) + ' ' + H.tip.button(long, 'Read the full note') + '</span></p>');
+      n.push('<p class="al-note">' + ic('info') + '<span class="al-note__long">' + esc(long) + '</span><span class="al-note__short">' + esc(short) + ' ' + tipBtn(long, 'Read the full note') + '</span></p>');
     };
     if (badKind) line('No “' + badKind + '” kind, so every kind is shown.', 'This page does not have a “' + badKind + '” kind, so it is showing every kind instead. Pick one from Kind to narrow it.');
     if (oldReportsLink) line('Old Reports link: every event is shown.', 'That link asked for one kind of stored record. This page shows events, which are not the same thing — showing everything in these dates instead. Use Kind to narrow it.');
@@ -686,6 +769,9 @@
   /* ------------------------------------------------------------------ one row */
   function initials(name) { return fmt.initials ? fmt.initials(name) : String(name).split(' ').map(function (p) { return p[0]; }).join('').slice(0, 2); }
   function leadHref(id) { return 'lead' + '.html?id=' + id; }
+  var LEADHIT = ' data-lc-ok="hit area 44px via ::before (.al-lead on phones and touch tablets)"';
+  var XHIT = ' data-lc-ok="hit area 44px via ::before (.al-xbtn)"';
+  var OPENED = {};                                    /* rows whose cut edit list was opened (kept across re-renders) */
   function rowHTML(r) {
     var o = shape(r);
     var backdated = r.happened_at && r.happened_at.slice(0, 10) !== r.at.slice(0, 10);
@@ -697,15 +783,19 @@
     if (r.lead_id != null) {
       if (r.lead_name == null) lead = '<span class="al-gone">(deleted lead ' + esc(fmt.code(r.lead_id)) + ')</span>';
       else if (r.lead_deleted) lead = '<span class="al-gone">' + esc(r.lead_name) + ' (in Trash)</span>';
-      else lead = '<a class="link al-lead" href="' + leadHref(r.lead_id) + '">' + esc(r.lead_name) + '</a>';
+      /* one-lead history: the head chip already names (and opens) the lead, so a row does not repeat it */
+      else if (!(LEAD && String(LEAD.id) === String(r.lead_id))) lead = '<a class="link link--inline al-lead" href="' + leadHref(r.lead_id) + '"' + LEADHIT + '>' + esc(r.lead_name) + '</a>';
     }
     var none = o.detail === '—';
+    /* a cut edit list: "Show all" opens the full list in place (a tap works on a phone; hover still tips on a laptop) */
+    var open = o.tip && OPENED[r.id];
+    var detail = o.tip ? '<span class="al-detail__txt">' + esc(open ? o.tip : o.detail) + '</span><button class="link link--inline al-xbtn" type="button" aria-expanded="' + !!open + '" data-row="' + esc(r.id) + '"' + XHIT + '>' + (open ? 'Show less' : 'Show all') + '</button>' : esc(o.detail);
     return '<div class="al-row" role="listitem">' +
       '<span class="al-ic al-ic--' + o.kind + '" aria-hidden="true">' + glyph(o.icon) + '</span>' +
       '<span class="al-when"><span class="al-time">' + esc(t) + '</span>' + (forTxt ? '<span class="al-for">' + esc(forTxt.trim()) + '</span>' : '') + '</span>' +
       '<span class="al-who' + (grey ? ' is-grey' : '') + '"><span class="avatar al-avatar' + (grey ? ' avatar--grey' : '') + '" aria-hidden="true">' + (r.user_id == null ? ic('zap') : esc(initials(whoName))) + '</span><span class="al-who__name">' + esc(whoName) + '</span></span>' +
       '<span class="al-what"><span class="al-verb al-verb--' + o.color + '">' + esc(o.verb) + '</span>' + lead + (o.subject ? '<span class="al-subj">' + esc(o.subject) + '</span>' : '') + '</span>' +
-      '<span class="al-detail' + (none ? ' is-none' : '') + '"' + (o.tip ? ' data-tip="' + esc(o.tip) + '" tabindex="0"' : '') + '>' + esc(o.detail) + '</span>' +
+      '<span class="al-detail' + (none ? ' is-none' : '') + '"' + (o.tip && !open ? ' data-tip="' + esc(o.tip) + '"' : '') + '>' + detail + '</span>' +
       '<span class="al-meta"><b>' + esc(whoName) + '</b> · ' + esc(t) + esc(forTxt) + '</span>' +
       '</div>';
   }
@@ -759,11 +849,12 @@
     var phone = H.isPhone();
     var slice = phone ? rows.slice(0, shownPhone) : rows.slice((page - 1) * PAGE, page * PAGE);
     var card = $('al-card'), empty = $('al-empty');
+    card.classList.toggle('is-lead', !!LEAD);
     card.hidden = !rows.length;
     empty.hidden = !!rows.length;
     if (!rows.length) {
       empty.innerHTML = '<div class="state-block state-block--empty" role="status"><div class="state-ic">' + ic('inbox') + '</div><h2 class="state-title">' + (setCount(F) ? 'Nothing recorded for these filters yet' : LEAD ? 'Nothing recorded for this lead yet' : 'Nothing recorded on these dates yet') + '</h2>' +
-        '<p class="state-text">' + (setCount(F) ? (LEAD ? 'Clear a filter to see more.' : 'Clear a filter or pick other dates to see more.') : LEAD ? (LEAD.missing ? 'No lead has this id, so there is no history to show.' : 'Its calls, stage moves and edits will show here.') : 'Pick other dates to see more.') + '</p>' +
+        '<p class="state-text" data-lc-ok="centred empty-state text: its lines are centred, never meant to share the title left edge">' + (setCount(F) ? (LEAD ? 'Clear a filter to see more.' : 'Clear a filter or pick other dates to see more.') : LEAD ? (LEAD.missing ? 'No lead has this id, so there is no history to show.' : 'Its calls, stage moves and edits will show here.') : 'Pick other dates to see more.') + '</p>' +
         (setCount(F) ? '<button class="sheet-btn sheet-btn--primary" type="button" data-clear="all">Clear filters</button>' : '') + '</div>';
     }
     $('al-list').innerHTML = listHTML(slice);
@@ -801,7 +892,14 @@
   });
   document.addEventListener('click', function (e) {
     var c = e.target.closest('[data-clear]');
-    if (c && c.closest('#al-page')) { e.preventDefault(); clearKey(c.getAttribute('data-clear')); var f = $('al-filters').querySelector('.al-pill__sel'); if (f && !H.isPhone() && c.closest('#al-filters')) f.focus({ preventScroll: true }); return; }
+    if (c && c.closest('#al-page')) {
+      e.preventDefault(); var inApplied = !!c.closest('#al-applied'), inPills = !!c.closest('#al-filters');
+      clearKey(c.getAttribute('data-clear'));
+      /* the pressed x is gone after the redraw: focus lands on the next sensible control, never on <body> */
+      var f = inPills ? $('al-filters').querySelector('.al-pill__sel') : inApplied ? ($('al-applied').querySelector('.chip__x') || $('al-fbtn')) : null;
+      if (f) f.focus({ preventScroll: true });
+      return;
+    }
     var p = e.target.closest('[data-page]');
     if (p && !p.disabled) { page = +p.getAttribute('data-page'); render(); scrollToList(); var cur = $('al-pager').querySelector('[aria-current="true"]'); if (cur) cur.focus({ preventScroll: true }); return; }
     var rg = e.target.closest('#al-dates [data-range], #al-seg [data-range]');
@@ -810,6 +908,14 @@
       var firstNew = shownPhone; shownPhone += PAGE; render({ save: false });
       var rowsEls = document.querySelectorAll('#al-list .al-row'); var el = rowsEls[firstNew]; var a = el && el.querySelector('a');
       if (a) a.focus({ preventScroll: false });
+      return;
+    }
+    var xb = e.target.closest('.al-xbtn');
+    if (xb) {
+      var id = xb.getAttribute('data-row'); OPENED[id] = !OPENED[id];
+      if (H.tip && H.tip.hide) H.tip.hide();
+      var row = xb.closest('.al-row'), r0 = baseRows().filter(function (x) { return String(x.id) === id; })[0];
+      if (row && r0) { var tmp = document.createElement('div'); tmp.innerHTML = rowHTML(r0); row.replaceWith(tmp.firstChild); var nb = document.querySelector('.al-xbtn[data-row="' + CSS.escape(id) + '"]'); if (nb) nb.focus({ preventScroll: true }); }
       return;
     }
     if (e.target.closest('#al-fbtn')) { openFilterSheet(); return; }
@@ -911,18 +1017,18 @@
           return '<button class="chip" type="button" data-k="' + k + '" data-v="' + esc(o.value) + '" aria-pressed="' + (draft[k] === o.value) + '"' +
             (o.short && o.short !== o.label ? ' aria-label="' + esc(o.label) + '"' : '') + '>' + esc(o.short || o.label) + '</button>';
         }).join('') + '</div></fieldset>';
-    }).join('') +
-      '<button class="sheet-btn sheet-btn--ghost al-sclear" type="button" id="al-s-clear"' + (setCount(draft) ? '' : ' hidden') + '>Clear all</button>';
+    }).join('');
     var applyLabel = function () { var n = Math.min(CAP, apply(baseRows(), draft).length); return 'Show ' + fmt.num(n) + ' event' + (n === 1 ? '' : 's'); };
     var api = H.sheet({
       id: 'al-sheet-filters', title: 'Filters', sub: LEAD ? 'Lead: ' + LEAD.name : rangeWords() + ' · ' + fmt.range({ from: F.from, to: F.to }),
       body: body,
-      footer: '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" id="al-s-ok">' + esc(applyLabel()) + '</button>'
+      footer: '<button class="sheet-btn al-sclear" type="button" id="al-s-clear"' + (setCount(draft) ? '' : ' disabled') + '>Clear all</button>' +
+        '<button class="sheet-btn sheet-btn--primary" type="button" id="al-s-ok">' + esc(applyLabel()) + '</button>'
     });
     /* picking only flips the pressed chips in place, so the sheet keeps its scroll and the focus stays on the chip */
     var paint = function () {
       api.el.querySelectorAll('[data-k]').forEach(function (c) { c.setAttribute('aria-pressed', String(draft[c.getAttribute('data-k')] === c.getAttribute('data-v'))); });
-      api.el.querySelector('#al-s-clear').hidden = !setCount(draft);
+      api.el.querySelector('#al-s-clear').disabled = !setCount(draft);
       api.el.querySelector('#al-s-ok').textContent = applyLabel();
     };
     api.el.addEventListener('click', function (e) {
@@ -944,12 +1050,16 @@
   var stuckRaf = 0;
   function markStuck() {
     stuckRaf = 0;
+    /* stuck = pushed down from where it sits in its day group; the group's own top border (every day after the first)
+       is not a push, so it is taken off (else every later day heading drew the stuck hairline at rest) */
     document.querySelectorAll('#al-list .al-day').forEach(function (h) {
-      h.classList.toggle('is-stuck', h.getBoundingClientRect().top - h.parentElement.getBoundingClientRect().top > 0.5);
+      var g = h.parentElement;
+      h.classList.toggle('is-stuck', h.getBoundingClientRect().top - g.getBoundingClientRect().top - g.clientTop > 0.5);
     });
   }
   window.addEventListener('scroll', function () { if (!stuckRaf) stuckRaf = requestAnimationFrame(markStuck); }, { passive: true });
-  $('al-dates').addEventListener('scroll', function () { this.classList.toggle('is-scrolled', this.scrollLeft > 1); }, { passive: true });
+  $('al-dates').addEventListener('scroll', function () { edges(this); }, { passive: true });
+  window.addEventListener('resize', function () { edges($('al-dates')); });
 
   /* ------------------------------------------------------------------ freshness, role, width */
   if (typeof D.onChange === 'function') D.onChange(function () { render({ busy: true, save: false }); });

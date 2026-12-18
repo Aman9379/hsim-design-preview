@@ -1,8 +1,10 @@
 /* HSIM CRM new design: PARTS (PARTS agent owns this file). 11 Dec 2026.
    Loaded third by app.js (core.js, shell.js, parts.js). Adds to window.HSIM:
-     HSIM.sheet({title, sub, body, footer, size, id, onClose, from})  bottom sheet on phone, centred dialog on laptop
+     HSIM.sheet({title, sub, body, footer, bar, size, id, onClose, from})  bottom sheet on phone, centred dialog on laptop
+       bar (HTML or a node): a fixed strip (tabs, a toolbar) between the head and the scrolling body → api.bar; it gets
+       .is-stuck while the body is scrolled. The body gets .sheet-body--more while more content waits below (scroll cue).
      HSIM.panel({...same})                                            right side panel on laptop, tall sheet on phone
-     HSIM.actionSheet({title, actions:[{label, sub, icon, tone, href, fn}]})
+     HSIM.actionSheet({title, actions:[{label, sub, icon, tone, href, fn}], anchor})  (laptop: a popover at its trigger)
      HSIM.confirm({title, text, ok, cancel, danger}) -> Promise<boolean>
      HSIM.closeSheet() closes the top sheet/panel
      HSIM.swipe(listEl, {onAction}) phone swipe rows (right = Done, left = Call / Snooze) + ⋯ button fallback
@@ -66,6 +68,8 @@
 
   /* ================================================================ SHEETS / DIALOGS / PANELS */
   var stack = [];
+  /* only the sheet on top is live glass; the ones under it turn solid (parts.css .is-under) */
+  function markTop() { stack.forEach(function (s, i) { s.el.classList.toggle('is-under', i < stack.length - 1); }); }
   var ignorePop = 0;
   var FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
   var uid = 0;
@@ -92,6 +96,8 @@
       '<button class="sheet-x" type="button" data-sheet-close aria-label="Close">' + ic('x') + '</button></div>' +
       '<div class="sheet-body"></div></div>';
     var body = qs('.sheet-body', el); var bn = toNode(o.body); if (bn) body.appendChild(bn);
+    var barN = toNode(o.bar);
+    if (barN) { var bar = doc.createElement('div'); bar.className = 'sheet-bar'; bar.appendChild(barN); body.parentNode.insertBefore(bar, body); }
     var fn = toNode(o.footer);
     if (fn) { var foot = doc.createElement('div'); foot.className = 'sheet-foot'; foot.appendChild(fn); qs('.sheet-panel', el).appendChild(foot); }
     doc.body.appendChild(el);
@@ -121,33 +127,69 @@
     var el = build(o, kind);
     var panel = qs('.sheet-panel', el);
     var api = {
-      el: el, body: qs('.sheet-body', el), panel: panel,
+      el: el, body: qs('.sheet-body', el), panel: panel, bar: qs('.sheet-bar', el),
       close: function (why) { closeEntry(entry, why); },
-      setBusy: function (btn, on) { btn.classList.toggle('is-busy', on !== false); btn.setAttribute('aria-busy', on !== false ? 'true' : 'false'); }
+      setBusy: function (btn, on) { btn.classList.toggle('is-busy', on !== false); btn.setAttribute('aria-busy', on !== false ? 'true' : 'false'); },
+      /* re-checks the scroll cue and the bar's hairline (pages call it after changing the body by script) */
+      refresh: function () { cue(entry); }
     };
     var entry = { el: el, api: api, o: o, ret: doc.activeElement, pushed: false };
-    stack.push(entry);
+    stack.push(entry); markTop();
     root.classList.add('sheet-lock');
     el.hidden = false;
     // force layout so the transition runs
     void panel.offsetWidth;
     el.classList.add('is-open');
-    if (isPhone()) { try { history.pushState({ hsimSheet: stack.length }, ''); entry.pushed = true; } catch (e) { /* ignore */ } }
+    /* phone: one history step per open sheet, so the phone's Back closes it. When a sheet was closed in this same tick
+       its history.back() is still on its way; this push waits for that step to land (popstate), or the late back would
+       undo this push and a later close would step off the page. */
+    if (isPhone()) { if (ignorePop) waitPush.push(entry); else pushFor(entry); }
     setTimeout(function () {
       var f = qs('[autofocus]', el) || (isPhone() ? null : qs('.sheet-body ' + FOCUSABLE, el));
       try { (f || panel).focus({ preventScroll: true }); } catch (e) { (f || panel).focus(); }
     }, 40);
     if (isPhone()) dragToClose(entry);
+    watchCue(entry);
     emit(el, 'hsim:sheet-open', { api: api });
     return api;
   }
 
+  var waitPush = [];
+  function pushFor(en) { try { history.pushState({ hsimSheet: stack.length }, ''); en.pushed = true; } catch (e) { /* ignore */ } }
+
+  /* scroll cue: .sheet-body--more while content waits below the fold of the body; the bar's hairline once the body
+     scrolls (.is-stuck). Re-checked on scroll, on resize, and when the body's content changes size (details opened,
+     rows added). */
+  function cue(entry) {
+    var b = entry.api.body; if (!b || !b.isConnected) return;
+    b.classList.toggle('sheet-body--more', b.scrollTop + b.clientHeight < b.scrollHeight - 2);
+    if (entry.api.bar) entry.api.bar.classList.toggle('is-stuck', b.scrollTop > 0);
+  }
+  function watchCue(entry) {
+    var b = entry.api.body; if (!b) return;
+    var tm = 0, tick = function () { tm = 0; cue(entry); };
+    var run = function () { if (!tm) tm = setTimeout(tick, 30); };   /* a timer, not a frame: frames never fire in a background tab */
+    b.addEventListener('scroll', run, { passive: true });
+    window.addEventListener('resize', run);
+    var ro = null, mo = null;
+    if (window.ResizeObserver) {
+      ro = new ResizeObserver(run); ro.observe(b);
+      var kids = function () { Array.prototype.forEach.call(b.children, function (c) { ro.observe(c); }); };
+      kids();
+      if (window.MutationObserver) { mo = new MutationObserver(function () { kids(); run(); }); mo.observe(b, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'class'] }); }
+    }
+    entry.unwatch = function () { b.removeEventListener('scroll', run); window.removeEventListener('resize', run); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
+    run(); setTimeout(run, 280);   /* after the open transition */
+  }
+
   function closeEntry(entry, why) {
     var i = stack.indexOf(entry); if (i < 0) return;
-    stack.splice(i, 1);
+    stack.splice(i, 1); markTop();
     var el = entry.el;
     el.classList.remove('is-open');
     if (!stack.length) root.classList.remove('sheet-lock');
+    var w = waitPush.indexOf(entry); if (w >= 0) waitPush.splice(w, 1);
+    if (entry.unwatch) entry.unwatch();
     if (entry.pushed && why !== 'pop') { ignorePop++; try { history.back(); } catch (e) { ignorePop--; } }
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 260);
     var r = entry.ret; if (r && r.focus && doc.contains(r)) { try { r.focus({ preventScroll: true }); } catch (e) { r.focus(); } }
@@ -156,7 +198,12 @@
   }
 
   window.addEventListener('popstate', function () {
-    if (ignorePop) { ignorePop--; return; }
+    if (ignorePop) {
+      ignorePop--;
+      /* the step back for a closed sheet has landed: a sheet opened meanwhile gets its own step now */
+      if (!ignorePop) waitPush.splice(0).forEach(function (en) { if (stack.indexOf(en) >= 0) pushFor(en); });
+      return;
+    }
     var top = stack[stack.length - 1];
     if (top && top.pushed) closeEntry(top, 'pop');
   });
@@ -215,18 +262,39 @@
   H.closeSheet = function () { var top = stack[stack.length - 1]; if (top) closeEntry(top, 'close'); };
   H.sheetsOpen = function () { return stack.length; };
 
-  /* HSIM.actionSheet({ title, sub, actions: [{ label, sub, icon, tone, href, fn, disabled }], anchor })
+  /* HSIM.actionSheet({ title, sub, actions: [{ label, sub, icon, tone, href, fn, disabled }], anchor, onClose })
      anchor (an element): on laptop/tablet the actions open as a glass popover under that button (closes on outside
-     click and Esc), not a centred dialog; the phone always gets the bottom sheet. */
+     click and Esc), not a centred dialog; the phone always gets the bottom sheet.
+     No anchor given (the key left out): on laptop/tablet the popover opens at the button or link that was just
+     clicked (like every other menu there), when that trigger is still on screen and not inside a dialog. anchor: null
+     keeps the centred dialog. */
   var ICON_CORE = { arrowR: 'arrow-right', plusSq: 'plus-square', dotsV: 'dots-v', wifiOff: 'wifi-off', x: 'close', more: 'dots-v' };
+  var lastTrig = null;
+  doc.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('button, a[href], [role=button], [role=menuitem], [role=tab], summary') : null;
+    if (!t) { lastTrig = null; return; }
+    /* an item of a popover menu (removed as it runs): its menu's own button is the place to open the next one */
+    var pop = t.closest('.b-menu--pop'); if (pop) t = pop._opener || null;
+    lastTrig = t ? { el: t, at: Date.now() } : null;
+  }, true);
+  function autoAnchor() {
+    var l = lastTrig; if (!l || Date.now() - l.at > 800) return null;
+    var el = l.el; if (!el || !el.isConnected || !el.getClientRects().length) return null;
+    if (el.closest('.sheet-root, .b-pal, [inert], [hidden]')) return null;   /* a popover sits under dialogs and the search */
+    var r = el.getBoundingClientRect(); if (r.bottom <= 0 || r.top >= window.innerHeight) return null;
+    return el;
+  }
   H.actionSheet = function (o) {
     o = o || {};
-    if (o.anchor && !isPhone() && H.shell && typeof H.shell.menu === 'function') {
-      var items = (o.actions || []).map(function (a) {
-        return { label: a.label, sub: a.sub, icon: ICON_CORE[a.icon] || a.icon || 'arrow-right', tone: a.tone === 'bad' ? 'bad' : '', disabled: !!a.disabled,
+    var anchor = o.anchor;
+    if (anchor === undefined && !isPhone()) anchor = autoAnchor();
+    if (anchor && !isPhone() && H.shell && typeof H.shell.menu === 'function') {
+      var items = (o.actions || []).filter(Boolean).map(function (a) {
+        /* the same glyph as the sheet would show (this file's icon set first, then core's), sized by the menu */
+        return { label: a.label, sub: a.sub, icon: ICON_CORE[a.icon] || a.icon || 'arrow-right', svg: a.svg || ic(a.icon || 'arrowR', 'ic'), tone: a.tone === 'bad' ? 'bad' : '', disabled: !!a.disabled,
           fn: function () { if (a.fn) a.fn(); else if (a.href) location.href = a.href; } };
       });
-      var m = H.shell.menu(o.anchor, o.title || 'Actions', items, o.place || '');
+      var m = H.shell.menu(anchor, o.title || 'Actions', items, o.place || '', { popSub: o.sub, onClose: o.onClose });
       return { el: m && m.el, close: function () { if (m && m.close) m.close(); }, popover: true };
     }
     var ul = '<ul class="sheet-actions">' + (o.actions || []).map(function (a, i) {
@@ -274,10 +342,14 @@
     if (svg) { var c = svg.cloneNode(true); c.setAttribute('class', cls); c.setAttribute('aria-hidden', 'true'); c.setAttribute('focusable', 'false'); return c.outerHTML; }
     return ic(ACT_ICON[act] || 'arrowR', cls);
   }
+  /* the tone of a row action in the ⋯ sheet: a page's data-tone wins; Done is good, Snooze warn, Delete/Remove bad */
+  var ACT_TONE = { done: 'good', snooze: 'warn', 'delete': 'bad', remove: 'bad', trash: 'bad' };
+  function actTone(btn, act) { var t = btn && btn.getAttribute('data-tone'); return t != null ? t : (ACT_TONE[act] || ''); }
   var openRow = null;
 
   function rowName(row) { var t = qs('.row-title', row); return t ? t.textContent.trim() : 'this lead'; }
 
+  var SWIPE_OK = 'swipe-open: the row slides aside to show its actions';
   function setRow(row, x, animate) {
     var m = qs('.row-main', row); if (!m) return;
     row.classList.toggle('is-dragging', !animate);
@@ -287,6 +359,10 @@
     if (s) s.style.visibility = x > 0 ? 'visible' : 'hidden';
     if (en) en.style.visibility = x < 0 ? 'visible' : 'hidden';
     row.classList.toggle('is-open', !!x);
+    /* the slid-aside .row-main is the designed state, not content cut off the screen (layout tools read data-lc-ok).
+       Only the part that slides is marked: the action buttons it reveals (.row-under) stay under every check */
+    if (x && !m.hasAttribute('data-lc-ok')) m.setAttribute('data-lc-ok', SWIPE_OK);
+    else if (!x && m.getAttribute('data-lc-ok') === SWIPE_OK) m.removeAttribute('data-lc-ok');
     if (x) { if (openRow && openRow !== row) setRow(openRow, 0, true); openRow = row; } else if (openRow === row) openRow = null;
   }
   var widthOf = function (row, side) { var a = qs('.row-under--' + side, row); return a ? a.offsetWidth : 0; };
@@ -328,14 +404,29 @@
     } });
   };
 
+  /* Phone: the row's actions go behind the swipe and the ⋯ sheet, EXCEPT the ones a list keeps one tap away on the row
+     (brief §00q: "Call a lead from the follow-up list: 1 tap"). Opt-in, as each list knows its own room:
+     <ul class="row-list row-list--call"> keeps Call; HSIM.swipe(list, { keep: ['call', 'wa'] }) or
+     <ul data-swipe data-keep="call done"> keeps those. A kept button gets .row-act--keep, its row .has-keep and --keep-n
+     (how many) for the shared CSS to show them; when every action is kept the row has no ⋯ (.no-more). */
+  function keepOf(listEl) {
+    var k = listEl._swipeOpts && listEl._swipeOpts.keep;
+    if (k == null) k = listEl.getAttribute('data-keep');
+    if (k == null) return listEl.classList.contains('row-list--call') ? ['call'] : [];
+    return (Array.isArray(k) ? k : String(k).split(/[\s,]+/)).filter(function (x) { return x && x !== 'none'; });
+  }
   H.swipe = function (listEl, opts) {
     if (!listEl) return;
     listEl._swipeOpts = opts || listEl._swipeOpts || {};
+    var keep = keepOf(listEl);
     qsa(':scope > .row', listEl).forEach(function (row) {
       if (row._sw) return; row._sw = true;
       var acts = qsa('.row-acts [data-act]', row);
       if (!acts.length) return;
       row.classList.add('is-swipe');
+      var kept = acts.filter(function (b) { return keep.indexOf(b.getAttribute('data-act')) >= 0; });
+      kept.forEach(function (b) { b.classList.add('row-act--keep'); });
+      if (kept.length) { row.classList.add('has-keep'); row.style.setProperty('--keep-n', String(kept.length)); }
       var start = doc.createElement('div'); start.className = 'row-under row-under--start';
       var end = doc.createElement('div'); end.className = 'row-under row-under--end';
       acts.forEach(function (b) {
@@ -348,10 +439,14 @@
       });
       if (start.children.length) row.insertBefore(start, row.firstChild);
       if (end.children.length) row.insertBefore(end, row.firstChild);
-      var more = doc.createElement('button'); more.type = 'button'; more.className = 'row-more';
-      more.setAttribute('aria-label', 'Actions for ' + rowName(row));
-      more.innerHTML = ic('more', 'row-ic');
-      row.appendChild(more);
+      /* the ⋯ sheet repeats the row's actions: not needed when every one of them is kept on the row */
+      if (kept.length === acts.length) row.classList.add('no-more');
+      else {
+        var more = doc.createElement('button'); more.type = 'button'; more.className = 'row-more';
+        more.setAttribute('aria-label', 'Actions for ' + rowName(row));
+        more.innerHTML = ic('more', 'row-ic');
+        row.appendChild(more);
+      }
       setRow(row, 0, true);
     });
   };
@@ -368,7 +463,7 @@
         title: rowName(r3),
         actions: qsa('.row-acts [data-act]', r3).map(function (bt) {
           var act = bt.getAttribute('data-act'), def = SW[act] || { label: bt.getAttribute('aria-label') || act };
-          return { label: bt.getAttribute('data-label') || def.label, svg: actIcon(bt, act, 'sheet-ic'), tone: act === 'done' ? 'good' : act === 'snooze' ? 'warn' : '', fn: function () { runAction(r3, act, 'sheet'); } };
+          return { label: bt.getAttribute('data-label') || def.label, svg: actIcon(bt, act, 'sheet-ic'), tone: actTone(bt, act), fn: function () { runAction(r3, act, 'sheet'); } };
         })
       });
     }
@@ -420,13 +515,23 @@
 
   /* ================================================================ LOAD MORE */
   H.loadMore = function (listEl, o) {
+    if (listEl && listEl.tagName === 'TABLE') listEl = listEl.tBodies[0] || null;   /* a table pages its body rows */
     if (!listEl || listEl._paged) return; listEl._paged = true;
-    var size = (o && o.size) || +listEl.getAttribute('data-loadmore') || 10;
+    var size = (o && o.size) || +listEl.getAttribute('data-loadmore') || +((listEl.closest('table') || listEl).getAttribute('data-loadmore')) || 10;
     var items = function () { return qsa(':scope > *', listEl).filter(function (n) { return !n.classList.contains('row-loadmore'); }); };
     var shown = size;
     var box = doc.createElement('div'); box.className = 'row-loadmore';
     box.innerHTML = '<span class="row-loadmore__count"></span><button class="sheet-btn" type="button">Load more</button>';
-    listEl.parentNode.insertBefore(box, listEl.nextSibling);
+    /* a <tbody> cannot hold a <div>: the box goes after the table, or after the table's sideways SCROLLER, so it
+       never scrolls with the columns. Only a real scroller is climbed: a clipping card (.card--flush is overflow
+       hidden) is the table's home, and the box stays inside it */
+    var anchor = listEl;
+    if (/^(TBODY|THEAD|TFOOT|TR)$/.test(listEl.tagName)) {
+      anchor = listEl.closest('table') || listEl;
+      var wrap = anchor.parentElement;
+      if (wrap && wrap !== doc.body && (wrap.classList.contains('row-tablewrap') || /(auto|scroll)/.test(getComputedStyle(wrap).overflowX))) anchor = wrap;
+    }
+    anchor.parentNode.insertBefore(box, anchor.nextSibling);
     var paint = function () {
       var all = items(); all.forEach(function (n, i) { n.classList.toggle('row-paged-off', i >= shown); });
       var vis = Math.min(shown, all.length);
@@ -588,7 +693,13 @@
     var tiles = '<div class="state-skel-grid">' + new Array(7).join('<div class="state-skel state-skel--tile"></div>') + '</div>';
     if (kind === 'tiles') return '<div class="state-skel-card">' + '<div class="state-skel state-skel--title"></div>' + tiles + '</div>' + '<div class="state-skel-card">' + row + row + row + '</div>';
     if (kind === 'detail') return '<div class="state-skel-card">' + row + line('w80') + line('w60') + '</div><div class="state-skel-card">' + line() + line('w80') + line('w60') + line('w40') + '</div>';
-    return '<div class="state-skel-card"><div class="state-skel state-skel--title"></div>' + row + row + row + row + row + '</div>';
+    var list = '<div class="state-skel-card"><div class="state-skel state-skel--title"></div>' + row + row + row + row + row + '</div>';
+    /* 'feed' (or 'list-rail'): a main list with a side rail (Live Feed, Reports). The rail shows from 1024 px; below
+       that the shared CSS hides it, so a phone sees the plain list. */
+    if (kind === 'feed' || kind === 'list-rail') return '<div class="state-skel-split"><div class="state-skel-split__main">' + list + '</div>' +
+      '<div class="state-skel-split__rail"><div class="state-skel-card"><div class="state-skel state-skel--title"></div>' + line('w80') + line('w60') + line('w40') + '</div>' +
+      '<div class="state-skel-card">' + row + row + '</div></div></div>';
+    return list;
   }
   function block(kind, host) {
     var g = function (k, d) { return host.getAttribute('data-' + k) || d; };
@@ -654,13 +765,40 @@
       // the spacer goes at the very end of the page content, so the fixed bar never covers the last lines
       var host = el.closest('.shell-content') || el.closest('main') || doc.body;
       host.appendChild(sp); el._sp = sp;
+      /* a page shows and hides its bar (hidden, a class): the shell's tab bar follows */
+      if (window.MutationObserver) new MutationObserver(barState).observe(el, { attributes: true, attributeFilter: ['hidden', 'class', 'style'], childList: true });
     }
+    barState();
     if (!isPhone()) return;
     el._sp.style.setProperty('--row-ab-space', (el.offsetHeight + 16) + 'px');
   };
-  function syncBars() { qsa('.row-actionbar').forEach(H.actionbar); }
+  /* Phone: while a page's .row-actionbar is on screen, <html> carries .has-actionbar, so the shell's tab bar lowers its
+     raised Call button instead of stacking it on the bar; .has-actionbar-call too when the bar has its own Call, so the
+     tab bar can leave its Call tab out (one Call on screen, still one tap). The shared CSS does the rest. */
+  var CALL_IN_BAR = '[data-act="call"], [data-go="call"], .row-ab-btn--call, a[href^="tel:"]';
+  function barShown(el) {
+    if (!el.isConnected || el.hidden || el.closest('[hidden]')) return false;
+    var cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0;
+  }
+  function barState() {
+    var on = isPhone() ? qsa('.row-actionbar').filter(barShown) : [];
+    root.classList.toggle('has-actionbar', on.length > 0);
+    root.classList.toggle('has-actionbar-call', on.some(function (b) { return !!qs(CALL_IN_BAR, b); }));
+  }
+  function syncBars() { qsa('.row-actionbar').forEach(H.actionbar); barState(); }
   window.addEventListener('resize', syncBars);
   if (phoneMQ.addEventListener) phoneMQ.addEventListener('change', syncBars);
+  doc.addEventListener('hsim:bp', barState);
+  /* a page that REMOVES its bar (the Call queue's done and empty screens do b.remove()) is not a change to the bar
+     itself, so the per-bar observer above never hears of it: one watcher on the page drops .has-actionbar(-call)
+     as soon as a removed node is, or holds, a .row-actionbar (else the tab bar would come back without its Call) */
+  function holdsBar(n) { return n.nodeType === 1 && (n.classList.contains('row-actionbar') || !!n.querySelector('.row-actionbar')); }
+  if (!H._abBodyObs && window.MutationObserver) {
+    H._abBodyObs = new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) if ([].some.call(ms[i].removedNodes, holdsBar)) { barState(); return; }
+    });
+    H._abBodyObs.observe(doc.body || root, { childList: true, subtree: true });
+  }
 
   /* ================================================================ INSTALL (PWA) */
   var deferred = null;
@@ -678,10 +816,23 @@
   H.install = {
     standalone: standalone, ios: isIOS,
     /* HSIM.install.open() runs the browser's own install prompt when it has one, else the how-to sheet.
-       HSIM.install.open({ steps: 'ios' | 'and' | 'laptop' }) always shows the how-to sheet on that pane. */
+       HSIM.install.open({ steps: 'ios' | 'and' | 'laptop' | 'auto' }) always shows the how-to sheet on that pane ('auto' = this device's). */
     open: function (opt) {
       opt = opt || {};
-      if (deferred && !opt.steps) { var p = deferred; deferred = null; p.prompt(); (p.userChoice || Promise.resolve({})).then(function (c) { if (c.outcome === 'accepted') toast('Installing HSIM…'); }); return; }
+      /* the browser's own prompt runs only inside a real tap or click (Chrome refuses it otherwise with NotAllowedError).
+         Without one (a script, a delayed call) the how-to sheet opens instead and the saved prompt stays for the next
+         real tap; if the browser still refuses, the same happens. */
+      var ua = navigator.userActivation;
+      if (deferred && !opt.steps && (!ua || ua.isActive)) {
+        var p = deferred, r = null, threw = false;
+        try { r = p.prompt(); } catch (e) { threw = true; }
+        if (!threw) {
+          deferred = null;
+          if (r && typeof r.then === 'function') r.then(null, function () { if (!deferred) deferred = p; H.install.open({ steps: 'auto' }); });
+          (p.userChoice || Promise.resolve({})).then(function (c) { if (c && c.outcome === 'accepted') toast('Installing HSIM…'); }, function () { /* no answer */ });
+          return;
+        }
+      }
       var http = /^https?:$/.test(location.protocol);
       var isAnd = /Android/.test(navigator.userAgent);
       var pick = opt.steps === 'ios' || opt.steps === 'and' || opt.steps === 'laptop' ? opt.steps : isIOS ? 'ios' : isAnd ? 'and' : (isPhone() ? 'and' : 'laptop');
@@ -694,8 +845,9 @@
         id: 'sheet-install', title: 'Install HSIM', size: 'sm',
         body: '<div class="sheet-app"><div class="sheet-app__icon" aria-hidden="true">H</div><div><b>HSIM CRM</b><span>Opens full screen from its own icon. Same account, same data.</span></div></div>' +
           (http ? '' : '<div class="sheet-note">' + ic('info') + '<span>Install works from a web address (like http://localhost), not from a file.</span></div>') +
-          '<div class="sheet-seg" role="tablist" aria-label="Device">' + tab('ios', 'iPhone') + tab('and', 'Android') + tab('laptop', 'Laptop') + '</div>' +
-          pane('ios', ios) + pane('and', and) + pane('laptop', lap),
+          /* the same order as the Install app page's tabs: Laptop, Android, iPhone */
+          '<div class="sheet-seg" role="tablist" aria-label="Device">' + tab('laptop', 'Laptop') + tab('and', 'Android') + tab('ios', 'iPhone') + '</div>' +
+          pane('laptop', lap) + pane('and', and) + pane('ios', ios),
         footer: '<button class="sheet-btn sheet-btn--primary sheet-btn--block" type="button" data-sheet-close>Got it</button>'
       });
       var seg = qs('.sheet-seg', api.el);
@@ -727,5 +879,5 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
   doc.addEventListener('hsim:role', function () { setTimeout(syncBars, 50); });
-  H.parts = { version: '11dec-2', time12: t12 };
+  H.parts = { version: '12dec-1', time12: t12 };
 })();

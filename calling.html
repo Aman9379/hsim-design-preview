@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,23 +18,49 @@
 <script src="assets/app.js"></script>
 <style>
   /* Call queue (live: web/src/pages/CallQueue.tsx, route /call). Page-only styles; tokens and parts come from the shared system.
-     Laptop/tablet: the dealt lead (7fr) beside the always-open "Log this call" card (5fr); one column below 1180 px.
-     Phone: a focus screen. The card in one column, a sticky glass bar Call · WhatsApp · Log call instead of the tab bar,
-     and the log form in a bottom sheet. */
+     Laptop and phone "Desktop site" (>= 960): the dealt lead (5fr, sticky so Call stays in view) beside the always-open
+       "Log this call" card (7fr), the daily action's fixed home on the right. Its fields sit in two columns once the card
+       is wide enough (container query): what happened (status, outcome) | what next (stage, note, next follow-up).
+     Portrait tablet (768-959): the lead is one compact strip (who | actions), the form under it in the same two columns.
+       The Save note / Log call footer is a sticky glass strip from 768 up.
+     Phone (< 768): a focus screen. The card in one column, a sticky glass bar Call · WhatsApp · Log call instead of the
+       tab bar, and the log form in a bottom sheet. */
   .cq-head .seg { align-self: center; }
   .cq-outbox { display: inline-flex; }
   .cq-outbox .chip { color: var(--warn); }
 
-  .cq-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: start; }
-  .cq-grid.is-single { grid-template-columns: minmax(0, 1fr); }
-  @media (max-width: 1179.98px) { .cq-grid { grid-template-columns: minmax(0, 1fr); } }
+  .cq-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  @media (min-width: 960px) {
+    .cq-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+    .cq-grid.is-single { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* small laptop and "Desktop site" (960-1179): the lead takes a fixed narrower column, so the form card is wide enough
+     (content 480 px and up from about 1010) for its two field columns and the required Next follow-up is not under the footer */
+  @media (min-width: 960px) and (max-width: 1179.98px) {
+    .cq-grid { grid-template-columns: minmax(296px, 4fr) minmax(0, 8fr); }
+  }
+  /* laptop: whichever column is shorter stays in view while the page scrolls (sticky has no effect on the taller one):
+     a short form stays beside a long lead card (notes, tries badge, nudge) and a short lead stays beside a long form,
+     so neither column ends in an empty band */
+  @media (min-width: 960px) and (min-height: 640px) {
+    .cq-grid:not(.is-single) > .cq-lead, .cq-grid:not(.is-single) > .cq-form { position: sticky; top: calc(var(--shell-top) + 16px); }
+  }
 
-  /* the dealt lead */
+  /* the dealt lead: who (main) and what to do (side) */
   .cq-lead { display: flex; flex-direction: column; gap: 20px; }
-  .cq-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .cq-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
-  .cq-prog { font: 600 15px/1.2 var(--font-title); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
-  .cq-name { font: 500 44px/1.08 var(--font-title); letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; }
+  .cq-main, .cq-side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .cq-main { container: cq-who / inline-size; }
+  /* a narrow "who" column (phone, narrow laptop card, tablet strip): the lead code sits on its own line, so a wrapped line
+     never starts with the separator dot */
+  @container cq-who (max-width: 420px) {
+    .cq-code { display: block; margin-top: 2px; }
+    .cq-code__dot { display: none; }
+  }
+  /* badges wrap under each other on the left; "n of N" stays put at the top right */
+  .cq-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .cq-badges { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .cq-prog { flex: none; font: 600 15px/24px var(--font-title); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+  .cq-name { font: 500 40px/1.1 var(--font-title); letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; }
   .cq-phone { margin-top: 10px; font: 500 22px/1.2 var(--font-title); font-variant-numeric: tabular-nums; color: var(--ink); }
   .cq-phone--none { font: 400 16px/1.4 var(--font-text); color: var(--muted); }
   .cq-meta { margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
@@ -47,48 +73,89 @@
   /* long notes: four lines with an ellipsis, then "Show more" (spec §7) */
   .cq-notes.is-clamped .cq-notes__t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
   .cq-more { min-height: 44px; padding: 0; }
-  .cq-reach { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  /* Call | WhatsApp side by side when both fit; stacked (Call first) in a narrow card, never squeezed */
+  .cq-reach { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr)); gap: 12px; }
   .cq-reach .btn { min-height: 52px; font-size: 16px; }
   .cq-wa .ic { color: var(--good); }
   .cq-nudge { display: flex; align-items: center; gap: 8px; margin-top: -8px; font-size: 14px; font-weight: 600; color: var(--warn); }
   .cq-nudge .ic { width: 16px; height: 16px; flex: none; }
   .cq-noans { display: flex; flex-direction: column; gap: 8px; padding-top: 20px; border-top: 1px solid var(--line); }
   .cq-noans .btn { min-height: 48px; }
-  .cq-noans__line { text-align: center; font-size: 13.5px; color: var(--muted); }
+  /* centred under the button: two even lines, never one that nearly fills the column (it would read as left-aligned) */
+  .cq-noans__line { text-align: center; text-wrap: balance; font-size: 13.5px; color: var(--muted); }
   .cq-nw { white-space: nowrap; }   /* a narrow phone breaks before the date, never inside it */
   .cq-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  /* stand-alone links get a 44 px tall hit area at every width (tablets and "Desktop site" are touch too) */
+  .cq-foot .link, .cq-state__act .link { min-height: 44px; }
+  /* portrait tablet: one compact strip, who on the left, the actions on the right, so the form under it starts high */
+  @media (min-width: 768px) and (max-width: 959.98px) {
+    .cq-lead { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 24px; align-items: start; }
+    .cq-main { gap: 14px; }
+    .cq-name { font-size: 34px; }
+    .cq-phone { font-size: 20px; }
+    /* "1 of 15" sits in the card's top-right corner, above the actions (not mid-card at the end of the badges) */
+    .cq-prog { position: absolute; top: var(--pad-card); right: var(--pad-card); }
+    .cq-side { gap: 12px; padding-top: 32px; }
+    .cq-nudge { margin-top: -4px; }   /* sits 8 px under Call | WhatsApp (the side gap here is 12, not 20) */
+    /* Call | WhatsApp in one row, each at its own width (they stack only if the column is too narrow for both) */
+    .cq-reach { display: flex; flex-wrap: wrap; gap: 10px; }
+    .cq-reach .btn { flex: 1 1 auto; padding: 0 18px; }
+    /* No answer follows the two buttons with no divider; its line sits right under it */
+    .cq-noans { padding-top: 0; border-top: 0; gap: 6px; }
+  }
+  /* 768-819: the shared title block wants 360 px, which pushes the deck toggle onto its own row; 300 keeps it beside the
+     title, and a 16 px gap leaves the Hot leads line room to stay on one line at 768 */
+  @media (min-width: 768px) and (max-width: 819.98px) { .cq-head { column-gap: 16px; } .cq-head .b-head__text { flex-basis: 300px; } }
+  /* laptop below 1180: the lead column is narrower, so the name steps down one size */
+  @media (min-width: 960px) and (max-width: 1179.98px) { .cq-name { font-size: 34px; } .cq-phone { font-size: 20px; } }
   .cq-in { animation: cq-in .3s cubic-bezier(.2, .7, .2, 1) both; }
   @keyframes cq-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+  /* phone: the dealt card slides in by less than the screen gutter, so it never pokes past the right edge mid-animation */
+  @keyframes cq-in-ph { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 767.98px) { .cq-in { animation-name: cq-in-ph; } }
   @keyframes cq-fade { from { opacity: 0; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .cq-in { animation-name: cq-fade; animation-duration: .2s; } }
   .cq-hold { pointer-events: none; }
 
   /* the log form (laptop card, phone sheet) */
   .cq-form { display: flex; flex-direction: column; gap: 20px; }
-  /* the form's footer: why a button is off (info, amber and grey lines) sits right above Save note / Log call */
+  /* the form's footer: why a button is off (the amber and grey lines) sits right above Save note / Log call */
   .cq-act { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
-  /* two columns: the whole card scrolls with the page (no inner scroll, nothing cut); the footer is a sticky glass strip,
-     so the buttons and the reason beside them stay on screen while the fields scroll past */
-  @media (min-width: 1180px) {
-    .cq-head { margin-top: 8px; margin-bottom: 20px; }
-    .cq-form { gap: 18px; overflow: clip; }   /* clip (not hidden): rounds the footer's corners at the card end and keeps sticky working */
-    .cq-form .cq-fields { gap: 18px; }
+  /* laptop and tablet: the whole card scrolls with the page (no inner scroll, nothing cut); the footer is a sticky glass
+     strip, so the buttons and the reason beside them stay on screen while the fields scroll past */
+  @media (min-width: 960px) { .cq-head { margin-top: 8px; margin-bottom: 20px; } }
+  @media (min-width: 768px) {
+    /* clip (not hidden): rounds the footer's corners at the card end and keeps sticky working; the card is a size
+       container so its field columns follow the card's own width, not the window's */
+    .cq-form { gap: 18px; overflow: clip; container: cq-form / inline-size; }
+    .cq-form .cq-fields, .cq-form .cq-col { gap: 18px; }
     .cq-form .cq-act {
       position: sticky; bottom: 0; z-index: 2;
       margin: 0 calc(-1 * var(--pad-card)) calc(-1 * var(--pad-card)); padding: 14px var(--pad-card) 18px;
       border-top: 0;
-      background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
-      box-shadow: 0 -1px 0 var(--line), 0 -10px 24px -14px rgba(15, 23, 42, .18);
+      /* CHROME glass, through the --chrome-* tokens (this footer exists only from 768 up: the phone logs in a sheet):
+         solid with no blur under a sheet / the palette (G4) and in the G10 fallbacks. The card under it stays static
+         (no glass on glass) */
+      background: var(--chrome-bg); -webkit-backdrop-filter: var(--chrome-filter); backdrop-filter: var(--chrome-filter);
+      box-shadow: 0 -1px 0 var(--line), 0 -10px 24px -14px rgba(16, 42, 94, .18);
     }
-    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .cq-form .cq-act { background: var(--glass-bg-solid); } }
-    @media (prefers-reduced-transparency: reduce) { .cq-form .cq-act { background: var(--glass-bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  }
+  /* two field columns once the card has room (its content box, 480 px and up: each column then holds two status chips
+     a row): what happened | what next (live order kept: status, outcome | stage, lost, move line, note, next). A narrower
+     card keeps one column, in the same order. */
+  @container cq-form (min-width: 480px) {
+    .cq-form .cq-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; align-items: start; }
   }
   .cq-form .card__head { margin-bottom: 0; }
-  .cq-fields { display: flex; flex-direction: column; gap: 20px; }
+  .cq-fields, .cq-cols, .cq-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .cq-move:empty { display: none; }
   .cq-fld { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .cq-flabel { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .cq-last { font-size: 13px; color: var(--muted); }
-  .cq-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  /* Date | Time side by side when both fit their full value; one under the other on a narrow phone (never a cut date).
+     The column floor grows with the text (10em, 150 px at the default size), so with a phone's large text setting
+     (130%) the two stack instead of cutting "12/12/2026" and "11:00 AM"; at the default size nothing moves */
+  .cq-pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(150px, 10em)), 1fr)); gap: 12px; }
   .cq-chosen { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); }
   .cq-chosen .ic { width: 16px; height: 16px; color: var(--brand-text); flex: none; }
   .cq-form .textarea, .cq-sheet .textarea { min-height: 72px; }
@@ -103,6 +170,26 @@
   .cq-actions .btn { min-width: 112px; }
   .cq-btns { display: flex; gap: 8px; flex: none; margin-left: auto; }
   .cq-either { flex: 1 1 150px; margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+  /* laptop/tablet footer, one band: the reason and "Either one deals the next card" on the left, the two buttons on the right */
+  @media (min-width: 768px) {
+    .cq-form .cq-act { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'lines btns' 'either btns'; gap: 4px 20px; align-items: center; }
+    .cq-form .cq-act > .cq-lines { grid-area: lines; gap: 6px; }
+    .cq-form .cq-actions { display: contents; }
+    .cq-form .cq-either { grid-area: either; }
+    .cq-form .cq-btns { grid-area: btns; margin-left: 0; }
+  }
+  /* a narrow card (content under 480 px): the reason lines take the full width on top (never squeezed into a thin column
+     beside the buttons); "Either one deals the next card" and the two buttons share the row under them */
+  @container cq-form (max-width: 479.98px) {
+    .cq-form .cq-act { grid-template-areas: 'lines lines' 'either btns'; gap: 8px 12px; }
+    .cq-form .cq-either { text-wrap: balance; }
+  }
+  /* no reason line (e.g. Lost picked, no reason yet): no empty row above, so "Either one deals the next card" sits level
+     with the buttons at every card width */
+  @media (min-width: 768px) {
+    .cq-form .cq-act:has(> .cq-lines:empty) { grid-template-areas: 'either btns'; }
+  }
+  .cq-fld .field__hint { text-wrap: balance; }   /* even lines: no short last line ("due", "it's due") */
 
   /* sheets */
   .cq-sheet .sheet-body { display: flex; flex-direction: column; gap: 20px; }
@@ -113,13 +200,16 @@
   .cq-called { display: flex; flex-direction: column; gap: 10px; }
   .cq-called .cq-amber { margin: 0; }
   .cq-obx { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
-  .cq-obx li { padding: 12px 14px; border-radius: var(--r-ctl); background: #fff; border: 1px solid var(--line); }
+  .cq-obx li { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--card); border: 1px solid var(--line); }   /* list items in a sheet stay solid */
   .cq-obx__t { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
   .cq-obx__m { margin-top: 2px; font-size: 13.5px; color: var(--muted); }
 
   /* states */
   .cq-state .state-text { max-width: 520px; }
   .cq-state .link--inline, .cq-state .state-text a { color: var(--brand-text); font-weight: 600; }
+  /* the link inside the sentence stays inline text (it wraps with the line), with a 44 px tall hit area drawn by ::after */
+  .cq-state .state-text a { display: inline; position: relative; white-space: nowrap; }
+  .cq-state .state-text a::after { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
   .cq-state__act { margin-top: 10px; }
 
   @media (max-width: 767.98px) {
@@ -135,21 +225,33 @@
     .cq-lead { gap: 16px; }
     .cq-prog { display: none; }             /* the progress lives in the app bar on phone: one fixed place */
     .cq-name { font-size: 30px; line-height: 1.12; }
-    .cq-code { display: block; margin-top: 2px; }
-    .cq-code__dot { display: none; }
     .cq-phone { margin-top: 8px; font-size: 20px; }
     .cq-noans { padding-top: 16px; }
-    .cq-noans__line { padding: 0 16px; text-wrap: balance; }   /* centred under the button: two even lines, never one that nearly touches the card edges */
+    .cq-noans__line { padding: 0 16px; }   /* centred and balanced: two even lines, never one that nearly touches the card edges */
     .cq-noans__line, .cq-amber, .cq-grey { font-size: 14px; }
     .cq-noans .btn { min-height: 48px; }
-    .cq-sheet .cq-pick { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .cq-sheet .sheet-foot > .cq-lines { padding: 0 4px; }   /* sheet body text sits 20 px in, the footer 16 px: line the reason up with the fields */
   }
-  .b-appbar__title .cq-apprg { font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  /* very narrow phones (320-359: the owner's zoomed Samsung class): a tighter head and card, and notes clamp at two lines
+     (Show more stays), so No answer clears the action bar on a 640 px tall screen */
+  @media (max-width: 359.98px) {
+    .cq-head { row-gap: 10px; margin-bottom: 10px; }
+    .cq-lead { gap: 12px; }
+    .cq-main { gap: 14px; }
+    .cq-noans { padding-top: 12px; }
+    .cq-notes.is-clamped .cq-notes__t { -webkit-line-clamp: 2; line-clamp: 2; }
+  }
+  /* under 300 (a 360 phone at 130% text is about 277): the deck toggle's two buttons fit without a sideways strip */
+  @media (max-width: 299.98px) { .cq-head .seg > * { padding: 0 8px; } }
+  /* the toggle's pressed pill is drawn in place on load (no slide from the markup's default); clicks still animate */
+  .cq-noanim > * { transition: none !important; }
+  /* phone app bar: "Call queue" with the progress on a second line, so "1 of 15" is never cut on a 320-340 px phone */
+  .b-appbar__title .cq-at { display: flex; flex-direction: column; min-width: 0; }
+  .b-appbar__title .cq-at__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; line-height: 1.15; }
+  .b-appbar__title .cq-at__p { font: 500 13px/1.25 var(--font-text); letter-spacing: 0; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 </style>
 </head>
 <body>
-<main data-state-own data-offline-text="No internet. Calls and notes are saved in this browser and send themselves when you are back online.">
+<main data-state-own data-offline-text="No internet. Saves wait here and send once you're back online.">
   <header class="b-head cq-head">
     <div class="b-head__text">
       <h1 class="b-head__title">Call queue</h1>
@@ -157,9 +259,10 @@
     </div>
     <div class="b-head__tools">
       <span class="cq-outbox" id="cq-outbox" hidden></span>
-      <div class="seg" role="group" aria-label="Which calls to deal" id="cq-decks">
+      <!-- the pressed deck is set by the first render (from ?mode= or the kept choice), with no transition -->
+      <div class="seg cq-noanim" role="group" aria-label="Which calls to deal" id="cq-decks">
         <button type="button" data-mode="followups" aria-pressed="false">Today's follow-ups</button>
-        <button type="button" data-mode="hot" aria-pressed="true">Hot leads</button>
+        <button type="button" data-mode="hot" aria-pressed="false">Hot leads</button>
       </div>
     </div>
   </header>
@@ -301,6 +404,8 @@
   function render() {
     subEl.textContent = DECKS[S.mode].sub;
     Array.prototype.forEach.call(deckBar.children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === S.mode ? 'true' : 'false'); });
+    /* first render: the pressed pill is computed with transitions off (the read forces it), then later switches animate */
+    if (deckBar.classList.contains('cq-noanim')) { void deckBar.offsetWidth; deckBar.classList.remove('cq-noanim'); }
     renderOutbox();
     closeLogSheet();
     removeBar();
@@ -312,7 +417,7 @@
     document.documentElement.classList.toggle('b-notabs', H.isPhone());
     var phone = H.isPhone();
     grid.classList.toggle('is-single', phone);
-    grid.innerHTML = cardHTML(l, phone) + (phone ? '' : '<section class="card cq-form" id="cq-form" aria-labelledby="cq-form-t">' + formCardInner(l) + '</section>');
+    grid.innerHTML = cardHTML(l, phone) + (phone ? '' : '<section class="card wash--calls cq-form" id="cq-form" aria-labelledby="cq-form-t">' + formCardInner(l) + '</section>');
     if (S.anim) { var c = grid.querySelector('.cq-lead'); if (c) c.classList.add('cq-in'); S.anim = false; }
     setAppTitle(true);
     clampNotes();
@@ -324,7 +429,7 @@
   function setAppTitle(withProgress) {
     var at = document.querySelector('[data-apptitle]'); if (!at) return;
     var p = withProgress && cur() ? progress() : '';
-    at.innerHTML = 'Call queue' + (p ? ' <span class="cq-apprg">· ' + esc(p) + '</span>' : '');
+    at.innerHTML = p ? '<span class="cq-at"><span class="cq-at__t">Call queue</span><span class="cq-at__p">' + esc(p) + '</span></span>' : 'Call queue';
     at.title = 'Call queue' + (p ? ' · ' + p : '');
   }
 
@@ -345,13 +450,17 @@
     b.setAttribute('aria-expanded', open ? 'true' : 'false');
     b.textContent = open ? 'Show less' : 'Show more';
   }
+  /* the clamp is two lines under 360 px and four above: measure again when a phone crosses it (e.g. turned sideways) */
+  var narrowMq = window.matchMedia ? window.matchMedia('(max-width: 359.98px)') : null;
+  if (narrowMq) { var reclamp = function () { if (cur()) clampNotes(); }; if (narrowMq.addEventListener) narrowMq.addEventListener('change', reclamp); else if (narrowMq.addListener) narrowMq.addListener(reclamp); }
 
   function bandBadge(l) {
-    var m = { hot: ['Hot', ' badge--bad', 'zap'], warm: ['Warm', ' badge--warn', ''] }[l.score_band] || ['Cold', '', ''];
+    var m = { hot: ['Hot', ' badge--hot', 'zap'], warm: ['Warm', ' badge--warm', ''] }[l.score_band] || ['Cold', '', ''];   /* G5: Hot = violet, Warm = neutral */
     return '<span class="badge' + m[1] + '" title="' + esc('Score ' + l.score + ' of 100') + '">' + (m[2] ? ic(m[2]) : '') + m[0] + '</span>';
   }
   function stageBadge(l) {
-    var tone = { blue: 'badge--blue', warn: 'badge--warn', good: 'badge--good', bad: 'badge--bad' }[l.stageTone] || 'badge--outline';
+    /* G5: a stage is never amber (amber = DUE only); any other stage tone falls back to the neutral outline */
+    var tone = { blue: 'badge--blue', good: 'badge--good', bad: 'badge--bad' }[l.stageTone] || 'badge--outline';
     return '<span class="badge ' + tone + ' badge--dot">' + esc(l.stage) + '</span>';
   }
   function whyLine(l) {
@@ -369,7 +478,9 @@
     var r = D.retry(l);
     var why = whyLine(l);
     var meta = [l.city, l.course].filter(function (x) { return x; }).join(' · ') || '—';
-    var h = '<article class="card cq-lead" aria-label="' + esc('Lead ' + progress() + ': ' + shown(l)) + '">';
+    /* look A (G6): the dealt lead is the page's hero, a lead = a blue head wash (as the Lead page hero); the Log this
+       call card logs a call, a teal head (as the Lead page Log interaction). Both are tall, so static cards, no live blur */
+    var h = '<article class="card wash--blue cq-lead" aria-label="' + esc('Lead ' + progress() + ': ' + shown(l)) + '"><div class="cq-main">';
     h += '<div class="cq-top"><div class="cq-badges">' + bandBadge(l) + stageBadge(l) +
       (r.words ? '<span class="badge ' + (r.givenUp ? 'badge--bad' : '') + '" title="' + esc(W.missTitle) + '">' + esc(r.words) + '</span>' : '') +
       '</div><span class="cq-prog">' + esc(progress()) + '</span></div>';
@@ -377,8 +488,9 @@
       (l.phone ? '<p class="cq-phone">' + esc(FM.phone(l.phone)) + '</p>' : '<p class="cq-phone cq-phone--none">no phone on record</p>') +
       '<p class="cq-meta">' + esc(meta) + '</p>' +
       '<p class="cq-why' + (why.bad ? ' cq-why--bad' : '') + '">' + esc(why.text) + ' <span class="cq-code"><span class="cq-code__dot" aria-hidden="true">· </span>' + esc(FM.code(l.id)) + '</span></p></div>';
-    if (l.notes && String(l.notes).trim()) h += '<div class="cq-notesw"><div class="cq-notes" id="cq-notes" aria-label="Notes"><div class="cq-notes__t">' + esc(l.notes) + '</div></div>' +
+    if (l.notes && String(l.notes).trim()) h += '<div class="cq-notesw"><div class="cq-notes" id="cq-notes" aria-label="Notes" data-lc-ok="clamped notes: the Show more button under them (aria-controls=cq-notes) opens the full text in place"><div class="cq-notes__t">' + esc(l.notes) + '</div></div>' +
       '<button class="link cq-more" type="button" data-act="more" aria-controls="cq-notes" aria-expanded="false" hidden>Show more</button></div>';
+    h += '</div><div class="cq-side">';
     if (!phone && l.phone) {
       h += '<div class="cq-reach">' +
         '<a class="btn btn--primary btn--lg" href="' + esc(FM.tel(l.phone)) + '" aria-label="' + esc('Call ' + shown(l)) + '">' + ic('phone') + 'Call</a>' +
@@ -389,7 +501,7 @@
       '<p class="cq-noans__line">Books the next try for <span class="cq-nw">' + esc(dt(r.at)) + '</span></p></div>';
     h += '<div class="cq-foot"><button class="btn" type="button" data-act="skip">Skip</button>' +
       '<a class="link" href="' + esc(href('lead.html') + '?id=' + l.id) + '">Open lead →</a></div>';
-    return h + '</article>';
+    return h + '</div></article>';
   }
 
   function chipsHTML(key, list, labelId) {
@@ -410,15 +522,18 @@
   function fieldsHTML(l, p) {
     var lastS = l.last_call_status ? 'Last: ' + l.last_call_status : 'Not Initiated';
     var lastO = l.last_outcome ? 'Last: ' + l.last_outcome : '';
-    var h = '';
+    var h = '<div class="cq-cols"><div class="cq-col">';
     h += '<div class="cq-fld" data-fld="status"><div class="cq-flabel"><span class="field__label" id="' + p + '-st-l">Call status</span><span class="cq-last">' + esc(lastS) + '</span></div>' +
       chipsHTML('status', LK.callStatuses, p + '-st-l') + '<p class="field__err" data-err="status" hidden></p></div>';
     h += '<div class="cq-fld" data-fld="outcome"><div class="cq-flabel"><span class="field__label" id="' + p + '-oc-l">Outcome</span>' + (lastO ? '<span class="cq-last">' + esc(lastO) + '</span>' : '') + '</div>' +
       chipsHTML('outcome', LK.outcomes, p + '-oc-l') + '<p class="field__err" data-err="outcome" hidden></p></div>';
+    h += '</div><div class="cq-col">';
     h += '<label class="field cq-fld" data-fld="stage"><span class="field__label">Move to stage</span><select class="select" data-f="stage"><option value="">Stays in ' + esc(l.stage) + '</option>' +
       LK.stages.map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>'; }).join('') + '</select><span class="field__err" data-err="stage" hidden></span></label>';
     h += '<label class="field cq-fld" data-fld="lost" hidden><span class="field__label">Lost reason <span class="req" aria-hidden="true">*</span></span><select class="select" data-f="lost" aria-required="true"><option value="">Pick a reason</option>' +
       LK.lostReasons.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('') + '</select><span class="field__err" data-err="lost" hidden></span></label>';
+    /* the move line sits with the stage it describes, not in the footer (a 4-line box there squeezed the phone sheet) */
+    h += '<div class="cq-move" data-move></div>';
     h += '<label class="field cq-fld" data-fld="note"><span class="field__label">Note</span><textarea class="textarea" rows="2" data-f="note" placeholder="What was said, what\'s next…"></textarea><span class="field__err" data-err="note" hidden></span></label>';
     h += '<div class="cq-fld" data-fld="next"><div class="cq-flabel"><span class="field__label" id="' + p + '-nx-l">Next follow-up<span class="req" data-req hidden aria-hidden="true">*</span></span></div>' +
       '<div class="chips" role="group" aria-labelledby="' + p + '-nx-l">' +
@@ -428,10 +543,11 @@
       '<label class="field"><span class="field__label">Time</span><input class="input" type="time" data-f="pickTime" step="900"></label></div>' +
       '<p class="cq-chosen" data-chosen hidden></p>' +
       '<p class="field__hint" data-hint></p><p class="field__err" data-err="next" hidden></p></div>';
-    return h;
+    return h + '</div></div>';
   }
   function formCardInner(l) {
-    return '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="cq-form-t">Log this call</h2><p class="card__sub">' + esc(shown(l)) + ' · ' + esc(l.stage) + '</p></div></div>' +
+    /* the lead's name and stage are on the card beside / above: the title alone (no repeated line) */
+    return '<div class="card__head"><div class="card__titles"><h2 class="card__title" id="cq-form-t">Log this call<span class="sr-only">' + esc(' for ' + shown(l)) + '</span></h2></div></div>' +
       '<div class="cq-fields">' + fieldsHTML(l, 'cqf') + '</div>' +
       '<div class="cq-act"><div class="cq-lines" data-lines></div>' +
       '<div class="cq-actions"><p class="cq-either">Either one deals the next card</p><div class="cq-btns"><button class="btn" type="button" data-act="note" disabled>Save note</button><button class="btn btn--primary" type="button" data-act="log" disabled>Log call</button></div></div></div>';
@@ -472,8 +588,14 @@
     var ls = q('[data-f="lost"]'); if (ls.value !== F.lost) ls.value = F.lost;
     q('[data-req]').hidden = !g.needsDate;
     q('[data-hint]').textContent = g.moveNeedsDate ? moveNeedsNextCall(g.after.name) : g.needsDate ? logCallNeedsDate(g.after.name) : W.bookHint;
+    /* redrawn only when it changes, so the status line is not re-announced on every tap */
+    var mv = q('[data-move]'), lostLine = g.lostPicked && F.lost === '';
+    var mk = g.moved ? g.moved.name + (lostLine ? '|lost' : '') : '';
+    if (mv.getAttribute('data-k') !== mk) {
+      mv.setAttribute('data-k', mk);
+      mv.innerHTML = g.moved ? '<div class="cq-info" role="status">' + ic('info') + '<div><b>' + esc(moveTitle(shown(l), l.stage, g.moved.name)) + '</b>' + (lostLine ? esc(W.lostFirst) : '') + '</div></div>' : '';
+    }
     var lines = '';
-    if (g.moved) lines += '<div class="cq-info" role="status">' + ic('info') + '<div><b>' + esc(moveTitle(shown(l), l.stage, g.moved.name)) + '</b>' + (g.lostPicked && F.lost === '' ? esc(W.lostFirst) : '') + '</div></div>';
     if (g.dropped && g.canNote) lines += '<p class="cq-amber">' + esc(g.armed ? W.noteDrops : g.needsDate ? W.noteNeedsDate : W.noteAsks) + '</p>';
     if (!g.armed) lines += '<p class="cq-grey">' + esc(W.callNeedsValue) + '</p>';
     /* the date is the last field (live order), often below the fold: its reason also sits beside the buttons */
@@ -529,18 +651,31 @@
     if (f === 'note') { F.note = t.value; clearErr('note'); syncForm(); return; }
     if (f === 'stage') {
       F.stage = t.value; if (!(F.stage && F.stage !== cur().stage && F.stage === 'Lost')) F.lost = ''; clearErr('stage'); clearErr('next'); syncForm();
-      if (e.type === 'change') { var lf = formRoot.querySelector('[data-fld="lost"]'); keepVisible(lf && !lf.hidden ? lf : t); }
+      if (e.type === 'change') {
+        var mb = formRoot.querySelector('[data-move]'), lf = formRoot.querySelector('[data-fld="lost"]');
+        keepVisible(mb && mb.firstChild ? mb : lf && !lf.hidden ? lf : t);
+      }
       return;
     }
     if (f === 'lost') { F.lost = t.value; clearErr('lost'); syncForm(); return; }
     if (f === 'pickDay' || f === 'pickTime') { F[f] = t.value; setPicked(); syncForm(); }
   }
-  /* laptop: a field that grows (Lost reason) or a footer that grows (the move line) never leaves the control under the glass footer */
+  /* laptop/tablet: a field that appears (Lost reason, the move line) is never left under the glass footer */
   function keepVisible(el) {
-    if (!el || !formRoot || formRoot.id !== 'cq-form' || window.innerWidth < 1180) return;
+    if (!el || !formRoot || formRoot.id !== 'cq-form' || H.isPhone()) return;
     var act = formRoot.querySelector('.cq-act'); if (!act) return;
-    var over = el.getBoundingClientRect().bottom - act.getBoundingClientRect().top + 16;
-    if (over > 0) window.scrollBy({ top: over, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    var start = window.pageYOffset, y = start, maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    /* the form card can be pinned (sticky beside a taller lead card), so one scroll by the overlap may not move it: step
+       instantly until the field clears the footer, then go back and make the whole move once, smoothly */
+    for (var i = 0; i < 8 && y < maxY; i++) {
+      var over = el.getBoundingClientRect().bottom - act.getBoundingClientRect().top + 16;
+      if (over <= 0) break;
+      y = Math.min(maxY, y + Math.ceil(over));
+      window.scrollTo({ top: y, behavior: 'instant' });
+    }
+    if (y === start) return;
+    window.scrollTo({ top: start, behavior: 'instant' });
+    window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
   function setPicked() {
     clearErr('next');
@@ -761,11 +896,11 @@
     document.documentElement.classList.remove('b-notabs');
     formRoot = null;
     grid.innerHTML = '<div class="state-block cq-state state-block--' + o.kind + '" role="' + (o.kind === 'error' ? 'alert' : 'status') + '"><div class="state-ic">' + ic(o.icon, 'state-ic-svg') + '</div>' +
-      '<h2 class="state-title">' + esc(o.title) + '</h2><p class="state-text">' + o.text + '</p>' + (o.act ? '<div class="cq-state__act">' + o.act + '</div>' : '') + '</div>';
+      '<h2 class="state-title">' + esc(o.title) + '</h2><p class="state-text" data-lc-ok="centred state text: its lines are centred under the title, so they do not share its left edge">' + o.text + '</p>' + (o.act ? '<div class="cq-state__act">' + o.act + '</div>' : '') + '</div>';
   }
   function overdueLine() {
     var canBoard = D.can(uid(), 'followups');
-    return canBoard ? 'Overdue follow-ups are not in this list — they are on the <a class="link link--inline" href="' + href('followups.html') + '#overdue">Follow-ups board</a>.' : 'Overdue follow-ups are not in this list.';
+    return canBoard ? 'Overdue follow-ups are not in this list — they are on the <a class="link link--inline" data-lc-ok="a link inside a sentence: 44 px tall hit area via ::after" href="' + href('followups.html') + '#overdue">Follow-ups board</a>.' : 'Overdue follow-ups are not in this list.';
   }
   function renderLoading() {
     setAppTitle(false);

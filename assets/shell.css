@@ -1,11 +1,13 @@
 /* HSIM CRM, direction B "Focus workspace": SHELL (shell.css). app-11dec, 11 Dec 2026. Owner: SHELL + SYSTEM agent.
    Built by shell.js (HSIM.mountShell). Uses tokens.css + core.css + parts.css names only. See SYSTEM.md.
-   Laptop/tablet (>= 768px): a rounded canvas inside a grey frame, a floating glass dock at the left
-     (Home, Follow-ups, Leads, Reports, More; avatar), a top bar (logo, Cmd/Ctrl K jump pill, Preview as, bell, Start calling).
+   12 Dec, variant "a" AURORA GLASS: the page sits straight on the fixed aurora (core.css body::before); there is no
+   grey frame any more. Laptop/tablet (>= 768px): a floating glass dock at the left (Home, Follow-ups, Leads, Reports,
+   More; avatar) and a top bar (logo, Cmd/Ctrl K jump pill, Preview as, bell, Start calling) that turns into a
+   full-width glass band once content scrolls under it.
    Phone (< 768px): glass app bar (logo or back, title, search, avatar) + glass bottom tab bar
      (Home, Follow-ups, raised Call, Leads, More) + a full-screen search.
-   Glass (brief §00x) only on floating chrome; content cards stay solid. Max 3 blurred layers on a phone:
-   app bar + tab bar (+ a sticky action bar, or a sheet: the bars drop their blur while a sheet or search is open). */
+   Cards are glass surfaces too (core.css). Phone layer budget: the live blurs are the app bar + tab bar (+ a page's one
+   sticky bar, or a sheet: the bars drop their blur while a sheet or search is open); cards do not blur on a phone. */
 
 :root {
   --b-gap: 12px;               /* grey frame around the canvas (laptop/tablet) */
@@ -17,40 +19,40 @@
   --b-max: 1520px;             /* content max width (full width up to here, §00s) */
   --shell-top: calc(var(--b-gap) + var(--top-h));
   --shell-bottom: 0px;
-  /* chrome glass, switchable per state (phone layer budget) */
-  --chrome-bg: var(--glass-bg-strong);
+  /* what a page's own sticky bottom bar or toast offset must clear: the tab bar + safe area + the raised Call button */
+  --shell-bottom-clear: calc(var(--shell-bottom) + var(--fab-rise, 0px));
+  /* CHROME glass (the scrolled top bar; on a phone the app bar, tab bar, a page's sticky bar and the action bar).
+     Switchable per state: solid while a sheet or the palette is open (G4), so the sheet is the one live layer.
+     Laptop .84 + blur; phone .985 (G8: text scrolled under a phone bar must never ghost legibly, even where a phone
+     does not paint the blur). Page bars use it through .glass-bar (parts.css). */
+  --chrome-bg: rgba(255, 255, 255, .84);
   --chrome-filter: var(--glass-filter);
 }
+@media (max-width: 767.98px) { :root { --chrome-bg: var(--glass-bg-chrome); } }
+/* G10: with no backdrop-filter, or reduced transparency, the laptop chrome is solid too (the phone value already is) */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) { :root { --chrome-bg: var(--glass-bg-solid); } }
+@media (prefers-reduced-transparency: reduce) { :root { --chrome-bg: var(--glass-bg-solid); } }
+/* G4 at every width: under an open sheet / the palette the chrome is solid and stops blurring (the cards' blur stops via
+   --surface-filter in tokens.css); the dock (glass behind icons only) stops too. */
+html.sheet-lock, html.b-pal-lock { --chrome-bg: var(--glass-bg-solid); --chrome-filter: none; }
+html.sheet-lock .b-dock, html.b-pal-lock .b-dock { background: var(--glass-bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (max-width: 1100px) { :root { --b-left: 112px; --b-right: 28px; } }
 
-/* ------------------------------------------------------------------ glass fallbacks (one place: the tokens themselves) */
-@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  :root { --glass-bg: var(--glass-bg-solid); --glass-bg-strong: var(--glass-bg-solid); --glass-bg-sheet: var(--glass-bg-solid); --glass-dark: var(--glass-dark-solid); --glass-filter: none; }
-}
+/* Glass fallbacks (no backdrop-filter, reduced transparency) live in tokens.css, which every page loads. */
 @media (prefers-reduced-motion: reduce) { .b-appbar__title { transition: none; } }
-@media (prefers-reduced-transparency: reduce) {
-  :root { --glass-bg: #FBFBFC; --glass-bg-strong: #FBFBFC; --glass-bg-solid: #FBFBFC; --glass-bg-sheet: #FBFBFC; --glass-dark: var(--glass-dark-solid); --glass-filter: none; }
-}
 
-/* ------------------------------------------------------------------ canvas, frame, glows
-   Laptop/tablet: the page is a rounded canvas (radius 32) inside a 12px grey frame. The top bar overlaps the top of the
-   canvas; its outer strip (frame colour, drawn by a clipped box-shadow) keeps the frame and the rounded corners crisp
-   while content scrolls under the bar. Glows: soft radial colour at the top corners of the canvas, never animated. */
-html.b-shell { background: var(--frame); }
+/* ------------------------------------------------------------------ canvas
+   The page sits straight on the aurora (core.css body::before, fixed). .b-canvas keeps its old box (the 12px gap and
+   the top bar's room) so every page lays out exactly as before, but it paints nothing and makes no stacking context,
+   so the cards' backdrop-filter sees the aurora itself. */
+html.b-shell { background-color: var(--canvas); }
 body.b-app { background: transparent; min-height: 100vh; }
-.b-canvas {
-  position: relative; z-index: 0; margin: var(--b-gap); padding-top: var(--top-h); min-height: calc(100vh - 2 * var(--b-gap));
-  background: var(--canvas); border-radius: var(--b-r-canvas); box-shadow: inset 0 0 0 1px rgba(17, 24, 39, .04);
-}
-.b-canvas::before {
-  content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 640px; border-radius: var(--b-r-canvas) var(--b-r-canvas) 0 0; pointer-events: none;
-  background-image:
-    radial-gradient(560px 420px at 100% 0%, var(--glow-blue), rgba(23, 119, 255, 0) 70%),
-    radial-gradient(520px 380px at 0% 0%, var(--glow-orange), rgba(255, 138, 61, 0) 70%),
-    radial-gradient(600px 300px at 46% -120px, var(--glow-green), rgba(22, 199, 94, 0) 70%);
-  background-repeat: no-repeat;
-}
-.b-main { display: block; padding: 6px var(--b-right) 56px var(--b-left); }
+.b-canvas { position: relative; margin: var(--b-gap); padding-top: var(--top-h); min-height: calc(100vh - 2 * var(--b-gap)); }
+/* G2: text set STRAIGHT on the aurora (date line, crumbs, page sub-lines, group labels, empty states) uses the darker
+   canvas shades; every card/surface and every core control resets them to the surface values (.on-surface, core.css),
+   and so must a page container that paints its own white fill (class="on-surface"). */
+.b-main { display: block; padding: 6px var(--b-right) 56px var(--b-left);
+  --muted: var(--muted-canvas); --brand-text: var(--brand-text-canvas); --brand-text-hover: var(--brand-text-canvas-hover); }
 .b-main:focus { outline: none; }
 .b-view { max-width: var(--b-max); margin: 0 auto; min-width: 0; }
 html.b-pal-lock { overflow: hidden; }
@@ -63,21 +65,22 @@ html.b-leaving body { visibility: hidden; }
 .b-top {
   position: sticky; top: 0; z-index: var(--z-bar); height: calc(var(--b-gap) + var(--top-h)); margin-bottom: calc(-1 * (var(--b-gap) + var(--top-h)));
   padding: var(--b-gap) var(--b-gap) 0; overflow: hidden; pointer-events: none;
+  /* at the top of the page the bar floats on the aurora (nothing to frost); once content scrolls under it the WHOLE
+     band (gap included) becomes glass with a lit bottom edge, so nothing peeks above or beside the bar */
+  transition: background-color var(--dur) ease, box-shadow var(--dur) ease;
+}
+html.b-scrolled .b-top {
+  background: var(--chrome-bg); -webkit-backdrop-filter: var(--chrome-filter); backdrop-filter: var(--chrome-filter);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .8), 0 1px 0 var(--glass-hairline), 0 10px 28px -14px rgba(16, 42, 94, .22);
 }
 .b-top__in {
-  pointer-events: auto; height: var(--top-h); border-radius: var(--b-r-canvas) var(--b-r-canvas) 0 0;
+  pointer-events: auto; height: var(--top-h);
   /* logo | jump pill | tools. Only the jump pill shrinks (down to 220px); the free space is split evenly on its two
      sides (margin-inline: auto), and the 24px gap means two pills can never touch (§00x: at least 8px apart) */
   display: flex; align-items: center; gap: 24px;
   padding: 0 var(--b-right) 0 28px; background: transparent;
-  box-shadow: 0 0 0 48px var(--frame);   /* the frame strip + corners around the bar (clipped by .b-top) */
-  transition: background-color var(--dur) ease;
 }
-html.b-scrolled .b-top__in {
-  background: var(--chrome-bg); -webkit-backdrop-filter: var(--chrome-filter); backdrop-filter: var(--chrome-filter);
-  box-shadow: 0 0 0 48px var(--frame), inset 0 -1px 0 var(--glass-hairline);
-  --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); --brand-text-hover: var(--glass-brand-text-hover);
-}
+html.b-scrolled .b-top__in { --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); --brand-text-hover: var(--glass-brand-text-hover); }
 .b-top__start { flex: none; display: flex; align-items: center; }
 .b-top__end { flex: none; display: flex; align-items: center; gap: 10px; }
 
@@ -85,20 +88,20 @@ html.b-scrolled .b-top__in {
 @media (hover: hover) { .b-logo:hover { background: var(--card); } .b-logo:hover .b-logo__word { color: var(--brand-text); } }
 .b-logo__mark {
   width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex: none;
-  background-color: var(--brand-btn); background-image: linear-gradient(145deg, #3D8CFF, var(--brand-btn) 55%, #0B55BF); color: #fff;
+  background-color: var(--brand-btn); background-image: linear-gradient(145deg, #3D8CFF, var(--brand-btn) 55%, var(--brand-btn-active)); color: #fff;
   font: 700 19px/1 var(--font-title); letter-spacing: -.02em; box-shadow: 0 6px 16px rgba(23, 119, 255, .28), inset 0 1px 0 rgba(255, 255, 255, .25);
 }
 .b-logo__word { font: 600 21px/1 var(--font-title); letter-spacing: -.02em; transition: color var(--dur) ease; }
 
 .b-jump {
-  flex: 0 1 560px; min-width: 220px; margin-inline: auto; display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 8px 0 18px; border: 1px solid var(--line);
+  flex: 0 1 560px; min-width: 220px; margin-inline: auto; display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 8px 0 18px; border: 1px solid rgba(255, 255, 255, .9);
   border-radius: var(--r-pill); background: var(--card); color: var(--ink-2); font: 500 15px/1 var(--font-text); text-align: left; cursor: pointer;
-  box-shadow: 0 1px 2px rgba(17, 24, 39, .04), 0 6px 18px rgba(17, 24, 39, .05); transition: border-color var(--dur) ease, box-shadow var(--dur) ease, color var(--dur) ease;
+  box-shadow: 0 0 0 1px var(--glass-hairline), 0 1px 2px rgba(16, 42, 94, .05), 0 8px 22px -6px rgba(16, 42, 94, .14); transition: border-color var(--dur) ease, box-shadow var(--dur) ease, color var(--dur) ease;
 }
 .b-jump > .ic { color: var(--ink-2); flex: none; }
 .b-jump__t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .b-jump__k { flex: none; min-height: 30px; display: inline-grid; place-items: center; padding: 0 10px; border-radius: 999px; background: var(--tile); border-color: var(--line); color: var(--ink-2); font-size: 12px; }
-@media (hover: hover) { .b-jump:hover { border-color: var(--brand); color: var(--ink); box-shadow: 0 0 0 4px rgba(23, 119, 255, .10), 0 6px 18px rgba(17, 24, 39, .06); } }
+@media (hover: hover) { .b-jump:hover { border-color: var(--brand); color: var(--ink); box-shadow: 0 0 0 4px rgba(23, 119, 255, .10), 0 6px 18px rgba(16, 42, 94, .08); } }
 .b-jump[aria-expanded='true'] { border-color: var(--brand); }
 
 .b-viewas {
@@ -108,12 +111,13 @@ html.b-scrolled .b-top__in {
 }
 .b-viewas b { font-weight: 700; color: var(--ink); }
 .b-viewas .ic { width: 18px; height: 18px; }
-@media (hover: hover) { .b-viewas:hover { background: var(--tile); border-color: var(--ink-2); border-style: solid; color: var(--ink); } }
-.b-viewas[aria-expanded='true'] { background: var(--tile); border-style: solid; border-color: var(--ink-2); }
+/* G9: the pill sits on the bare aurora, so its hover/open fill must stay OPAQUE (a translucent --tile made it see-through) */
+@media (hover: hover) { .b-viewas:hover { background: var(--tile-solid); border-color: var(--ink-2); border-style: solid; color: var(--ink); } }
+.b-viewas[aria-expanded='true'] { background: var(--tile-solid); border-style: solid; border-color: var(--ink-2); }
 
 .b-circle {
   position: relative; width: 44px; height: 44px; flex: none; display: inline-grid; place-items: center; padding: 0;
-  border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--ink-2); cursor: pointer;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--card); box-shadow: var(--shadow-ctl); color: var(--ink-2); cursor: pointer;
   transition: background var(--dur) ease, color var(--dur) ease, border-color var(--dur) ease, transform 80ms ease;
 }
 .b-circle .ic { width: 20px; height: 20px; }
@@ -136,12 +140,16 @@ html.b-scrolled .b-top__in {
 .b-dock {
   position: fixed; z-index: var(--z-bar); left: var(--b-dock-x); top: 50%; transform: translateY(-50%);
   width: var(--b-dock-w); display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 9px 0;
-  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 40%), var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
   border-radius: 999px; border: 1px solid var(--glass-border);
-  box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow), 0 18px 40px rgba(15, 23, 42, .08);
+  box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow), 0 24px 48px -12px rgba(16, 42, 94, .22);
 }
+/* on a PORTRAIT screen (tablets, Chrome "Desktop site" on a phone at ~980x1800) the dock starts at the page's top line,
+   level with the page head, instead of floating mid-page far below short content */
+@media (min-width: 768px) and (orientation: portrait) { .b-dock { top: calc(var(--shell-top) + 16px); transform: none; } }
 .b-dock__group { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.b-dock__sep { width: 24px; height: 1px; background: rgba(15, 23, 42, .1); margin: 4px 0; }
+.b-dock__sep { width: 24px; height: 1px; background: var(--line); margin: 4px 0; }
 .b-dock__btn {
   position: relative; width: 46px; height: 46px; display: grid; place-items: center; border: 0; border-radius: 50%; padding: 0;
   background: transparent; color: var(--ink-2); cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease, transform 80ms ease;
@@ -153,8 +161,8 @@ html.b-scrolled .b-top__in {
 .b-dock__btn[aria-current='page'], .b-dock__btn.is-current { background: var(--black); color: #fff; }
 @media (hover: hover) { .b-dock__btn[aria-current='page']:hover, .b-dock__btn.is-current:hover { background: var(--black-hover); color: #fff; } }
 .b-badge {
-  position: absolute; top: 2px; right: 0; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center;
-  background: var(--brand-btn); color: #fff; font: 700 11px/1 var(--font-text); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px #fff; pointer-events: none;
+  position: absolute; top: 2px; right: 0; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center;
+  background: var(--brand-btn); color: #fff; font: 700 12px/1 var(--font-text); font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px #fff; pointer-events: none;   /* 12px: no text under 12px */
 }
 .b-badge[hidden] { display: none !important; }
 /* the bell's unread count (laptop): red, like live's bell */
@@ -178,6 +186,10 @@ html.b-scrolled .b-top__in {
 .b-crumbs .ic { width: 16px; height: 16px; }
 .b-crumbs__sep { color: var(--muted); }
 .b-crumbs__cur { padding: 0 6px; color: var(--ink); font-weight: 600; max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* TOUCH at 768px+ (tablet, "Desktop site"): the shell's small controls reach 44px */
+@media (min-width: 768px) and (pointer: coarse), (min-width: 768px) and (any-pointer: coarse) {
+  .b-crumbs a, .b-crumbs__btn { min-height: 44px; }
+}
 
 /* ------------------------------------------------------------------ page head every page uses (direction B) */
 .b-head { display: flex; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; margin: 18px 0 24px; }
@@ -186,9 +198,12 @@ html.b-scrolled .b-top__in {
 .b-head__title { font: 400 48px/1.06 var(--font-title); letter-spacing: -.025em; color: var(--ink); overflow-wrap: anywhere; text-wrap: balance; }
 .b-head__title b { font-weight: 500; }
 .b-head__title:focus { outline: none; }
-.b-head__sub { margin-top: 10px; font-size: 16px; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }   /* no one-word last line */
+.b-head__sub { margin-top: 10px; font-size: 16px; line-height: 1.45; color: var(--ink-2); text-wrap: balance; }   /* even lines: no lone last words */
 .b-head__tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 1320px) { .b-head__title { font-size: 44px; } }
+/* 768-899 (tablet, "Desktop site"): the tools usually wrap under the head text, left-aligned; the primary (or black)
+   button leads there, as on the phone, instead of reading after the secondary ones */
+@media (min-width: 768px) and (max-width: 899.98px) { .b-head__tools > :is(.btn--primary, .btn--black) { order: -1; } }
 
 /* role notice (page opened by a role whose live menu does not have it) */
 .b-rolenote { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 14px 0 0; padding: 14px 18px; border-radius: var(--r-tile); background: var(--warn-tint); color: #6B3D00; font-size: 14px; line-height: 1.4; }
@@ -209,7 +224,7 @@ html.b-scrolled .b-top__in {
 @keyframes b-pop { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
 .b-menu--pop { overflow-y: auto; overscroll-behavior: contain; max-height: calc(100vh - 24px); }
 .b-menu__h { margin: 4px 10px 6px; font: 600 12px/1.3 var(--font-text); color: var(--muted); letter-spacing: .02em; text-transform: uppercase; }
-.b-menu__h--grp { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(15, 23, 42, .08); }
+.b-menu__h--grp { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .b-menu__h span { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; }
 .b-menu--sheet > .b-menu__h:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .b-mi {
@@ -217,7 +232,7 @@ html.b-scrolled .b-top__in {
   background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: 500 14px/1.3 var(--font-text); transition: background var(--dur) ease;
 }
 .b-mi:focus-visible { outline-offset: -2px; }
-@media (hover: hover) { .b-mi:hover { background: rgba(255, 255, 255, .95); } .b-mi:hover .b-mi__ic { background: var(--tile-hover); } }
+@media (hover: hover) { .b-mi:hover { background: rgba(255, 255, 255, .95); } .b-mi:hover .b-mi__ic { background: var(--tile-hover-solid); } }
 .b-mi:focus-visible { background: rgba(255, 255, 255, .95); }
 .b-mi__ic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 11px; background: var(--tile); color: var(--ink-2); }
 .b-mi__ic .ic { width: 18px; height: 18px; }
@@ -237,18 +252,18 @@ html.b-scrolled .b-top__in {
 /* ------------------------------------------------------------------ command palette (glass on laptop, full-screen on a phone) */
 .b-pal { position: fixed; inset: 0; z-index: calc(var(--z-sheet) + 2); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 24px 24px; }
 .b-pal[hidden] { display: none !important; }
-.b-pal__scrim { position: absolute; inset: 0; background: rgba(17, 24, 39, .32); opacity: 0; transition: opacity .16s ease; }
+.b-pal__scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity .16s ease; }
 .b-pal.is-open .b-pal__scrim { opacity: 1; }
 .b-pal__panel {
   position: relative; width: 100%; max-width: 680px; max-height: min(72vh, 620px); display: flex; flex-direction: column;
   background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
   border: 1px solid var(--glass-border); border-radius: 26px; overflow: hidden;
-  box-shadow: 0 0 0 1px var(--glass-hairline), 0 30px 80px rgba(17, 24, 39, .26), inset 0 1px 0 rgba(255, 255, 255, .6);
+  box-shadow: 0 0 0 1px var(--glass-hairline), var(--shadow-pop), 0 30px 80px -12px rgba(16, 42, 94, .26), inset 0 1px 0 rgba(255, 255, 255, .6);
   --muted: var(--glass-muted); --brand-text: var(--glass-brand-text);
   opacity: 0; transform: translateY(-8px) scale(.985); transition: opacity .16s ease, transform .18s var(--ease);
 }
 .b-pal.is-open .b-pal__panel { opacity: 1; transform: none; }
-.b-pal__bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 22px; height: 68px; border-bottom: 1px solid rgba(15, 23, 42, .08); }
+.b-pal__bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 22px; height: 68px; border-bottom: 1px solid var(--line); }
 .b-pal__back { display: none; }
 .b-pal__ic { color: var(--brand-text); display: grid; }
 .b-pal__ic .ic { width: 22px; height: 22px; }
@@ -267,7 +282,7 @@ html.b-scrolled .b-top__in {
 .b-pal__list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 10px 10px; }
 .b-pal__grp { margin: 12px 12px 4px; font: 600 12px/1.3 var(--font-text); color: var(--muted); letter-spacing: .03em; text-transform: uppercase; }
 .b-pal__opt { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 12px; border-radius: 16px; cursor: pointer; color: var(--ink); }
-.b-pal__opt[aria-selected='true'] { background: rgba(255, 255, 255, .96); box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 0 0 1px rgba(15, 23, 42, .06); }
+.b-pal__opt[aria-selected='true'] { background: rgba(255, 255, 255, .96); box-shadow: 0 1px 2px rgba(16, 42, 94, .06), 0 0 0 1px var(--glass-hairline); }
 .b-pal__oic { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--tile); color: var(--ink-2); }
 .b-pal__oic .ic { width: 19px; height: 19px; }
 .b-pal__oic--av { border-radius: 50%; background: #FFF1E8; color: #8A3A0A; font: 700 13px/1 var(--font-title); }
@@ -282,7 +297,7 @@ html.b-scrolled .b-top__in {
 .b-pal__opt[aria-selected='true'] .b-pal__go { opacity: 1; background: var(--brand-tint); }
 .b-pal__empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 36px 16px; color: var(--muted); }
 .b-pal__empty b { color: var(--ink); font: 600 16px/1.3 var(--font-title); }
-.b-pal__foot { flex: none; display: flex; align-items: center; gap: 18px; padding: 10px 22px; border-top: 1px solid rgba(15, 23, 42, .08); font-size: 12px; color: var(--muted); }
+.b-pal__foot { flex: none; display: flex; align-items: center; gap: 18px; padding: 10px 22px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 .b-pal__foot .kbd { margin-right: 3px; background: var(--card); }
 .b-pal__count { margin-left: auto; }
 
@@ -295,7 +310,7 @@ html.b-scrolled .b-top__in {
   display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 18px; min-width: 0;
   background: var(--card); color: var(--ink); text-align: left; cursor: pointer; font: inherit; transition: background var(--dur) ease, border-color var(--dur) ease, transform 80ms ease;
 }
-@media (hover: hover) { .b-more__item:hover { background: var(--tile); border-color: var(--line-2); } .b-more__item:hover .b-more__chev { color: var(--ink); transform: translateX(2px); } }
+@media (hover: hover) { .b-more__item:hover { background: var(--tile-solid); border-color: var(--line-2); } .b-more__item:hover .b-more__chev { color: var(--ink); transform: translateX(2px); } }   /* G9: a white item's hover stays opaque */
 .b-more__item:active { transform: scale(.99); }
 .b-more__item[aria-current='page'] { border-color: var(--black); box-shadow: inset 0 0 0 1px var(--black); }
 .b-more__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -319,7 +334,7 @@ html.b-scrolled .b-top__in {
 .b-notes__h { margin: 0 0 2px; font: 600 12px/1.3 var(--font-text); color: var(--muted); letter-spacing: .03em; text-transform: uppercase; }
 .b-notes { display: flex; flex-direction: column; gap: 8px; }
 .b-note { position: relative; display: flex; align-items: flex-start; gap: 12px; min-height: 64px; padding: 12px 14px; border-radius: 18px; background: var(--card); color: var(--ink); border: 1px solid transparent; transition: background var(--dur) ease, border-color var(--dur) ease; }
-@media (hover: hover) { .b-note:hover { background: var(--tile); border-color: var(--line); } }
+@media (hover: hover) { .b-note:hover { background: var(--tile-solid); border-color: var(--line); } }
 .b-note > .icsq { margin-top: 1px; }
 .b-note__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .b-note__t b { font-weight: 600; font-size: 14px; line-height: 1.35; }
@@ -344,7 +359,10 @@ html.b-scrolled .b-top__in {
 /* the one-time phone nudge a page places with HSIM.notify.nudge(host) */
 .b-nudge {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; column-gap: 12px; row-gap: 10px;
-  padding: 14px 10px 14px 16px; margin-bottom: 16px; border-radius: var(--r-card); background: var(--card); box-shadow: var(--shadow-card); border: 1px solid var(--line);
+  padding: 14px 10px 14px 16px; margin-bottom: 16px; border-radius: var(--r-card); border: 1px solid transparent;
+  background: var(--surface-bg-static);   /* a static surface (G3) */
+  box-shadow: var(--surface-edge), var(--surface-hairline), var(--shadow-card);
+  --muted: var(--muted-surface); --brand-text: var(--brand-text-surface);
 }
 .b-nudge__t { display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
 .b-nudge__t b { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
@@ -373,7 +391,11 @@ html.b-scrolled .b-top__in {
 .b-ntoast.is-out { animation: b-ntoast-out .18s ease forwards; }
 .b-ntoast__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .b-ntoast__t b { font: 600 14px/1.35 var(--font-text); color: var(--ink); }
-.b-ntoast__t span { font-size: 13px; line-height: 1.4; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.b-ntoast__t span { font-size: 13px; line-height: 1.4; color: var(--muted); overflow: hidden; white-space: normal; text-overflow: clip;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }   /* two lines: touch cannot reach the title tooltip */
+/* a banner already on screen when a sheet, panel or the search opens steps out (new ones wait: shell.js), so it never
+   sits on the sheet's title or close button */
+html:is(.sheet-lock, .b-pal-lock) .b-ntoasts { visibility: hidden; }
 .b-ntoast__go { flex: none; }
 .b-ntoast__x { flex: none; width: 36px; height: 36px; border-color: transparent; background: transparent; }
 @keyframes b-ntoast-in { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -409,19 +431,10 @@ html.sheet-lock .b-ntoast, html.b-pal-lock .b-ntoast { background: var(--glass-b
     --fab-rise: 22px;            /* toasts clear the raised Call button by 8px (it rises 26px above the bar) */
   }
   html.b-notabs { --shell-bottom: var(--safe-b); --fab-rise: 0px; }
-  /* layer budget: while a sheet or the full-screen search is open, the bars under it stop blurring */
-  html.sheet-lock, html.b-pal-lock { --chrome-bg: var(--glass-bg-solid); --chrome-filter: none; }
   /* no glass on glass (§00x): under an open sheet the tab bar (its blue Call button) and a page's sticky action bar
      step out, so nothing coloured blurs through the sheet behind its rows and footer */
   html.sheet-lock .b-tabbar, html.b-pal-lock .b-tabbar, html.sheet-lock .row-actionbar, html.b-pal-lock .row-actionbar { visibility: hidden; }
-  html.b-shell { background: var(--canvas); }
-  .b-canvas, .b-canvas::before { margin: 0; padding-top: 0; border-radius: 0; box-shadow: none; min-height: 0; }
-  .b-canvas::before {
-    height: 360px;
-    background-image:
-      radial-gradient(320px 260px at 100% 0%, var(--glow-blue), rgba(23, 119, 255, 0) 70%),
-      radial-gradient(300px 240px at 0% 0%, var(--glow-orange), rgba(255, 138, 61, 0) 70%);
-  }
+  .b-canvas { margin: 0; padding-top: 0; min-height: 0; }
   .b-top, .b-dock, .b-crumbs { display: none; }
   .b-main { padding: 4px 16px calc(var(--shell-bottom) + 28px); }
 
@@ -429,29 +442,34 @@ html.sheet-lock .b-ntoast, html.b-pal-lock .b-ntoast { background: var(--glass-b
     position: sticky; top: 0; z-index: var(--z-bar); display: flex; align-items: center; gap: 8px;
     height: calc(var(--appbar-h) + var(--safe-t)); padding: var(--safe-t) 12px 0 16px;
     background: var(--chrome-bg); -webkit-backdrop-filter: var(--chrome-filter); backdrop-filter: var(--chrome-filter);
-    box-shadow: 0 1px 0 var(--glass-hairline);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .7), 0 1px 0 var(--glass-hairline), 0 8px 22px -16px rgba(16, 42, 94, .35);
     --muted: var(--glass-muted); --brand-text: var(--glass-brand-text);
   }
-  .b-appbar .b-circle { border-color: transparent; background: transparent; color: var(--ink); }
+  .b-appbar .b-circle { border-color: transparent; background: transparent; box-shadow: none; color: var(--ink); }
   @media (hover: hover) { .b-appbar .b-circle:hover { background: var(--black); border-color: var(--black); color: #fff; } }
   .b-appbar .b-circle[aria-expanded='true'] { background: var(--black); color: #fff; }
   .b-appbar .b-appbar__back { margin-left: -8px; }
   .b-logo--sm { padding: 0; min-height: 44px; min-width: 44px; justify-content: center; margin-left: -5px; }
   .b-logo--sm .b-logo__mark { width: 34px; height: 34px; border-radius: 11px; font-size: 16px; }
-  @media (hover: hover) { .b-logo--sm:hover { background: var(--tile); } }
+  @media (hover: hover) { .b-logo--sm:hover { background: var(--tile-solid); } }
   .b-appbar__title { flex: 1; min-width: 0; margin: 0; font: 600 19px/1.2 var(--font-title); letter-spacing: -.01em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .16s ease; }
   /* large title on screen: the bar's small title waits until it scrolls under the bar */
   html.b-bigtitle .b-appbar__title { opacity: 0; }
+  /* below 360 a long section name ("Telegram and alerts") takes a second line instead of being cut */
+  @media (max-width: 359.98px) { .b-appbar__title { font-size: 17px; white-space: normal; line-height: 1.15; overflow-wrap: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } }
   .b-appbar__acts { display: flex; align-items: center; gap: 8px; }
   .b-appbar__acts:empty { display: none; }
   .b-appbar .b-av { width: 40px; height: 40px; font-size: 13px; position: relative; }
   .b-appbar .b-av::before { content: ''; position: absolute; inset: -4px; } /* 48px tap area */
 
   .b-tabbar {
-    position: fixed; z-index: var(--z-bar); left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end;
+    /* each column is at least as wide as its label (min-content), and the spare width is shared evenly, so
+       'Follow-ups' is never cut: at 320 it takes 62px, at 300 the Call column keeps its 60px button and Home, Leads and
+       More share the rest */
+    position: fixed; z-index: var(--z-bar); left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(min-content, 1fr)); align-items: end;
     height: calc(var(--bar-h) + var(--safe-b)); padding: 0 6px var(--safe-b);
     background: var(--chrome-bg); -webkit-backdrop-filter: var(--chrome-filter); backdrop-filter: var(--chrome-filter);
-    border-top: 1px solid var(--glass-border); box-shadow: 0 -1px 0 var(--glass-hairline), 0 -6px 24px rgba(15, 23, 42, .06);
+    border-top: 1px solid var(--glass-border); box-shadow: 0 -1px 0 var(--glass-hairline), 0 -8px 22px -8px rgba(16, 42, 94, .10);
     --muted: var(--glass-muted);
   }
   html.b-notabs .b-tabbar { display: none; }
@@ -462,24 +480,34 @@ html.sheet-lock .b-ntoast, html.b-pal-lock .b-ntoast { background: var(--glass-b
   .b-tab:focus-visible { outline-offset: -3px; border-radius: 16px; }
   .b-tab__ic { position: relative; width: 52px; height: 32px; border-radius: 999px; display: grid; place-items: center; transition: background var(--dur) ease, color var(--dur) ease; }
   .b-tab__ic .ic { width: 22px; height: 22px; }
-  @media (hover: hover) { .b-tab:hover { color: var(--ink); } .b-tab:hover .b-tab__ic { background: rgba(15, 23, 42, .07); } }
+  @media (max-width: 339.98px) { .b-tab__ic { width: 44px; } }   /* a narrower current-tab pill, so 1.3x text still fits at 300 */
+  @media (hover: hover) { .b-tab:hover { color: var(--ink); } .b-tab:hover .b-tab__ic { background: var(--tile-hover-solid); } }
   .b-tab[aria-current='page'], .b-tab.is-current { color: var(--ink); }
   .b-tab[aria-current='page'] .b-tab__ic, .b-tab.is-current .b-tab__ic { background: var(--black); color: #fff; }
-  @media (hover: hover) { .b-tab[aria-current='page']:hover, .b-tab.is-current:hover { color: var(--black-hover); } .b-tab[aria-current='page']:hover .b-tab__ic, .b-tab.is-current:hover .b-tab__ic { background: var(--black-hover); color: #fff; box-shadow: 0 0 0 3px rgba(15, 23, 42, .12); } }
+  @media (hover: hover) { .b-tab[aria-current='page']:hover, .b-tab.is-current:hover { color: var(--black-hover); } .b-tab[aria-current='page']:hover .b-tab__ic, .b-tab.is-current:hover .b-tab__ic { background: var(--black-hover); color: #fff; box-shadow: 0 0 0 3px var(--line-solid); } }
   .b-tab .b-badge { top: -4px; right: 2px; font-size: 12px; min-width: 20px; height: 20px; }
   .b-tab .b-dot { top: 1px; right: 11px; box-shadow: 0 0 0 2px #fff; }
   .b-tab__l { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .b-tab--call { color: var(--ink); }
   .b-tab__fab {
-    width: 60px; height: 60px; margin-top: -26px; border-radius: 50%; display: grid; place-items: center; color: #fff;
-    background-color: var(--brand-btn); background-image: linear-gradient(150deg, #3D8CFF, var(--brand-btn) 55%, #0B55BF); box-shadow: 0 10px 22px rgba(23, 119, 255, .38), 0 0 0 5px #fff;
+    /* -30px top / +2px bottom: the button takes the same 32px slot as the other tabs' icons, so the Call label sits on
+       the others' line (it was 2px lower), 5px clear of the button */
+    width: 60px; height: 60px; margin: -30px 0 2px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+    background-color: var(--brand-btn); background-image: linear-gradient(150deg, #3D8CFF, var(--brand-btn) 55%, var(--brand-btn-active)); box-shadow: 0 10px 22px rgba(23, 119, 255, .38), 0 0 0 5px #fff;
     transition: transform 120ms ease, box-shadow var(--dur) ease;
   }
   .b-tab__fab .ic { width: 26px; height: 26px; }
   @media (hover: hover) { .b-tab--call:hover { color: var(--brand-text); } .b-tab--call:hover .b-tab__fab { box-shadow: 0 10px 22px rgba(23, 119, 255, .5), 0 0 0 5px #fff; transform: translateY(-1px); } }
   .b-tab--call:active .b-tab__fab { transform: scale(.95); }
   .b-tab--call[aria-current='page'] .b-tab__fab { box-shadow: 0 10px 22px rgba(23, 119, 255, .38), 0 0 0 4px #fff, 0 0 0 7px var(--black); }
-  .b-tab--call .b-tab__l { margin-top: 2px; }
+  /* a page's row action bar is on screen (parts.js: html.has-actionbar): the raised Call button tucks into the tab bar
+     (40px, on the icons' line, so its label stays on the others' line) instead of covering the bar */
+  html.has-actionbar { --fab-rise: 0px; }
+  html.has-actionbar .b-tab__fab { width: 40px; height: 40px; margin: -8px 0 0; box-shadow: none; background-image: none; }
+  html.has-actionbar .b-tab__fab .ic { width: 22px; height: 22px; }
+  /* ... and when that bar has its own Call (lead.html), the tab bar's Call leaves: one Call on screen, still one tap */
+  html.has-actionbar-call .b-tabbar { grid-template-columns: repeat(4, minmax(min-content, 1fr)); }
+  html.has-actionbar-call .b-tab--call { display: none; }
 
   /* full-screen search: solid (it covers everything, so glass would only cost a blur layer) */
   .b-pal { padding: 0; }
@@ -490,10 +518,10 @@ html.sheet-lock .b-ntoast, html.b-pal-lock .b-ntoast { background: var(--glass-b
   .b-pal__bar { height: calc(64px + var(--safe-t)); padding: var(--safe-t) 12px 0 8px; gap: 6px; }
   .b-pal__back { display: inline-grid; border-color: transparent; }
   .b-pal__ic, .b-pal__esc, .b-pal__foot { display: none; }
-  .b-pal__input { font-size: 17px; height: 48px; padding: 0 14px; border-radius: 999px; background: var(--tile); }
+  .b-pal__input { font-size: 17px; height: 48px; padding: 0 14px; border-radius: 999px; background: var(--tile-solid); }
   .b-pal__list { padding: 4px 8px calc(16px + var(--safe-b)); }
   .b-pal__opt { min-height: 60px; }
-  .b-pal__opt[aria-selected='true'] { background: var(--tile); box-shadow: none; }
+  .b-pal__opt[aria-selected='true'] { background: var(--tile-solid); box-shadow: none; }
   .b-pal__opt[aria-selected='true'] .b-pal__oic { background: var(--card); color: var(--ink); }
   .b-pal__bar:focus-within { box-shadow: none; }
   .b-pal__input:focus-visible { box-shadow: 0 0 0 2px var(--brand-text); }
@@ -509,13 +537,13 @@ html.sheet-lock .b-ntoast, html.b-pal-lock .b-ntoast { background: var(--glass-b
   .b-more--tiles .b-more__item { min-height: 60px; }
   .b-more__grid--tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .b-more__tile {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 76px; padding: 8px 6px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; min-width: 0; min-height: 76px; padding: 8px 6px;   /* top: icons share one line when a label wraps */
     border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--ink); text-align: center; text-decoration: none; cursor: pointer; font: inherit;
     transition: background var(--dur) ease, border-color var(--dur) ease, transform 80ms ease;
   }
   .b-more__tl { font: 600 13px/1.25 var(--font-text); overflow-wrap: anywhere; hyphens: auto; }
-  @media (hover: hover) { .b-more__tile:hover { background: var(--tile); border-color: var(--line-2); } }
-  .b-more__tile:active { transform: scale(.97); background: var(--tile); }
+  @media (hover: hover) { .b-more__tile:hover { background: var(--tile-solid); border-color: var(--line-2); } }
+  .b-more__tile:active { transform: scale(.97); background: var(--tile-hover-solid); }
   .b-more__tile[aria-current='page'] { border-color: var(--black); box-shadow: inset 0 0 0 1px var(--black); }
   .b-more__tile:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
   .b-more__t span, .b-note__t span, .b-mi__s, .b-menu__h span, .b-pal__ot > span, .b-more__role p, .b-more__h span { font-size: 14px; }
@@ -529,3 +557,13 @@ html.sheet-lock .b-ntoast, html.b-pal-lock .b-ntoast { background: var(--glass-b
   .b-head__tools > .btn--primary, .b-head__tools > .btn--black { flex: 1 1 100%; order: -1; }
   .b-rolenote { margin-top: 10px; }
 }
+
+/* TOUCH at 768px+, second half: kept at the end of the file because the base rules of these three are further down than
+   the first touch block and would win over it */
+@media (min-width: 768px) and (pointer: coarse), (min-width: 768px) and (any-pointer: coarse) {
+  .b-pal__esc { min-height: 44px; min-width: 44px; }
+  .b-ntoast__x { width: 44px; height: 44px; }
+  .b-ntoast-more { min-height: 44px; }
+}
+/* phone: a search result's line wraps, so its words are never cut */
+@media (max-width: 767.98px) { .b-pal__ot b, .b-pal__ot > span { white-space: normal; overflow: visible; } }

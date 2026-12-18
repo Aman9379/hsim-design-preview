@@ -130,11 +130,13 @@
       var up = cur > prev, txt = prev ? Math.round(Math.abs(cur - prev) / prev * 100) + '%' : String(Math.abs(cur - prev));
       return { text: (up ? '↑ ' : '↓ ') + txt, dir: up ? 'up' : 'down' };
     },
-    /* a range as words: 'Fri 11 Dec' · '5 – 11 Dec' · '12 Nov – 11 Dec' */
+    /* a range as words: 'Fri 11 Dec' · '5 – 11 Dec' · '12 Nov – 11 Dec'; a range in another year says it
+       ('1 – 31 Mar 2025'), and one across years gives both ('12 Nov 2025 – 11 Jan 2026', '1 Jan 2020 – 11 Dec 2026') */
     range: function (R) {
       if (R.from === R.to) return fmt.day(R.from);
-      var a = parse(R.from), b = parse(R.to);
-      return (a.getMonth() === b.getMonth() ? a.getDate() : fmt.dayShort(R.from)) + ' – ' + fmt.dayShort(R.to);
+      var a = parse(R.from), b = parse(R.to), ya = a.getFullYear(), yb = b.getFullYear();
+      if (ya !== yb) return fmt.dayShort(R.from) + ' ' + ya + ' – ' + fmt.dayShort(R.to) + ' ' + yb;
+      return (a.getMonth() === b.getMonth() ? a.getDate() : fmt.dayShort(R.from)) + ' – ' + fmt.dayShort(R.to) + (yb !== YEAR ? ' ' + yb : '');
     }
   };
 
@@ -145,10 +147,10 @@
     { id: 4, name: 'Follow-up', tone: '' },
     { id: 2, name: 'Contacted', tone: '' },
     { id: 3, name: 'Qualified', tone: '' },
-    { id: 7, name: 'Visit Booked', tone: 'warn' },
-    { id: 8, name: 'Visit Done', tone: 'warn' },
-    { id: 5, name: 'Demo Booked', tone: 'warn' },
-    { id: 6, name: 'Demo Initiated', tone: 'warn' },
+    { id: 7, name: 'Visit Booked', tone: '' },     /* G5: a stage is not DUE: amber is only for due now / due today */
+    { id: 8, name: 'Visit Done', tone: '' },
+    { id: 5, name: 'Demo Booked', tone: '' },
+    { id: 6, name: 'Demo Initiated', tone: '' },
     { id: 9, name: 'Admission', tone: 'good', terminal: true, won: true },
     { id: 10, name: 'Lost', tone: 'bad', terminal: true }
   ].map(function (s, i) { s.order = i + 1; s.terminal = !!s.terminal; s.won = !!s.won; return s; });
@@ -2695,8 +2697,9 @@
   }
 
   /* ======================================================================== Users page helpers */
+  /* a removed account keeps its own id: no live user has 12 (11 is Anil Grewal, the accounts admin) */
   var DELETED_USERS = [
-    { id: 11, name: 'Harish Lamba', role: 'counsellor', email: 'harish.lamba@example.in', deleted_at: '2026-08-14 12:00' }
+    { id: 12, name: 'Harish Lamba', role: 'counsellor', email: 'harish.lamba@example.in', deleted_at: '2026-08-14 12:00' }
   ];
   function lastActiveOf(u) {
     var p = PRESENCE[u.id];

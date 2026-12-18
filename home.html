@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -18,7 +18,9 @@
 <script src="assets/app.js"></script>
 <style>
 /* Home (live: web/src/pages/Dashboard.tsx, route /). Direction B "Focus workspace". One file for laptop and phone.
-   Laptop: greeting head, Right now + In these dates, then a card board (flex-wrap, so any card order fills each row).
+   Laptop: greeting head, Right now + In these dates, then a card board (flex-wrap, so any card order fills each row);
+   counsellor: the first board row (Next follow-up, My day + Hot leads) comes before the figures, as on the phone.
+   Tablet / Desktop site (768-1099): the side stack takes its own row as two cards side by side, the charts pair up.
    Phone (< 768): app bar + tab bar from the shell, a Today | Numbers segment, one column, sheets instead of dialogs. */
 .h-page { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .h-page > .b-head { margin: 10px 0 4px; }
@@ -34,7 +36,7 @@
 .h-head2__t { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .h-head2__t h2 { display: flex; align-items: center; gap: 8px; font: 500 18px/1.3 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
 .h-head2__t p { font-size: 13px; color: var(--muted); line-height: 1.4; }
-.h-head2__a { display: flex; align-items: center; gap: 8px; flex: none; flex-wrap: wrap; }
+.h-head2__a { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 0 1 auto; min-width: 0; max-width: 100%; flex-wrap: wrap; margin-left: auto; }   /* wrapped under the title, it stays on the right */
 .h-chip { min-width: 26px; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--tile); color: var(--ink-2); display: inline-grid; place-items: center; font: 700 12.5px/1 var(--font-text); font-variant-numeric: tabular-nums; }
 .h-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; border-radius: 999px; color: var(--brand-text); font-weight: 600; font-size: 14px; white-space: nowrap; transition: background var(--dur) ease, color var(--dur) ease; }
 .h-link .ic { width: 16px; height: 16px; }
@@ -65,21 +67,23 @@
 .h-dates > .h-figs { flex: 1 1 auto; }
 .h-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: 20px; align-items: stretch; }
 .h-now__tiles, .h-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.h-at { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; border-radius: 18px; background: var(--tile); color: var(--ink); min-width: 0; text-decoration: none; transition: background var(--dur) ease, box-shadow var(--dur) ease; }
+/* KPI tiles read their tone (core.css .tone--*): pastel fill by meaning + a matching icon chip; untoned = the neutral lit tile */
+.h-at { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; border-radius: 18px; background: var(--tone-fill, var(--tile)); box-shadow: var(--tone-edge, none); color: var(--ink); min-width: 0; text-decoration: none; transition: background var(--dur) ease, box-shadow var(--dur) ease; }
 a.h-at { cursor: pointer; }
-@media (hover: hover) { a.h-at:hover { background: var(--card); box-shadow: inset 0 0 0 1px var(--ink); } a.h-at:hover .h-go { background: var(--black); color: #fff; } }
+@media (hover: hover) { a.h-at:hover { background: var(--tone-fill-hover, var(--card)); box-shadow: var(--tone-edge, none), inset 0 0 0 1px var(--ink); } a.h-at:hover .h-go { background: var(--black); color: #fff; } }
 .h-at__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; }
 .h-at__n { font: 600 32px/1 var(--font-title); font-variant-numeric: tabular-nums; letter-spacing: -.02em; margin-top: 4px; }
 .h-at__l { font-size: 14px; font-weight: 600; line-height: 1.3; }
-.h-at__s { font-size: 13px; color: var(--muted); line-height: 1.35; min-height: 18px; }
+.h-at__s { font-size: 13px; color: var(--tone-mu, var(--muted)); line-height: 1.35; min-height: 18px; }
 .h-at.is-warn .h-at__n { color: var(--ink); }   /* numbers stay ink (b-home); the icon square carries the tone */
 .h-go { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink-2); transition: background var(--dur) ease, color var(--dur) ease; }
 .h-go .ic { width: 16px; height: 16px; }
-.h-also { font-size: 13.5px; line-height: 1.45; color: var(--ink-2); padding: 12px 16px; border-radius: 16px; background: var(--brand-tint); }
+/* "Owed now includes N shared": one line in the card head; the live sentence (figureWords owedAlsoOnDashboard) is its tip and its sheet */
+.h-alsobtn .ic { width: 16px; height: 16px; }
 
-.h-fig { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 12px; border-radius: 18px; background: var(--tile); color: var(--ink); min-width: 0; text-decoration: none; transition: background var(--dur) ease, box-shadow var(--dur) ease; }
+.h-fig { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 12px; border-radius: 18px; background: var(--tone-fill, var(--tile)); box-shadow: var(--tone-edge, none); color: var(--ink); min-width: 0; text-decoration: none; transition: background var(--dur) ease, box-shadow var(--dur) ease; }
 a.h-fig { cursor: pointer; }
-@media (hover: hover) { a.h-fig:hover { background: var(--card); box-shadow: inset 0 0 0 1px var(--ink); } a.h-fig:hover .h-go { background: var(--black); color: #fff; } }
+@media (hover: hover) { a.h-fig:hover { background: var(--tone-fill-hover, var(--card)); box-shadow: var(--tone-edge, none), inset 0 0 0 1px var(--ink); } a.h-fig:hover .h-go { background: var(--black); color: #fff; } }
 .h-fig__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
 .h-fig__l { font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .h-fig__n { font: 600 32px/1 var(--font-title); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
@@ -87,29 +91,54 @@ a.h-fig { cursor: pointer; }
 .h-deltaw { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 12.5px; color: var(--muted); line-height: 1.3; }
 .h-delta { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: 999px; font: 600 12.5px/1 var(--font-text); background: var(--card); color: var(--ink-2); white-space: nowrap; }
 .h-delta.up { color: var(--good); } .h-delta.down { color: var(--bad); }
-.h-fig__note { font-size: 13px; color: var(--muted); line-height: 1.35; min-height: 18px; }
+.h-fig__note { font-size: 13px; color: var(--tone-mu, var(--muted)); line-height: 1.35; min-height: 18px; }
+.h-fig__note:empty { display: none; }   /* Leads and Admissions have no note: their sparkline takes that line, so a tile is as tall as a Right now tile */
 .h-spark { display: block; width: 100%; height: 28px; margin-top: auto; padding-top: 2px; }   /* pinned to the tile bottom so the row shares one baseline */
 .h-spark polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 
 /* the board: any order fills each row (flex-wrap + grow) */
-/* cards keep their own height (align-items: flex-start): a short card is never stretched into a blank block */
-.h-board { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; min-width: 0; }
+/* the cards of one row share their top and bottom edge (align-items: stretch), so a row never ends in a ragged hole;
+   a stack keeps its cards at their own height (its spare room is below them), the trend chart grows into its row */
+.h-board { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; min-width: 0; }
 .h-cell { min-width: 0; }
 .h-cell--xl { flex: 2 1 560px; }
 .h-cell--lg { flex: 1.4 1 460px; }
 .h-cell--md { flex: 1 1 330px; }
 .h-cell--full { flex: 1 1 100%; }
 .h-stack { display: flex; flex-direction: column; gap: 20px; }
+/* the side stack (Team live + Hot leads; counsellor: My day + Hot leads): one column beside the follow-ups, two side by
+   side once it has a row of its own (tablet, Desktop site) — never one card per row with a hole beside the next card */
+.h-stack[data-card='hot'] { flex-direction: row; flex-wrap: wrap; align-items: stretch; align-content: flex-start; }
+.h-stack[data-card='hot'] > * { flex: 1 1 300px; min-width: 0; }
+/* admin with no Team live: Hot leads + Leads trend beside the follow-ups; the chart takes the column's spare height, so
+   a two-row Hot leads card is never stretched into an empty box */
+.h-stack.h-stack--trend { flex-direction: column; flex-wrap: nowrap; }
+.h-stack.h-stack--trend > * { flex: none; }
+.h-stack.h-stack--trend > .h-trendcard { flex: 1 1 auto; }
+.h-trendcard > .h-empty { flex: 1 1 auto; justify-content: center; }
+/* a lone list card never grows past its rows */
+.h-board > [data-card='hot']:not(.h-stack) { align-self: flex-start; }
+/* the counsellor's compact My day strip is the tablet form (768-1099), the card the laptop and phone form */
+.h-tabonly { display: none; }
+/* Funnel and Source mix share a row with taller cards: their rows take the spare height (up to 48 px each), so the
+   card never ends in a blank band; the legend or note stays last */
+.h-barcard { display: flex; flex-direction: column; }
+.h-barcard > .h-bars { flex: 1 1 auto; }
+.h-barcard > .h-bars > li { flex: 1 1 auto; max-height: 48px; }
+/* the trend chart grows to the height of its row, so a short chart never leaves a hole under it */
+.h-trendcard { align-self: stretch; display: flex; flex-direction: column; }
+.h-trendcard > .h-chart { flex: 1 1 auto; display: flex; flex-direction: column; }
+.h-trendcard .h-plot { flex: 1 1 200px; height: auto; }
 
-/* counsellor: the next follow-up (the page's ONE glass surface) */
+/* counsellor: the next follow-up. The glass LOOK with no live blur (as .card--lit, G3): "Right now" already holds the
+   page's live glass and a third blurred card would push a laptop over the budget; it keeps the lit glass edge and the
+   darker glass text shades. */
 .h-hero {
   position: relative; border-radius: 28px; padding: 26px 28px; overflow: hidden;
-  background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
-  border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow);
-  --muted: var(--glass-muted); --brand-text: var(--glass-brand-text);
+  --card-surface: var(--surface-bg); background: var(--card-surface);   /* + a wash by how due the call is (heroCard) */
+  border: 1px solid var(--glass-border); box-shadow: var(--surface-edge-glass), 0 0 0 1px var(--glass-hairline), var(--shadow-glass);
+  --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); --brand-text-hover: var(--glass-brand-text-hover);
 }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .h-hero { background: var(--glass-bg-solid); } }
-@media (prefers-reduced-transparency: reduce) { .h-hero { background: #FBFBFC; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .h-hero__top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .h-over { display: inline-flex; align-items: center; gap: 8px; font: 600 12.5px/1.2 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
 .h-over i { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--brand-tint); }
@@ -145,13 +174,13 @@ a.h-fig { cursor: pointer; }
 .h-acts { display: flex; align-items: center; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
 .h-act { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: 600 16px/1 var(--font-text); cursor: pointer; white-space: nowrap; text-decoration: none; transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease, box-shadow var(--dur) ease; }
 .h-act .ic { width: 20px; height: 20px; }
-@media (hover: hover) { .h-act:hover { background: var(--tile); border-color: #AEB5C0; } }
+@media (hover: hover) { .h-act:hover { background: var(--tile-solid); border-color: #AEB5C0; } }   /* G9: white controls hover opaque */
 .h-act--wa .ic { color: var(--good); }
 .h-act--call, .h-act--primary { background: var(--brand-btn); border-color: var(--brand-btn); color: #fff; }
 .h-act--call { min-width: 180px; box-shadow: 0 10px 24px rgba(23, 119, 255, .26); }
 @media (hover: hover) { .h-act--call:hover, .h-act--primary:hover { background: var(--brand-btn-hover); border-color: var(--brand-btn-hover); color: #fff; } }
 .h-hero.is-calling .h-act--call { background: var(--card); border-color: var(--line-2); color: var(--ink); box-shadow: none; min-width: 0; }
-@media (hover: hover) { .h-hero.is-calling .h-act--call:hover { background: var(--tile); color: var(--ink); } }
+@media (hover: hover) { .h-hero.is-calling .h-act--call:hover { background: var(--tile-solid); color: var(--ink); } }
 .h-done { text-align: center; padding: 30px 12px; }
 .h-done .icsq { margin: 0 auto 14px; width: 60px; height: 60px; border-radius: 50%; }
 .h-done h2 { font: 500 26px/1.15 var(--font-title); letter-spacing: -.02em; }
@@ -191,9 +220,9 @@ a.h-fig { cursor: pointer; }
 /* team live */
 .h-team { list-style: none; margin: 0 -10px; padding: 0; display: flex; flex-direction: column; }
 .h-mate { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 10px; border-radius: 16px; color: var(--ink); text-decoration: none; transition: background var(--dur) ease; }
-@media (hover: hover) { .h-mate:hover { background: var(--tile); } .h-mate:hover .h-mate__av { background: var(--card); } }
+@media (hover: hover) { .h-mate:hover { background: var(--tile-solid); } .h-mate:hover .h-mate__av { background: var(--card); } }
 .h-mate__av { position: relative; width: 40px; height: 40px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--tile); color: var(--ink-2); font: 600 13px/1 var(--font-title); }
-.h-mate__av i { position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: #9AA1AC; }
+.h-mate__av i { position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; background: #9AA1AC; }
 .h-mate__av i.green { background: #16A34A; } .h-mate__av i.amber { background: #F59E0B; }
 .h-mate__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .h-mate__t b { font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -202,15 +231,16 @@ a.h-fig { cursor: pointer; }
 .h-mate__n b { font: 600 15px/1 var(--font-title); color: var(--ink); margin-right: 3px; }
 
 /* hot leads */
-.h-score { flex: none; min-width: 40px; height: 28px; padding: 0 8px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--bad-tint); color: var(--bad); font: 700 13px/1 var(--font-text); font-variant-numeric: tabular-nums; }
-.row-avatar.is-hot { background: var(--bad-tint); color: var(--bad); }   /* Hot is red on Leads, Board and Calling too */
+.h-score { flex: none; min-width: 40px; height: 28px; padding: 0 8px; border-radius: 999px; display: inline-grid; place-items: center; background: var(--violet-100); color: var(--violet-ink); font: 700 13px/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.row-avatar.is-hot { background: var(--violet-100); color: var(--violet-ink); }   /* Hot is VIOLET everywhere (G5) */
 
 /* charts */
 .h-chart { position: relative; }
 /* a fixed 200 px plot (never stretched by its row), a 28 px gutter for the 0 / mid / top values */
 .h-chart { padding-left: 32px; }
-.h-trend { display: block; width: 100%; height: 200px; overflow: visible; }
-.h-yl { position: absolute; left: 0; width: 24px; transform: translateY(-50%); text-align: right; font-size: 12px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.h-plot { position: relative; height: 200px; min-height: 200px; }
+.h-trend { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.h-yl { position: absolute; left: -32px; width: 24px; transform: translateY(-50%); text-align: right; font-size: 12px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
 .h-trend .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .h-trend polyline { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .h-axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
@@ -245,41 +275,65 @@ a.h-fig { cursor: pointer; }
 .h-lb__who b { display: block; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .h-lb__who small { display: block; font-size: 12.5px; color: var(--muted); }
 .h-lb__who.is-none b { color: var(--muted); font-style: italic; font-weight: 500; }
+/* a half-width card (768-1023): the name takes its own line and the three figures sit under it, so no name is cut */
+.h-lbcard { container-type: inline-size; }
+@container (max-width: 320px) {
+  .h-lb__r { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 2px; padding: 8px 0; }
+  .h-lb__r:first-child { padding: 0 0 6px; }
+  .h-lb__r > .h-lb__who, .h-lb__r:first-child > :first-child { grid-column: 1 / -1; }
+  .h-lb__r > span:not(:first-child) { text-align: left; }
+}
 
 /* recent activity */
 .h-actcard { container-type: inline-size; }
 .h-actlist { list-style: none; margin: 0 -10px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 24px; }
-@container (min-width: 820px) { .h-actlist { grid-template-columns: repeat(2, minmax(0, 1fr)); } .h-actmore { display: none; } }
+@container (min-width: 640px) { .h-actlist { grid-template-columns: repeat(2, minmax(0, 1fr)); } .h-actmore { display: none; } }
+@container (min-width: 1180px) { .h-actlist { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* one column (a half-width card): six rows, then Show all, so it ends level with the card beside it */
-@container (max-width: 819.98px) { .h-actcard .h-actlist > li:nth-child(n+7) { display: none; } }
+@container (max-width: 639.98px) { .h-actcard .h-actlist > li:nth-child(n+7) { display: none; } }
 .h-actmore { margin: 6px 0 0 -10px; }
 button.h-link { border: 0; background: transparent; cursor: pointer; font-family: inherit; }
 .h-arow { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 10px; border-radius: 14px; color: var(--ink); text-decoration: none; transition: background var(--dur) ease; }
-@media (hover: hover) { .h-arow:hover { background: var(--tile); } }
+@media (hover: hover) { .h-arow:hover { background: var(--tile-solid); } }
 .h-arow > i { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #9AA1AC; }
-.h-arow > i.blue { background: var(--chart-1); } .h-arow > i.green { background: #16A34A; } .h-arow > i.amber { background: #F59E0B; } .h-arow > i.violet { background: #8B5CF6; }
+/* the kind dot by meaning (G5): blue leads and next call, teal calls, green done; stage, note, contact and system stay neutral */
+.h-arow > i.blue { background: var(--chart-1); } .h-arow > i.green { background: #16A34A; } .h-arow > i.teal { background: var(--teal-500); }
 .h-arow__t { flex: 1; min-width: 0; }
 .h-arow__t b { display: block; font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .h-arow__t span { display: block; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .h-arow__ago { flex: none; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 
-/* live health */
-.h-health { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
-.h-health__l { font: 600 12.5px/1 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.h-health__list { flex: 1 1 260px; min-width: min(260px, 100%); display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
-.h-src { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--ink); white-space: nowrap; }
-.h-src b { font-weight: 600; }
-.h-src span { color: var(--muted); font-size: 13px; }
-.h-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #9AA1AC; }
-.h-src .h-src__err { color: var(--bad); font-weight: 600; }
+/* live health: one item per source; its words wrap under the name, so nothing is wider than the card or the sheet (§01) */
+.h-health { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
+.h-health__l { flex: none; font: 600 12.5px/1 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.h-health__list { list-style: none; margin: 0; padding: 0; flex: 1 1 320px; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 22px; }
+.h-src { display: flex; align-items: flex-start; gap: 8px; min-width: 0; max-width: 100%; font-size: 14px; line-height: 20px; color: var(--ink); }
+.h-src__t { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.h-src__t b { font-weight: 600; white-space: nowrap; }
+.h-src__s { min-width: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.h-src__s .h-src__err { color: var(--bad); font-weight: 600; }
+.h-dot { width: 9px; height: 9px; margin-top: 5.5px; border-radius: 50%; flex: none; background: #9AA1AC; }
 .h-dot.ok { background: #16A34A; } .h-dot.stale, .h-dot.off { background: #F59E0B; } .h-dot.error { background: var(--bad); }
+.h-health > .h-link { flex: none; margin-left: auto; margin-right: -10px; }
+/* in the phone sheet: a list, name on line 1, status and time on line 2 */
+.h-health--sheet { display: block; }
+.h-health--sheet .h-health__list { flex-direction: column; flex-wrap: nowrap; gap: 0; }
+.h-health--sheet .h-src { width: 100%; padding: 12px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 22px; }
+.h-health--sheet .h-src:first-child { border-top: 0; padding-top: 4px; }
+.h-health--sheet .h-dot { margin-top: 6.5px; }
+.h-health--sheet .h-src__t { flex-direction: column; align-items: flex-start; gap: 2px; }
+.h-health--sheet .h-src__s { font-size: 14px; line-height: 20px; }
+.h-health--sheet > .h-link { margin: 8px 0 0 -10px; }
 
 /* banners */
-.h-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.45; }
+/* the icon keeps its place beside the words at every width; a button goes under the words when the line is short */
+.h-banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.45; }
 .h-banner .ic { flex: none; }
 .h-banner--warn { background: var(--warn-tint); color: var(--warn); }
 .h-banner--info { background: var(--brand-tint); color: var(--brand-text); }
-.h-banner span { flex: 1 1 240px; min-width: 0; color: var(--ink); }
+.h-banner span { min-width: 0; color: var(--ink); }
+.h-banner > .btn { justify-self: start; }
+@media (max-width: 559.98px) { .h-banner { grid-template-columns: auto minmax(0, 1fr); } .h-banner > .btn { grid-column: 2; } }
 
 /* sheets (page-local: log call, reschedule, range, stage, rearrange) */
 .h-sheetsec + .h-sheetsec { margin-top: 18px; }
@@ -290,10 +344,11 @@ button.h-link { border: 0; background: transparent; cursor: pointer; font-family
 .h-err { margin-top: 8px; font-size: 13.5px; color: var(--bad); font-weight: 600; }
 .h-noansbox { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: var(--r-tile); background: var(--tile); }
 .h-noansbox p { margin: 0; flex: 1 1 160px; font-size: 14px; color: var(--ink-2); }
-.h-ranges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.h-ranges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 8px; }   /* chips size to their words: never a fixed column count (§01) */
 .h-ranges .chip { justify-content: center; }
 .h-ranges .chip[aria-pressed='true'] { background: var(--black); border-color: var(--black); color: #fff; }
-.h-dates2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.h-dates2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px 12px; }
+.h-dates2 > .h-sheetsec + .h-sheetsec { margin-top: 0; }
 .h-order { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .h-order li { display: flex; align-items: center; gap: 8px; min-height: 56px; border-top: 1px solid var(--line); }
 .h-order li:first-child { border-top: 0; }
@@ -302,7 +357,7 @@ button.h-link { border: 0; background: transparent; cursor: pointer; font-family
 @media (hover: hover) { .h-order .b-circle:disabled:hover { background: var(--card); border-color: var(--line); color: var(--ink-2); } }
 .h-stages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .h-stages button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 15px/1 var(--font-text); cursor: pointer; text-align: left; transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease; }
-@media (hover: hover) { .h-stages button:hover { background: var(--tile); border-color: var(--line-2); } }
+@media (hover: hover) { .h-stages button:hover { background: var(--tile-solid); border-color: var(--line-2); } }
 .h-stages button[aria-current='true'] { background: var(--black); border-color: var(--black); color: #fff; }
 .h-stages button[aria-pressed='true'] { border-color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
 .h-stages small { font: 500 13px/1 var(--font-text); color: var(--muted); }
@@ -310,7 +365,11 @@ button.h-link { border: 0; background: transparent; cursor: pointer; font-family
 
 /* the Log panel, What's next? and Did you call? — the same form, words and order as followups.html (live LeadQuickLog,
    NextStepModal, CalledPrompt). Each error sits under the group it is about; a failed press scrolls it into view. */
-.h-lgctx { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 14px; color: var(--ink-2); }
+/* number, stage and Open lead: no literal dots, so a wrapped line never ends or starts with "·" */
+.h-lgctx { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 14px; color: var(--ink-2); }
+.h-lgctx .h-lgstage { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px; background: var(--tile); color: var(--ink-2); font-size: 13px; font-weight: 600; }
+.h-lgctx a { display: inline-flex; align-items: center; gap: 2px; }
+.h-lgctx a .ic { width: 15px; height: 15px; }
 .h-lgctx a { color: var(--brand-text); font-weight: 600; text-decoration: none; border-radius: 6px; }
 @media (hover: hover) { .h-lgctx a:hover { text-decoration: underline; color: var(--brand-text-hover); } }
 .h-lgctx a:focus-visible { outline: none; box-shadow: var(--ring); }
@@ -333,23 +392,29 @@ button.h-link { border: 0; background: transparent; cursor: pointer; font-family
 .h-picked { font-size: 14px; color: var(--ink); font-weight: 600; }
 .h-stack2 { display: flex; flex-direction: column; gap: 10px; }
 .h-stack2 .sheet-btn { width: 100%; }
-.h-nextgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.h-nextgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); gap: 8px; }
 .h-nextgrid .chip { width: 100%; min-height: 44px; justify-content: center; }
 .h-sheetfoot { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; width: 100%; }
-.sheet-foot .sheet-btn:disabled { cursor: not-allowed; background: #EEF0F3; border-color: #EEF0F3; color: var(--muted); }
 
 /* Right now, phone (owner and admin): today's leads, admissions and calls with no tap (§00q flow 9) */
 .h-todayfigs, .h-tfhead { display: none; }   /* phone only (a grid, so not .h-ph, whose display: revert would undo it) */
-.h-todayfigs { list-style: none; margin: 12px 0 0; padding: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.h-tf { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; min-height: 64px; padding: 10px 12px; border-radius: 16px; background: var(--tile); color: var(--ink); text-decoration: none; min-width: 0; }
+.h-todayfigs { list-style: none; margin: 12px 0 0; padding: 0; flex-wrap: wrap; gap: 8px; }
+.h-todayfigs > li { flex: 1 1 auto; min-width: 0; display: flex; }   /* each tile as wide as its word: "admissions" never spills (333 px) */
+.h-todayfigs > li > .h-tf { flex: 1 1 auto; }
+/* toned by what each counts (leads blue, admissions green, calls teal): the tone's pastel fill and edge */
+.h-tf { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; min-height: 64px; padding: 10px 12px; border-radius: 16px; background: var(--tone-fill, var(--tile)); box-shadow: var(--tone-edge, none); color: var(--ink); text-decoration: none; min-width: 0; }
 .h-tf b { font: 600 22px/1 var(--font-title); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-.h-tf span { font-size: 13px; color: var(--muted); line-height: 1.25; }
-a.h-tf:active { background: #E9EBEE; }
+.h-tf span { font-size: 13px; color: var(--tone-mu, var(--muted)); line-height: 1.25; white-space: nowrap; }
+.h-phw { display: none; }
+a.h-tf:active { background: var(--tone-fill-hover, var(--tile-hover-solid)); }
 .h-tfhead { margin: 14px 0 0; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
 
 /* Next follow-up (live NextCallDialog): a day and a time, empty until picked */
 .h-why2 { font-size: 14px; line-height: 1.5; color: var(--ink-2); margin: 0 0 14px; }
-.h-dt { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 10px; }
+.h-dt { display: flex; flex-wrap: wrap; gap: 10px; }
+/* bases in em = what a phone's native "dd/mm/yyyy" and "--:-- --" fields need, so a narrow sheet stacks them instead of cutting them */
+.h-dt > [data-d] { flex: 1.4 1 11.6em; min-width: 0; }
+.h-dt > [data-t] { flex: 1 1 9.4em; min-width: 0; }
 .h-lostbox { margin-top: 14px; }
 .h-lostbox .sheet-btn { margin-top: 12px; width: 100%; }
 
@@ -368,7 +433,39 @@ a.h-tf:active { background: #E9EBEE; }
 
 @media (max-width: 1320px) { .h-name { font-size: 32px; } }
 @media (max-width: 1180px) { .h-top { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 1023.98px) { .h-updated { display: none; } }
+/* the "Updated" words leave the head below 1366 (the refresh button's tooltip keeps them), so the greeting stays one line */
+@media (max-width: 1365.98px) { .h-updated { display: none; } }
+/* tablet and Desktop site (768-1099): the side stack gets its own row (two cards side by side); the charts pair up */
+@media (min-width: 768px) and (max-width: 1099.98px) {
+  .h-board > .h-stack[data-card='hot'] { flex-basis: 100%; }
+  .h-cell--lg { flex-basis: 380px; }   /* the leaderboard and Recent activity pair up at 980 (Desktop site) */
+}
+/* 768-1023 (~600 px of content): two cards a row; Recent activity takes a row of its own in two columns, all ten
+   rows, so it never sits beside a taller card with a blank band under it */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .h-cell--md, .h-cell--lg { flex-basis: 280px; }
+  .h-board > [data-card='activity'] { flex-basis: 100%; }
+  .h-actcard .h-actlist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .h-actcard .h-actlist > li:nth-child(n+7) { display: block; }
+  .h-actcard .h-actmore { display: none; }
+}
+/* tablet and Desktop site: the side stack's own row holds its cards one under the other, each full width and as tall as
+   its rows (side by side, a two-row Hot leads card was stretched to Team live's or My day's height); Team live lists
+   two people a row, and the counsellor's My day is its one-line strip */
+@media (min-width: 768px) and (max-width: 1099.98px) {
+  .h-stack[data-card='hot']:not(.h-stack--trend) > * { flex-basis: 100%; }
+  .h-team { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 12px; }
+  .h-tabonly { display: block; }
+  .h-tabhide { display: none; }
+}
+/* a touch screen at laptop widths (tablet, a phone's "Desktop site"): this page and its sheets get the phone's 44 px
+   targets (the shared tokens only grow below 768); the links inside a sentence keep their line, 44 px to the thumb */
+@media (min-width: 768px) and (pointer: coarse) {
+  .h-page, .sheet-root, .panel-root { --ctl-h: 48px; --ctl-h-sm: 44px; --chip-h: 44px; }
+  .h-link, .h-phone, .h-stage, .h-pick .chip { min-height: 44px; }
+  .h-head2__t p a, .h-foot a, .h-yday a, .h-daystrip__t a { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; }
+  .h-lgctx a { display: inline-flex; align-items: center; min-height: 44px; }
+}
 
 /* ================= PHONE ================= */
 @media (max-width: 767.98px) {
@@ -401,14 +498,24 @@ a.h-tf:active { background: #E9EBEE; }
   .h-at { width: min(224px, 58vw); padding: 12px 14px 14px; }
   .h-at__n { font-size: 28px; }
   .h-now .strip { padding-bottom: 6px; }
-  .h-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .h-figs { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }   /* two tiles a row only when "Admissions" and its arrow fit (390+); one a row at 333-360 */
   .h-figs > :first-child { grid-column: 1 / -1; }
   .h-fig__n { font-size: 28px; }
   .h-figs > :first-child .h-fig__n { font-size: 34px; }
-  .h-phranges.strip { display: flex !important; gap: 8px; margin-bottom: 14px; }
-  .h-phranges .chip { min-height: 44px; }
-  .h-phranges .chip[aria-pressed='true'] { background: var(--black); border-color: var(--black); color: #fff; }
+  /* the dates: one button that opens the Dates sheet (seven chips took three rows at 333 px) */
+  .h-phrange { margin-bottom: 14px; }
+  .h-phrange .btn { min-height: 44px; max-width: 100%; }
+  .h-phrange .btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .h-hero { padding: 20px var(--pad-card) 18px; border-radius: 26px; }
+  /* the phone puts Call · WhatsApp · Log call right under the name, so the day's main button is on the first screen
+     (333 x 720); the stage, source and follow-up reason follow under the buttons */
+  .h-hero#h-hero { display: flex; flex-direction: column; }
+  .h-hero#h-hero > .h-hero__top { order: 1; }
+  .h-hero#h-hero > .h-who { order: 2; }
+  .h-hero#h-hero > .h-oncall { order: 3; }   /* "On a call" stays right above the buttons, as on laptop */
+  .h-hero#h-hero > .h-acts { order: 4; }
+  .h-hero#h-hero > .h-meta { order: 5; }
+  .h-hero#h-hero > .h-reason { order: 6; }
   .h-who { margin-top: 16px; gap: 14px; }
   .h-av { width: 52px; height: 52px; font-size: 18px; }
   .h-name { font-size: 28px; }
@@ -416,9 +523,12 @@ a.h-tf:active { background: #E9EBEE; }
   .h-stage { min-height: 44px; }
   .h-tag { min-height: 36px; }
   .h-reason { margin-top: 12px; padding: 12px 14px; }
-  .h-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 18px; }
+  .h-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(116px, 100%), 1fr)); gap: 8px; margin-top: 18px; }   /* WhatsApp and Log call side by side from 320; one a row at 300 */
   .h-act { min-height: 52px; padding: 0 10px; font-size: 15px; border-radius: 18px; }
   .h-act--call { grid-column: 1 / -1; min-height: 56px; font-size: 17px; border-radius: 999px; min-width: 0; }
+  /* on a call, Log call is the button that matters: it takes the first full row, Call and WhatsApp share the next */
+  .h-hero.is-calling .h-act--primary { order: -1; grid-column: 1 / -1; min-height: 56px; font-size: 17px; border-radius: 999px; }
+  .h-hero.is-calling .h-act--call { grid-column: auto; min-height: 52px; font-size: 15px; border-radius: 18px; }
   .h-ring { width: 84px; height: 84px; }
   .h-ring::before { border-width: 8px; }
   .h-ring__c b { font-size: 22px; }
@@ -426,8 +536,20 @@ a.h-tf:active { background: #E9EBEE; }
   .h-team { flex-direction: row; gap: 10px; margin: 0; }
   .h-team.strip { margin: 0 calc(-1 * var(--pad-card)); padding: 2px var(--pad-card) 4px; scroll-padding-inline: var(--pad-card); }
   .h-flush .row-hint { padding: 0 var(--pad-card) 6px; margin: 0; }
-  .h-also, .h-yday { font-size: 14px; }
+  .h-yday { font-size: 14px; }
   .h-page .row-sub { font-size: 14px; }
+  /* follow-up rows (as Follow-ups): Call is one tap, a 44 px button on the row; the reason gets two lines; swipe stays the
+     extra gesture for Done and Reschedule */
+  #h-fu-list .row-more, #h-up-list .row-more { display: none !important; }
+  #h-fu-list .row.is-swipe .row-acts, #h-up-list .row.is-swipe .row-acts { display: flex; position: absolute; top: 50%; right: 8px; transform: translateY(-50%); z-index: 2; padding: 0; gap: 0; }
+  #h-fu-list .row-acts > :not([data-act='call']), #h-up-list .row-acts > :not([data-act='call']) { display: none; }
+  #h-fu-list .row-acts > [data-act='call'], #h-up-list .row-acts > [data-act='call'] { width: 44px; height: 44px; border: 0; background: var(--brand-tint); color: var(--brand-text); }
+  #h-fu-list .row.is-open .row-acts, #h-up-list .row.is-open .row-acts { visibility: hidden; }
+  #h-fu-list .row.is-swipe .row-main, #h-up-list .row.is-swipe .row-main { padding-right: 60px; }
+  #h-fu-list .row-sub, #h-up-list .row-sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+  /* Hot leads: the score stays on the right of the name, the line under it ends in "…" (the lead page has it all) */
+  .h-hot .row-main { grid-template-columns: 40px minmax(0, 1fr) auto; }
+  .h-hot .row-main > .row-meta { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
   .h-team li { flex: none; }
   .h-mate { flex-direction: column; align-items: flex-start; gap: 8px; width: 148px; min-height: 0; padding: 12px; background: var(--tile); border-radius: 18px; }
   .h-mate__av { background: var(--card); }
@@ -435,7 +557,7 @@ a.h-tf:active { background: #E9EBEE; }
     .h-numrows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
   .h-numrow { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 60px; padding: 8px var(--pad-card); border: 0; border-top: 1px solid var(--line); background: var(--card); color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
   .h-numrows li:first-child .h-numrow { border-top: 0; }
-  .h-numrow:active { background: var(--tile); }
+  .h-numrow:active { background: var(--tile-solid); }   /* G9: a white row presses to an opaque fill */
   .h-numrow .icsq { width: 40px; height: 40px; border-radius: 12px; }
   .h-numrow__t { flex: 1; min-width: 0; }
   .h-numrow__t b { display: block; font-weight: 600; font-size: 15px; }
@@ -443,7 +565,6 @@ a.h-tf:active { background: #E9EBEE; }
   .h-numrow > .ic { color: var(--muted); }
   .h-lb__r { grid-template-columns: minmax(0, 1fr) 48px 44px 56px; }
   .h-bar { grid-template-columns: minmax(84px, 36%) minmax(0, 1fr) 44px; }
-  .h-health__list { flex-direction: column; align-items: flex-start; }
   .h-actlist { margin: 0 -6px; }
   .h-link { min-height: 44px; }
   .h-daylist a, .h-daystrip__t a { min-height: 44px; display: inline-flex; align-items: center; }
@@ -461,9 +582,27 @@ a.h-tf:active { background: #E9EBEE; }
   .h-head2__t p a { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; }
   .h-phmore { padding: 0; border-top: 1px solid var(--line); }
   .h-phmore a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 0 var(--pad-card); color: var(--ink-2); font-weight: 500; font-size: 15px; }
-  .h-phmore a b { color: var(--brand-text); font-weight: 600; display: inline-flex; align-items: center; gap: 2px; }
+  .h-phmore a b { color: var(--brand-text); font-weight: 600; display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+  .h-phmore a span { min-width: 0; }
+  /* card heads: the title and its one link share the first line (as View all does on Team live and Hot leads), the
+     sub line runs full width under them; Start calling lives in the raised Call tab on the phone, so the head drops it */
+  /* the title and its count chip stay on one line; when the link does not fit beside them (300 px) it wraps, not the chip */
+  .h-head2 { display: flex; flex-wrap: wrap; column-gap: 10px; row-gap: 2px; align-items: center; }
+  .h-head2__t { display: contents; }
+  .h-head2__t h2 { flex: 1 1 auto; flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
+  .h-head2__t h2 .h-chip { flex: none; }
+  .h-head2__t p { flex: 1 1 100%; order: 3; }
+  .h-head2__a { flex: none; margin-left: auto; flex-wrap: nowrap; }
+  .h-lapw { display: none; }
+  .h-phw { display: inline; }
+  /* Next follow-up: the open-lead button keeps the top-right corner; the label and the due chip wrap beside it */
+  .h-hero__top { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 8px; align-items: center; }
+  .h-hero__top .spacer { display: none; }
+  .h-hero__top > .h-over { grid-column: 1; grid-row: 1; flex-wrap: wrap; row-gap: 2px; column-gap: 10px; }
+  .h-hero__top > .h-why { grid-column: 1; grid-row: 2; justify-self: start; max-width: 100%; white-space: normal; line-height: 1.25; padding-top: 6px; padding-bottom: 6px; }
+  .h-hero__top > .b-circle { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
   .h-mate__n { text-align: left; }
-  .h-todayfigs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .h-todayfigs { display: flex; }
   .h-tfhead { display: block; }
   .h-tf { min-height: 68px; }
   .h-tf span { font-size: 14px; }
@@ -531,11 +670,10 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   var STATE = params.get('state') || '';
   var RANGE_WORDS = { today: 'today', yesterday: 'yesterday', '7d': 'last 7 days', '30d': 'last 30 days', month: 'this month', lastmonth: 'last month' };
   var RANGE_LABEL = { today: 'Today', yesterday: 'Yesterday', '7d': 'Last 7 days', '30d': 'Last 30 days', month: 'This month', lastmonth: 'Last month' };
-  var RANGE_SHORT = { today: 'Today', yesterday: 'Yesterday', '7d': '7 days', '30d': '30 days', month: 'This month', lastmonth: 'Last month' };
   var PRESETS = ['today', 'yesterday', '7d', '30d', 'month', 'lastmonth'];
   var CARD_NAME = { followups: 'Today’s follow-ups', hot: 'Hot leads', trend: 'Leads trend', funnel: 'Funnel', sources: 'Source mix', leaderboard: 'Team leaderboard', activity: 'Recent activity', health: 'Live health' };
   var ACT_LABEL = { created: 'Lead created', imported: 'Imported', call: 'Call', status_change: 'Stage change', note: 'Note', followup_set: 'Follow-up set', followup_done: 'Follow-up done', assigned: 'Assigned', whatsapp: 'WhatsApp', email: 'Email', re_enquiry: 'Re-enquiry', system: 'System' };
-  var ACT_TONE = { created: 'blue', imported: 'blue', call: 'green', status_change: 'violet', note: '', followup_set: 'amber', followup_done: 'green', assigned: '', whatsapp: 'green', email: 'blue', re_enquiry: 'amber', system: '' };
+  var ACT_TONE = { created: 'blue', imported: 'blue', call: 'teal', status_change: '', note: '', followup_set: 'blue', followup_done: 'green', assigned: '', whatsapp: '', email: '', re_enquiry: 'blue', system: '' };
   /* the names Live Feed and Follow-ups use: the sheet's leads are the Website form, the landing sheet is Landing pages */
   var HEALTH = [{ key: 'facebook', label: 'Facebook' }, { key: 'sheet', label: 'Website form' }, { key: 'landing', label: 'Landing pages' }, { key: 'sheet_push', label: 'Google Sheet (out)' }];
 
@@ -653,11 +791,12 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     }
     return '<span class="h-deltaw">' + chip + '<span>vs ' + esc(vs) + '</span></span>';
   }
-  function spark(vals, color) {
+  /* the line colour comes from the tile's tone (core.css .spark hook, G7): Leads blue, Admissions green */
+  function spark(vals) {
     if (!vals.length) return '';
     var mx = Math.max.apply(null, vals.concat([1])), n = vals.length;
     var pts = vals.map(function (v, i) { return (n === 1 ? 50 : i / (n - 1) * 100).toFixed(1) + ',' + (26 - v / mx * 22).toFixed(1); }).join(' ');
-    return '<svg class="h-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '" style="stroke:' + color + '"/></svg>';
+    return '<svg class="h-spark spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '"/></svg>';
   }
   function ringSVG(done, total) {
     var size = 100, stroke = 10, r = (size - stroke) / 2, c = 2 * Math.PI * r, f = total ? Math.min(1, done / total) : 0;
@@ -675,14 +814,16 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     var h = U.parse(D.NOW).getHours();
     $('#h-date').textContent = F.dayLong(D.TODAY) + ' · ' + F.time(D.NOW);
     $('#h-title').innerHTML = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ', <b>' + esc(M.w.first) + '</b>';
-    var owed = '<strong>' + M.owed + ' owed now</strong>' + (M.owed ? ': ' + M.overdue.length + ' overdue, ' + M.today.length + ' today.' : '.');
-    var tail;
-    if (M.w.role === 'counsellor') tail = M.today.length ? ' Next one is ready.' : '';
-    else tail = ' <strong>' + plural(M.hotN, 'hot lead') + '</strong> callable now.';
-    $('#h-sub').innerHTML = (STATE === 'error' || STATE === 'loading') ? '' : owed + tail;
+    /* no figures here: Right now carries them, and a number is never said twice on one screen (§00k) */
+    var sub = M.w.role === 'counsellor' && M.today.length ? 'Your next follow-up is ready' : 'Your leads at a glance';
+    $('#h-sub').textContent = (STATE === 'error' || STATE === 'loading') ? '' : sub;
     $('#h-updated').innerHTML = 'Updated <b>' + esc(F.time(D.NOW)) + '</b> · refreshes every minute';
+    /* below 1366 the words above are hidden: the refresh button carries them */
+    $('#h-refresh').setAttribute('data-tip', 'Refresh · updated ' + F.time(D.NOW) + ', refreshes every minute');
+    $('#h-refresh').setAttribute('aria-label', 'Refresh the figures. Updated ' + F.time(D.NOW) + ', refreshes every minute');
     $('#h-range-l').textContent = M.R.label;
     $('#h-range').setAttribute('aria-label', 'Dates: ' + M.R.label + '. Change dates');
+    $('#h-range').setAttribute('aria-haspopup', rangePop() ? 'menu' : 'dialog');
   }
 
   function renderBanner(M) {
@@ -694,59 +835,69 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   /* ---------- Right now (needs attention) ---------- */
   function nowCard(M) {
     var tiles = [
-      { n: M.owed, l: 'Owed now', s: M.owed ? M.overdue.length + ' overdue, ' + M.today.length + ' today' : '', icon: 'followups', tone: M.owed ? 'warn' : 'good', warn: M.owed > 0, href: P.fu, tip: 'Open Follow-ups' },
-      { n: M.hotN, l: 'Hot, callable now', s: M.hotOpen > M.hotN ? 'of ' + M.hotOpen + ' hot' : '', icon: 'star', tone: 'orange', href: link(P.leads, 'score=hot'), tip: 'Open hot leads' },
-      { n: M.noNext, l: 'No next step >' + M.hours + 'h', s: '', icon: 'clock', tone: M.noNext ? 'warn' : 'grey', warn: M.noNext > 0, tip: 'No Leads filter for this yet, so it does not open a list' }
+      /* tile = the meaning tone of the TILE (G5): Owed now due (good when 0), Hot violet, No next step rose (untoned at 0) */
+      { n: M.owed, l: 'Owed now', s: M.owed ? M.overdue.length + ' overdue, ' + M.today.length + ' today' : '', icon: 'followups', tone: M.owed ? 'warn' : 'good', tile: M.owed ? 'due' : 'good', warn: M.owed > 0, href: P.fu, tip: 'Open Follow-ups' },
+      { n: M.hotN, l: 'Hot, callable now', s: M.hotOpen > M.hotN ? 'of ' + M.hotOpen + ' hot' : '', icon: 'star', tone: 'violet', tile: 'hot', href: link(P.leads, 'score=hot'), tip: 'Open hot leads' },
+      { n: M.noNext, l: 'No next step', s: 'open, ' + M.hours + 'h+ old', icon: 'clock', tone: M.noNext ? 'warn' : 'grey', tile: M.noNext ? 'overdue' : '', warn: M.noNext > 0, tip: 'No Leads filter for this yet, so it does not open a list' }
     ];
     var t = tiles.map(function (a) {
       var inner = '<span class="h-at__top"><span class="icsq icsq--sm icsq--' + a.tone + '" aria-hidden="true">' + ic(a.icon) + '</span>' + (a.href ? '<span class="h-go" aria-hidden="true">' + ic('arrow-up') + '</span>' : '') + '</span>' +
         '<span class="h-at__n">' + a.n + '</span><span class="h-at__l">' + esc(a.l) + '</span><span class="h-at__s">' + esc(a.s) + '</span>';
-      var cls = 'h-at' + (a.warn ? ' is-warn' : '');
+      var cls = 'h-at' + (a.tile ? ' tone--' + a.tile : '') + (a.warn ? ' is-warn' : '');
       return a.href ? '<a class="' + cls + '" href="' + a.href + '" aria-label="' + esc(a.l + ': ' + a.n + (a.s ? ', ' + a.s : '') + '. ' + a.tip) + '">' + inner + '</a>'
         : '<div class="' + cls + '" tabindex="0" data-tip="' + esc(a.tip) + '" aria-label="' + esc(a.l + ': ' + a.n + '. ' + a.tip) + '">' + inner + '</div>';
     }).join('');
-    var also = '';
-    if (M.credited && (M.credited.overdue || M.credited.today)) {
-      var parts = []; if (M.credited.overdue) parts.push(M.credited.overdue + ' overdue'); if (M.credited.today) parts.push(M.credited.today + ' due today');
-      also = '<p class="h-also" style="margin-top:14px">Owed now includes ' + parts.join(' and ') + ' on your leads or leads shared with you but assigned to someone else. Reports and My day count those for that person, not for you.</p>';
+    var also = owedAlsoWords(M), alsoBtn = '';
+    if (also) {
+      var cn = M.credited.overdue + M.credited.today;
+      alsoBtn = '<button class="h-link h-alsobtn" type="button" data-owed-also aria-haspopup="dialog" data-tip="' + esc(also) + '" aria-label="Owed now includes ' + cn + ' shared. Read why">' + ic('info') + 'Includes ' + cn + ' shared</button>';
     }
-    return '<section class="card h-now" data-seg="today" data-po="10" aria-labelledby="h-now-h">' + head2('Right now', '', null, '', 'h-now-h') +
-      '<div class="h-now__tiles h-lapgrid">' + t + '</div>' + todayFigsHtml(M) + also + '</section>';
+    /* the page's one live-glass card (G3): short, first row; the blur shows only on a laptop with a mouse and fades on scroll.
+       The counsellor's first row is the Next follow-up and My day, so there Right now is lit (the look, no blur) */
+    return '<section class="card ' + (M.w.role === 'counsellor' ? 'card--lit' : 'card--glass') + ' h-now" data-seg="today" data-po="10" aria-labelledby="h-now-h">' + head2('Right now', '', null, alsoBtn, 'h-now-h') +
+      '<div class="h-now__tiles h-lapgrid">' + t + '</div>' + todayFigsHtml(M) + '</section>';
+  }
+  /* the live sentence (lib/figureWords owedAlsoOnDashboard), kept whole behind the one-line button */
+  function owedAlsoWords(M) {
+    if (!M.credited || !(M.credited.overdue || M.credited.today)) return '';
+    var parts = []; if (M.credited.overdue) parts.push(M.credited.overdue + ' overdue'); if (M.credited.today) parts.push(M.credited.today + ' due today');
+    return 'Owed now includes ' + parts.join(' and ') + ' on your leads or leads shared with you but assigned to someone else. Reports and My day count those for that person, not for you.';
   }
   /* phone, owner and admin: today's three numbers with no tap (laptop has them one click away in the dates card) */
   function todayFigsHtml(M) {
     if (!M.w.isAdmin) return '';
     var T = D.TODAY, x = M.todayFigs;
     var figs = [
-      { n: x.leads, l: x.leads === 1 ? 'lead' : 'leads', href: link(P.leads, 'closed=all&from=' + T + '&to=' + T) },
-      { n: x.admissions, l: x.admissions === 1 ? 'admission' : 'admissions', href: link(P.leads, 'view=admissions&from=' + T + '&to=' + T) },
-      { n: x.calls, l: x.calls === 1 ? 'call' : 'calls', href: M.w.reports ? link(P.reports, 'preset=today') : '' }
+      { n: x.leads, l: x.leads === 1 ? 'lead' : 'leads', tile: 'leads', href: link(P.leads, 'closed=all&from=' + T + '&to=' + T) },
+      { n: x.admissions, l: x.admissions === 1 ? 'admission' : 'admissions', tile: 'admissions', href: link(P.leads, 'view=admissions&from=' + T + '&to=' + T) },
+      { n: x.calls, l: x.calls === 1 ? 'call' : 'calls', tile: 'calls', href: M.w.reports ? link(P.reports, 'preset=today') : '' }
     ];
     return '<p class="h-tfhead" id="h-tf-h">Today so far</p><ul class="h-todayfigs" aria-labelledby="h-tf-h">' + figs.map(function (g) {
       var inner = '<b>' + F.num(g.n) + '</b><span>' + esc(g.l) + '</span>';
-      return '<li>' + (g.href ? '<a class="h-tf" href="' + g.href + '" aria-label="' + esc(F.num(g.n) + ' ' + g.l + ' today. Open the list') + '">' + inner + '</a>' : '<span class="h-tf">' + inner + '</span>') + '</li>';
+      return '<li>' + (g.href ? '<a class="h-tf tone--' + g.tile + '" href="' + g.href + '" aria-label="' + esc(F.num(g.n) + ' ' + g.l + ' today. Open the list') + '">' + inner + '</a>' : '<span class="h-tf tone--' + g.tile + '">' + inner + '</span>') + '</li>';
     }).join('') + '</ul>';
   }
 
   /* ---------- In these dates ---------- */
   function datesCard(M) {
-    var chips = '<div class="h-phranges h-ph strip" role="group" aria-label="Dates">' + PRESETS.map(function (k) {
-      return '<button class="chip" type="button" data-range-key="' + k + '" aria-pressed="' + (S.range.key === k) + '">' + esc(RANGE_SHORT[k]) + '</button>';
-    }).join('') + '<button class="chip" type="button" data-range-custom aria-pressed="' + (S.range.key === 'custom') + '">' + ic('calendar', 'ic--sm') + 'Custom</button></div>';
-    var title = 'In these dates · ' + M.R.words;
-    if (M.tooWide) return '<section class="card h-dates" data-seg="numbers" data-po="20" aria-labelledby="h-dates-h">' + head2(title, '', null, '', 'h-dates-h') + chips + wideNote() + '</section>';
+    /* phone: one Dates button (the laptop's is in the page head) */
+    var chips = '<div class="h-ph h-phrange"><button class="btn" type="button" data-range-open aria-haspopup="dialog" aria-label="Dates: ' + esc(M.R.label) + '. Change dates">' + ic('calendar') + '<span>' + esc(M.R.label) + '</span>' + ic('chevron-down') + '</button></div>';
+    var head = '<div class="h-head2"><div class="h-head2__t"><h2 id="h-dates-h"><span>In these dates<span class="h-lapw"> · ' + esc(M.R.words) + '</span></span></h2></div></div>';
+    /* the first row's second card: the lit glass look with no live blur (G3 budget: Right now holds the blur) */
+    if (M.tooWide) return '<section class="card card--lit h-dates" data-seg="numbers" data-po="20" aria-labelledby="h-dates-h">' + head + chips + wideNote() + '</section>';
     var m = M.m, vs = spanWords(M.PR), ser = m.series;
     var figs = [
-      { l: 'Leads', n: F.num(m.leads), d: deltaChip(m.leads, m.leadsP, vs), note: '', sp: spark(ser.map(function (x) { return x.leads; }), 'var(--chart-1)'), href: link(P.leads, 'closed=all&from=' + M.R.from + '&to=' + M.R.to), tip: 'Open these leads' },
-      { l: 'Admissions', n: F.num(m.cur.admissions), d: deltaChip(m.cur.admissions, m.prv.admissions, vs), note: '', sp: spark(ser.map(function (x) { return x.admissions; }), '#C2550F')  /* --chart-2 darkened: a 2 px line needs 3:1 on the tile */, href: link(P.leads, 'view=admissions&from=' + M.R.from + '&to=' + M.R.to), tip: 'Open these admissions' },
-      { l: 'Conversion', n: m.conv.toFixed(1) + '<small>%</small>', d: deltaChip(m.conv, m.convP, vs, true), note: m.leads ? m.won + ' of ' + m.leads + ' that came in' : '', sp: '' }
+      { l: 'Leads', tile: 'leads', n: F.num(m.leads), d: deltaChip(m.leads, m.leadsP, vs), note: '', sp: spark(ser.map(function (x) { return x.leads; })), href: link(P.leads, 'closed=all&from=' + M.R.from + '&to=' + M.R.to), tip: 'Open these leads' },
+      { l: 'Admissions', tile: 'admissions', n: F.num(m.cur.admissions), d: deltaChip(m.cur.admissions, m.prv.admissions, vs), note: '', sp: spark(ser.map(function (x) { return x.admissions; })), href: link(P.leads, 'view=admissions&from=' + M.R.from + '&to=' + M.R.to), tip: 'Open these admissions' },
+      { l: 'Conversion', tile: '', n: m.conv.toFixed(1) + '<small>%</small>', d: deltaChip(m.conv, m.convP, vs, true), note: m.leads ? m.won + ' of ' + m.leads + ' that came in' : '', sp: '' }
     ];
     var html = figs.map(function (x) {
       var inner = '<span class="h-fig__top"><span class="h-fig__l">' + esc(x.l) + '</span>' + (x.href ? '<span class="h-go" aria-hidden="true">' + ic('arrow-up') + '</span>' : '') + '</span>' +
         '<span class="h-fig__n">' + x.n + '</span>' + x.d + '<span class="h-fig__note">' + esc(x.note) + '</span>' + x.sp;
-      return x.href ? '<a class="h-fig" href="' + x.href + '" aria-label="' + esc(x.l + ' ' + x.n.replace(/<[^>]+>/g, '') + '. ' + x.tip) + '">' + inner + '</a>' : '<div class="h-fig">' + inner + '</div>';
+      var cls = 'h-fig' + (x.tile ? ' tone--' + x.tile : '');   /* Conversion is a neutral stat: untoned */
+      return x.href ? '<a class="' + cls + '" href="' + x.href + '" aria-label="' + esc(x.l + ' ' + x.n.replace(/<[^>]+>/g, '') + '. ' + x.tip) + '">' + inner + '</a>' : '<div class="' + cls + '">' + inner + '</div>';
     }).join('');
-    return '<section class="card h-dates" data-seg="numbers" data-po="20" aria-labelledby="h-dates-h">' + head2(title, '', null, '', 'h-dates-h') + chips + '<div class="h-figs">' + html + '</div></section>';
+    return '<section class="card card--lit h-dates" data-seg="numbers" data-po="20" aria-labelledby="h-dates-h">' + head + chips + '<div class="h-figs">' + html + '</div></section>';
   }
   function wideNote() { return '<div class="h-banner h-banner--info" role="status">' + ic('info') + '<span>The Dashboard shows at most 2 years — pick a shorter range.</span></div>'; }
 
@@ -761,7 +912,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     var day = ['<b>' + F.num(d.calls) + '</b>' + (d.calls === 1 ? ' call logged' : ' calls logged')];
     if (d.done > 0) day.push('<b>' + F.num(d.done) + '</b> ' + doneWords(d.done));
     var pair = d.due > 0 ? '<b>' + F.num(d.cleared) + '</b> of <b>' + F.num(d.due) + '</b> ' + pairWords(d.cleared, 'today') : '';
-    var never = d.never > 0 ? '<a href="' + P.call + '"><b>' + F.num(d.never) + '</b>&nbsp;never contacted — start calling' + ic('chevron-right', 'ic--sm') + '</a>' : '<span><b>0</b> never contacted</span>';
+    var never = d.never > 0 ? '<a href="' + P.call + '" aria-label="' + F.num(d.never) + ' never contacted. Start calling them"><b>' + F.num(d.never) + '</b>&nbsp;never contacted' + ic('chevron-right', 'ic--sm') + '</a>' : '<span><b>0</b> never contacted</span>';
     var yText = '';
     if (!yZero) {
       var bits = ['<b>' + F.num(y.calls) + '</b>' + (y.calls === 1 ? ' call' : ' calls') + (y.connected > 0 ? ', <b>' + F.num(y.connected) + '</b> connected' : '')];
@@ -771,7 +922,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     }
     return { dayZero: dayZero, yZero: yZero, day: day, pair: pair, never: never, yText: yText };
   }
-  function myDayCard(M, po) {
+  function myDayCard(M, po, cls) {
     var d = M.myDay, x = myDayParts(M);
     if (x.dayZero && x.yZero) return '';
     var body = '';
@@ -782,15 +933,15 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
       body += '<ul class="h-daylist">' + x.day.map(function (t) { return '<li><span>' + t + '</span></li>'; }).join('') + '<li>' + x.never + '</li></ul>';
     }
     if (x.yText) body += '<p class="h-yday">' + x.yText + '</p>';
-    return '<section class="card h-myday" data-seg="today" data-po="' + po + '" style="--po:' + po + '" aria-labelledby="h-my-h">' + head2('My day', 'Your own numbers, today', null, '', 'h-my-h') + body + '</section>';
+    return '<section class="card h-myday wash--calls' + (cls ? ' ' + cls : '') + '" data-seg="today" data-po="' + po + '" style="--po:' + po + '" aria-labelledby="h-my-h">' + head2('My day', 'Your own numbers, today', null, '', 'h-my-h') + body + '</section>';
   }
-  function myDayStrip(M) {
+  function myDayStrip(M, cls) {
     var d = M.myDay, x = myDayParts(M);
     if (x.dayZero && x.yZero) return '';
     var t = '';
     if (!x.dayZero) t += '<p>' + x.day.concat(x.pair ? [x.pair] : []).concat([x.never]).join(' · ') + '</p>';
     if (x.yText) t += '<p class="h-ydline">' + x.yText + '</p>';
-    return '<section class="card h-myday" data-seg="today" data-po="14" aria-label="My day"><div class="h-daystrip">' +
+    return '<section class="card h-myday wash--calls' + (cls ? ' ' + cls : '') + '" data-seg="today" data-po="14" aria-label="My day"><div class="h-daystrip">' +
       (x.dayZero || !d.due ? '' : '<span class="h-ring" aria-hidden="true">' + ringSVG(d.cleared, d.due) + '<span class="h-ring__c"><b>' + d.cleared + '/' + d.due + '</b></span></span>') +
       '<div class="h-daystrip__t">' + t + '</div></div></section>';
   }
@@ -798,7 +949,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   /* ---------- rows ---------- */
   function fuRow(it, o) {
     var l = it.lead, late = it.overdueDays > 0;
-    var subBits = [F.phone(l.phone)];
+    var subBits = [F.phone(l.phone).replace(/^\+91\s*/, '')];   /* as Follow-ups and Leads rows: the +91 is the same on every row */
     if (it.reason) subBits.push(it.reason);
     if (o.owner && it.assignedName) subBits.push(it.assignedName);
     if (it.shared && !o.owner) subBits.push('Shared with you');
@@ -821,37 +972,38 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   }
   function fuEmpty(M) {
     return M.overdue.length
-      ? empty('clock', 'warn', 'Nothing due today', M.overdue.length + ' still overdue from earlier days — that is the day’s first job')
+      ? empty('clock', 'bad', 'Nothing due today', M.overdue.length + ' still overdue from earlier days — that is the day’s first job')
       : empty('check', 'good', 'Nothing owed a call', 'No follow-up is due or overdue — focus on new leads');
   }
   /* the swipe hint shows until this device has swiped a follow-up row once (shared key, any page may set it) */
   var HINT = 'hsim.hint.swipe';
   function swipeHint() { return H.store.get(HINT, '') === 'seen' ? '' : '<p class="row-hint" data-swhint>Swipe right for Done, left to reschedule.</p>'; }
-  function startCallBtn() { return '<button class="btn btn--sm" type="button" data-decks aria-haspopup="dialog">' + ic('phone') + 'Start calling' + ic('chevron-down') + '</button>'; }
-  function allFuLink() { return '<a class="h-link" href="' + P.fu + '">All follow-ups' + ic('chevron-right') + '</a>'; }
+  function allFuLink() { return '<a class="h-link" href="' + P.fu + '" aria-label="All follow-ups"><span class="h-lapw">All follow-ups</span><span class="h-phw">View all</span>' + ic('chevron-right') + '</a>'; }
 
   /* owner/admin: Today's follow-ups as a list */
   function followupsCard(M) {
     var rows = M.today.slice(0, 20), more = M.today.length - rows.length;
     var list = rows.length ? swipeHint() + '<ul class="row-list" id="h-fu-list">' + rows.map(function (it) { return fuRow(it, { owner: true }); }).join('') + '</ul>' : fuEmpty(M);
     var foot = more > 0 ? '<p class="h-foot">+' + more + ' more due today — <a href="' + P.fu + '">open the board for the rest of the list</a></p>' : '';
-    var phMore = M.today.length > 5 ? '<p class="h-ph h-phmore"><a href="' + P.fu + '"><span>+' + (M.today.length - 5) + ' more due today</span><b>All follow-ups' + ic('chevron-right', 'ic--sm') + '</b></a></p>' : '';
-    return '<section class="card h-flush h-cell h-cell--xl h-fu" data-card="followups" data-seg="today" data-po="12" aria-labelledby="h-fu-h">' +
-      head2('Today’s follow-ups', fuSubtitle(M), M.today.length, startCallBtn() + allFuLink(), 'h-fu-h') + list + foot + phMore + '</section>';
+    var phMore = M.today.length > 5 ? '<p class="h-ph h-phmore"><a href="' + P.fu + '"><span>+' + (M.today.length - 5) + ' more due today</span><b>See all' + ic('chevron-right', 'ic--sm') + '</b></a></p>' : '';
+    return '<section class="card h-flush h-cell h-cell--xl h-fu wash--due" data-card="followups" data-seg="today" data-po="12" aria-labelledby="h-fu-h">' +
+      head2('Today’s follow-ups', fuSubtitle(M), M.today.length, allFuLink(), 'h-fu-h') + list + foot + phMore + '</section>';
   }
 
   /* counsellor: the next follow-up + Up next */
   function heroCard(M) {
     var it = M.today[0];
     if (!it) {
-      return '<section class="h-hero" data-seg="today" data-po="11" aria-labelledby="h-name">' + (M.overdue.length
-        ? '<div class="h-done"><div class="icsq icsq--warn">' + ic('clock', 'ic--lg') + '</div><h2 id="h-name" tabindex="-1">Nothing due today</h2><p>' + esc(M.overdue.length + ' still overdue from earlier days — that is the day’s first job') + '</p><a class="btn btn--soft" href="' + link(P.fu, '') + '#overdue">' + ic('followups') + 'Open overdue</a></div>'
+      /* the empty card keeps the hero's wash by meaning: rose while earlier ones are overdue, green when nothing is owed */
+      return '<section class="h-hero' + (M.overdue.length ? ' wash--overdue' : ' wash--good') + '" data-seg="today" data-po="11" aria-labelledby="h-name">' + (M.overdue.length
+        ? '<div class="h-done"><div class="icsq icsq--bad">' + ic('clock', 'ic--lg') + '</div><h2 id="h-name" tabindex="-1">Nothing due today</h2><p>' + esc(M.overdue.length + ' still overdue from earlier days — that is the day’s first job') + '</p><a class="btn btn--soft" href="' + link(P.fu, '') + '#overdue">' + ic('followups') + 'Open overdue</a></div>'
         : '<div class="h-done"><div class="icsq icsq--good">' + ic('check-circle', 'ic--lg') + '</div><h2 id="h-name" tabindex="-1">Nothing owed a call</h2><p>No follow-up is due or overdue — focus on new leads</p><a class="btn btn--soft" href="' + P.call + '">' + ic('phone') + 'Start calling</a></div>') + '</section>';
     }
     var l = it.lead, why = D.whyNow(l), calling = S.calling === l.id;
     var tone = why.tone === 'bad' ? 'bad' : why.tone === 'warn' ? 'warn' : 'blue';
-    return '<section class="h-hero' + (calling ? ' is-calling' : '') + '" id="h-hero" data-id="' + l.id + '" data-seg="today" data-po="11" aria-labelledby="h-name">' +
-      '<div class="h-hero__top"><span class="h-over"><i aria-hidden="true"></i>Next follow-up <span>· ' + M.today.length + ' left today</span></span>' +
+    var wash = tone === 'bad' ? ' wash--overdue' : tone === 'warn' ? ' wash--due' : ' wash--blue';   /* G6: the strongest surface on the page, washed by how due the call is */
+    return '<section class="h-hero' + wash + (calling ? ' is-calling' : '') + '" id="h-hero" data-id="' + l.id + '" data-seg="today" data-po="11" aria-labelledby="h-name">' +
+      '<div class="h-hero__top"><span class="h-over"><i aria-hidden="true"></i>Next follow-up <span>' + M.today.length + ' left today</span></span>' +
       '<span class="h-why h-why--' + tone + '">' + ic(why.icon || 'clock') + esc(why.text) + '</span><span class="spacer"></span>' +
       '<a class="b-circle" href="' + leadHref(l.id) + '" aria-label="Open ' + esc(l.name) + '’s lead" data-tip="Open lead">' + ic('external') + '</a></div>' +
       '<div class="h-who"><span class="h-av" aria-hidden="true">' + esc(l.initials) + '</span><div class="h-who__id"><h2 class="h-name" id="h-name" tabindex="-1">' + esc(l.name) + '</h2>' +
@@ -859,18 +1011,19 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
       '<div class="h-meta"><button class="h-stage" type="button" data-stage aria-haspopup="dialog" aria-label="Stage: ' + esc(l.stage) + '. Change stage">' + esc(l.stage) + ic('chevron-down') + '</button>' +
       '<span class="h-tag">' + ic('globe') + esc(l.platform) + '</span>' + (it.shared ? '<span class="h-tag">' + ic('users') + 'Shared with you</span>' : '') + '</div>' +
       (it.reason ? '<div class="h-reason">' + ic('note') + '<div><b>Follow-up reason</b><span>' + esc(it.reason) + '</span></div></div>' : '') +
-      '<p class="h-oncall" role="status"><i aria-hidden="true"></i><span>On a call · <span data-clock>0:00</span> · log it when you hang up</span></p>' +
+      '<p class="h-oncall" role="status"><i aria-hidden="true"></i><span>On a call · <span data-clock>0:00</span><span class="h-lapw"> · log it when you hang up</span></span></p>' +
       '<div class="h-acts"><a class="h-act h-act--call" href="' + F.tel(l.phone) + '" data-hero-call>' + ic('phone') + 'Call</a>' +
       '<button class="h-act h-act--wa" type="button" data-hero-wa aria-haspopup="dialog">' + ic('whatsapp') + 'WhatsApp</button>' +
       '<button class="h-act' + (calling ? ' h-act--primary' : '') + '" type="button" data-hero-log aria-haspopup="dialog">' + ic('note') + 'Log call</button></div></section>';
   }
   function upNextCard(M) {
+    if (!M.today.length) return '';   /* the Next follow-up card's own empty state says it all */
     var rest = M.today.slice(1, 20), more = M.today.length - 1 - rest.length;
     var list = rest.length ? swipeHint() + '<ul class="row-list" id="h-up-list">' + rest.map(function (it) { return fuRow(it, { counsellor: true }); }).join('') + '</ul>'
       : '<p class="h-foot">' + (M.today.length ? 'Nothing after this one today.' : '') + '</p>';
     var foot = more > 0 ? '<p class="h-foot">+' + more + ' more due today — <a href="' + P.fu + '">open the board for the rest of the list</a></p>' : '';
     var sub = fuSubtitle(M);
-    return '<section class="card h-flush h-up" data-seg="today" data-po="12" aria-labelledby="h-up-h">' + head2('Up next', sub, rest.length, startCallBtn() + allFuLink(), 'h-up-h') + list + foot + '</section>';
+    return '<section class="card h-flush h-up wash--due" data-seg="today" data-po="12" aria-labelledby="h-up-h">' + head2('Up next', sub, rest.length, allFuLink(), 'h-up-h') + list + foot + '</section>';
   }
 
   /* ---------- Hot leads ---------- */
@@ -880,8 +1033,8 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
       return '<li class="row' + (i >= 3 ? ' h-phhide' : '') + '"><a class="row-main" href="' + leadHref(l.id) + '"><span class="row-avatar is-hot" aria-hidden="true">' + esc(l.initials) + '</span>' +
         '<span class="row-text"><span class="row-title">' + esc(l.name) + '</span><span class="row-sub" title="' + esc([l.stage, l.platform, l.assigned_name || 'Unassigned'].join(' · ')) + '">' + esc([l.stage, l.platform, l.assigned_name || 'Unassigned'].join(' · ')) + '</span></span>' +
         '<span class="row-meta"><span class="h-score" aria-label="Score ' + l.score + '">' + l.score + '</span></span></a></li>';
-    }).join('') + '</ul>' : empty('star', 'orange', 'No hot leads', 'Leads scoring 70+ will show up here');
-    return '<section class="card h-flush ' + (cls || '') + ' h-hot" data-card="hot" data-seg="today" data-po="' + po + '" style="--po:' + po + '" aria-labelledby="h-hot-h">' +
+    }).join('') + '</ul>' : empty('star', 'violet', 'No hot leads', 'Leads scoring 70+ will show up here');
+    return '<section class="card h-flush ' + (cls || '') + ' h-hot wash--hot" data-card="hot" data-seg="today" data-po="' + po + '" style="--po:' + po + '" aria-labelledby="h-hot-h">' +
       head2('Hot leads', 'Callable now', M.hotN, '<a class="h-link" href="' + link(P.leads, 'score=hot') + '">View all' + ic('chevron-right') + '</a>', 'h-hot-h') + list + '<div style="height:8px"></div></section>';
   }
 
@@ -895,10 +1048,11 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
       var where = u.page_label ? 'on ' + u.page_label + (u.lead ? ' · ' + u.lead.name : '') : '';
       var now = u.status === 'active' ? (where ? 'Now ' + where : 'Active') : u.words.label + (u.words.detail ? ' · ' + u.words.detail : where ? ' · ' + where : '');
       var calls = u.callsToday || 0;
+      /* the state line may end in "…" on a phone card; its whole line is on Team live, which the card opens (data-full says so) */
       return '<li><a class="h-mate" href="' + P.team + '" aria-label="' + esc(u.user.name + ': ' + (u.status === 'active' ? 'Active, ' : '') + now + ', ' + plural(calls, 'call') + ' today. Open Team live') + '"><span class="h-mate__av">' + esc(u.user.initials) + '<i class="' + esc(u.words.color) + '" aria-hidden="true"></i></span>' +
-        '<span class="h-mate__t"><b>' + esc(u.user.name) + '</b><span>' + esc(now) + '</span></span><span class="h-mate__n"><b>' + F.num(calls) + '</b>' + (calls === 1 ? 'call' : 'calls') + '</span></a></li>';
+        '<span class="h-mate__t"><b>' + esc(u.user.name) + '</b><span data-full="' + esc(now) + '">' + esc(now) + '</span></span><span class="h-mate__n"><b>' + F.num(calls) + '</b>' + (calls === 1 ? 'call' : 'calls') + '</span></a></li>';
     }).join('');
-    return '<section class="card h-teamcard" data-seg="today" data-po="11" style="--po:11" aria-labelledby="h-team-h">' +
+    return '<section class="card h-teamcard wash--calls" data-seg="today" data-po="11" style="--po:11" aria-labelledby="h-team-h">' +
       head2('Team live', active + ' of ' + M.live.length + ' active now · calls today', null, '<a class="h-link" href="' + P.team + '" aria-label="View all of Team live">View all' + ic('chevron-right') + '</a>', 'h-team-h') +
       '<ul class="h-team" id="h-team">' + items + '</ul></section>';   /* the rest are one tap away: View all */
   }
@@ -913,10 +1067,10 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     var line = function (k) { return s.map(function (x, i) { return X(i).toFixed(1) + ',' + Y(x[k]).toFixed(1); }).join(' '); };
     var ticks = [top, top / 2, 0];
     var grid = ticks.map(function (v) { return '<line class="grid" x1="0" x2="600" y1="' + Y(v) + '" y2="' + Y(v) + '"/>'; }).join('');
-    var ylab = ticks.map(function (v) { return '<span class="h-yl" style="top:' + Y(v) + 'px" aria-hidden="true">' + v + '</span>'; }).join('');
+    var ylab = ticks.map(function (v) { return '<span class="h-yl" style="top:' + (Y(v) / 2).toFixed(2) + '%" aria-hidden="true">' + v + '</span>'; }).join('');   /* % of the plot: it may grow */
     var mid = s[Math.floor((n - 1) / 2)];
-    return '<div class="h-chart">' + ylab + '<svg class="h-trend" viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="Leads and admissions per day, ' + esc(M.R.words) + '">' + grid +
-      '<polyline points="' + line('leads') + '" style="stroke:var(--chart-1)"/><polyline points="' + line('admissions') + '" style="stroke:var(--chart-2)"/></svg>' +
+    return '<div class="h-chart"><div class="h-plot">' + ylab + '<svg class="h-trend" viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="Leads and admissions per day, ' + esc(M.R.words) + '">' + grid +
+      '<polyline points="' + line('leads') + '" style="stroke:var(--chart-1)"/><polyline points="' + line('admissions') + '" style="stroke:var(--chart-2)"/></svg></div>' +
       '<div class="h-axis"><span>' + esc(s[0].label) + '</span>' + (n > 2 ? '<span>' + esc(mid.label) + '</span>' : '') + (n > 1 ? '<span>' + esc(s[n - 1].label) + '</span>' : '') + '</div></div>' +
       '<div class="h-legend"><span><i></i>Leads ' + M.m.leads + '</span><span><i class="c2"></i>Admissions ' + M.m.cur.admissions + '</span></div>';
   }
@@ -948,17 +1102,17 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     if (!M.acts.length) return empty('clock', 'grey', 'No recent activity', 'Calls, notes and stage changes will appear here');
     return '<ul class="h-actlist">' + M.acts.map(function (a) {
       var lab = a.type === 'followup_done' ? 'Follow-up done' : (ACT_LABEL[a.type] || 'Activity');
-      return '<li><a class="h-arow" href="' + leadHref(a.lead_id) + '"><i class="' + (ACT_TONE[a.type] || '') + '" aria-hidden="true"></i><span class="h-arow__t"><b>' + esc(a.lead_name) + '</b><span>' + esc(lab + ' · ' + (a.user_name || 'System')) + '</span></span><span class="h-arow__ago">' + esc(F.ago(a.at)) + '</span></a></li>';
+      return '<li><a class="h-arow" href="' + leadHref(a.lead_id) + '"><i class="' + (ACT_TONE[a.type] || '') + '" aria-hidden="true"></i><span class="h-arow__t"><b title="' + esc(a.lead_name) + '">' + esc(a.lead_name) + '</b><span title="' + esc(lab + ' · ' + (a.user_name || 'System')) + '">' + esc(lab + ' · ' + (a.user_name || 'System')) + '</span></span><span class="h-arow__ago">' + esc(F.ago(a.at)) + '</span></a></li>';
     }).join('') + '</ul>';
   }
   var HEALTH_WORD = { ok: 'working', stale: 'stale', off: 'off', error: 'error', never: 'never ran' };
   function healthBody(M, inSheet) {
-    return '<div class="h-health">' + (inSheet ? '' : '<span class="h-health__l">Live health</span>') + '<div class="h-health__list">' + M.health.map(function (h) {
+    return '<div class="h-health' + (inSheet ? ' h-health--sheet' : '') + '">' + (inSheet ? '' : '<span class="h-health__l" id="h-hl-h">Live health</span>') + '<ul class="h-health__list"' + (inSheet ? '' : ' aria-labelledby="h-hl-h"') + '>' + M.health.map(function (h) {
       /* an erroring source says so, as Live Feed does: "Error · Phone number missing · last success 2 days ago" */
-      var when = h.status === 'error' ? '<span class="h-src__err">Error' + (h.message ? ' · ' + esc(h.message) : '') + '</span><span>' + esc(h.at ? 'last success ' + F.ago(h.at) : 'never worked') + '</span>'
-        : '<span>' + esc(h.at ? F.ago(h.at) : 'never') + '</span>';
-      return '<span class="h-src"><i class="h-dot ' + esc(h.status) + '" role="img" aria-label="Status: ' + esc(HEALTH_WORD[h.status] || h.status) + '"></i><b>' + esc(h.label) + '</b>' + when + '</span>';
-    }).join('') + '<span class="h-src"><span>Last lead: ' + esc(M.lastLead ? F.ago(M.lastLead) : '—') + '</span></span></div><a class="h-link" href="' + P.feed + '">Open live feed' + ic('chevron-right') + '</a></div>';
+      var when = h.status === 'error' ? '<span class="h-src__err">Error' + (h.message ? ' · ' + esc(h.message) : '') + '</span> · ' + esc(h.at ? 'last success ' + F.ago(h.at) : 'never worked')
+        : esc(h.at ? F.ago(h.at) : 'never');
+      return '<li class="h-src"><i class="h-dot ' + esc(h.status) + '" role="img" aria-label="Status: ' + esc(HEALTH_WORD[h.status] || h.status) + '"></i><span class="h-src__t"><b>' + esc(h.label) + '</b><span class="h-src__s">' + when + '</span></span></li>';
+    }).join('') + '<li class="h-src"><span class="h-src__t"><span class="h-src__s">Last lead: ' + esc(M.lastLead ? F.ago(M.lastLead) : '—') + '</span></span></li></ul><a class="h-link" href="' + P.feed + '">Open live feed' + ic('chevron-right') + '</a></div>';
   }
   var actSub = function (M) { return M.w.seesAll ? 'on all leads, by anyone' : 'on your leads, by anyone; not your count'; };
   var actLink = function (M) { return M.w.reports ? '<a class="h-link" href="' + (M.w.seesAll ? P.reports : link(P.reports, '') + '#team') + '">' + (M.w.seesAll ? 'Reports' : 'Your work') + ic('chevron-right') + '</a>' : ''; };
@@ -966,9 +1120,9 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     var c = {};
     if (M.tooWide) return c;
     c.trend = '<section class="card h-cell h-cell--md h-lap h-trendcard" data-card="trend" aria-labelledby="h-tr-h">' + head2('Leads trend', esc(M.R.words), null, '', 'h-tr-h') + trendBody(M) + '</section>';
-    c.funnel = '<section class="card h-cell h-cell--md h-lap" data-card="funnel" aria-labelledby="h-fn-h">' + head2('Funnel', 'Leads that came in, ' + esc(M.R.words) + ' — where they stand now', null, '', 'h-fn-h') + funnelBody(M) + '</section>';
-    c.sources = '<section class="card h-cell h-cell--md h-lap" data-card="sources" aria-labelledby="h-sm-h">' + head2('Source mix', 'By platform, ' + esc(M.R.words) + ' — solid = leads, light = admissions of these leads', null, '', 'h-sm-h') + sourcesBody(M) + '</section>';
-    if (M.m.board.length || M.w.isAdmin) c.leaderboard = '<section class="card h-cell h-cell--lg h-lap" data-card="leaderboard" aria-labelledby="h-lb-h">' + head2('Team leaderboard', 'Leads that came in, ' + esc(M.R.words) + ' — and how many of them are admissions now', null, '', 'h-lb-h') + boardBody(M) + '</section>';
+    c.funnel = '<section class="card h-cell h-cell--md h-lap h-barcard" data-card="funnel" aria-labelledby="h-fn-h">' + head2('Funnel', 'Leads that came in, ' + esc(M.R.words) + ' — where they stand now', null, '', 'h-fn-h') + funnelBody(M) + '</section>';
+    c.sources = '<section class="card h-cell h-cell--md h-lap h-barcard" data-card="sources" aria-labelledby="h-sm-h">' + head2('Source mix', 'By platform, ' + esc(M.R.words) + ' — solid = leads, light = admissions of these leads', null, '', 'h-sm-h') + sourcesBody(M) + '</section>';
+    if (M.m.board.length || M.w.isAdmin) c.leaderboard = '<section class="card h-cell h-cell--lg h-lap h-lbcard" data-card="leaderboard" aria-labelledby="h-lb-h">' + head2('Team leaderboard', 'Leads that came in, ' + esc(M.R.words) + ' — and how many of them are admissions now', null, '', 'h-lb-h') + boardBody(M) + '</section>';
     return c;
   }
 
@@ -980,13 +1134,13 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
       { k: 'funnel', icon: 'funnel', t: 'Funnel', s: 'Where the ' + plural(M.m.leads, 'lead') + ' stand now' },
       { k: 'sources', icon: 'globe', t: 'Source mix', s: M.m.sources.length ? M.m.sources.slice(0, 3).map(function (x) { return x.key + ' ' + x.leads; }).join(' · ') : 'Nothing came in' }
     ];
-    if (M.m.board.length || M.w.isAdmin) rows.push({ k: 'leaderboard', icon: 'users', t: 'Team leaderboard', s: M.m.board.length ? M.m.board[0].name + ' leads with ' + plural(M.m.board[0].leads, 'lead') : 'No team data' });
+    if (M.m.board.length || M.w.isAdmin) rows.push({ k: 'leaderboard', icon: 'users', t: 'Team leaderboard', s: M.m.board.length ? M.m.board[0].name + ' tops: ' + plural(M.m.board[0].admissions, 'admission') + ' from ' + plural(M.m.board[0].leads, 'lead') : 'No team data' });
     rows.push({ k: 'activity', icon: 'history', t: 'Recent activity', s: M.acts.length ? M.acts[0].lead_name + ' · ' + F.ago(M.acts[0].at) : 'Nothing yet' });
     if (M.w.isAdmin) {
       var bad = M.health.filter(function (h) { return h.status !== 'ok'; }).length;
       rows.push({ k: 'health', icon: 'live', t: 'Live health', s: '4 sources · ' + (bad ? bad + ' need a look' : 'all ok') + ' · Last lead ' + (M.lastLead ? F.ago(M.lastLead) : '—') });
     }
-    return '<section class="card h-flush h-ph h-numcard" data-seg="numbers" data-po="21" aria-label="More numbers"><ul class="h-numrows">' + rows.map(function (r) {
+    return '<section class="card h-flush h-ph h-numcard" data-seg="numbers" data-po="21" aria-label="More numbers"><ul class="h-numrows" data-lc-ok="a stacked list: full-width rows split by hairlines, as .row lists">' + rows.map(function (r) {
       return '<li><button class="h-numrow" type="button" data-numsheet="' + r.k + '" aria-haspopup="dialog"><span class="icsq icsq--grey" aria-hidden="true">' + ic(r.icon) + '</span><span class="h-numrow__t"><b>' + esc(r.t) + '</b><span>' + esc(r.s) + '</span></span>' + ic('chevron-right') + '</button></li>';
     }).join('') + '</ul></section>';
   }
@@ -1016,22 +1170,29 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
       $('#h-content').innerHTML = out; wire(); return;
     }
     if (w.role !== 'counsellor') out += myDayStrip(M);
-    out += '<div class="h-top">' + nowCard(M) + datesCard(M) + '</div>';
+    var top = '<div class="h-top">' + nowCard(M) + datesCard(M) + '</div>';
     var cards = chartCards(M);
     cards.activity = '<section class="card h-cell h-cell--lg h-actcard h-lap" data-card="activity" aria-labelledby="h-ac-h">' + head2('Recent activity', actSub(M), null, actLink(M), 'h-ac-h') + activityBody(M) +
       (M.acts.length > 6 ? '<p class="h-actmore"><button class="h-link" type="button" data-numsheet="activity" aria-haspopup="dialog">Show all ' + M.acts.length + ic('chevron-right') + '</button></p>' : '') + '</section>';
     if (w.isAdmin) cards.health = '<section class="card h-cell h-cell--full h-lap" data-card="health" aria-label="Live health">' + healthBody(M) + '</section>';
     if (w.role === 'counsellor') {
       cards.followups = '<div class="h-cell h-cell--xl h-stack" data-card="followups">' + heroCard(M) + upNextCard(M) + '</div>';
-      cards.hot = '<div class="h-cell h-cell--md h-stack" data-card="hot">' + myDayCard(M, 13) + hotCard(M, '', 15) + '</div>';
+      cards.hot = '<div class="h-cell h-cell--md h-stack" data-card="hot">' + myDayCard(M, 13, 'h-tabhide') + myDayStrip(M, 'h-tabonly') + hotCard(M, '', 15) + '</div>';
     } else {
       cards.followups = followupsCard(M);
       var team = teamCard(M);
-      cards.hot = team ? '<div class="h-cell h-cell--md h-stack" data-card="hot">' + team + hotCard(M, '', 13) + '</div>' : hotCard(M, 'h-cell h-cell--md', 13);
+      if (team) cards.hot = '<div class="h-cell h-cell--md h-stack" data-card="hot">' + team + hotCard(M, '', 13) + '</div>';
+      /* no Team live (an admin the owner did not tick): Leads trend shares the column, so Hot leads is never a lone,
+         stretched box beside eight follow-ups */
+      else if (cards.trend) { cards.hot = '<div class="h-cell h-cell--md h-stack h-stack--trend" data-card="hot">' + hotCard(M, '', 13) + cards.trend + '</div>'; delete cards.trend; }
+      else cards.hot = hotCard(M, 'h-cell h-cell--md', 13);
     }
-    var order = savedOrder(w), boardHtml = '';
-    order.forEach(function (k) { if (cards[k]) boardHtml += cards[k]; });
-    out += '<div class="h-board" id="h-board">' + boardHtml + '</div>' + numList(M);
+    var list = savedOrder(w).filter(function (k) { return cards[k]; }).map(function (k) { return cards[k]; });
+    /* counsellor: the day's work first — the first row (Next follow-up + Up next, My day + Hot leads) sits above Right now
+       and In these dates, as on the phone; owner and admin: the figures first */
+    if (w.role === 'counsellor') out += '<div class="h-board">' + list.slice(0, 2).join('') + '</div>' + top + '<div class="h-board">' + list.slice(2).join('') + '</div>';
+    else out += top + '<div class="h-board">' + list.join('') + '</div>';
+    out += numList(M);
     $('#h-content').innerHTML = out;
     /* phone order: counsellor Today = My day, next lead, Up next, Right now, Hot · owner = Right now, Team live, follow-ups, Hot, My day */
     var now = $('.h-now'); if (now) now.style.setProperty('--po', w.role === 'counsellor' ? 14 : 10);
@@ -1259,12 +1420,13 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     var st = { status: '', outcome: '', stage: '', lost: '', next: '', note: '' };
     var lastStatus = l.last_call_status ? 'Last: ' + l.last_call_status : (l.callCount ? '—' : 'Not Initiated');
     var lastOutcome = l.last_outcome ? 'Last: ' + l.last_outcome : (l.callCount ? '—' : 'Not Initiated');
-    var ctx = (it ? 'Due ' + (late ? dayWords(it.due_at) + ' · ' + plural(Math.max(1, it.overdueDays || 1), 'day late', 'days late') : 'today, ' + F.time(it.due_at)) + ' · ' : '') +
-      (l.last_call_status ? 'Last: ' + l.last_call_status + (l.last_call_at ? ', ' + F.when(l.last_call_at) : '') : 'No call yet');
+    /* the due words once, under the name; the line below says the last call */
+    var due = it ? (late ? 'Overdue · due ' + dayWords(it.due_at) + ' · ' + plural(Math.max(1, it.overdueDays || 1), 'day late', 'days late') : 'Due today, ' + F.time(it.due_at)) : '';
+    var ctx = l.last_call_status ? 'Last call: ' + l.last_call_status + (l.last_call_at ? ', ' + F.when(l.last_call_at) : '') : 'No call yet';
     var retry = D.retry(l);
     var chip = function (group, val) { return '<button class="chip" type="button" aria-pressed="false" data-g="' + group + '" data-v="' + esc(val) + '">' + esc(val) + '</button>'; };
     var body =
-      '<div class="h-lgctx"><span>' + esc(F.phone(l.phone)) + '</span><span aria-hidden="true">·</span><span>' + esc(l.stage) + '</span><span aria-hidden="true">·</span><a href="' + leadHref(l.id) + '">Open lead</a></div>' +
+      '<div class="h-lgctx"><span>' + esc(F.phone(l.phone)) + '</span><span class="h-lgstage"><span class="sr-only">Stage: </span>' + esc(l.stage) + '</span><a href="' + leadHref(l.id) + '">Open lead' + ic('chevron-right') + '</a></div>' +
       '<p class="h-line">' + esc(ctx) + '</p>' +
       '<div class="h-noansbox"><button class="sheet-btn" type="button" data-noans>' + ic('phone') + 'No answer</button><p>Books the next try for ' + esc(dayWords(retry.at)) + '</p></div>' + (retry.nudge ? '<p class="h-line h-line--warn">' + esc(retry.nudge) + '</p>' : '') +
       '<fieldset class="h-fset" id="h-lg-status" tabindex="-1"><legend>Call status <span class="h-last">' + esc(lastStatus) + '</span></legend><div class="h-pick">' + D.lookups.callStatuses.map(function (s) { return chip('status', s); }).join('') + '</div><p class="h-line" data-armhint>Pick a call status to log a call</p></fieldset>' +
@@ -1282,7 +1444,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
       '<div class="field"><label class="field__label" for="h-lg-note">Note</label><textarea class="textarea" id="h-lg-note" rows="3" placeholder="What was said…"></textarea><p class="h-line h-line--err" data-noteerr role="alert" hidden></p></div>' +
       '<p class="h-line" data-conseq hidden></p><p class="h-line h-line--warn" data-drops hidden></p>';
     var api = H.panel({
-      title: l.name, sub: it ? (late ? 'Overdue' : 'Due today') : '',
+      title: l.name, sub: due,
       body: body,
       footer: '<div class="h-sheetfoot"><button class="sheet-btn sheet-btn--ghost h-cancelbtn" type="button" data-sheet-close>Cancel</button><button class="sheet-btn" type="button" data-savenote>Save note</button><button class="sheet-btn sheet-btn--primary" type="button" data-logcall>Log call</button></div>'
     });
@@ -1497,6 +1659,15 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
 
   /* ---------- dates ---------- */
   function setRange(r) { saveRange(r); render(); }
+  var rangePop = function () { return !H.isPhone() && window.matchMedia && matchMedia('(min-width: 1024px) and (pointer: fine)').matches; };
+  function rangeMenu(opener) {
+    if (opener && rangePop() && H.shell && typeof H.shell.menu === 'function') {
+      H.shell.menu(opener, 'Dates', PRESETS.map(function (k) { return { label: RANGE_LABEL[k], icon: 'calendar', checked: S.range.key === k, fn: function () { setRange({ key: k }); } }; })
+        .concat([{ label: 'Custom…', sub: S.range.key === 'custom' ? rangeObj(S.range).label : 'Pick a From and To date', icon: 'calendar', checked: S.range.key === 'custom', fn: function () { setTimeout(customSheet, 60); } }]));
+      return;
+    }
+    rangeSheet();
+  }
   function rangeSheet() {
     var api = H.sheet({ title: 'Dates', sub: 'Figures “in these dates” follow this. Right now never does.', size: 'sm',
       body: '<div class="h-ranges">' + PRESETS.map(function (k) { return '<button class="chip" type="button" data-range-key="' + k + '" aria-pressed="' + (S.range.key === k) + '">' + esc(RANGE_LABEL[k]) + '</button>'; }).join('') +
@@ -1520,14 +1691,16 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
 
   /* ---------- Rearrange cards (laptop only: the phone keeps one fixed order, so the sheet is not offered there) ---------- */
   function rearrangeSheet() {
-    var w = S.M.w, order = savedOrder(w).filter(function (k) { return k !== 'health' || w.isAdmin; });
+    var w = S.M.w, trendIn = w.role !== 'counsellor' && !w.team;   /* an admin with no Team live: Leads trend sits under Hot leads */
+    var order = savedOrder(w).filter(function (k) { return (k !== 'health' || w.isAdmin) && !(trendIn && k === 'trend'); });
+    var pairName = function (k) { return k !== 'hot' ? CARD_NAME[k] : w.role === 'counsellor' ? 'My day and Hot leads' : w.team ? 'Team live and Hot leads' : 'Hot leads and Leads trend'; };
     var paint = function (el) {
       $('.h-order', el).innerHTML = order.map(function (k, i) {
-        return '<li><span>' + esc(k === 'hot' && w.team ? 'Team live and Hot leads' : CARD_NAME[k]) + '</span><button class="b-circle" type="button" data-mv="-1" data-k="' + k + '" aria-label="Move ' + esc(CARD_NAME[k]) + ' up"' + (i === 0 ? ' disabled' : '') + '>' + ic('arrow-up') + '</button>' +
+        return '<li><span>' + esc(pairName(k)) + '</span><button class="b-circle" type="button" data-mv="-1" data-k="' + k + '" aria-label="Move ' + esc(CARD_NAME[k]) + ' up"' + (i === 0 ? ' disabled' : '') + '>' + ic('arrow-up') + '</button>' +
           '<button class="b-circle" type="button" data-mv="1" data-k="' + k + '" aria-label="Move ' + esc(CARD_NAME[k]) + ' down"' + (i === order.length - 1 ? ' disabled' : '') + '>' + ic('arrow-down') + '</button></li>';
       }).join('');
     };
-    var api = H.sheet({ title: 'Rearrange cards', sub: 'The figures at the top stay where they are.', size: 'sm', body: '<ul class="h-order"></ul>',
+    var api = H.sheet({ title: 'Rearrange cards', sub: w.role === 'counsellor' ? 'Right now and In these dates stay under the first two cards.' : 'The figures at the top stay where they are.', size: 'sm', body: '<ul class="h-order"></ul>',
       footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-ord-reset>Restore the default order</button><button class="sheet-btn sheet-btn--primary" type="button" data-sheet-close>Done</button>' });
     paint(api.el);
     api.el.addEventListener('click', function (e) {
@@ -1540,15 +1713,8 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
         var again = $('[data-k="' + k + '"][data-mv="' + b.getAttribute('data-mv') + '"]', api.el); if (again && !again.disabled) again.focus(); else { var other = $('[data-k="' + k + '"]:not([disabled])', api.el); if (other) other.focus(); }
         return;
       }
-      if (e.target.closest('[data-ord-reset]')) { order = defaultOrder(w).filter(function (k2) { return k2 !== 'health' || w.isAdmin; }); try { localStorage.removeItem(orderKey(w)); } catch (x) { /* ignore */ } paint(api.el); render(); H.toast('Dashboard layout reset to default'); }
+      if (e.target.closest('[data-ord-reset]')) { order = defaultOrder(w).filter(function (k2) { return (k2 !== 'health' || w.isAdmin) && !(trendIn && k2 === 'trend'); }); try { localStorage.removeItem(orderKey(w)); } catch (x) { /* ignore */ } paint(api.el); render(); H.toast('Dashboard layout reset to default'); }
     });
-  }
-
-  function decksSheet() {
-    H.actionSheet({ title: 'Start calling', sub: 'Pick the deck to call one after another.', actions: [
-      { label: 'Today’s follow-ups', sub: 'The calls you promised for today', icon: 'clock', href: link(P.call, 'mode=followups') },
-      { label: 'Hot leads', sub: 'Every workable lead, highest score first', icon: 'phone', href: link(P.call, 'mode=hot') }
-    ] });
   }
 
   function refresh(done) { setTimeout(function () { render(); if (done) done(); H.toast('Up to date'); }, 500); }
@@ -1558,13 +1724,12 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     var t = e.target, el;
     if (!t.closest || !t.closest('#h-page')) return;
     if (t.closest('#h-refresh')) { refresh(); return; }
-    if (t.closest('#h-range')) { rangeSheet(); return; }
+    if ((el = t.closest('#h-range'))) { rangeMenu(el); return; }
+    if (t.closest('[data-range-open]')) { rangeSheet(); return; }
+    if (t.closest('[data-owed-also]')) { H.sheet({ title: 'Owed now', size: 'sm', body: '<p class="h-line" style="color:var(--ink-2);font-size:15px">' + esc(owedAlsoWords(S.M)) + '</p>' }); return; }
     if (t.closest('#h-new')) { location.href = P.newLead; return; }
     if (t.closest('#h-more')) { rearrangeSheet(); return; }
     if ((el = t.closest('[data-seg-btn]'))) { S.seg = el.getAttribute('data-seg-btn'); if (H.store) H.store.set('hsim.home.seg', S.seg); segApply(); window.scrollTo(0, 0); return; }
-    if ((el = t.closest('[data-range-key]'))) { setRange({ key: el.getAttribute('data-range-key') }); return; }
-    if (t.closest('[data-range-custom]')) { customSheet(); return; }
-    if (t.closest('[data-decks]')) { decksSheet(); return; }
     if ((el = t.closest('[data-numsheet]'))) { openNumSheet(el.getAttribute('data-numsheet')); return; }
     if (t.closest('[data-retry-poll]')) { STATE = ''; refresh(); return; }
     if (t.closest('[data-nudge-x]')) { nudgeDone(); var ht = $('#h-name') || $('#h-title'); if (ht) ht.focus({ preventScroll: true }); return; }   /* focus stays where the card was: the Next follow-up name (counsellor), else the greeting */

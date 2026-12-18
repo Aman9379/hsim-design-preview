@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -19,34 +19,59 @@
 <script src="assets/data-extra/leads.js"></script>
 <style>
   /* Leads (live: web/src/pages/Leads.tsx + Demo.tsx). One file for laptop and phone.
-     Laptop (>= 1024): title + saved-view tabs + one filter row + a calm rich table (>= 900 px wide), floating glass bulk bar.
+     Laptop (>= 1024): title with List | Board, ⋯, Export and New lead on its right · saved-view tabs (the whole row) · one filter row ·
+     a calm rich table, floating glass bulk bar. 1024-1279 is the compact table: Created folds away (default columns only), the
+     cells are tighter, and the Call · WhatsApp · Log column stays pinned in view if chosen columns ever make the table wider.
+     Tablet / Chrome "Desktop site" (768-1023): the same head and tabs, search + Filters, and the card list with its three
+     actions on every row (the table needs ~1000 px; below 1024 it would hide the actions off to the right).
      Phone (< 768): sticky search, saved-view tab strip, chip row, card list with swipe (Call · WhatsApp · Log), long-press select,
-     bottom glass bulk bar, + New lead in the app bar. Below 900 px the table is never shown (live L:335). Page-only classes: lv- (page), lt- (table), lc- (card), dm- (Demo). */
+     bottom glass bulk bar, + New lead in the app bar. Card lines WRAP (owner and status drop to a new line), nothing is cut.
+     Page-only classes: lv- (page), lt- (table), lc- (card), dm- (Demo). */
   .lv-head { margin-bottom: 20px; }
   .lv-head .b-head__sub b { font-weight: 600; color: var(--ink); }
   .lv-subline { display: block; text-wrap: balance; }
   .lv-subline + .lv-subline { margin-top: 2px; }
+  /* the heading's first line has a long form (it explains the figures) and a short one (the same figures): the short one where
+     the heading text shares its row with the tools — the phone, and the compact laptop 1024-1279 */
+  .lv-short { display: none; }
+  @media (max-width: 767.98px), (min-width: 1024px) and (max-width: 1279.98px) { .lv-short { display: inline; } .lv-long { display: none; } }
   .lv-note { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 12px 16px; border-radius: var(--r-tile); background: var(--warn-tint); color: var(--ink-2); font-size: 14px; line-height: 1.45; }
   .lv-note .ic { color: var(--warn); flex: none; margin-top: 1px; }
 
-  /* row 2: saved views + List | Board + admin ⋯ */
+  /* head tools: the view switch (List | Board) and ⋯ (Unassigned, Trash) sit with Export and New lead, so the saved-view tabs
+     get the whole of row 2 (at 1024-1279 they were cut off under List | Board) */
+  #lv-tools-head { gap: 8px; }
+  /* four tools: the heading's text may take two lines so the tools stay on its right from 1024 up */
+  @media (min-width: 1024px) { .lv-head .b-head__text { flex-basis: 300px; } }
+  #lv-tools-head .lv-gap { width: 8px; flex: none; }
+  /* row 2: saved views */
   .lv-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
   .lv-views { flex: 1 1 auto; min-width: 0; }
   .lv-views > a .chip__count { min-width: 22px; }
-  .lv-bar__end { display: flex; align-items: center; gap: 8px; flex: none; }
+  /* a strip that scrolls sideways (view tabs below 1024, applied filters on a phone) fades at the edge that has more in it,
+     so a tab or chip cut by the edge reads as "scroll for more" (JS sets is-more / is-less from the scroll position) */
+  .lv-fade.is-more { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+  /* the current tab is scrolled to 44px in (renderViews), clear of the start's fade */
+  .lv-fade.is-less { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px); mask-image: linear-gradient(90deg, transparent, #000 40px); }
+  .lv-fade.is-more.is-less { -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
 
   /* row 3: one filter row (laptop) */
   .lv-filters { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; min-width: 0; }
   .lv-search { flex: 1 1 260px; max-width: 400px; min-width: 200px; }
-  .lv-search .input { width: 100%; padding-right: 44px; }
+  .lv-search .input { width: 100%; }
+  .lv-search.has-x .input { padding-right: 44px; }   /* room for × only while there is text to clear */
   /* the page draws its own clear button (#lv-qx), so the browser's own blue × on type=search is switched off */
   .lv-search input::-webkit-search-cancel-button, .lv-search input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
   .lv-search__x { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
   .lv-search__x .ic { width: 16px; height: 16px; }
-  @media (hover: hover) { .lv-search__x:hover { background: var(--tile-hover); color: var(--ink); } }
+  @media (hover: hover) { .lv-search__x:hover { background: var(--tile-hover-solid); color: var(--ink); } }
   .lv-sel { width: auto; min-width: 0; max-width: 190px; border-radius: var(--r-pill); }
   .lv-sel.is-set { border-color: var(--ink-2); color: var(--ink); font-weight: 600; }
-  .lv-fbtn .chip__count { margin-left: 2px; }
+  .lv-fbtn .chip__count { margin-left: 6px; }
+  /* tablet / Desktop site (768-1023): the card list has no tick boxes, so selecting has its own button (phone: ⋮ → Select leads) */
+  .lv-selbtn { display: none; }
+  @media (min-width: 768px) and (max-width: 1023.98px) { .lv-selbtn:not([hidden]) { display: inline-flex; flex: none; } }
+  html.lv-selecting .lv-selbtn { background: var(--black); border-color: var(--black); color: #fff; }
   .lv-kbd { margin-left: 4px; }
 
   /* row 4: applied chips */
@@ -55,30 +80,43 @@
   .lv-chip { max-width: 100%; }
   .lv-chip__t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
   .lv-clear { min-height: 36px; }
+  /* the shared .chip__x draws a 44 px hit area with ::before (core.css); the checker cannot see pseudo boxes */
 
   /* list card */
   .lv-card { padding: 0; overflow: hidden; }
   .lv-wrap { width: 100%; overflow-x: auto; }
+  /* only when chosen columns make the table wider than its card: the actions column stays pinned at the right edge */
+  /* G9: the rows scroll under it, so it is the OPAQUE twin of the card surface (never white); on hover the row's own frost
+     (--row-hover) is laid over that same solid, so the pinned cell matches the rest of the hovered row */
+  .lv-wrap.is-scroll .lt th:last-child, .lv-wrap.is-scroll .lt td:last-child { position: sticky; right: 0; z-index: 1; background: var(--surface-static-solid); box-shadow: -10px 0 12px -10px rgba(16, 42, 94, .22); }
+  .lv-wrap.is-scroll .lt tbody tr.is-sel td:last-child { background: var(--brand-tint); }
+  @media (hover: hover) { .lv-wrap.is-scroll .lt tbody tr:hover td:last-child { background: linear-gradient(var(--row-hover), var(--row-hover)), var(--surface-static-solid); } .lv-wrap.is-scroll .lt tbody tr.is-sel:hover td:last-child { background: var(--brand-tint-2); } }
   table.lt { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; color: var(--ink-2); }
-  .lt th { text-align: left; padding: 16px 8px 12px; border-bottom: 1px solid var(--line); font: 500 13px/1.3 var(--font-text); color: var(--muted); white-space: nowrap; background: var(--card); }
+  .lt th { text-align: left; padding: 16px 8px 12px; border-bottom: 1px solid var(--line); font: 500 13px/1.3 var(--font-text); color: var(--muted); white-space: nowrap; background: transparent; }   /* part of the glass card, not a white band */
   .lt td { padding: 12px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
   .lt tbody tr:last-child td { border-bottom: 0; }
   .lt th:first-child, .lt td:first-child { padding-left: 16px; width: 28px; }
   .lt th:last-child, .lt td:last-child { padding-right: 18px; }
   /* the Lead column takes whatever the other columns leave (no sideways scroll at 1280); its text truncates inside it */
   .lt td.lt-lead { white-space: normal; width: 100%; max-width: 0; min-width: 220px; }
+  /* very wide screens: the Lead column stops at about a third and the rest of the row spreads over the other columns
+     (at 1920 it was 680 px of mostly empty space with every reading squeezed to the right) */
+  @media (min-width: 1600px) { .lt td.lt-lead { width: 34%; } }
   .lt tbody tr { cursor: pointer; transition: background var(--dur) ease; }
-  @media (hover: hover) { .lt tbody tr:hover { background: #F7F8FA; } }
+  @media (hover: hover) { .lt tbody tr:hover { background: var(--row-hover, #F7F8FA); } }
   .lt tbody tr.is-sel { background: var(--brand-tint); }
   @media (hover: hover) { .lt tbody tr.is-sel:hover { background: var(--brand-tint-2); } }
+  /* a selected row is tinted with the same colour as the avatar circle and the blue tags: those keep their shape on the card colour */
+  .lt tbody tr.is-sel .avatar, .lt tbody tr.is-sel .badge--blue, .lt tbody tr.is-sel .lt-tag--blue,
+  .lc-list .row.is-sel .badge--blue { background: var(--card); }
   .lt-check { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; }
   .lt-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand-btn); cursor: pointer; }
-  @media (hover: hover) { .lt-check:hover { background: var(--tile-hover); } }
+  @media (hover: hover) { .lt-check:hover { background: var(--tile-hover-solid); } }
   .lt-sort { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin: -4px -8px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; font: inherit; color: inherit; cursor: pointer; }
   .lt-sort .ic { width: 14px; height: 14px; opacity: .8; }
   .lt-sort.is-on { color: var(--ink); font-weight: 600; }
   .lt-sort.is-on .ic { opacity: 1; }
-  @media (hover: hover) { .lt-sort:hover { background: var(--tile-hover); color: var(--ink); } .lt-sort:hover .ic { opacity: 1; } }
+  @media (hover: hover) { .lt-sort:hover { background: var(--tile-hover-solid); color: var(--ink); } .lt-sort:hover .ic { opacity: 1; } }
   .lt-who { display: flex; align-items: center; gap: 12px; min-width: 210px; }
   .lt-who .avatar { width: 36px; height: 36px; font-size: 12.5px; }
   .lt-who__t { flex: 1 1 auto; min-width: 0; max-width: 460px; }
@@ -100,7 +138,8 @@
   .lt-muted { color: var(--muted); }
   .lt-small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
   .lt-bad { color: var(--bad); font-weight: 600; }
-  .lt-warn { color: var(--warn); font-weight: 600; }
+  .lt-warn { color: var(--warn); font-weight: 600; }   /* amber = DUE only (due today) */
+  .lt-unas, .lc-unas { color: var(--ink); font-weight: 600; }   /* Unassigned: a fact in words, not a due (G5), so neutral ink */
   .lt-ellip { display: inline-block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
   .lt-acts { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
   .lt-act { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease; }
@@ -121,63 +160,103 @@
   .lv-pager__btns { display: flex; align-items: center; gap: 8px; }
   .lv-pager__btns .pill { min-width: 40px; padding: 0 12px; }
 
-  /* card list (below 900 px) built on the shared .row-list (swipe on phone) */
+  /* card list (below 1024 px) built on the shared .row-list (swipe on phone) */
   .lc-list .row-main { text-decoration: none; color: inherit; }
   .lc-list .row-avatar { position: relative; }
   .lc-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .lc-top .row-title { flex: 0 1 auto; min-width: 0; }
   .lc-top .badge { flex: none; }
-  /* a card is three lines: name (+ score dot) · phone and owner · stage and what is due (Follow-ups' calm rhythm) */
-  .lc-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--line-2); }
-  .lc-dot--hot { background: var(--bad); } .lc-dot--warm { background: #D98A00; } .lc-dot--cold { background: var(--brand); } .lc-dot--won { background: var(--good); }
-  .lc-status { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-width: 0; font-size: 14px; line-height: 1.35; color: var(--muted); }
-  .lc-status .badge { flex: none; }
-  .lc-status__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lc-id { display: block; min-width: 0; }
+  /* phone: a card is three lines — name · phone · stage, score (as a word, never a colour alone) and what is due.
+     Tablet / Desktop site (768+): one row in zones, see the media query below */
+  /* the status line is a wrapping row of items; a " · " is drawn before every item but the first, and the item that starts a
+     new line has its dot pushed into the clipped margin (lc-flow is shifted left by the dot's room), so no line ever starts
+     or ends with a dot */
+  .lc-status { display: block; margin-top: 8px; min-width: 0; overflow: hidden; font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .lc-flow { display: flex; flex-wrap: wrap; align-items: center; row-gap: 4px; margin-left: -16px; min-width: 0; }
+  .lc-flow > * { margin-left: 16px; }   /* an item moves to the next line whole; only one longer than a full line wraps inside */
+  .lc-flow > .lc-own { min-width: 0; max-width: calc(100% - 16px); }
+  .lc-flow > .badge { margin-left: 16px; margin-right: -8px; flex: none; }   /* badges sit 8px apart, with no dot */
+  .lc-flow > .lc-dotb { position: relative; }
+  .lc-flow > .lc-dotb::before { content: '·'; position: absolute; left: -11px; color: var(--muted); font-weight: 600; }
+  .lc-flow > .badge + .lc-dotb::before { content: none; }   /* the first words after the badges take no dot */
   .lc-bad { color: var(--bad); font-weight: 600; }
   .lc-warn { color: var(--warn); font-weight: 600; }
+  .lc-blue { color: var(--brand-text); font-weight: 600; }
   .lc-line { display: block; margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lc-line--lost { font-style: italic; color: var(--ink-2); }
-  /* line 2: the full number never shrinks; the owner's name gives way (ellipsis) when the card is narrow */
-  .lc-sub { display: flex; align-items: baseline; min-width: 0; }
-  .lc-sub > .tabnum, .lc-sub > .lc-sep { flex: none; white-space: nowrap; }
-  .lc-own { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .lc-own__s { display: none; }
+  .lc-sub { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .lc-sub > .tabnum { flex: none; white-space: nowrap; }
+  .lc-course { display: block; margin-top: 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 1.35; color: var(--muted); }
+  .lc-own { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; white-space: nowrap; }
+  .lc-own .ic { flex: none; width: 14px; height: 14px; opacity: .8; }
+  .lc-own__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lc-meta { display: none; }
   /* line 3: only the most urgent item carries the warning colour; the rest is calm */
   .lc-also { color: var(--muted); font-weight: 500; }
   .lc-call { display: none; }
   .lv-hint { display: none; }
-  /* Trash on phone and tablet: Restore sits under the text, at the text's inset, never beside it */
+  /* Trash on phone: Restore sits under the text, at the text's inset; from 600 px it sits at the row's right edge */
   .lc-trash .row { flex-wrap: wrap; }
   .lc-trash .row-main { flex: 1 1 100%; }
   .lc-restore { flex: 1 1 100%; display: flex; padding: 0 16px 14px 68px; }
-  .lc-trash .lc-line { white-space: normal; }
+  .lc-trash .row-sub, .lc-trash .lc-line { white-space: normal; }
+  @media (min-width: 600px) {
+    .lc-trash .row { flex-wrap: nowrap; }
+    .lc-trash .row-main { flex: 1 1 auto; }
+    .lc-restore { flex: none; padding: 0 16px 0 8px; }
+  }
+
+  /* Tablet / Desktop site (768-1023): each card is ONE row in zones — who (name, phone, course) | where it stands (stage, what
+     is due, the last call) | whose and how warm (owner, score, created) — then Call · WhatsApp · Log. 768-899: two zones side
+     by side and the owner line under both; from 900 the three sit side by side */
+  @media (min-width: 768px) {
+    .lc-list:not(.lc-trash) .row-main { align-items: center; }
+    .lc-text { display: grid; grid-template-columns: minmax(124px, 1fr) minmax(0, 1.15fr); grid-template-areas: 'id status' 'meta meta'; column-gap: 20px; row-gap: 8px; align-items: center; }
+    .lc-sub, .lc-text .row-sub { overflow: visible; }
+    /* Visit Booked has four actions: Call · WhatsApp · Log over Mark visit done, so the zones keep their room */
+    .lc-list .row-acts { flex-wrap: wrap; justify-content: flex-end; max-width: 156px; padding-top: 8px; padding-bottom: 8px; }
+    .lc-text > .lc-id { grid-area: id; }
+    .lc-text > .lc-status { grid-area: status; margin-top: 0; }
+    .lc-text > .lc-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+    .lc-meta > * { min-width: 0; max-width: 100%; }
+    .lc-meta .lc-own { color: var(--ink-2); }
+    .lc-meta__l { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .lc-meta__l .badge { flex: none; }
+    .lc-when { white-space: nowrap; }
+    .lc-text .row-sub { margin-top: 3px; }
+  }
+  @media (min-width: 900px) {
+    .lc-text { grid-template-columns: minmax(124px, 1fr) minmax(0, 1.2fr) minmax(0, .85fr); grid-template-areas: 'id status meta'; }
+    .lc-text > .lc-meta { flex-direction: column; align-items: flex-start; gap: 4px; }
+  }
   .lc-tick { display: none; position: absolute; inset: 0; border-radius: 50%; background: var(--brand-btn); color: #fff; place-items: center; }
   .lc-tick .ic { width: 20px; height: 20px; stroke-width: 2.6; }
-  .lc-list .row.is-sel { background: var(--brand-tint); }
+  .lc-list .row.is-sel { background: var(--brand-tint); transition: none; }   /* the row and its main area tint together, at once */
   .lc-list .row.is-sel .row-main { background: var(--brand-tint); }
   .lc-list .row.is-sel .lc-tick { display: grid; }
   html.lv-selecting .lc-list .row-avatar { box-shadow: inset 0 0 0 2px var(--line-2); background: var(--card); color: transparent; }
   html.lv-selecting .lc-list .row.is-sel .row-avatar { box-shadow: none; }
-  .row-act--visit { width: auto !important; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; gap: 6px; }
+  .row-act--visit { width: auto !important; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 600; gap: 6px; grid-auto-flow: column; white-space: nowrap; }   /* icon beside the words, one line */
   .row-swact--wa { background: var(--good) !important; }
   .row-swact--log { background: var(--ink) !important; }
   .row-swact--visit { background: var(--warn) !important; }
   .lc-more { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; border-top: 1px solid var(--line); }
   .lc-more__t { font-size: 14px; color: var(--muted); }
   .lc-selbar { display: none; }
-  html.lv-selecting .lc-selbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  html.lv-selecting .lc-selbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  .lc-selbar .lv-pager__t { flex: 1 1 auto; min-width: 0; }
+  .lc-selbar .btn { flex: none; }
 
   /* bulk bar: floating glass bar (bottom centre on laptop, above the tab bar on phone) */
   .lv-bulk {
     position: fixed; z-index: calc(var(--z-sheet) - 2); bottom: 24px; left: calc(50% + (var(--b-left) - var(--b-right)) / 2); transform: translateX(-50%);
     display: flex; align-items: center; gap: 8px; max-width: calc(100vw - var(--b-left) - var(--b-right)); padding: 8px 8px 8px 20px; border-radius: 999px;
-    background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
-    border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow), 0 0 0 1px var(--glass-hairline), 0 12px 32px rgba(15, 23, 42, .12);
-    --muted: var(--glass-muted); --brand-text: var(--glass-brand-text);
-  }
+    border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow), 0 0 0 1px var(--glass-hairline), 0 12px 32px rgba(16, 42, 94, .12);
+  }   /* fill + blur: .glass-bar (solid with no blur under a sheet or the palette) */
   .lv-bulk[hidden] { display: none; }
   html.lv-bulk-on { --toast-offset: 76px; }
-  html.sheet-lock .lv-bulk { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-bg-solid); }
+  html.lv-bulk-on .b-main { padding-bottom: 112px; }   /* the floating bar never covers the last row or the pager */
   .lv-bulk__n { font: 600 15px/1.2 var(--font-text); color: var(--ink); white-space: nowrap; margin-right: 6px; }
   .lv-bulk__btns { display: flex; align-items: center; gap: 8px; }
   .lv-bulk .btn .ic { width: 16px; height: 16px; }
@@ -191,7 +270,7 @@
   .lv-alert--bad .ic { color: var(--bad); }
   .lv-alert__t { font-weight: 600; color: var(--ink); }
   .lv-alert__x { margin-left: auto; flex: none; }
-  .lv-alert a { color: var(--brand-text); font-weight: 600; }
+  .lv-alert__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
   /* empty state inside the card */
   .lv-empty { padding: 48px 24px; }
@@ -234,7 +313,6 @@
   .lg-foot { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; width: 100%; }
   .lg-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
   .lg-stack .sheet-btn { width: 100%; }
-  .sheet-foot .lg-foot .sheet-btn:disabled { cursor: not-allowed; background: #EEF0F3; border-color: #EEF0F3; color: var(--muted); }
   .lg-names { margin: 10px 0 0; padding: 12px 14px; border-radius: var(--r-tile); background: var(--tile); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
   .lg-names b { color: var(--ink); }
   .lg-stage { display: flex; flex-direction: column; gap: 4px; }
@@ -248,6 +326,14 @@
   .dm-tiles { margin-bottom: 10px; }
   .dm-link { display: inline-flex; margin: 0 0 18px; }
   .dm-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  /* tablet and compact laptop: two columns, not one long stack — Running now and Recently completed on the left, the longer
+     Upcoming list on the right; three columns from 1280 */
+  @media (min-width: 768px) and (max-width: 1279.98px) {
+    .dm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; grid-template-areas: 'run up' 'done up'; }
+    .dm-grid > [data-dm-pane='running'] { grid-area: run; }
+    .dm-grid > [data-dm-pane='upcoming'] { grid-area: up; }
+    .dm-grid > [data-dm-pane='done'] { grid-area: done; }
+  }
   @media (min-width: 1280px) { .dm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   .dm-card { padding: 0; overflow: hidden; }
   .dm-card .card__head { padding: 20px 20px 4px; margin: 0; }
@@ -266,6 +352,19 @@
   .dm-seg { display: none; }
 
   @media (max-width: 1100px) { .lv-filters .lv-sel--opt { display: none; } }
+  /* the compact table (1024-1279): tighter cells, a narrower Lead column, smaller action buttons (still 8px apart) */
+  @media (max-width: 1279.98px) {
+    .lt th, .lt td { padding-left: 6px; padding-right: 6px; }
+    .lt th:first-child, .lt td:first-child { padding-left: 14px; }
+    .lt th:last-child, .lt td:last-child { padding-right: 14px; }
+    .lt td.lt-lead { min-width: 160px; }
+    .lt-who { min-width: 150px; }
+    .lt-small { white-space: normal; }   /* small second lines (Shared with…, the lost reason) wrap rather than widen or cut */
+    .lt-tags { flex-wrap: nowrap; }      /* one tag and a "+N" (renderTable), on one line */
+    .lt-act { width: 30px; height: 30px; }
+    .lt-visit { width: 30px; min-height: 30px; height: 30px; padding: 0; border-radius: 50%; justify-content: center; }
+    .lt-visit > span { display: none; }
+  }
   @media (max-width: 1023.98px) {
     .lv-filters .lv-sel { display: none; }
     .lv-search { max-width: none; }
@@ -275,16 +374,24 @@
   @media (max-width: 767.98px) {
     .lv-head { margin-bottom: 12px; }
     .lv-head .b-head__tools { display: none; }
-    .lv-tools { position: sticky; top: var(--shell-top); z-index: 5; margin: 0 -16px 10px; padding: 8px 16px; background: var(--canvas); }
+    .lv-tools { position: sticky; top: var(--shell-top); z-index: 5; margin: 0 -16px 10px; padding: 8px 16px;
+      box-shadow: inset 0 -1px 0 var(--glass-hairline); }   /* .glass-bar.glass-bar--rest: transparent at rest, chrome glass once stuck */
     .lv-filters { margin: 0; gap: 8px; }
     .lv-search { flex: 1 1 auto; min-width: 0; max-width: none; }
     .lv-fbtn, .lv-morebtn { flex: none; min-height: 48px; }
-    .lv-fbtn { padding: 0 14px; min-width: 48px; }
+    /* Filters is the icon alone (+ the count when some are set), so its width barely moves and the search keeps its room */
+    .lv-fbtn { padding: 0 10px; min-width: 48px; gap: 4px; justify-content: center; }
+    .lv-fbtn .chip__count { margin-left: 0; }
+    .lv-search__x { width: 44px; height: 44px; right: 2px; }
+    .lv-clear, .lv-alert__acts .btn { min-height: 44px; }
     .lv-fbtn #lv-fbtn-l .lv-fbtn__w { display: none; }
     .lv-bar { margin: 0 -16px 12px; }
     .lv-bar .lv-views { margin: -2px 0; padding: 2px 16px; scroll-padding: 0 16px; }
-    .lv-bar__end { display: none; }
-    .lv-chips { margin-bottom: 12px; }
+    /* applied filters: ONE sideways strip (the list stays in view), Clear all first */
+    .lv-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; margin: 0 -16px 12px; padding: 2px 16px; scroll-padding: 0 16px; }
+    .lv-chips::-webkit-scrollbar { display: none; }
+    .lv-chips > * { flex: none; }
+    .lv-chips > .lv-clear { order: -1; }
     .lv-chip__t { max-width: 210px; }
     .lv-kbd { display: none; }
     .lc-list .row-main { align-items: start; padding-top: 14px; padding-bottom: 14px; }
@@ -297,27 +404,45 @@
     .lc-call { display: grid; place-items: center; position: absolute; top: 12px; right: 52px; z-index: 2; width: 44px; height: 44px; border-radius: 50%;
       background: var(--brand-tint); color: var(--brand-text); text-decoration: none; transition: background var(--dur) ease, color var(--dur) ease; }
     .lc-call .ic { width: 20px; height: 20px; }
+    @media (hover: hover) { .lc-call:hover { background: var(--brand-tint-2); } }   /* a narrow window with a mouse */
     .lc-call:active { background: var(--brand-btn); color: #fff; }
     .lc-call:focus-visible { outline: none; box-shadow: var(--ring); }
     .row.is-open .lc-call, html.lv-selecting .lc-call { visibility: hidden; }
-    .lv-hint { display: flex; align-items: center; gap: 8px; margin: 0 4px 10px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+    .lv-hint { display: flex; align-items: center; gap: 8px; margin: -6px -10px 4px 4px; font-size: 14px; line-height: 1.4; color: var(--muted); }
     .lv-hint .ic { width: 16px; height: 16px; flex: none; }
+    .lv-hint > span { flex: 1 1 auto; min-width: 0; }
     .lv-hint[hidden] { display: none; }
+    .lv-hint__x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+    .lv-hint__x:active { background: var(--tile-hover-solid); }
+    .lv-hint__x:focus-visible { outline: none; box-shadow: var(--ring); }
     .lc-trash .row-main { padding-right: 16px; }
     .lc-restore .btn { min-height: 44px; }
     .lf-row .btn--ghost { margin-right: -15px; }
-    /* the narrowest phones: the owner's first name (every user's first name is different) and a little more room for it */
+    /* the narrowest phones: a smaller avatar gives the text a little more room */
     @media (max-width: 379.98px) {
-      .lc-own__f { display: none; } .lc-own__s { display: inline; }
       .lc-list .row-main { gap: 10px; }
       .lc-list .row-main > .row-avatar { width: 36px; height: 36px; font-size: 12.5px; }
+    }
+    /* below 320 (the 300 check): every digit of the number shows. Call sits 4 px nearer ⋯ (still a 40 px target) and the
+       number line is 13 px, so it clears Call without an ellipsis; nothing else moves */
+    @media (max-width: 319.98px) {
+      .lc-list .row.is-swipe .lc-top, .lc-list .row.is-swipe .row-sub { padding-right: 76px; }
+      .lc-call { width: 40px; height: 40px; right: 48px; top: 14px; }
+      .lc-list .row-sub { font-size: 13px; }
     }
     .lv-bulk { left: 12px; right: 12px; transform: none; max-width: none; bottom: calc(var(--shell-bottom) + 22px); border-radius: 20px; padding: 10px 12px; flex-direction: column; align-items: stretch; gap: 8px; }
     .lv-bulk__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .lv-bulk__n { margin: 0 0 0 4px; }
-    .lv-bulk__btns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-    .lv-bulk__btns .btn { flex-direction: column; gap: 2px; min-height: 52px; padding: 4px 2px; font-size: 13px; border-radius: 14px; }
+    /* each action is as wide as its words (never squeezed into an equal quarter) and they share out the spare room; when four
+       do not fit on one line they go two and two */
+    .lv-bulk__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .lv-bulk__btns .btn { flex: 1 1 auto; flex-direction: column; gap: 2px; min-height: 52px; min-width: 56px; padding: 4px 10px; font-size: 13px; border-radius: 14px; }
     .lv-bulk__btns .btn .lv-bulk__l { white-space: nowrap; }
+    @media (max-width: 339.98px) {
+      .lv-bulk__btns .btn { flex-basis: calc(50% - 4px); }
+      html.lv-bulk-on { --toast-offset: 206px; }
+      html.lv-bulk-on .b-main { padding-bottom: calc(var(--shell-bottom) + 214px); }   /* the two-line bar never covers the last card */
+    }
     html.lv-bulk-on { --toast-offset: 146px; }
     html.lv-bulk-on .b-main { padding-bottom: calc(var(--shell-bottom) + 150px); }
     .lf-grid { grid-template-columns: minmax(0, 1fr); }
@@ -349,6 +474,12 @@
       <p class="b-head__sub" id="lv-sub"></p>
     </div>
     <div class="b-head__tools" id="lv-tools-head">
+      <div class="seg seg--sm" role="group" aria-label="Layout" id="lv-layout">
+        <a href="leads.html" aria-current="page" id="lv-list-link"><i data-i="list"></i>List</a>
+        <a href="leads-board.html" id="lv-board-link"><i data-i="kanban"></i>Board</a>
+      </div>
+      <button class="btn btn--icon" type="button" id="lv-admin" aria-label="Unassigned leads and Trash" data-tip="Unassigned · Trash" hidden><i data-i="dots"></i></button>
+      <span class="lv-gap" aria-hidden="true"></span>
       <button class="btn" type="button" id="lv-export" data-online-only><i data-i="download"></i>Export CSV</button>
       <a class="btn btn--primary" href="lead-new.html" id="lv-new"><i data-i="plus"></i>New lead</a>
     </div>
@@ -357,17 +488,10 @@
   <div id="lv-notes"></div>
 
   <div class="lv-bar">
-    <nav class="tabs lv-views" id="lv-views" aria-label="Saved views"></nav>
-    <div class="lv-bar__end">
-      <div class="seg seg--sm" role="group" aria-label="Layout" id="lv-layout">
-        <a href="leads.html" aria-current="page" id="lv-list-link"><i data-i="list"></i>List</a>
-        <a href="leads-board.html" id="lv-board-link"><i data-i="kanban"></i>Board</a>
-      </div>
-      <button class="btn btn--icon" type="button" id="lv-admin" aria-label="Unassigned leads and Trash" data-tip="Unassigned · Trash" hidden><i data-i="dots"></i></button>
-    </div>
+    <nav class="tabs lv-views lv-fade" id="lv-views" aria-label="Saved views"></nav>
   </div>
 
-  <div class="lv-tools">
+  <div class="lv-tools glass-bar glass-bar--rest">
     <div class="lv-filters" id="lv-filters">
       <label class="search lv-search">
         <i data-i="search"></i>
@@ -377,11 +501,12 @@
       </label>
       <span id="lv-selects" class="lv-filters" style="margin:0"></span>
       <button class="btn lv-fbtn" type="button" id="lv-fbtn"><i data-i="filter"></i><span id="lv-fbtn-l">Filters</span></button>
+      <button class="btn lv-selbtn" type="button" id="lv-selbtn" aria-pressed="false"><i data-i="check"></i><span>Select</span></button>
       <button class="btn btn--icon lv-morebtn only-phone" type="button" id="lv-more" aria-label="More: Board, Export CSV, select"><i data-i="dots-v"></i></button>
     </div>
   </div>
 
-  <div class="chips lv-chips" id="lv-chips" aria-label="Applied filters"></div>
+  <div class="chips lv-chips lv-fade" id="lv-chips" aria-label="Applied filters"></div>
   <p class="lv-hint" id="lv-hint" hidden></p>
 
   <section class="card lv-card" id="lv-host" data-state-host data-skeleton="list" aria-label="Leads list">
@@ -389,7 +514,7 @@
   </section>
 </main>
 
-<div class="lv-bulk" id="lv-bulk" role="toolbar" aria-label="Bulk actions" hidden></div>
+<div class="lv-bulk glass-bar" id="lv-bulk" role="toolbar" aria-label="Bulk actions" hidden></div>
 
 <script>
 (function () {
@@ -457,7 +582,7 @@
     { k: 'adset', label: 'Ad set', all: 'All ad sets', opts: function () { return uniq('adset_name'); }, offered: function () { return !TRASH; } },
     { k: 'campaign', label: 'Campaign', all: 'All campaigns', opts: function () { return uniq('ad_campaign_name'); }, offered: function () { return !TRASH; } },
     { k: 'page', label: 'Page', all: 'All pages', opts: function () { return PAGE_OPTS; }, offered: function () { return !TRASH; } },
-    { k: 'sms', label: 'SMS', all: 'SMS: All', opts: function () { return SMS_OPTS; }, offered: function () { return !TRASH; }, chipLabel: 'SMS verified' }
+    { k: 'sms', label: 'SMS', all: 'Any', opts: function () { return SMS_OPTS; }, offered: function () { return !TRASH; }, panelLabel: 'SMS verified' }
   ];
   var DEF = {}; DEFS.forEach(function (d) { DEF[d.k] = d; });
   var FILTER_KEYS = DEFS.map(function (d) { return d.k; }).concat(['from', 'to']);
@@ -673,40 +798,48 @@
   function stageBadge(stage) { var t = D.stageTone(stage); return '<span class="badge' + (t ? ' badge--' + t : '') + '">' + esc(stage) + '</span>'; }
   function neverCalled(l) { return !l.last_call_status && !l.last_outcome && !l.last_call_at; }
   function callCell(l, tagOnly) {
-    if (neverCalled(l)) return '<span class="lt-tag lt-tag--warn" data-tip="Nobody has called this lead yet">Not Initiated</span>';
+    if (neverCalled(l)) return '<span class="lt-tag lt-tag--blue" data-tip="Nobody has called this lead yet">Not Initiated</span>';   /* blue = a new lead (as the Follow-ups lane) */
     var s = l.last_call_status;
     if (!s) return tagOnly ? '' : '<span class="lt-muted">—</span>';
-    var tone = s === 'Connected' ? 'good' : s === 'Wrong Number' ? 'bad' : 'warn';
-    var out = '<span class="badge badge--' + tone + '">' + esc(s) + '</span>';
+    var tone = s === 'Connected' ? ' badge--good' : s === 'Wrong Number' ? ' badge--bad' : '';   /* G5: Busy / Not picked / Switched off are neutral (amber = due) */
+    var out = '<span class="badge' + tone + '">' + esc(s) + '</span>';
     return out;
   }
   function triesWords(l) { if (!l.isOpen || !l.missed_calls) return ''; var r = D.retry(l); return r && r.words ? r.words : ''; }
   function scoreCell(l) {
     if (l.stage === 'Admission') return '<span class="badge badge--good">100</span>';
-    var b = l.score_band, t = b === 'hot' ? 'bad' : b === 'warm' ? 'warn' : '';
+    var b = l.score_band, t = b === 'hot' ? 'hot' : b === 'warm' ? 'warm' : '';   /* Hot = violet, Warm = neutral (G5) */
     return '<span class="badge' + (t ? ' badge--' + t : '') + '" data-tip="Score ' + l.score + ' of 99">' + (b ? b.charAt(0).toUpperCase() + b.slice(1) : '') + ' ' + l.score + '</span>';
   }
   function fuCell(l, compact) {
     if (!l.isOpen) return compact ? '' : '<span class="lt-muted">—</span>';
-    if (!l.pendingFollowup) return '<span class="lt-warn">No next step</span>';
+    if (!l.pendingFollowup) return '<span class="lt-bad">No next step</span>';   /* rose: no next step is a miss, not a due (G5) */
     var at = l.follow_up_at, rel = F.rel(at), od = day(at) < D.TODAY, today = day(at) === D.TODAY, late = at < D.NOW;
     var cls = od || late ? 'lt-bad' : today ? 'lt-warn' : '';
     if (compact) return rel;
     return '<span class="' + cls + '">' + esc(rel) + '</span><span class="lt-small" title="' + esc(F.when(at)) + '">' + esc(F.dayShort(day(at)) + ', ' + F.time(at)) + '</span>';
   }
   function tags(l) {
-    var t = '';
-    if (l.source === 'facebook' && l.sms_verified === 'verified') t += '<span class="lt-tag lt-tag--good" data-tip="This lead passed Facebook’s SMS verification on the form">' + ic('verified') + 'SMS verified</span>';
-    if (l.pageCity) t += '<span class="lt-tag" data-tip="Came from the ' + esc(l.pageCity) + ' Facebook page">' + esc(l.pageCity) + '</span>';
-    if (l.merged) t += '<span class="lt-tag lt-tag--blue" data-tip="Enquired again from another channel; Reports counts the first one">' + esc(l.merged.label) + '</span>';
-    if (l.re_enquiry_count) t += '<span class="lt-tag lt-tag--blue" data-tip="Enquired ' + (1 + l.re_enquiry_count) + ' times">×' + (1 + l.re_enquiry_count) + '</span>';
+    var t = [];
+    if (l.source === 'facebook' && l.sms_verified === 'verified') t.push('<span class="lt-tag lt-tag--good" data-tip="This lead passed Facebook’s SMS verification on the form">' + ic('verified') + 'SMS verified</span>');
+    if (l.pageCity) t.push('<span class="lt-tag" data-tip="Came from the ' + esc(l.pageCity) + ' Facebook page">' + esc(l.pageCity) + '</span>');
+    if (l.merged) t.push('<span class="lt-tag lt-tag--blue" data-tip="Enquired again from another channel; Reports counts the first one">' + esc(l.merged.label) + '</span>');
+    if (l.re_enquiry_count) t.push('<span class="lt-tag lt-tag--blue" data-tip="Enquired ' + (1 + l.re_enquiry_count) + ' times">×' + (1 + l.re_enquiry_count) + '</span>');
     return t;
+  }
+  /* the compact table (1024-1279) keeps the tags on ONE line: the first, then "+N" naming the rest */
+  function tagsHtml(l) {
+    var t = tags(l);
+    if (t.length < 2 || xlMQ.matches) return t.join('');
+    var rest = t.slice(1).map(function (h) { return h.replace(/<[^>]*>/g, ''); }).join(', ');
+    return t[0] + '<span class="lt-tag" data-tip="' + esc(rest) + '">+' + (t.length - 1) + '</span>';
   }
   function phoneText(p) { return p ? F.phone(p) : 'No phone'; }
 
   /* ================================================================ head */
   function viewTitle() {
     if (TRASH) return 'Trash';
+    if (QUICK === 'unassigned') return 'Unassigned leads';   /* its own name, so the crumb never reads "Leads / Leads" */
     if (PENDING) return PENDING_WORDS[PENDING].title;
     /* one name per list: the same as its tab here, the dock, More, ⌘K and the index (the subtitle says what it holds) */
     return VIEW === 'all' ? 'Leads' : VIEW_LABEL[VIEW];
@@ -718,16 +851,19 @@
     var n = list.length, lines = [], words = '', phoneLine = '';
     if (noData()) return pageState() === 'loading' ? '<span class="lv-subline">Loading leads…</span>' : '';
     if (TRASH) return '<b>' + (n === 1 ? '1 lead deleted' : n + ' leads deleted') + '</b>';
-    if (VIEW === 'demo') return 'Every student takes a 3-day demo class before admission. Nobody should be forgotten mid-demo.';
+    if (VIEW === 'demo') return '<span class="hide-phone">Every student takes a 3-day demo class before admission. Nobody should be forgotten mid-demo.</span>';
     var count = WAITING ? '<b>' + n + ' waiting for a visit</b>' : '<b>' + plural(n, 'lead') + '</b>';
     if (VIEW === 'admissions') words = dated() ? 'Students who ENROLLED in these dates — not the ones who enquired in them.' : 'Every student enrolled right now.';
     else if (VIEW === 'lost') words = dated() ? 'Leads MARKED LOST in these dates — not the ones who enquired in them.' : 'Every lead written off right now.';
     else if (WAITING) {
       var order = S.sort === 'booked_at' ? ' — oldest booking first' : '';   /* the order only while it is the order */
       words = (dated() ? 'In Visit Booked now, booked in these dates, and not visited yet' : 'In Visit Booked now and not visited since the booking') + order + '.';
+      /* the phone's one line: the title already says Visit Booked */
+      phoneLine = count + (S.sort === 'booked_at' ? ' · oldest booking first' : '') + (dated() ? ' · booked in these dates' : '');
     } else if (PENDING) {
       var what = PENDING_WORDS[PENDING].booked;
       words = dated() ? 'Latest booking for ' + what + ' in these dates, and it has not happened since — whatever stage they are in now.' : 'Booked for ' + what + ' that has not happened — whatever stage they are in now.';
+      phoneLine = count + ' · ' + (dated() ? 'booked in these dates, ' : '') + 'in any stage now';
     } else if (POP && POP.closed > 0) {
       /* live figureWords.populationWords: only while closed leads are hidden here, and only when some are */
       var head = dated() ? 'came in' : (S.score ? S.score : 'in all');
@@ -735,7 +871,8 @@
       /* the same figures, short enough for one phone line */
       phoneLine = '<b>' + POP.open + ' of ' + POP.leads + (S.score && !dated() ? ' ' + esc(S.score) : '') + ' leads</b>' + (dated() ? ' that came in' : '') + ' · ' + POP.closed + ' closed hidden';
     }
-    if (phoneLine) lines.push('<span class="hide-phone">' + count + ' · ' + esc(words) + '</span><span class="only-phone">' + phoneLine + '</span>');
+    var plainCount = WAITING ? n + ' waiting for a visit' : plural(n, 'lead');
+    if (phoneLine) lines.push('<span class="lv-long">' + count + ' · ' + esc(words) + '</span><span class="lv-short" title="' + esc(plainCount + ' · ' + words) + '">' + phoneLine + '</span>');
     else lines.push(count + (words ? ' · ' + esc(words) : ''));
     var later = laterNote(); if (later) lines.push(esc(later));
     if (role() === 'counsellor') {
@@ -767,11 +904,26 @@
       var on = v === cur;
       return '<a href="leads.html' + (v === 'all' ? '' : '?view=' + v) + '"' + (on ? ' aria-current="page"' : '') + '>' + esc(VIEW_LABEL[v]) + (nd ? '' : '<span class="chip__count">' + c[v] + '</span>') + '</a>';
     }).join('');
-    var t = $('#lv-views [aria-current]'), nav = $('#lv-views'); /* the current tab in view at once: a jump, not the strip's smooth scroll, and not deferred to a frame (a background tab
-       runs that frame late, and the strip would then jump back under the reader's finger) */
-    if (t && t !== nav.firstElementChild) nav.scrollTo({ left: Math.max(0, t.offsetLeft - nav.offsetLeft - 16), behavior: 'instant' });
+    showCurTab();
     $('#lv-admin').hidden = !isAdmin();
   }
+  /* the current tab in view at once: a jump, not the strip's smooth scroll, and not deferred to a frame (a background tab
+     runs that frame late, and the strip would then jump back under the reader's finger). It sits 44px in from the start, clear
+     of the fade; if its end would sit under the end fade the strip scrolls further (the last tab scrolls it to its end). */
+  function showCurTab() {
+    var t = $('#lv-views [aria-current]'), nav = $('#lv-views');
+    if (!t || t === nav.firstElementChild) return;
+    var tl = t.offsetLeft - nav.offsetLeft, tr = tl + t.offsetWidth, cw = nav.clientWidth, x = tl - 44;
+    if (tr + 44 - cw > x) x = Math.min(tr + 44 - cw, tl);
+    nav.scrollTo({ left: Math.max(0, Math.min(nav.scrollWidth - cw, x)), behavior: 'instant' });
+    nav._auto = nav.scrollLeft;
+  }
+  /* the web font widens the tabs after the first paint: line the strip up again, unless the reader has moved it */
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () {
+    var nav = $('#lv-views'); if (!nav) return;
+    if (nav._auto == null || Math.abs(nav.scrollLeft - nav._auto) < 2) showCurTab();
+    afterPaint();
+  });
 
   /* ================================================================ filter row (laptop) + chips */
   function selHtml(d, extraCls) {
@@ -801,19 +953,26 @@
     $('#lv-selects').hidden = !html || VIEW === 'demo';
     var n = hiddenSetCount();
     var lbl = WAITING ? 'More filters' : 'Filters';
-    $('#lv-fbtn-l').innerHTML = '<span class="lv-fbtn__w">' + esc(lbl) + '</span>' + (n ? ' <span class="chip__count">' + n + '</span>' : '');
+    $('#lv-fbtn-l').innerHTML = '<span class="lv-fbtn__w">' + esc(lbl) + '</span>' + (n ? '<span class="chip__count">' + n + '</span>' : '');
     $('#lv-fbtn').setAttribute('aria-label', lbl + (n ? ', ' + n + ' set' : ''));
   }
+  /* is this filter on screen as its own select in the laptop filter row? (from 1024; the 4th and later only above 1100,
+     the .lv-sel--opt rule) — then it is neither a chip nor counted on Filters, so nothing is said twice */
+  var optMQ = window.matchMedia('(max-width: 1100px)');
+  function inlineShown(d) {
+    if (!wideMQ.matches || VIEW === 'demo') return false;
+    var i = rowDefs().indexOf(d);
+    return i >= 0 && (i < 3 || !optMQ.matches);
+  }
   function hiddenSetCount() {
-    var phone = !window.matchMedia('(min-width: 1024px)').matches;
     var n = 0;
-    DEFS.forEach(function (d) { if (!d.offered() || !S[d.k]) return; if (phone || !(d.row && !d.more)) n++; });
-    if ((S.from || S.to) && (phone || !WAITING)) n++;
+    DEFS.forEach(function (d) { if (d.offered() && S[d.k] && !inlineShown(d)) n++; });
+    if ((S.from || S.to) && !(wideMQ.matches && WAITING)) n++;
     return n;
   }
   function chipHtml(key, label, value, tip) {
     return '<span class="chip chip--applied lv-chip" data-tip="' + esc(tip || 'Remove filter ' + label + ': ' + value) + '"><span class="lv-chip__t">' + esc(label) + ': ' + esc(value) + '</span>' +
-      '<button class="chip__x" type="button" data-unset="' + esc(key) + '" aria-label="Remove filter ' + esc(label) + '">' + ic('close', 'ic--sm') + '</button></span>';
+      '<button class="chip__x" type="button" data-unset="' + esc(key) + '" aria-label="Remove filter ' + esc(label) + '" data-lc-ok="hit area 44px via the shared .chip__x::before">' + ic('close', 'ic--sm') + '</button></span>';
   }
   function renderChips() {
     var out = [], narrowing = 0;
@@ -824,9 +983,11 @@
     DEFS.forEach(function (d) {
       if (!S[d.k] || !d.offered()) return;
       var o = d.opts().filter(function (x) { return x[0] === S[d.k]; })[0];
-      out.push(chipHtml(d.k, d.chipLabel || d.label, o ? o[1] : S[d.k])); narrowing++;
+      narrowing++;
+      if (!inlineShown(d)) out.push(chipHtml(d.k, d.label, o ? o[1] : S[d.k]));
     });
-    if (S.from || S.to) { out.push(chipHtml('dates', axisLabel(), S.from && S.to ? F.range({ from: S.from, to: S.to }) : S.from ? 'from ' + F.dayShort(S.from) : 'until ' + F.dayShort(S.to))); narrowing++; }
+    if ((S.from || S.to) && wideMQ.matches && WAITING) narrowing++;   /* the laptop's Booked select already shows the dates */
+    else if (S.from || S.to) { out.push(chipHtml('dates', axisLabel(), S.from && S.to ? F.range({ from: S.from, to: S.to }) : S.from ? 'from ' + F.dayShort(S.from) : 'until ' + F.dayShort(S.to))); narrowing++; }
     if (closedShown() && S.closed === 'all' && !PENDING && (VIEW === 'all' || VIEW === 'online-batch') && S.stage !== 'Lost' && S.stage !== 'Admission') {
       out.push(chipHtml('closed', 'Closed leads', 'shown too', 'Admission and Lost leads are in this list too. × shows only the leads still being worked.'));
     }
@@ -851,23 +1012,30 @@
   var CUSTOM = ['stage', 'call', 'score', 'fu', 'owner', 'created', 'code', 'platform', 'form', 'ad', 'adset', 'campaign'];
   var DEFAULT_COLS = ['stage', 'call', 'score', 'fu', 'owner', 'created'];
   function chosenCols() { var c = readJSON('hsim.leads.view'); return c && Array.isArray(c.cols) && c.cols.length ? c.cols.filter(function (k) { return CUSTOM.indexOf(k) >= 0; }) : DEFAULT_COLS; }
+  function ownCols() { var c = readJSON('hsim.leads.view'); return !!(c && Array.isArray(c.cols) && c.cols.length); }
   function cols() {
     if (WAITING) return ['booked', 'waiting', 'call', 'score', 'owner'];
     var chosen = chosenCols(), c = CUSTOM.filter(function (k) { return chosen.indexOf(k) >= 0; });
+    /* the compact table (1024-1279) folds Created away while the columns are the default ones (the list is newest first
+       anyway); a column set somebody chose is drawn as chosen, with the actions pinned in view */
+    if (!xlMQ.matches && !ownCols()) c = c.filter(function (k) { return k !== 'created'; });
     if (CLOSED_VIEW) c = c.filter(function (k) { return k !== 'fu' && k !== 'stage'; });
     if (PENDING) c = c.filter(function (k) { return k !== 'fu' && k !== 'created'; });
     if (VIEW === 'lost' || PENDING) { var i = c.indexOf('owner'); c.splice(i < 0 ? c.length : i, 0, 'lost'); }
     if (PENDING) c.unshift('booked');
+    /* the compact table: on the Booked, not done lists the lost reason goes under the Lost badge instead of a column of its own */
+    if (PENDING && !xlMQ.matches && c.indexOf('stage') >= 0) c = c.filter(function (k) { return k !== 'lost'; });
     return c;
   }
   function cell(k, l) {
     switch (k) {
-      case 'stage': return stageBadge(l.stage) + (l.isOpen ? '<span class="lt-small">' + plural(l.days_in_stage || 0, 'day') + ' in stage</span>' : '');
+      case 'stage': return stageBadge(l.stage) + (l.isOpen ? '<span class="lt-small">' + plural(l.days_in_stage || 0, 'day') + ' in stage</span>'
+        : PENDING && l.stage === 'Lost' && l.lost_reason && cols().indexOf('lost') < 0 ? '<span class="lt-small" title="' + esc(l.lost_reason) + '">' + esc(l.lost_reason) + '</span>' : '');
       case 'call': var t = triesWords(l); return callCell(l) + (t && l.last_call_status !== 'Connected' ? '<span class="lt-small">' + esc(t) + '</span>' : '');
       case 'score': return scoreCell(l);
       case 'fu': return fuCell(l);
       case 'lost': return l.lost_reason ? '<span class="lt-ellip" title="' + esc(l.lost_reason) + '">' + esc(l.lost_reason) + '</span>' : '<span class="lt-muted">—</span>';
-      case 'owner': return l.owner ? esc(l.owner) + (l.sharedWith && l.sharedWith.length ? '<span class="lt-small" title="Shared with ' + esc(l.sharedWith.join(', ')) + '">Shared with ' + esc(l.sharedWith.join(', ')) + '</span>' : '') : '<span class="lt-warn">Unassigned</span>';
+      case 'owner': return l.owner ? esc(l.owner) + (l.sharedWith && l.sharedWith.length ? '<span class="lt-small" title="Shared with ' + esc(l.sharedWith.join(', ')) + '">Shared with ' + esc(l.sharedWith.join(', ')) + '</span>' : '') : '<span class="lt-unas">Unassigned</span>';
       case 'code': return '<span class="tabnum">' + esc(l.code) + '</span>';
       case 'platform': return esc(l.platform || '—');
       case 'form': return l.form_name ? '<span class="lt-ellip" title="' + esc(l.form_name) + '">' + esc(l.form_name) + '</span>' : '<span class="lt-muted">—</span>';
@@ -875,7 +1043,7 @@
       case 'adset': return l.adset_name ? esc(l.adset_name) : '<span class="lt-muted">—</span>';
       case 'campaign': return l.ad_campaign_name ? '<span class="lt-ellip" title="' + esc(l.ad_campaign_name) + '">' + esc(l.ad_campaign_name) + '</span>' : '<span class="lt-muted">—</span>';
       case 'created': return esc(F.ago(l.created_at)) + '<span class="lt-small" title="' + esc(F.when(l.created_at)) + '">' + esc(F.dayShort(day(l.created_at)) + ', ' + F.time(l.created_at)) + '</span>';
-      case 'booked': var b = bookedAt(l), bb = bookedBy(l); return (b ? esc(F.when(b)) : '<span class="lt-muted">Not recorded</span>') + (bb ? '<span class="lt-small">by ' + esc(bb) + '</span>' : '');
+      case 'booked': var b = bookedAt(l), bb = bookedBy(l); return (b ? (xlMQ.matches ? esc(F.when(b)) : '<span title="' + esc(F.when(b)) + '">' + esc(F.dayShort(day(b)) + ', ' + F.time(b)) + '</span>') : '<span class="lt-muted">Not recorded</span>') + (bb ? '<span class="lt-small">by ' + esc(bb) + '</span>' : '');
       case 'bookedBy': return bookedBy(l) ? esc(bookedBy(l)) : '<span class="lt-muted">—</span>';
       case 'waiting': var w = l.days_waiting || 0; return '<span class="tabnum' + (w >= 7 ? ' lt-bad' : '') + '" data-tip="' + plural(w, 'day') + ' since the latest booking">' + w + 'd</span>';
     }
@@ -886,27 +1054,32 @@
     if (l.phone) a += '<a class="' + (forCards ? 'row-act' : 'lt-act lt-act--call') + '" data-act="call" href="' + F.tel(l.phone) + '" aria-label="Call ' + n + '" data-tip="Call">' + ic('phone') + '</a>';
     if (l.phone) a += '<button class="' + (forCards ? 'row-act' : 'lt-act lt-act--wa') + '" type="button" data-act="wa" data-label="WhatsApp" data-side="end" aria-label="WhatsApp ' + n + '" data-tip="WhatsApp">' + ic('whatsapp') + '</button>';
     a += '<button class="' + (forCards ? 'row-act' : 'lt-act') + '" type="button" data-act="log" data-label="Log" data-side="end" aria-label="Log a call for ' + n + '" data-tip="Log call">' + ic('note') + '</button>';
-    if (WAITING) a += '<button class="' + (forCards ? 'row-act row-act--visit' : 'btn btn--sm btn--soft') + '" type="button" data-act="visit" data-label="Visit done" data-side="end" aria-label="Mark visit done for ' + n + '">' + ic('check') + '<span>Mark visit done</span></button>';
+    if (WAITING) a += '<button class="' + (forCards ? 'row-act row-act--visit' : 'btn btn--sm btn--soft lt-visit') + '" type="button" data-act="visit" data-label="Visit done" data-side="end" aria-label="Mark visit done for ' + n + '"' + (forCards ? '' : ' data-tip="Mark visit done"') + '>' + ic('check') + '<span>Mark visit done</span></button>';
     return a;
   }
 
   /* ================================================================ list rendering */
-  var wideMQ = window.matchMedia('(min-width: 900px)');
+  /* the table from 1024 (below it the Call · WhatsApp · Log column would sit off to the right); the full table from 1280 */
+  var wideMQ = window.matchMedia('(min-width: 1024px)');
+  var xlMQ = window.matchMedia('(min-width: 1280px)');
   var LIST = [];
-  function render() {
+  /* every paint ends with the strips' fades and the search placeholder measured against the drawn row */
+  function render() { paintPage(); afterPaint(); }
+  function paintPage() {
     resolveAccount();
     $('#lv-hint').hidden = true;
     document.title = viewTitle() + ' · HSIM';
     $('#lv-title').textContent = viewTitle();
     renderViews(); renderSelects(); renderChips(); renderNotes();
-    $('#lv-q').value = S.q; $('#lv-qx').hidden = !S.q;
-    $('#lv-q').placeholder = H.isPhone() ? 'Search leads' : 'Search name, phone or email — press /';
+    $('#lv-q').value = S.q; setQx(!!S.q);
     var showSearch = VIEW !== 'demo';
     $('.lv-tools').hidden = !showSearch;
     $('#lv-export').hidden = TRASH || VIEW === 'demo';
     $('#lv-new').hidden = TRASH;
     $('#lv-layout').hidden = TRASH || VIEW === 'demo';
     $('#lv-fbtn').hidden = TRASH;
+    $('#lv-selbtn').hidden = false;   /* Trash too: restore many at once */
+    $('#lv-selbtn').setAttribute('aria-pressed', String(document.documentElement.classList.contains('lv-selecting')));
     if (VIEW === 'demo') { renderDemo(); setSub([]); return; }
     if (TRASH) { LIST = trashRows(); setSub(LIST); renderTrash(); syncBulk(); return; }
     LIST = rows();
@@ -916,7 +1089,25 @@
     if (wideMQ.matches) renderTable(); else renderCards();
     syncBulk();
   }
-  function setSub(list) { var el = $('#lv-sub'), h = subLine(list); el.innerHTML = h; el.hidden = !h; }
+  function afterPaint() { $$('.lv-fade').forEach(fadeEdges); fitPlaceholder(); }
+  function fadeEdges(el) {
+    var more = el.scrollWidth > el.clientWidth + 1, left = el.scrollLeft;
+    el.classList.toggle('is-more', more && left + el.clientWidth < el.scrollWidth - 2);
+    el.classList.toggle('is-less', more && left > 2);
+  }
+  /* the search's placeholder: the longest wording that fits its box (a phone with filters set, or a 320 screen, gets "Search") */
+  var phCtx = null;
+  function fitPlaceholder() {
+    var i = $('#lv-q'); if (!i) return;
+    var words = H.isPhone() ? ['Search leads', 'Search'] : wideMQ.matches && !xlMQ.matches ? ['Search name, phone, email', 'Search leads'] : ['Search name, phone or email — press /', 'Search name, phone, email', 'Search leads'];
+    i.placeholder = words[0];
+    var r = i.getBoundingClientRect(); if (!r.width) return;
+    var cs = getComputedStyle(i), room = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth) - 2;
+    phCtx = phCtx || document.createElement('canvas').getContext('2d');
+    phCtx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    for (var k = 0; k < words.length; k++) { i.placeholder = words[k]; if (phCtx.measureText(words[k]).width <= room) break; }
+  }
+  function setSub(list) { var el = $('#lv-sub'), h = subLine(list); el.innerHTML = h; el.hidden = !h; el.classList.toggle('hide-phone', VIEW === 'demo'); }
   function anyFilter() { return !!(S.q || S.account || S.later || QUICK === 'unassigned' || FILTER_KEYS.some(function (k) { return S[k]; })); }
   function emptyHtml() {
     var t, s, act = '';
@@ -950,7 +1141,7 @@
     h += list.map(function (l) {
       var sub = '<span class="tabnum">' + esc(phoneText(l.phone)) + '</span> · ' + esc(l.courseShort || l.course || '');
       var nudge = l.isOpen && D.retry(l) && D.retry(l).nudge && l.last_call_status !== 'Connected' ? '<span class="lt-nudge" title="' + esc(D.retry(l).nudge) + '">' + esc(D.retry(l).nudge) + '</span>' : '';
-      var tg = tags(l);
+      var tg = tagsHtml(l);
       return '<tr data-id="' + l.id + '"' + (selected[l.id] ? ' class="is-sel"' : '') + '>' +
         '<td><label class="lt-check"><input type="checkbox" data-sel="' + l.id + '"' + (selected[l.id] ? ' checked' : '') + ' aria-label="Select ' + esc(l.name) + '"></label></td>' +
         '<td class="lt-lead"><div class="lt-who"><span class="avatar" aria-hidden="true">' + esc(l.initials) + '</span><div class="lt-who__t"><div class="lt-line"><a class="lt-name" href="lead.html?id=' + l.id + '" title="' + esc(l.name) + '">' + esc(l.name) + '</a>' + (tg ? '<span class="lt-tags">' + tg + '</span>' : '') + '</div><div class="lt-sub" title="' + esc(phoneText(l.phone) + ' · ' + (l.course || '')) + '">' + sub + '</div>' + nudge + '</div></div></td>' +
@@ -960,7 +1151,10 @@
     h += '</tbody></table></div>' + pagerHtml();
     $('#lv-body').innerHTML = h;
     H.hydrate($('#lv-body'));
+    markScroll();
   }
+  /* the table is wider than its card only when chosen columns make it so: then the actions column is pinned (CSS .is-scroll) */
+  function markScroll() { var w = $('#lv-body .lv-wrap'); if (w) w.classList.toggle('is-scroll', w.scrollWidth > w.clientWidth + 1); }
   function pagerHtml() {
     var n = LIST.length, max = Math.ceil(n / 50); if (n <= 50) return '<div class="lv-pager"><span class="lv-pager__t">Showing 1–' + n + ' of ' + n + '</span></div>';
     var from = (S.pg - 1) * 50 + 1, to = Math.min(n, S.pg * 50), btns = '';
@@ -969,47 +1163,81 @@
     btns += '<button class="pill pill--sm" type="button" data-pg="' + (S.pg + 1) + '"' + (S.pg >= max ? ' disabled' : '') + ' aria-label="Next page">' + ic('chevron-right') + '</button>';
     return '<div class="lv-pager"><span class="lv-pager__t">Showing ' + from + '–' + to + ' of ' + n + '</span><div class="lv-pager__btns">' + btns + '</div></div>';
   }
-  /* phone/tablet card: three lines — name + score dot · phone and owner · stage + the one thing that matters now */
-  function scoreWords(l) { return l.stage === 'Admission' ? 'Score 100' : (l.score_band ? l.score_band.charAt(0).toUpperCase() + l.score_band.slice(1) + ' ' : 'Score ') + l.score; }
-  /* line 3 after the stage: what matters now, most urgent first; only that first item carries a warning colour */
-  function cardStatus(l) {
+  /* phone/tablet card. Phone: three lines — name · phone · stage, score and what matters now (+ owner). Tablet / Desktop site:
+     one row in zones — name, phone · course | stage, what is due, last call | owner, score, created (or who booked) */
+  function scoreWords(l) { return (l.score_band ? l.score_band.charAt(0).toUpperCase() + l.score_band.slice(1) + ' ' : 'Score ') + l.score; }
+  /* the score as WORDS (Hot 84), never a colour alone; an admitted lead's score is 100 by rule, so its Admission stage says it */
+  function scoreChip(l) {
+    if (l.stage === 'Admission') return '';
+    var b = l.score_band, t = b === 'hot' ? 'hot' : b === 'warm' ? 'warm' : '';   /* Hot = violet, Warm = neutral outline (G5), as the table */
+    return '<span class="badge lc-score' + (t ? ' badge--' + t : '') + '" title="Score ' + l.score + ' of 99"><span class="sr-only">Score: </span>' + esc(scoreWords(l)) + '</span>';
+  }
+  /* whose lead: the owner's name; a counsellor never sees her own name on her own leads, only the owner of one shared with her */
+  function ownerHtml(l, cls) {
+    if (!l.owner) return '<span class="lc-own lc-unas ' + (cls || '') + '">' + ic('user') + '<span class="lc-own__t">Unassigned</span></span>';
+    var p = me(), mineToMe = role() === 'counsellor' && p && l.ownerId === p.id;
+    if (mineToMe) return '';
+    var pre = role() === 'counsellor' ? 'Shared with you — assigned to ' : 'Assigned to ';
+    return '<span class="lc-own ' + (cls || '') + '" title="' + esc(pre + l.owner) + '">' + ic('user') + '<span class="sr-only">' + esc(pre) + '</span><span class="lc-own__t">' + esc(l.owner) + '</span></span>';
+  }
+  /* the status items after the stage: what matters now, most urgent first; only that first item carries a warning colour.
+     [words, tone, where] — where 'tab' = tablet and up only (the phone line stays short) */
+  function cardBits(l) {
     var bits = [];   /* [words, tone] — tone 'bad' | 'warn' | '' */
     if (BOOKED_LIST) {
       var b = bookedAt(l);
       /* the waiting list leads with how long (7 days and more is late, as in the table); the booking follows */
       if (WAITING) { var wd = l.days_waiting || 0; bits.push(['Waiting ' + plural(wd, 'day'), wd >= 7 ? 'bad' : '']); }
       bits.push([(WAITING ? 'booked ' : 'Booked ') + (b ? F.dayShort(day(b)) + ', ' + F.time(b) : 'not recorded'), '']);
+      if (PENDING && l.stage === 'Lost' && l.lost_reason) bits.push([l.lost_reason, '', 'tab']);   /* the table's Lost reason, on a tablet */
     } else if (VIEW === 'admissions' && l.wonAt) bits.push(['Admitted ' + F.dayShort(day(l.wonAt)), '']);
-    else if (l.stage === 'Lost') bits.push([(l.lostAt ? 'Lost ' + F.dayShort(day(l.lostAt)) : 'Lost') + (l.lost_reason ? ' · ' + l.lost_reason : ''), '']);
+    else if (l.stage === 'Lost') { bits.push([l.lostAt ? 'Lost ' + F.dayShort(day(l.lostAt)) : 'Lost', '']); if (l.lost_reason) bits.push([l.lost_reason, '']); }
     else if (l.isOpen) {
-      if (!l.pendingFollowup) bits.push(['No next step', 'warn']);
+      if (!l.pendingFollowup) bits.push(['No next step', 'bad']);
       else {
         var at = l.follow_up_at, late = at < D.NOW, today = day(at) === D.TODAY;
         bits.push(late ? [F.rel(at), 'bad'] : today ? ['Due today, ' + F.time(at), 'warn'] : ['Next call ' + F.rel(at), '']);
       }
       /* the tries only once she has given up ringing (3 or more, the WhatsApp nudge) — the table and the lead page carry them always */
-      if (neverCalled(l)) bits.push(['Not Initiated', 'warn']);
-      else { var rt = D.retry(l); if (rt && rt.givenUp && l.last_call_status !== 'Connected') bits.push([rt.words, 'warn']); }
+      if (neverCalled(l)) bits.push(['Not Initiated', 'blue']);   /* blue = a new lead, as on the laptop table and the Follow-ups lane */
+      else {
+        var rt = D.retry(l), given = rt && rt.givenUp && l.last_call_status !== 'Connected';
+        if (given) bits.push([rt.words, '']);   /* "3 tries, no answer" is a fact, not a due (G5: amber = DUE only): neutral */
+        else if (l.last_call_status) bits.push(['Last call: ' + l.last_call_status, '', 'tab']);   /* the table's Call Status, on a tablet */
+      }
     }
-    var rank = { bad: 0, warn: 1, '': 2 };
-    bits = bits.map(function (x, i) { return { t: x[0], tone: x[1], i: i }; }).sort(function (x, y) { return rank[x.tone] - rank[y.tone] || x.i - y.i; });
-    return bits.map(function (x, i) {
-      if (i > 0) return '<span class="lc-also">' + esc(x.t) + '</span>';
-      return x.tone ? '<span class="lc-' + x.tone + '">' + esc(x.t) + '</span>' : esc(x.t);
-    }).join(' · ');
+    var rank = { bad: 0, warn: 1, blue: 2, '': 3 };
+    return bits.map(function (x, i) { return { t: x[0], tone: x[1], tab: x[2] === 'tab', i: i }; }).sort(function (x, y) { return rank[x.tone] - rank[y.tone] || x.i - y.i; });
+  }
+  /* the status line: the badges, then the items; every item after the first carries its own " · " (CSS), so a wrapped line
+     never starts or ends with a dot. Short items keep their words together; a long one (a lost reason) may wrap. */
+  function cardStatus(l) {
+    var bits = cardBits(l), out = '';
+    if (!(WAITING || CLOSED_VIEW)) out += stageBadge(l.stage);   /* the stage only where it differs from row to row */
+    var sc = scoreChip(l); if (sc) out += sc.replace('class="badge lc-score', 'class="badge lc-score only-phone');
+    bits.forEach(function (x, i) {
+      var cls = 'lc-dotb ' + (i > 0 ? 'lc-also' : x.tone ? 'lc-' + x.tone : '') + (x.tab ? ' hide-phone' : '');
+      out += '<span class="' + cls.replace(/\s+/g, ' ').trim() + '">' + esc(x.t) + '</span>';
+    });
+    var own = ownerHtml(l, 'lc-dotb only-phone'); if (own) out += own;
+    return out;
+  }
+  /* tablet zone 3: owner · score · created (the booked lists: who booked it — their dates are in the status) */
+  function cardMeta(l) {
+    var own = ownerHtml(l, ''), sc = scoreChip(l), when;
+    if (BOOKED_LIST) { var bb = bookedBy(l); when = bb ? '<span class="lc-when">Booked by ' + esc(bb) + '</span>' : ''; }
+    else when = '<span class="lc-when" title="' + esc(F.when(l.created_at)) + '">Created ' + esc(F.ago(l.created_at)) + '</span>';
+    return own + (sc || when ? '<span class="lc-meta__l">' + sc + when + '</span>' : '');
   }
   function cardHtml(l) {
-    var band = l.stage === 'Admission' ? 'won' : l.score_band || '';
-    /* line 2 reads as on every other page: +91 number · owner's full name (the name gives way first on a narrow card) */
-    var owner = l.owner ? '<span class="lc-own" title="Assigned to ' + esc(l.owner) + '"><span class="lc-own__f">' + esc(l.owner) + '</span><span class="lc-own__s">' + esc(l.owner.split(' ')[0]) + '</span></span>' : '<span class="lc-own lc-warn">Unassigned</span>';
-    var st = cardStatus(l), plain = st.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
+    var course = l.courseShort || l.course || '';
     return '<li class="row' + (selected[l.id] ? ' is-sel' : '') + '" data-id="' + l.id + '">' +
       '<a class="row-main" href="lead.html?id=' + l.id + '">' +
       '<span class="row-avatar" aria-hidden="true">' + esc(l.initials) + '<span class="lc-tick">' + ic('check') + '</span></span>' +
-      '<span class="row-text"><span class="lc-top"><span class="row-title">' + esc(l.name) + '</span><span class="lc-dot' + (band ? ' lc-dot--' + band : '') + '" role="img" aria-label="' + esc(scoreWords(l)) + '" title="' + esc(scoreWords(l)) + '"></span></span>' +
-      '<span class="row-sub lc-sub"><span class="tabnum">' + esc(phoneText(l.phone)) + '</span><span class="lc-sep" aria-hidden="true">&nbsp;·&nbsp;</span>' + owner + '</span>' +
-      /* the stage badge only where the stage differs from row to row (the table drops the column on these lists too) */
-      '<span class="lc-status">' + (WAITING || CLOSED_VIEW ? '' : stageBadge(l.stage)) + (st ? '<span class="lc-status__t" title="' + esc(plain) + '">' + st + '</span>' : '') + '</span></span></a>' +
+      '<span class="row-text lc-text"><span class="lc-id"><span class="lc-top"><span class="row-title" title="' + esc(l.name) + '">' + esc(l.name) + '</span></span>' +
+      '<span class="row-sub lc-sub"><span class="tabnum">' + esc(phoneText(l.phone)) + '</span></span>' + (course ? '<span class="lc-course hide-phone" title="' + esc(l.course || course) + '">' + esc(course) + '</span>' : '') + '</span>' +
+      '<span class="lc-status"><span class="lc-flow">' + cardStatus(l) + '</span></span>' +
+      '<span class="lc-meta">' + cardMeta(l) + '</span></span></a>' +
       (l.phone ? '<a class="lc-call" href="' + F.tel(l.phone) + '" aria-label="Call ' + esc(l.name) + '">' + ic('phone') + '</a>' : '') +
       '<div class="row-acts">' + actsHtml(l, true) + '</div></li>';
   }
@@ -1023,8 +1251,7 @@
   }
   function renderCards() {
     var list = LIST.slice(0, S.shown);
-    var allOn = list.length && list.every(function (l) { return selected[l.id]; });
-    var h = '<div class="lc-selbar"><span class="lv-pager__t">Tap leads to select them</span><button class="btn btn--sm" type="button" data-selall-cards>' + (allOn ? 'Unselect all' : 'Select all on this page') + '</button></div>' +
+    var h = selbarHtml(list) +
       '<ul class="row-list lc-list" id="lv-cards">' + list.map(cardHtml).join('') + '</ul>';
     if (LIST.length > list.length) h += '<div class="lc-more"><span class="lc-more__t">Showing ' + list.length + ' of ' + LIST.length + '</span><button class="btn" type="button" data-loadmore>Load more</button></div>';
     else h += '<div class="lc-more"><span class="lc-more__t">Showing ' + list.length + ' of ' + LIST.length + '</span></div>';
@@ -1032,10 +1259,21 @@
     H.hydrate($('#lv-body'));
     H.swipe($('#lv-cards'));
     var hint = $('#lv-hint');
-    hint.innerHTML = ic('info') + '<span>Swipe a lead left for Call, WhatsApp and Log' + (WAITING ? ' and Visit done' : '') + ' · press and hold to select</span>';
-    hint.hidden = noData() || pageState() === 'empty';
+    hint.innerHTML = ic('info') + '<span>Swipe a lead left for WhatsApp' + (WAITING ? ', Log and Visit done' : ' and Log') + ' · press and hold to select</span>' +
+      '<button class="lv-hint__x" type="button" data-hint-x aria-label="Hide this tip">' + ic('close') + '</button>';
+    hint.hidden = !HINT_ON || noData() || pageState() === 'empty';
     swipeIcons();
   }
+  /* the select-mode bar at the top of a card list: what to do, and Select all (the words fit one line at 320) */
+  function selbarHtml(list) {
+    var allOn = list.length && list.every(function (l) { return selected[l.id]; });
+    return '<div class="lc-selbar"><span class="lv-pager__t">Tap leads to select</span><button class="btn btn--sm" type="button" data-selall-cards>' + (allOn ? 'Unselect all' : 'Select all') + '</button></div>';
+  }
+  /* the swipe tip (phone): shown on the first 3 visits until it is used — a swipe or a long-press — or closed with ×; kept per
+     person (the shared preview Chrome keeps localStorage, so tests clear hsim.leads.hint.*) */
+  function hintKey() { var p = me(); return 'hsim.leads.hint.' + (p && p.id != null ? p.id : role()); }
+  var HINT_ON = (function () { var k = hintKey(), v = H.store.get(k, '0'); if (v === 'x' || +v >= 3) return false; H.store.set(k, String((+v || 0) + 1)); return true; })();
+  function hintDone() { HINT_ON = false; H.store.set(hintKey(), 'x'); var h = $('#lv-hint'); if (h) h.hidden = true; }
 
   /* ================================================================ Trash */
   function renderTrash() {
@@ -1054,9 +1292,16 @@
       }).join('');
       $('#lv-body').innerHTML = h + '</tbody></table></div><div class="lv-pager"><span class="lv-pager__t">Showing 1–' + list.length + ' of ' + list.length + '</span></div>';
     } else {
-      $('#lv-body').innerHTML = '<ul class="row-list lc-list lc-trash">' + list.map(function (r) {
-        return '<li class="row" data-trash="' + r.id + '"><div class="row-main"><span class="row-avatar" aria-hidden="true">' + esc(r.initials) + '</span><span class="row-text"><span class="lc-top"><span class="row-title">' + esc(r.name) + '</span>' + stageBadge(r.stage) + '</span>' +
-          '<span class="row-sub">' + esc(F.phone(r.phone)) + ' · was with ' + esc(r.was_with && r.was_with.name || 'nobody') + '</span><span class="lc-line">Deleted ' + esc(F.when(r.deleted_at)) + ' by ' + esc(r.deleted_by.name) + '</span></span></div>' +
+      /* phone and tablet: name + stage · phone · course (+ the code when another lead has the same name) · who had it · when
+         and by whom it was deleted — every line wraps, nothing is cut. Select mode (long-press, ⋯ → Select leads, or the
+         tablet's Select) restores many at once from the bulk bar. */
+      var names = {}; list.concat(D.leads).forEach(function (r) { var k = (r.name || '').trim().toLowerCase(); (names[k] = names[k] || {})[r.id] = 1; });
+      $('#lv-body').innerHTML = selbarHtml(list) + '<ul class="row-list lc-list lc-trash">' + list.map(function (r) {
+        var dup = Object.keys(names[(r.name || '').trim().toLowerCase()]).length > 1, course = r.courseShort || r.course || '';
+        return '<li class="row' + (selected[r.id] ? ' is-sel' : '') + '" data-trash="' + r.id + '" data-id="' + r.id + '"><div class="row-main"><span class="row-avatar" aria-hidden="true">' + esc(r.initials) + '<span class="lc-tick">' + ic('check') + '</span></span><span class="row-text"><span class="lc-top"><span class="row-title">' + esc(r.name) + '</span>' + stageBadge(r.stage) + '</span>' +
+          '<span class="row-sub"><span class="tabnum">' + esc(F.phone(r.phone)) + '</span>' + (course ? ' · ' + esc(course) : '') + (dup ? ' · <span class="tabnum">' + esc(r.code) + '</span>' : '') + '</span>' +
+          '<span class="lc-line">' + (r.was_with && r.was_with.name ? 'Was with ' + esc(r.was_with.name) : 'Was unassigned') + '</span>' +
+          '<span class="lc-line">Deleted ' + esc(F.when(r.deleted_at)) + ' by ' + esc(r.deleted_by.name) + '</span></span></div>' +
           '<div class="lc-restore"><button class="btn btn--sm btn--soft" type="button" data-restore="' + r.id + '" aria-label="Restore ' + esc(r.name) + '">' + ic('undo') + 'Restore</button></div></li>';
       }).join('') + '</ul>';
     }
@@ -1072,11 +1317,11 @@
     });
     restoreNote = notes.map(function (r) {
       if (r.restore.kind === 'clash') {
-        var links = r.restore.with.map(function (id) { var l = D.lead(id); return '<a href="lead.html?id=' + id + '">Open ' + esc(l.code) + '</a>'; }).join(' · ');
+        var links = '<div class="lv-alert__acts">' + r.restore.with.map(function (id) { var l = D.lead(id); return '<a class="btn btn--sm" href="lead.html?id=' + id + '">Open ' + esc(l.code) + '</a>'; }).join('') + '</div>';
         var other = D.lead(r.restore.with[0]);
-        return '<div class="lv-alert lv-alert--warn" role="status">' + ic('alert') + '<div><p class="lv-alert__t">Restored — and another live lead has the same details</p><p>' + esc(r.name) + ' shares ' + esc(F.phone(r.phone)) + ' with ' + esc(other.name) + '. ' + links + '</p></div></div>';
+        return '<div class="lv-alert lv-alert--warn" role="status">' + ic('alert') + '<div><p class="lv-alert__t">Restored — and another live lead has the same details</p><p>' + esc(r.name) + ' shares ' + esc(F.phone(r.phone)) + ' with ' + esc(other.name) + '.</p>' + links + '</div></div>';
       }
-      if (r.restore.kind === 'kept') { var into = D.lead(r.restore.into); return '<div class="lv-alert" role="status">' + ic('info') + '<div><p class="lv-alert__t">Restored. Part of an earlier merge stays where it is</p><p>' + r.restore.calls + ' calls the merge gave ' + esc(into.name) + ' (<a href="lead.html?id=' + into.id + '">' + esc(into.code) + '</a>) stay on that lead, because they were logged there after the merge.</p></div></div>'; }
+      if (r.restore.kind === 'kept') { var into = D.lead(r.restore.into); return '<div class="lv-alert" role="status">' + ic('info') + '<div><p class="lv-alert__t">Restored. Part of an earlier merge stays where it is</p><p>' + r.restore.calls + ' calls the merge gave ' + esc(into.name) + ' (' + esc(into.code) + ') stay on that lead, because they were logged there after the merge.</p><div class="lv-alert__acts"><a class="btn btn--sm" href="lead.html?id=' + into.id + '">Open ' + esc(into.code) + '</a></div></div></div>'; }
       return '<div class="lv-alert lv-alert--bad" role="alert">' + ic('alert') + '<div><p class="lv-alert__t">Restore stopped part way</p><p>The server was busy. ' + esc(r.name) + ' is back; press Restore again for the rest.</p></div></div>';
     }).join('');
     render();
@@ -1087,7 +1332,7 @@
   /* ================================================================ Demo tab (live /demo) */
   var dmPane = 'running', dmAllDone = false;
   function demoWhen(at) {
-    if (!at) return { text: 'No time set', tone: 'warn' };
+    if (!at) return { text: 'No time set', tone: 'bad' };   /* no time = no next step for the demo (rose, G5); amber is DUE only */
     var d = day(at);
     if (at < D.NOW) return { text: 'Overdue — ' + F.when(at), tone: 'bad' };
     var t = F.hour ? F.time(at).replace(':00 ', ' ') : F.time(at);
@@ -1114,8 +1359,10 @@
   function renderDemo() {
     var d = demoData();
     var staffSel = isAdmin() ? '<div class="dm-filter">' + selHtml(DEF.staff) + '</div>' : '';
+    /* tones by meaning (G5): booked demos waiting to start are the next step (blue, as "Next call"); Running, Completed and
+       the Demo → Admission rate (a conversion) have no status meaning, so they stay neutral */
     var tiles = '<div class="tiles tiles--4 dm-tiles">' +
-      '<div class="tile"><span class="tile__label">Upcoming demos</span><span class="tile__num">' + d.upcoming.length + '</span></div>' +
+      '<div class="tile tone--info"><span class="tile__label">Upcoming demos</span><span class="tile__num">' + d.upcoming.length + '</span></div>' +
       '<div class="tile"><span class="tile__label">Running now</span><span class="tile__num">' + d.running.length + '</span></div>' +
       '<div class="tile"><span class="tile__label">Completed (30 days)</span><span class="tile__num">' + d.done.length + '</span></div>' +
       '<div class="tile"><span class="tile__label">Demo → Admission</span><span class="tile__num">' + d.pct + '</span></div></div>' +
@@ -1164,7 +1411,8 @@
   function setSel(id, on) { if (on) selected[id] = true; else delete selected[id]; }
   function syncBulk() {
     var ids = selIds(), bar = $('#lv-bulk'), n = ids.length;
-    if (!n || VIEW === 'demo') { bar.hidden = true; document.documentElement.classList.remove('lv-bulk-on'); if (!n) document.documentElement.classList.remove('lv-selecting'); return; }
+    var selBtn = function () { var sb = $('#lv-selbtn'); if (sb) sb.setAttribute('aria-pressed', String(document.documentElement.classList.contains('lv-selecting'))); };
+    if (!n || VIEW === 'demo') { bar.hidden = true; document.documentElement.classList.remove('lv-bulk-on'); if (!n) document.documentElement.classList.remove('lv-selecting'); selBtn(); return; }
     var btn = function (k, icon, label, cls, tip) { return '<button class="btn btn--sm' + (cls ? ' ' + cls : '') + '" type="button" data-bulk="' + k + '"' + (tip ? ' data-tip="' + esc(tip) + '"' : '') + '>' + ic(icon) + '<span class="lv-bulk__l">' + label + '</span></button>'; };
     var b = '';
     if (TRASH) b = btn('restore', 'undo', 'Restore', 'btn--soft');
@@ -1339,6 +1587,7 @@
         '<button class="chip" type="button" aria-expanded="false" data-picknext>' + ic('calendar') + 'Pick date &amp; time</button></div>' +
         '<input class="input" id="lg-at" type="datetime-local" min="' + dtLocal(U.addMin(D.NOW, 1)) + '" aria-label="Next follow-up date and time" hidden>' +
         '<p class="lg-picked" data-picked hidden></p><p class="lg-line" data-nexthint hidden></p><p class="lg-line lg-line--err" data-nexterr role="alert" hidden></p></fieldset>' +
+      '<p class="lg-line" data-nonext hidden></p>' +
       '<div class="field"><label class="field__label" for="lg-note">Note</label><textarea class="textarea" id="lg-note" rows="3" placeholder="What was said, what’s next…"></textarea><p class="lg-line lg-line--err" data-noteerr role="alert" hidden></p></div>' +
       '<p class="lg-line lg-line--warn" data-drops hidden></p></div>';
     var api = H.panel({ title: l.name, sub: 'Log call', body: body,
@@ -1357,11 +1606,14 @@
       var d = derive(), mb = q('[data-movebox]');
       q('[data-lostbox]').hidden = !d.lostPicked;
       mb.hidden = !d.moved;
-      mb.innerHTML = d.moved ? '<div class="lg-info">' + ic('info') + '<span>Log call or Save note will move ' + esc(l.name) + ' from ' + esc(l.stage) + ' to ' + esc(d.moved) + '.' +
-        (d.lostPicked && !st.lost ? ' Pick a lost reason above first — the server will not close a lead without one.' : '') + '</span></div>' : '';
+      mb.innerHTML = d.moved ? '<div class="lg-info">' + ic('info') + '<span>Saving moves ' + esc(l.name) + ' from ' + esc(l.stage) + ' to ' + esc(d.moved) + '.</span></div>' : '';   /* the Lost reason field above carries its own * and error */
+      /* a stage that is not chased (Admission, Lost, Demo Initiated) takes no next call: the section folds to one line */
+      var noNext = endsChase(d.stageAfter);
+      q('#lg-next').hidden = noNext;
+      q('[data-nonext]').textContent = noNext ? 'No next call — a lead in ' + d.stageAfter + ' is not chased.' : ''; q('[data-nonext]').hidden = !noNext;
       q('[data-nextstar]').hidden = !d.needsDate;
-      var hint = d.moveNeedsDate ? 'Log call and Save note both need the next call picked here — ' + d.stageAfter + ' is still being chased.'
-        : d.needsDate ? 'Log call needs the next call picked here, even with one booked — ' + d.stageAfter + ' is still being chased. Save note does not.' : '';
+      var hint = d.moveNeedsDate ? 'Needed to save — ' + d.stageAfter + ' is still being chased.'
+        : d.needsDate ? 'Log call needs a new next call, even if one is booked. Save note does not.' : '';
       q('[data-nexthint]').textContent = hint; q('[data-nexthint]').hidden = !hint;
       q('[data-picked]').textContent = st.next ? 'Next call: ' + dayWords(st.next) : ''; q('[data-picked]').hidden = !st.next;
       var drops = (st.status || st.outcome) && d.canNote;
@@ -1424,7 +1676,12 @@
         }, 40);
       }
     });
-    q('#lg-stage').addEventListener('change', function (e) { st.stage = e.target.value; if (st.stage !== 'Lost') { st.lost = ''; q('#lg-lost').value = ''; } clearErrs(); paint(); });
+    q('#lg-stage').addEventListener('change', function (e) {
+      st.stage = e.target.value; if (st.stage !== 'Lost') { st.lost = ''; q('#lg-lost').value = ''; }
+      /* moving onto a stage that is not chased drops a next call picked before (its section folds away; nothing hidden is saved) */
+      if (endsChase(st.stage || l.stage) && st.next) { st.next = ''; q('#lg-at').value = ''; $$('[data-g="next"]', el).forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); }
+      clearErrs(); paint();
+    });
     q('#lg-lost').addEventListener('change', function (e) { st.lost = e.target.value; clearErrs(); paint(); });
     q('#lg-note').addEventListener('input', function (e) { st.note = e.target.value; q('[data-noteerr]').hidden = true; paint(); });
     q('#lg-at').addEventListener('change', function (e) {
@@ -1487,21 +1744,51 @@
       });
     }, 60);
   }
+  /* Mark visit done: the lead moves to Visit Done, which is still being chased, so the next call is required — the same quick
+     picks as Log call, or Pick date & time. The rule is said only when a press cannot save. */
   function visitDone(id) {
     var l = D.lead(id); if (!l) return;
-    var body = '<p style="margin:0">Moving <b>' + esc(l.name) + '</b> to <b>Visit Done</b>. A logged call or a stage move has to say when to call next — a date booked earlier does not count, because this call or move is what decides the next one. If the lead should stop being chased, move it to Admission, Lost or Demo Initiated instead.</p>' +
-      '<div class="field" style="margin-top:14px"><label class="field__label" for="vd-next">Next follow-up <span class="req">*</span></label><input class="input" type="datetime-local" id="vd-next" min="' + MIN_DT + '"><p class="field__hint">Pick the next call — Visit Done is still being chased.</p><p class="field__err" id="vd-err" hidden>Pick the day and time of the next call</p></div>';
-    var api = H.sheet({ title: 'Next follow-up', size: 'sm', body: body,
-      footer: '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--primary" type="button" data-go disabled>Mark visit done</button>' });
-    var inp = $('#vd-next', api.el), go = $('[data-go]', api.el);
-    inp.addEventListener('input', function () { go.disabled = !inp.value; });
-    go.addEventListener('click', function () {
-      var v = fromLocal(inp.value);
-      if (!v || v < D.NOW) { $('#vd-err', api.el).hidden = false; $('#vd-err', api.el).textContent = v ? 'That time has already passed — pick a later one' : 'Pick the day and time of the next call'; inp.setAttribute('aria-invalid', 'true'); return; }
-      var r = D.mutate.setStage(id, 'Visit Done', { next: v, by: me().id });
-      if (!r.ok) { $('#vd-err', api.el).hidden = false; $('#vd-err', api.el).textContent = r.error; return; }
-      api.close('yes'); delete selected[id]; render();
-      H.toast('Marked visit done — next call ' + F.when(v));
+    var picked = '';
+    var body = '<p class="lg-line" style="margin:0;color:var(--ink-2);font-size:15px"><b>' + esc(l.name) + '</b> → Visit Done. When to call next?</p>' +
+      '<fieldset class="lg-fset" id="vd-f" tabindex="-1" style="margin-top:16px"><legend>Next follow-up <span class="lg-req">*</span></legend><div class="lg-pick">' +
+        quickNext().map(function (q) { return '<button class="chip" type="button" aria-pressed="false" data-vd="' + q.at + '" title="' + esc(dayWords(q.at)) + '">' + esc(q.label) + '</button>'; }).join('') +
+        '<button class="chip" type="button" aria-expanded="false" data-vdpick>' + ic('calendar') + 'Pick date &amp; time</button></div>' +
+        '<input class="input" id="vd-next" type="datetime-local" min="' + dtLocal(U.addMin(D.NOW, 1)) + '" aria-label="Next follow-up date and time" hidden>' +
+        '<p class="lg-picked" data-picked hidden></p><p class="lg-line lg-line--err" id="vd-err" role="alert" hidden></p></fieldset>';
+    var api = H.sheet({ title: 'Mark visit done', size: 'sm', body: body,
+      footer: '<button class="btn btn--ghost" type="button" data-sheet-close>Cancel</button><button class="btn btn--primary" type="button" data-go>Mark visit done</button>' });
+    var el = api.el, inp = $('#vd-next', el), err = $('#vd-err', el);
+    function show(at) { picked = at; var p = $('[data-picked]', el); p.textContent = at ? 'Next call: ' + dayWords(at) : ''; p.hidden = !at; if (at) err.hidden = true; }
+    el.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-vd]');
+      if (c) {
+        var on = c.getAttribute('aria-pressed') !== 'true';
+        $$('[data-vd]', el).forEach(function (x) { x.setAttribute('aria-pressed', String(x === c && on)); });
+        inp.value = on ? dtLocal(c.getAttribute('data-vd')) : ''; show(on ? c.getAttribute('data-vd') : ''); return;
+      }
+      if (e.target.closest('[data-vdpick]')) {
+        inp.hidden = !inp.hidden; $('[data-vdpick]', el).setAttribute('aria-expanded', String(!inp.hidden));
+        if (!inp.hidden) { if (!inp.value) inp.value = dtLocal(U.addDays(D.TODAY, 1) + ' 10:00'); inp.focus(); show(fromLocal(inp.value)); }
+        return;
+      }
+      if (e.target.closest('[data-go]')) {
+        var v = picked;
+        if (!v || v <= D.NOW) {
+          err.textContent = v ? 'That time has already passed — pick a later one' : 'Pick the next call — Visit Done is still being chased, so the move needs one.';
+          err.hidden = false; inp.setAttribute('aria-invalid', String(!!v));
+          try { $('#vd-f', el).focus({ preventScroll: true }); } catch (x) { /* ignore */ }
+          return;
+        }
+        var r = D.mutate.setStage(id, 'Visit Done', { next: v, by: me().id });
+        if (!r.ok) { err.textContent = r.error; err.hidden = false; return; }
+        api.close('yes'); delete selected[id]; render();
+        H.toast('Marked visit done — next call ' + F.when(v));
+      }
+    });
+    inp.addEventListener('change', function () {
+      var at = fromLocal(inp.value);
+      $$('[data-vd]', el).forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-vd') === at)); });
+      show(at);
     });
   }
   /* Demo dialogs */
@@ -1548,7 +1835,7 @@
     var draft = {}; FILTER_KEYS.forEach(function (k) { draft[k] = S[k]; }); draft.sort = S.sort;
     var phoneMode = !window.matchMedia('(min-width: 1024px)').matches;
     var defs = phoneMode ? DEFS.filter(function (d) { return d.offered(); }) : panelDefs();
-    var field = function (d) { var o = d.opts(); return '<div class="field"><label class="field__label" for="pf-' + d.k + '">' + esc(d.chipLabel || d.label) + '</label><select class="select" id="pf-' + d.k + '" data-pf="' + d.k + '"><option value="">' + esc(d.all) + '</option>' + o.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (draft[d.k] === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></div>'; };
+    var field = function (d) { var o = d.opts(); return '<div class="field"><label class="field__label" for="pf-' + d.k + '">' + esc(d.panelLabel || d.label) + '</label><select class="select" id="pf-' + d.k + '" data-pf="' + d.k + '"><option value="">' + esc(d.all) + '</option>' + o.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (draft[d.k] === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></div>'; };
     var html = '<div class="lf">' +
       '<div class="lf-sec"><div class="field"><label class="field__label" for="pf-sort">Sort leads by</label><select class="select" id="pf-sort">' + sortOptions().map(function (o) { return '<option value="' + o[0] + '"' + (S.sort === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div></div>' +
       (defs.length ? '<div class="lf-sec"><span class="lf-sec__t">Filters</span><div class="lf-grid">' + defs.map(field).join('') + '</div></div>' : '') +
@@ -1557,7 +1844,10 @@
       '<div class="lf-grid"><div class="field"><label class="field__label" for="pf-from">From</label><input class="input" type="date" id="pf-from" max="' + D.TODAY + '" value="' + esc(draft.from) + '"></div>' +
       '<div class="field"><label class="field__label" for="pf-to">To</label><input class="input" type="date" id="pf-to" max="' + D.TODAY + '" value="' + esc(draft.to) + '"></div></div></div>' +
       (WAITING || !wideMQ.matches ? '' : '<div class="lf-sec"><div class="lf-row"><span class="lf-sec__t">Columns</span><button class="btn btn--ghost btn--sm" type="button" data-cols-reset>Reset to default</button></div><p class="lf-hint">Ticked = shown. Saved in this browser, for this laptop only.</p><div class="lf-cols">' +
-        CUSTOM.map(function (k) { return '<label class="check"><input type="checkbox" data-col="' + k + '"' + (chosenCols().indexOf(k) >= 0 ? ' checked' : '') + '>' + esc(COLS[k].label) + '</label>'; }).join('') + '</div></div>') +
+        CUSTOM.map(function (k) {
+          /* the compact table (1024-1279) folds the default Created away (cols()): the picker says so instead of claiming it is shown */
+          var folded = k === 'created' && !xlMQ.matches && !ownCols();
+          return '<label class="check"><input type="checkbox" data-col="' + k + '"' + (chosenCols().indexOf(k) >= 0 ? ' checked' : '') + '>' + esc(COLS[k].label) + (folded ? '<span class="lf-hint">(1280 px and wider)</span>' : '') + '</label>'; }).join('') + '</div></div>') +
       '</div>';
     var api = H.panel({ title: WAITING ? 'More filters' : 'Filters', sub: viewTitle(), body: html,
       footer: '<button class="btn btn--ghost" type="button" data-pf-clear>Clear all</button><button class="btn btn--primary" type="button" data-pf-apply>Show leads</button>' });
@@ -1606,10 +1896,12 @@
   function changed() { S.pg = Math.max(1, S.pg); persist(); render(); }
   var qTimer = null;
   $('#lv-q').addEventListener('input', function () {
-    var v = this.value; $('#lv-qx').hidden = !v;
+    var v = this.value; setQx(!!v);
     clearTimeout(qTimer); qTimer = setTimeout(function () { S.q = v.trim(); S.pg = 1; S.shown = 50; changed(); }, 300);
   });
   $('#lv-qx').addEventListener('click', function () { $('#lv-q').value = ''; S.q = ''; S.pg = 1; changed(); $('#lv-q').focus(); });
+  /* the × and the input's right padding for it come and go together (no padding = the placeholder is never cut) */
+  function setQx(on) { $('#lv-qx').hidden = !on; $('.lv-search').classList.toggle('has-x', on); }
   /* "/" focuses THIS list's search. Registered in the capture phase so it runs before the shell's "/" (which opens the
      ⌘K palette on other pages); ⌘K still opens the palette here. Skipped while typing, with a sheet or menu open, on Demo. */
   document.addEventListener('keydown', function (e) {
@@ -1648,6 +1940,11 @@
     }
     if (t.closest('[data-clear-all]')) { FILTER_KEYS.forEach(function (k) { S[k] = ''; }); S.account = ''; S.later = false; S.q = ''; if (VIEW === 'all') S.closed = 'hide'; S.pg = 1; if (QUICK === 'unassigned' || PENDING) { persist(); location.href = 'leads.html'; return; } changed(); return; }
     if (t.closest('#lv-fbtn')) { openFilters(); return; }
+    if (t.closest('#lv-selbtn')) {
+      if (document.documentElement.classList.contains('lv-selecting')) { clearSel(); return; }
+      document.documentElement.classList.add('lv-selecting'); $('#lv-selbtn').setAttribute('aria-pressed', 'true');
+      return;   /* the bar at the top of the list says "Tap leads to select" (a toast would cover the first lead) */
+    }
     var so = t.closest('[data-sort]');
     if (so) { var v = so.getAttribute('data-sort'), base = v.replace(/^-/, ''); S.sort = S.sort.replace(/^-/, '') === base ? (S.sort.charAt(0) === '-' ? base : '-' + base) : v; S.pg = 1; changed(); return; }
     var pg = t.closest('[data-pg]');
@@ -1672,7 +1969,7 @@
     if (t.closest('#lv-more')) {
       var acts = [{ label: 'Board view', sub: 'Leads by stage', icon: 'kanban', href: 'leads-board.html' }];
       if (!TRASH && VIEW !== 'demo') acts.push({ label: 'Export CSV', sub: 'Every lead in this list, with the filters', icon: 'download', fn: exportCsv });
-      if (!TRASH && VIEW !== 'demo') acts.push({ label: 'Select leads', sub: 'Or press and hold a lead', icon: 'check', fn: function () { document.documentElement.classList.add('lv-selecting'); H.toast('Tap leads to select them', { type: 'info' }); } });
+      if (VIEW !== 'demo') acts.push({ label: 'Select leads', sub: TRASH ? 'Restore many at once' : 'Or press and hold a lead', icon: 'check', fn: function () { document.documentElement.classList.add('lv-selecting'); } });
       if (isAdmin()) { acts.push({ label: 'Unassigned', sub: 'Leads nobody owns yet', icon: 'inbox', href: 'leads.html?quick=unassigned' }); acts.push({ label: 'Trash', sub: 'Deleted leads, ready to restore', icon: 'trash', href: 'leads.html?quick=deleted' }); }
       H.actionSheet({ title: viewTitle(), actions: acts });
       return;
@@ -1717,7 +2014,7 @@
   (function longPress() {
     var timer = null, start = null, fired = 0;
     document.addEventListener('pointerdown', function (e) {
-      var m = e.target.closest('.lc-list .row-main'); if (!m || TRASH || e.button > 0) return;
+      var m = e.target.closest('.lc-list .row-main'); if (!m || e.button > 0) return;
       start = { x: e.clientX, y: e.clientY, row: m.parentNode };
       timer = setTimeout(function () {
         var row = start && start.row; if (!row) return;
@@ -1725,7 +2022,7 @@
         document.documentElement.classList.add('lv-selecting');
         var id = +row.getAttribute('data-id'); setSel(id, !selected[id]); row.classList.toggle('is-sel', !!selected[id]);
         if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { /* ignore */ }
-        syncBulk(); var sb = $('[data-selall-cards]'); if (sb) sb.textContent = 'Select all on this page';
+        syncBulk(); hintDone(); var sb = $('[data-selall-cards]'); if (sb) sb.textContent = 'Select all';
       }, 480);
     });
     var cancel = function () { clearTimeout(timer); start = null; };
@@ -1735,7 +2032,7 @@
     document.addEventListener('click', function (e) {
       var m = e.target.closest('.lc-list .row-main'); if (!m) return;
       if (Date.now() - fired < 600) { e.preventDefault(); e.stopPropagation(); return; }
-      if (document.documentElement.classList.contains('lv-selecting') && !TRASH) {
+      if (document.documentElement.classList.contains('lv-selecting')) {
         e.preventDefault(); e.stopPropagation();
         var row = m.parentNode, id = +row.getAttribute('data-id'); setSel(id, !selected[id]); row.classList.toggle('is-sel', !!selected[id]);
         if (!selIds().length) document.documentElement.classList.remove('lv-selecting');
@@ -1813,8 +2110,16 @@
   /* Retry clears the error in place (parts.js): draw the counts again once the list is back */
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-state-retry]')) setTimeout(render, 760); });
   var onBp = function () { render(); };
+  if (optMQ.addEventListener) optMQ.addEventListener('change', onBp); else optMQ.addListener(onBp);
+  /* the tip's × and its first real use (a swipe that ran an action) put it away for good */
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-hint-x]')) hintDone(); });
+  document.addEventListener('hsim:row-action', function (e) { if (e.detail && e.detail.source === 'swipe') hintDone(); });
+  /* the strips that scroll sideways fade on the side that has more */
+  $$('.lv-fade').forEach(function (el) { el.addEventListener('scroll', function () { fadeEdges(el); }, { passive: true }); });
+  var fzT = null; window.addEventListener('resize', function () { clearTimeout(fzT); fzT = setTimeout(function () { $$('.lv-fade').forEach(fadeEdges); fitPlaceholder(); }, 120); });
   if (wideMQ.addEventListener) wideMQ.addEventListener('change', onBp); else wideMQ.addListener(onBp);
-  window.matchMedia('(min-width: 1024px)').addEventListener('change', onBp);
+  if (xlMQ.addEventListener) xlMQ.addEventListener('change', onBp); else xlMQ.addListener(onBp);
+  var rzT = null; window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(markScroll, 120); });
   document.addEventListener('hsim:role', function () {
     if (quickOf() !== QUICK) { location.reload(); return; }
     /* another person: their own kept filters, never the last person's */

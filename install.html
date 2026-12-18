@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F4F6">
+<meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
@@ -25,30 +25,48 @@
   .ins-note__text { flex: 1; min-width: 0; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
   .ins-note__text b { color: var(--ink); }
 
-  /* two independent columns: each side stacks its own cards, so a short card never leaves a hole beside a tall one */
-  .ins-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  /* LAPTOP >= 1280: two independent columns: each side stacks its own cards, so a short card never leaves a hole beside
+     a tall one ('What stays' goes to whichever side keeps the two columns nearest even, measured, see balance()).
+     768-1279 (tablet, Chrome 'Desktop site' on a phone, small laptop): How to install and Once installed run full width,
+     then the five short cards sit in two columns below (.ins-cols), never one long stack. */
+  .ins-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+  /* the left side (How to install, Once installed with the icon's shortcuts) and the right side (four short cards) end
+     within about 75 px of each other from 1280 to 1920: the ratio and the shorter phone frame are measured, not guessed */
+  @media (min-width: 1280px) { .ins-grid .ins-frame__scr { height: 420px; } }
   .ins-side { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
-  @media (max-width: 1023.98px) { .ins-grid { grid-template-columns: minmax(0, 1fr); } }
+  .ins-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+  @media (max-width: 1279.98px) { .ins-grid { grid-template-columns: minmax(0, 1fr); } }
 
+  /* reading lines stay short on wide screens */
+  .ins-text, .ins-meta, .ins-pane__lead, .ins-keep, .b-notify-note { max-width: 72ch; }
   .ins-text { font-size: var(--fs-body); line-height: 1.55; color: var(--ink-2); }
   .ins-text + .ins-text { margin-top: 10px; }
   .ins-text b { color: var(--ink); font-weight: 600; }
   .ins-meta { margin-top: 12px; font-size: var(--fs-label); line-height: 1.5; color: var(--muted); }
   .ins-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
-  /* text-link action: no inset, so its words line up with the steps and the card title at every width */
-  .ins-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer;
+  /* text-link action: no inset, so its words line up with the steps and the card title at every width.
+     The chevron sits inside the words, so on a wrapped line it follows the last word (never pushed to the far edge). */
+  .ins-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer;
     font: 600 var(--fs-sm)/1.35 var(--font-text); color: var(--brand-text); text-align: left;
     text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: color var(--dur) ease, text-decoration-color var(--dur) ease; }
-  .ins-link .ic { width: 16px; height: 16px; flex: none; }
-  .ins-link > span { text-wrap: balance; }
+  .ins-link .ic { width: 16px; height: 16px; margin-left: 4px; vertical-align: -3px; }
+  .ins-link > span { text-wrap: pretty; }
   @media (hover: hover) { .ins-link:hover { color: var(--brand-text-hover); text-decoration-color: currentColor; } }
   .ins-link:focus-visible { outline: none; box-shadow: var(--ring); }
 
   /* device card */
   .ins-dev .seg { margin-bottom: 20px; }
   .ins-pane { display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: 28px; align-items: center; }
-  .ins-pane[hidden] { display: none; }
+  .ins-pane.is-off { display: none; }
   @media (max-width: 1279.98px) { .ins-pane { grid-template-columns: minmax(0, 1fr) 216px; gap: 24px; } }
+  /* 768 and up: the three panes share one grid cell, so the card keeps the tallest pane's height and a tab click never
+     moves the cards below or beside it (the other panes take space but are invisible, inert and out of the a11y tree; a
+     class, not the hidden attribute, which core.css forces to display:none) */
+  @media (min-width: 768px) {
+    #ins-panes { display: grid; }
+    #ins-panes > .ins-pane { grid-area: 1 / 1; align-self: start; }
+    #ins-panes > .ins-pane.is-off { display: grid; visibility: hidden; }
+  }
   .ins-pane__h { font: 500 18px/1.3 var(--font-title); color: var(--ink); }
   .ins-pane__lead { margin-top: 6px; font-size: var(--fs-body); line-height: 1.5; color: var(--muted); }
   .ins-steps { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: ins; }
@@ -68,7 +86,11 @@
   .ins-nt .ins-meta { margin-top: 0; }
   .ins-nt .ins-acts { margin-top: 4px; }
 
-  /* CSS-only device pictures (decorative, aria-hidden) */
+  /* CSS-only device pictures (decorative, aria-hidden). Their screens show the app's own backdrop: a small copy of the
+     aurora (look A) from the same tokens, so the fallbacks dim it the same way */
+  .ins-pic, .ins-frame { --ins-aurora: radial-gradient(70% 45% at 16% 62%, var(--aurora-blue), rgba(23, 119, 255, 0)),
+    radial-gradient(60% 42% at 90% 38%, var(--aurora-sky), rgba(40, 170, 255, 0)), radial-gradient(45% 28% at 100% 0%, var(--aurora-peach), rgba(255, 158, 110, 0)),
+    var(--aurora-wash); }
   .ins-pic { justify-self: center; width: 100%; max-width: 248px; }
   .ins-pic__win { border-radius: 14px; overflow: hidden; background: var(--card); border: 1px solid var(--line); box-shadow: 0 14px 32px -20px rgba(17, 24, 39, .35); }
   .ins-pic__bar { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; background: var(--tile); border-bottom: 1px solid var(--line); }
@@ -80,17 +102,27 @@
   .ins-pic__hot { margin-left: auto; flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-tint); color: var(--brand-text);
     box-shadow: 0 0 0 2px var(--brand); }
   .ins-pic__hot .ic { width: 13px; height: 13px; }
-  .ins-pic__body { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--canvas); min-height: 120px; }
-  .ins-pic__body i { display: block; height: 10px; border-radius: 5px; background: #DDE1E7; }
+  .ins-pic__body { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--canvas); background-image: var(--ins-aurora); min-height: 120px; }
+  .ins-pic__body i { display: block; height: 10px; border-radius: 5px; background: rgba(16, 42, 94, .11); }   /* a text line, seen on the aurora */
   .ins-pic__body i:nth-child(1) { width: 45%; height: 14px; }
   .ins-pic__body i:nth-child(2) { width: 80%; }
   .ins-pic__body i:nth-child(3) { height: 56px; border-radius: 10px; background: var(--card); }
+  /* the page's own Install app button, circled: the pill at the top of the page (laptop layout) or the bar at the bottom
+     (phone layout), the same button step 1 names */
+  .ins-pic__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ins-pic__head > i { flex: 0 1 auto; min-width: 0; }
+  .ins-pic__pill { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 999px;
+    background: var(--brand-btn); color: #fff; font: 600 12px/1 var(--font-text); white-space: nowrap; box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--brand); }
+  .ins-pic__pill .ic { width: 12px; height: 12px; flex: none; }
+  .ins-pic__ab { flex: none; padding: 10px 12px; background: var(--card); border-top: 1px solid var(--line); }
+  .ins-pic__ab .ins-pic__pill { display: flex; height: 28px; }
   .ins-pic__phone { width: 168px; margin: 0 auto; padding: 7px; border-radius: 30px; background: #111827; box-shadow: 0 18px 36px -22px rgba(17, 24, 39, .55); }
   .ins-pic__scr { display: flex; flex-direction: column; height: 280px; border-radius: 23px; overflow: hidden; background: var(--canvas); }
   .ins-pic__status { flex: none; position: relative; height: 26px; background: var(--card); }
   .ins-pic__status::after { content: ''; position: absolute; left: 50%; top: 7px; width: 54px; height: 14px; margin-left: -27px; border-radius: 8px; background: #111827; }
   .ins-pic__chrome { flex: none; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 6px 0 8px; background: var(--card); border-bottom: 1px solid var(--line); }
-  .ins-pic__chrome .ins-pic__url { height: 22px; font-size: 11px; background: var(--tile); }
+  .ins-pic__chrome .ins-pic__url { height: 22px; font-size: 12px; background: var(--tile); }
+  .ins-pic__chrome > .ic { flex: none; width: 15px; height: 15px; color: var(--muted); }
   .ins-pic__chrome .ins-pic__hot, .ins-pic__safari .ins-pic__hot { margin-left: 0; width: 24px; height: 24px; }
   .ins-pic__scr .ins-pic__body { flex: 1; min-height: 0; padding: 10px; }
   .ins-pic__safari { flex: none; display: flex; align-items: center; justify-content: space-around; height: 40px; background: var(--card); border-top: 1px solid var(--line); color: var(--brand-text); }
@@ -100,18 +132,22 @@
 
   /* where staff find it */
   .ins-where { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  .ins-where > li { display: flex; align-items: center; gap: 10px; padding: 12px 0; }
+  /* a narrow card (tablet columns, small sheets): 'Show me' wraps under the words instead of squeezing them */
+  .ins-where > li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 0; }
   .ins-where > li + li { border-top: 1px solid var(--line); }
-  .ins-where__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ins-where__t { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ins-where .btn { margin-left: auto; }
   .ins-where__t b { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
   .ins-where__t span { font-size: var(--fs-label); line-height: 1.4; color: var(--muted); text-wrap: pretty; }
   .ins-where .icsq { flex: none; }
   .ins-where .btn { flex: none; }
+  /* a laptop/tablet card (768 and up, the narrowest is about 294 px of content): 'Show me' stays on the name's line */
+  @media (min-width: 768px) { .ins-where__t { flex-basis: 96px; } }
   .ins-where__inst { display: none; }
   html.is-standalone .ins-where .btn, html.is-standalone .ins-where__note { display: none; }
   html.is-standalone .ins-where__inst { display: block; }
   /* 'Show me' on More: the Install app entry gets a short tint once it is scrolled into view */
-  .b-more__item.ins-hl { background: var(--brand-tint); box-shadow: 0 0 0 2px var(--brand); transition: background .3s ease, box-shadow .3s ease; }
+  .b-more__item.ins-hl, .b-more__tile.ins-hl { background: var(--brand-tint); box-shadow: 0 0 0 2px var(--brand); transition: background .3s ease, box-shadow .3s ease; }
 
   /* the update bar, drawn as it appears (not a button: the real one is in the toast) */
   .ins-quote { margin-top: 12px; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 16px; border-radius: var(--r-tile); background: var(--tile);
@@ -129,19 +165,24 @@
 
   /* installed look: phone frame (CSS only), drawn like the real B phone shell on a tab page:
      logo, title, search and avatar in the app bar; the tab bar above the bottom safe area; no Back (Follow-ups is a tab) */
-  .ins-inst { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 28px; align-items: start; }
-  .ins-inst__t { align-self: start; padding-top: 24px; }
+  /* the words sit level with the middle of the phone, so the tall frame never leaves one empty corner */
+  .ins-inst { display: grid; grid-template-columns: 252px minmax(0, 1fr); gap: 32px; align-items: center; }
+  .ins-inst__t { min-width: 0; }
   .ins-inst__list { margin-top: 14px; }
   .ins-inst__t .ins-meta { margin-top: 16px; }
+  /* laptop and tablet: the icon's two shortcuts sit under the installed look (on phone they keep their own row and sheet) */
+  .ins-inst__sc { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .ins-inst__sc-h { margin: 0 0 12px; font: 600 15px/1.3 var(--font-text); color: var(--ink); }
+  .ins-inst__sc .ins-meta { margin-top: 12px; }
   .ins-frame { width: 252px; padding: 8px; border-radius: 38px; background: #111827; box-shadow: 0 22px 44px -26px rgba(17, 24, 39, .55); }
-  .ins-frame__scr { display: flex; flex-direction: column; height: 460px; border-radius: 30px; overflow: hidden; background: var(--canvas); }
+  .ins-frame__scr { display: flex; flex-direction: column; height: 460px; border-radius: 30px; overflow: hidden; background: var(--canvas); background-image: var(--ins-aurora); }
   /* a clean device: the status strip with the camera island on top, the home bar at the bottom */
   .ins-frame__top { flex: none; position: relative; height: 32px; background: var(--card); }
   .ins-frame__top::after { content: ''; position: absolute; left: 50%; top: 9px; width: 64px; height: 16px; margin-left: -32px; border-radius: 9px; background: #111827; }
   .ins-frame__bot { flex: none; display: grid; place-items: center; height: 20px; background: var(--card); }
   .ins-frame__bot::after { content: ''; width: 72px; height: 4px; border-radius: 2px; background: var(--ink); }
   .ins-fbar { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 10px; background: var(--card); border-bottom: 1px solid var(--line); }
-  .ins-fbar__logo { width: 28px; height: 28px; border-radius: 9px; flex: none; display: grid; place-items: center; background: var(--brand); color: #fff; font: 700 14px/1 var(--font-title); }
+  .ins-fbar__logo { width: 28px; height: 28px; border-radius: 9px; flex: none; display: grid; place-items: center; background: var(--brand-btn); color: #fff; font: 700 14px/1 var(--font-title); }
   .ins-fbar__t { flex: 1; min-width: 0; font: 600 15px/1.2 var(--font-title); color: var(--ink); white-space: nowrap; }
   .ins-fbar__s { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--tile); color: var(--ink); }
   .ins-fbar__s .ic { width: 15px; height: 15px; }
@@ -174,7 +215,7 @@
   .ins-more .row-list > li:last-child { border-bottom: 0; }
   .ins-more__btn { width: calc(100% + 20px); margin: 4px -10px; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 6px 10px; border: 0; background: none; text-align: left;
     color: var(--ink); cursor: pointer; font: inherit; text-decoration: none; border-radius: 14px; transition: background var(--dur) ease; }
-  .ins-more__btn:hover, .ins-more__btn:active { background: var(--tile); }
+  .ins-more__btn:hover, .ins-more__btn:active { background: var(--tile-solid); }
   .ins-more__btn:focus-visible { outline: none; box-shadow: var(--ring); }
   .ins-more__btn .icsq { flex: none; }
   .ins-more__t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -212,13 +253,24 @@
     #sheet-install .sheet-seg button { min-height: 44px; }
     .ins-dev .seg { margin-bottom: 18px; }
     .ins-pane { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-    .ins-pic { max-width: 220px; }
-    .ins-pic__scr { height: 220px; }
+    /* the picture is decoration: on a phone it would only push 'Turn on notifications' down */
+    .ins-pic { display: none; }
     .ins-acts { flex-direction: column; align-items: stretch; }
     .ins-acts .btn { min-height: 44px; width: 100%; }
     .ins-acts .ins-link { align-self: flex-start; }
     .ins-note { flex-direction: row; }
     .ins-quote { flex-wrap: wrap; }
+    /* the Install bar sits on top of the tab bar: the raised Call button tucks into the bar instead of poking up through
+       the Install button (same treatment as the lead page's action bar; shared proposal filed) */
+    html.ins-hasab { --fab-rise: 0px; }
+    html.ins-hasab .b-tab__fab { width: 40px; height: 40px; margin-top: 0; box-shadow: none; background-image: none; }
+    html.ins-hasab .b-tab__fab .ic { width: 22px; height: 22px; }
+    html.ins-hasab .b-tab--call .b-tab__l { margin-top: 0; }
+  }
+  /* very narrow phones (Samsung screen zoom, 300-359 CSS px): the three device tabs share the width and keep their whole
+     words, instead of the last one running under the edge */
+  @media (max-width: 359.98px) {
+    .ins-dev .seg > [role='tab'] { min-width: 0; padding-inline: 6px; }
   }
 </style>
 </head>
@@ -246,7 +298,7 @@
 
   <div class="ins-grid">
     <div class="ins-side">
-    <section class="card ins-dev" aria-labelledby="ins-dev-t">
+    <section class="card wash--info ins-dev" aria-labelledby="ins-dev-t">
       <div class="card__head"><div class="card__titles"><h2 class="card__title" id="ins-dev-t">How to install</h2><p class="card__sub">Pick the device. Three steps.</p></div></div>
       <div class="seg seg--block" role="tablist" aria-label="Device" id="ins-seg">
         <button type="button" role="tab" id="ins-tab-laptop" data-dev="laptop" aria-controls="ins-pane-laptop">Laptop</button>
@@ -283,47 +335,64 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  /* ------------------------------------------------------------------ device panes (steps match parts.js HSIM.install sheet) */
+  /* ------------------------------------------------------------------ device panes (steps match parts.js HSIM.install sheet)
+     Step 1 names where the page's own Install app button is. On THIS device (web, not installed) that follows the layout:
+     the sticky bar at the bottom on a phone, the head pill at the top from 768 up (tablet, 'Desktop site', laptop).
+     For another device, or once HSIM is installed here (every Install entry hidden), it says where it is on that device. */
+  var PILL = '<span class="ins-pic__pill">' + ic('download') + 'Install app</span>';
+  function hereWhere() { return '<span class="hide-phone">at the top of this page</span><span class="only-phone">at the bottom of this page</span>'; }
   var DEV = {
     laptop: {
       h: 'Chrome or Edge on a laptop',
       lead: 'Installed, HSIM opens in its own window, with a taskbar icon.',
-      steps: [
-        'Click <b>Install app</b> at the top of this page.',
-        'Click <b>Install</b> in the box Chrome or Edge shows.',
-        'HSIM opens in its own window. Pin it to the taskbar or Dock if you like.'
-      ],
+      steps: function (c) {
+        return [
+          c.here ? 'Click <b>Install app</b> ' + hereWhere() + '.' : (c.again ? 'On another laptop' : 'On a laptop') + ', open HSIM in Chrome or Edge and click <b>Install app</b> at the top of the page.',
+          'Click <b>Install</b> in the box Chrome or Edge shows.',
+          'HSIM opens in its own window. Pin it to the taskbar or Dock if you like.'
+        ];
+      },
       altLink: 'No box? Use the address bar instead',
+      altNote: 'Firefox cannot install apps. Open HSIM in <b>Chrome</b> or <b>Edge</b>.',
+      /* laptop layout: the Install app pill at the top right of the page */
       pic: function () {
         return '<div class="ins-pic" aria-hidden="true"><div class="ins-pic__win"><div class="ins-pic__bar"><span class="ins-pic__dots"><i></i><i></i><i></i></span>' +
-          '<span class="ins-pic__url">' + ic('lock') + 'crm.hsim.in<span class="ins-pic__hot">' + ic('download') + '</span></span></div>' +
-          '<div class="ins-pic__body"><i></i><i></i><i></i></div></div></div>';
+          '<span class="ins-pic__url">' + ic('lock') + 'crm.hsim.in</span></div>' +
+          '<div class="ins-pic__body"><span class="ins-pic__head"><i></i>' + PILL + '</span><i></i><i></i></div></div></div>';
       }
     },
     android: {
       h: 'Chrome on Android',
       lead: 'Installed, HSIM sits on the home screen and opens full screen.',
-      steps: [
-        'Open HSIM in Chrome and tap <b>Install app</b> at the bottom of this page.',
-        'Tap <b>Install</b>. HSIM goes on your home screen.',
-        'Long-press the icon for <b>Start calling</b> or <b>Today’s follow-ups</b>.'
-      ],
+      steps: function (c) {
+        return [
+          c.here ? 'Open HSIM in Chrome and tap <b>Install app</b> ' + hereWhere() + '.' : (c.again ? 'On another Android phone' : 'On an Android phone') + ', open HSIM in Chrome and tap <b>Install app</b> at the bottom of the page.',
+          'Tap <b>Install</b>. HSIM goes on your home screen.',
+          'Long-press the icon for <b>Start calling</b> or <b>Today’s follow-ups</b>.'
+        ];
+      },
       altLink: 'No box? Use Chrome’s menu instead',
       altNote: 'Opened from a link inside another app, like WhatsApp? Tap ' + ic('dots-v') + ' and <b>Open in Chrome</b> first: install works from Chrome itself.',
-      pic: function () {
+      /* the picture shows only from 768 up: read on this Android device there (tablet, 'Desktop site') the pill is at the
+         top; on a phone, where the steps send someone from a laptop, it is the bar at the bottom */
+      pic: function (c) {
         return '<div class="ins-pic" aria-hidden="true"><div class="ins-pic__phone"><div class="ins-pic__scr"><div class="ins-pic__status"></div>' +
-          '<div class="ins-pic__chrome"><span class="ins-pic__url">' + ic('lock') + 'crm.hsim.in</span><span class="ins-pic__hot">' + ic('dots-v') + '</span></div>' +
-          '<div class="ins-pic__body"><i></i><i></i><i></i></div><div class="ins-pic__home"></div></div></div></div>';
+          '<div class="ins-pic__chrome"><span class="ins-pic__url">' + ic('lock') + 'crm.hsim.in</span>' + ic('dots-v') + '</div>' +
+          (c.here ? '<div class="ins-pic__body"><span class="ins-pic__head"><i></i>' + PILL + '</span><i></i><i></i></div>' :
+            '<div class="ins-pic__body"><i></i><i></i><i></i></div><div class="ins-pic__ab">' + PILL + '</div>') +
+          '<div class="ins-pic__home"></div></div></div></div>';
       }
     },
     ios: {
       h: 'Safari on iPhone',
       lead: 'Safari has no install button, so it takes three taps. Then HSIM opens full screen from its own icon.',
-      steps: [
-        'Tap <b>Share</b> ' + ic('share') + ' in Safari’s bottom bar.',
-        'Scroll and tap <b>Add to Home Screen</b>.',
-        'Tap <b>Add</b>. HSIM opens from its own icon, full screen.'
-      ],
+      steps: function () {
+        return [
+          'Tap <b>Share</b> ' + ic('share') + ' in Safari’s bottom bar.',
+          'Scroll and tap <b>Add to Home Screen</b>.',
+          'Tap <b>Add</b>. HSIM opens from its own icon, full screen.'
+        ];
+      },
       altLink: null,
       pic: function () {
         return '<div class="ins-pic" aria-hidden="true"><div class="ins-pic__phone"><div class="ins-pic__scr"><div class="ins-pic__status"></div>' +
@@ -335,16 +404,18 @@
   };
   function stepsHtml(list, cls) { return '<ol class="ins-steps' + (cls ? ' ' + cls : '') + '">' + list.map(function (s) { return '<li><span>' + s + '</span></li>'; }).join('') + '</ol>'; }
 
-  function paneHtml(k) {
-    var d = DEV[k];
+  /* c.here: this pane is for this device and its Install app button is on screen (web, not installed);
+     c.again: HSIM is already installed on this kind of device, so the steps are for another one */
+  function paneHtml(k, ctx) {
+    var d = DEV[k], c = { here: ctx.live && ctx.plat === k, again: ctx.standalone && ctx.plat === k };
     /* the one Install action is the head pill (laptop) or the sticky bar (phone); the pane only offers the browser's own route */
-    var acts = d.altLink ? '<div class="ins-acts"><button class="ins-link" type="button" data-ins-act="steps" data-dev="' + k + '">' + '<span>' + esc(d.altLink) + '</span>' + ic('chevron-right') + '</button></div>' +
+    var acts = d.altLink ? '<div class="ins-acts"><button class="ins-link" type="button" data-ins-act="steps" data-dev="' + k + '">' + '<span>' + esc(d.altLink) + ic('chevron-right') + '</span></button></div>' +
       (d.altNote ? '<p class="ins-meta">' + d.altNote + '</p>' : '') : '';
-    return '<div class="ins-pane" role="tabpanel" id="ins-pane-' + k + '" aria-labelledby="ins-tab-' + k + '" hidden>' +
-      '<div><h3 class="ins-pane__h">' + esc(d.h) + '</h3><p class="ins-pane__lead">' + esc(d.lead) + '</p>' + stepsHtml(d.steps) +
-      acts + '</div>' + d.pic() + '</div>';
+    return '<div class="ins-pane" role="tabpanel" id="ins-pane-' + k + '" aria-labelledby="ins-tab-' + k + '">' +
+      '<div><h3 class="ins-pane__h">' + esc(d.h) + '</h3><p class="ins-pane__lead">' + esc(d.lead) + '</p>' + stepsHtml(d.steps(c)) +
+      acts + '</div>' + d.pic(c) + '</div>';
   }
-  $('#ins-panes').innerHTML = paneHtml('laptop') + paneHtml('android') + paneHtml('ios');
+  function drawPanes(ctx) { $('#ins-panes').innerHTML = paneHtml('laptop', ctx) + paneHtml('android', ctx) + paneHtml('ios', ctx); }
 
   var current = null;
   function pick(k, focus) {
@@ -355,7 +426,7 @@
       b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
       if (on && focus) b.focus();
     });
-    $$('#ins-panes .ins-pane').forEach(function (p) { p.hidden = p.id !== 'ins-pane-' + k; });
+    $$('#ins-panes .ins-pane').forEach(function (p) { var off = p.id !== 'ins-pane-' + k; p.classList.toggle('is-off', off); p.inert = off; if (off) p.setAttribute('aria-hidden', 'true'); else p.removeAttribute('aria-hidden'); });
   }
   $('#ins-seg').addEventListener('click', function (e) { var b = e.target.closest('[role=tab]'); if (b) pick(b.getAttribute('data-dev')); });
   $('#ins-seg').addEventListener('keydown', function (e) {
@@ -370,10 +441,12 @@
 
   /* ------------------------------------------------------------------ the other blocks (laptop cards = phone sheets) */
   function whereHtml() {
+    /* the More sheet groups differ by layout (shell.js openMore): phone puts Install app under 'You', laptop under 'Account';
+       the keyboard shortcut is a laptop thing */
     var rows = [
       { icon: 'user', t: 'Account menu', s: 'Your initials → Install app', act: 'acct' },
-      { icon: 'grid', t: 'More', s: 'More → Account → Install app', act: 'more' },
-      { icon: 'search', t: 'Search', s: 'Search or ' + esc((H.shell && H.shell.kbd) || 'Ctrl K') + ' → Install app', act: 'palette' }
+      { icon: 'grid', t: 'More', s: 'More → <span class="only-phone">You</span><span class="hide-phone">Account</span> → Install app', act: 'more' },
+      { icon: 'search', t: 'Search', s: 'Search<span class="hide-phone"> or ' + esc((H.shell && H.shell.kbd) || 'Ctrl K') + '</span> → Install app', act: 'palette' }
     ];
     return '<ul class="ins-where">' + rows.map(function (r) {
       return '<li><span class="icsq icsq--sm icsq--grey">' + ic(r.icon) + '</span><span class="ins-where__t"><b>' + r.t + '</b><span>' + r.s + '</span></span>' +
@@ -417,7 +490,8 @@
         (fu.showOwner(l) ? '<span>' + esc(l.owner) + '</span>' : '') + '</span></div>';
     }).join('');
   }
-  function installedHtml() {
+  /* lap: the laptop/tablet card also carries the icon's two shortcuts (phone keeps them as their own row and sheet) */
+  function installedHtml(lap) {
     var p = H.person(), fu = fuToday();
     var tab = function (n, cls) { return '<span' + (cls ? ' class="' + cls + '"' : '') + '>' + ic(n) + '</span>'; };
     var n = fu.list.length;
@@ -434,7 +508,8 @@
       '<li>' + ic('check', 'is-yes') + '<span>No browser bar, and no tabs to lose.</span></li>' +
       '<li>' + ic('check', 'is-yes') + '<span>The same sign-in, the same leads and the same tabs at the bottom.</span></li>' +
       '<li>' + ic('check', 'is-yes') + '<span>Can remind you of follow-ups even when closed, once notifications are on.</span></li></ul>' +
-      '<p class="ins-meta">' + (n ? 'This is your list right now: ' + n + (n === 1 ? ' follow-up' : ' follow-ups') + ' due today, the first thing Follow-ups shows on a phone.' : 'Nothing is due today, so Follow-ups opens on an empty list.') + '</p></div></div>';
+      '<p class="ins-meta">' + (n ? 'This is your list right now: ' + n + (n === 1 ? ' follow-up' : ' follow-ups') + ' due today, the first thing Follow-ups shows on a phone.' : 'Nothing is due today, so Follow-ups opens on an empty list.') + '</p>' +
+      (lap ? '<div class="ins-inst__sc"><h3 class="ins-inst__sc-h">' + BY.shorts.t + '</h3>' + shortsHtml() + '</div>' : '') + '</div></div>';
   }
   function shortsHtml() {
     return '<ul class="ins-shorts">' +
@@ -457,29 +532,69 @@
       '<li>' + ic('check') + '<span>Calls already logged are saved in this browser and send by themselves.</span></li></ul></div>';
   }
   function card(id, title, sub, body) {
-    return '<section class="card" aria-labelledby="ins-' + id + '-t"><div class="card__head">' +
+    return '<section class="card" data-blk="' + id + '" aria-labelledby="ins-' + id + '-t"><div class="card__head">' +
       '<div class="card__titles"><h2 class="card__title" id="ins-' + id + '-t">' + title + '</h2><p class="card__sub">' + sub + '</p></div></div>' + body + '</section>';
   }
   var BLOCKS = [
     { id: 'inst', icon: 'smartphone', tone: 'icsq--grey', t: 'Once installed', s: 'What HSIM looks like on a phone', body: installedHtml },
     { id: 'where', icon: 'map-pin', tone: '', t: 'Where to find it', s: 'On every page, until HSIM is installed', body: whereHtml },
-    { id: 'update', icon: 'refresh', tone: 'icsq--orange', t: 'New version', s: 'How updates reach you', body: updateHtml },
+    { id: 'update', icon: 'refresh', tone: 'icsq--blue', t: 'New version', s: 'How updates reach you', body: updateHtml },
     { id: 'keeps', icon: 'lock', tone: 'icsq--good', t: 'What stays on this device', s: 'Your leads stay on the server', body: keepsHtml },
-    { id: 'shorts', icon: 'zap', tone: '', t: 'Two shortcuts on the icon', s: 'Jump straight to work', body: shortsHtml },
+    { id: 'shorts', icon: 'zap', tone: '', t: 'Two shortcuts on the icon', s: 'Jump straight to work', body: shortsHtml, phoneOnly: true },
     { id: 'offline', icon: 'wifi-off', tone: 'icsq--warn', t: 'No internet', s: 'What you see with no signal', body: offlineHtml }
   ];
   var BY = {}; BLOCKS.forEach(function (b) { BY[b.id] = b; });
 
-  /* laptop: left = install, the installed look and what stays on the device; right = the short cards, stacked on their own */
+  /* laptop >= 1280: left = install and the installed look (with the icon's shortcuts); right = the four short cards.
+     768-1279: install and the installed look full width, then the four short cards in two columns (.ins-cols), split
+     wherever the two come out nearest even: measured, not guessed, because the same words wrap differently from 768 to 1279. */
+  var WIDE = window.matchMedia('(min-width: 1280px)');
+  var LAYOUT = {
+    wide: [[['inst'], ['where', 'update', 'keeps', 'offline']]],
+    cols: [[['where', 'update'], ['keeps', 'offline']], [['where', 'keeps'], ['update', 'offline']]]
+  };
+  var NODES = {};
   function drawLaptop() {
-    var c = function (k) { var b = BY[k]; return card(b.id, b.t, b.s, b.body()); };
-    /* wide screens: the right cards wrap less, so 'What stays' moves right to keep the two columns near even */
-    var wide = WIDE.matches;
-    $('#ins-inst-slot').innerHTML = c('inst') + (wide ? '' : c('keeps'));
-    $('#ins-side').innerHTML = (wide ? ['where', 'update', 'keeps', 'shorts', 'offline'] : ['where', 'update', 'shorts', 'offline']).map(c).join('');
+    var wide = WIDE.matches, side = $('#ins-side'), slot = $('#ins-inst-slot');
+    var tmp = document.createElement('div');
+    tmp.innerHTML = BLOCKS.filter(function (b) { return !b.phoneOnly; }).map(function (b) { return card(b.id, b.t, b.s, b.body(true)); }).join('');
+    NODES = {}; $$('[data-blk]', tmp).forEach(function (n) { NODES[n.getAttribute('data-blk')] = n; });
+    slot.textContent = ''; side.textContent = '';
+    side.classList.toggle('ins-cols', !wide);
+    side.classList.toggle('ins-side', wide);
+    if (wide) { slot.appendChild(NODES.inst); }
+    else { slot.appendChild(NODES.inst); side.innerHTML = '<div class="ins-side" id="ins-col-a"></div><div class="ins-side" id="ins-col-b"></div>'; }
+    balance();
   }
-  var WIDE = window.matchMedia('(min-width: 1600px)');
+  /* place the cards for one arrangement; returns how uneven the two sides are (px), or null when not laid out (phone) */
+  function place(arr) {
+    var wide = WIDE.matches, a, b;
+    if (wide) { a = $('#ins-inst-slot'); b = $('#ins-side'); }
+    else { a = $('#ins-col-a'); b = $('#ins-col-b'); }
+    if (!a || !b) return null;
+    arr[0].forEach(function (k) { if (!(wide && k === 'inst')) a.appendChild(NODES[k]); });
+    arr[1].forEach(function (k) { b.appendChild(NODES[k]); });
+    if (wide) { var L = $('.ins-grid > .ins-side'); return L.offsetHeight ? Math.abs(L.offsetHeight - b.offsetHeight) : null; }
+    return a.offsetHeight || b.offsetHeight ? Math.abs(a.offsetHeight - b.offsetHeight) : null;
+  }
+  function balance() {
+    var opts = WIDE.matches ? LAYOUT.wide : LAYOUT.cols, best = 0, bestD = Infinity;
+    for (var i = 0; i < opts.length; i++) {
+      var d = place(opts[i]);
+      if (d === null) break;                       /* phone: hidden, keep the first (reading) order */
+      if (d < bestD - 8) { bestD = d; best = i; }   /* a later option must win clearly, so a near tie keeps the reading order */
+    }
+    place(opts[best]);
+  }
   if (WIDE.addEventListener) WIDE.addEventListener('change', function () { drawLaptop(); });
+  /* only a width change re-wraps the words (a phone's address bar showing or hiding changes the height alone) */
+  var balRaf = 0, balW = window.innerWidth;
+  window.addEventListener('resize', function () {
+    if (window.innerWidth === balW) return; balW = window.innerWidth;
+    cancelAnimationFrame(balRaf); balRaf = requestAnimationFrame(balance);
+  });
+  /* the web font changes the wrap, so measure again once it is in */
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(balance);
   function drawPhone() {
     $('#ins-more').innerHTML = BLOCKS.map(function (b) {
       var inner = '<span class="icsq icsq--sm ' + b.tone + '">' + ic(b.icon) + '</span><span class="ins-more__t"><b>' + b.t + '</b><span>' + b.s + '</span></span>' + ic('chevron-right', 'ins-more__chev');
@@ -510,7 +625,7 @@
   function ntActs(k) {
     if (k === 'on') return '<div class="ins-acts"><button class="btn btn--soft" type="button" data-insnt="on">' + ic('bell') + '<span>Turn on notifications</span></button></div>';
     if (k === 'test') return '<div class="ins-acts"><button class="btn btn--soft" type="button" data-insnt="test">' + ic('bell') + '<span>Send a test</span></button>' +
-      '<a class="ins-link" href="profile.html#pf-notif"><span>My notifications in Profile</span>' + ic('chevron-right') + '</a></div>';
+      '<a class="ins-link" href="profile.html#pf-notif"><span>My notifications in Profile' + ic('chevron-right') + '</span></a></div>';
     if (k === 'check') return '<div class="ins-acts"><button class="btn btn--soft" type="button" data-insnt="check">' + ic('refresh') + '<span>Check again</span></button></div>';
     return '';
   }
@@ -544,11 +659,12 @@
   ntRender();
 
   /* ------------------------------------------------------------------ actions */
-  /* More opens at the top of a long sheet; bring its Account → Install app entry into view and tint it for a second */
+  /* More opens at the top of a long sheet; bring its Install app entry (laptop: an Account row; phone: a tile under
+     'You') into view and tint it for a second */
   function showMoreInstall() {
     H.shell.openMore();
     setTimeout(function () {
-      var it = document.querySelector('#b-more a.b-more__item[href*="install.html"]') || document.querySelector('#b-more [data-more-fn="install"]'); if (!it) return;
+      var it = document.querySelector('#b-more a[href*="install.html"]'); if (!it) return;
       /* the sheet body is the scroller; set it directly (a smooth scrollIntoView is dropped while the panel slides in) */
       var sc = it.closest('.sheet-body');
       if (sc) sc.scrollTop += it.getBoundingClientRect().top - sc.getBoundingClientRect().top - Math.max(0, (sc.clientHeight - it.offsetHeight) / 2);
@@ -599,11 +715,16 @@
     $('#ins-standalone').hidden = !standalone;
     if (standalone) document.documentElement.classList.add('is-standalone');
     $('#ins-installed-badge').hidden = !standalone;
+    /* the phone's sticky Install bar shows (web, not installed): the raised Call button tucks in under it */
+    document.documentElement.classList.toggle('ins-hasab', isWeb && !standalone);
     var plat = P && P.platform ? P.platform() : 'laptop';
+    drawPanes({ plat: plat, live: isWeb && !standalone, standalone: !!standalone });
     var q = Q.get('device'), dev = DEV[q] ? q : (DEV[plat] ? plat : 'laptop');
     pick(dev);
     demo(dev, asInstalled);
     if (H.actionbar) H.actionbar($('#ins-bar'));
+    /* the device pane is in now, so the left side has its real height (a later tab click never moves cards around) */
+    balance();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
 })();
