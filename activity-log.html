@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -30,7 +29,7 @@
   .al-tools { position: relative; }
   .al-seg > button { font-variant-numeric: tabular-nums; }
   /* the count is plain muted text, never a pill: black means selected across the app */
-  .al-count { display: inline-flex; align-items: center; min-height: 32px; padding: 0 2px; font-size: 13.5px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .al-count { display: inline-flex; align-items: center; min-height: 32px; padding: 0 2px; font-size: 14px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .al-datebtn .al-caret { display: inline-flex; color: var(--muted); transition: transform var(--dur) ease; }
   .al-datebtn[aria-pressed='true'] .al-caret { color: inherit; }
   .al-datebtn[aria-expanded='true']:not([aria-pressed='true']) { background: var(--tile-solid); border-color: var(--line-2); color: var(--ink); }
@@ -85,7 +84,7 @@
 
   /* ---------- notes under the filters: one short line each, only when true; the full sentence behind the (i) (§00k) */
   .al-notes { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; }
-  .al-note { display: flex; align-items: center; gap: 8px; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+  .al-note { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.45; color: var(--ink-2); }
   .al-note > .ic, .al-note__long { display: none; }
   .al-note__short .tip { margin-left: 2px; vertical-align: -5px; }
 
@@ -121,7 +120,7 @@
   .al-ic--lead, .al-ic--system { background: var(--tile); color: var(--ink-2); }
   .al-when, .al-who { display: none; }
   .al-what { grid-area: what; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; min-height: 26px; }
-  .al-verb { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 8px; font-size: 12.5px; font-weight: 600; line-height: 1.3; background: var(--tile); color: var(--ink-2); }
+  .al-verb { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1.3; background: var(--tile); color: var(--ink-2); }
   /* the verb chip takes the same meaning as its kind tile (the tone's -100 pastel + its ink, as a toned badge) */
   .al-verb--teal { background: var(--teal-100); color: var(--teal-ink); }
   .al-verb--blue { background: var(--blue-100); color: var(--blue-ink); }
@@ -137,7 +136,7 @@
   .al-xbtn { position: relative; font-size: inherit; vertical-align: baseline; margin-left: 4px; }
   .al-xbtn::before { content: ''; position: absolute; inset: -12px -8px; }
   @media (max-width: 899.98px) { .al-detail.is-none { display: none; } }   /* the card leaves the detail out when it is "—" (A:736-781) */
-  .al-meta { grid-area: meta; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .al-meta { grid-area: meta; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .al-meta b { font-weight: 600; color: var(--ink-2); }
   .al-for { font-size: 12px; color: var(--muted); }
 
@@ -146,7 +145,7 @@
     /* Who fits an avatar + a name (about 120 px) and What a verb chip + lead name (about 250 px); everything else goes to
        Detail, so a typical note stays on one line at 1280 */
     .al-cols, .al-row { grid-template-columns: 96px minmax(120px, 150px) minmax(200px, 260px) minmax(260px, 1fr); column-gap: 20px; }
-    .al-cols { display: grid; padding: 10px var(--pad-card) 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
+    .al-cols { display: grid; padding: 10px var(--pad-card) 8px; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
     .al-row { grid-template-areas: 'when who what detail'; align-items: center; padding-top: 10px; padding-bottom: 10px; min-height: 56px; }
     .al-ic, .al-meta { display: none; }
     .al-when { grid-area: when; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
@@ -208,7 +207,7 @@
 
   /* pager (laptop/tablet) and Load more (phone) */
   .al-pager { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 14px var(--pad-card) 12px; border-top: 1px solid var(--line); }
-  .al-pager__count { font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .al-pager__count { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .al-pager__nav { display: flex; align-items: center; gap: 8px; }
   .al-pager__nav .pill { min-width: 36px; padding: 0 10px; font-variant-numeric: tabular-nums; }
   .al-pager__nav .al-next .ic { transform: rotate(180deg); }
@@ -271,7 +270,7 @@
     .al-note { font-size: 14px; }
     .al-foot { font-size: 14px; }
     .al-detail { font-size: 14px; }
-    .al-meta { font-size: 13px; }
+    .al-meta { font-size: 14px; }
     .al-verb { font-size: 13px; }
     .al-day { font-size: 14px; padding-top: 12px; }
     .al-group:first-child .al-day { border-radius: 0; }

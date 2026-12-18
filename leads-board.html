@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -124,7 +123,7 @@
   .lb-card__name { display: block; font: 600 14.5px/1.3 var(--font-text); color: var(--ink); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     transition: color var(--dur) ease; }
   @media (hover: hover) { .lb-card:hover .lb-card__name { color: var(--brand-text); } }
-  .lb-card__phone { font-size: 12.5px; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lb-card__phone { font-size: 13px; line-height: 1.3; color: var(--muted); font-variant-numeric: tabular-nums; }
   .lb-card__acts { flex: none; display: flex; align-items: center; gap: 4px; margin: -4px -6px 0 0; }
   .lb-av { position: relative; z-index: 1; width: 28px; height: 28px; font-size: 12px; cursor: default; }
   .lb-move { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
@@ -145,20 +144,6 @@
     .lb-more { min-height: 44px; }
   }
 
-  /* ---------- move menu (laptop): floating chrome on <body>, so the system popover glass (as .b-menu--pop); the no-blur
-     and reduced-transparency fallbacks come from the tokens (--glass-bg-strong / --glass-filter), no page copies */
-  .lb-menu { position: fixed; z-index: var(--z-sheet); min-width: 220px; max-height: min(420px, calc(100vh - 24px)); overflow-y: auto; padding: 6px;
-    border-radius: 18px; background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
-    border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow), var(--shadow-pop);
-    --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); }
-  .lb-menu__item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 12px;
-    background: transparent; color: var(--ink); font: 500 14px/1.2 var(--font-text); text-align: left; cursor: pointer; transition: background var(--dur) ease; }
-  /* a row on the glass lights up to near-white (the system menu's .b-mi hover), never a grey film */
-  .lb-menu__item:hover, .lb-menu__item:focus-visible { background: rgba(255, 255, 255, .95); }
-  .lb-menu__item:focus-visible { outline-offset: -2px; }
-  /* touch at board widths (tablet, "Desktop site" on a phone): 44 px rows; nine of them still fit the 420 px cap */
-  @media (min-width: 768px) and (pointer: coarse) { .lb-menu__item { min-height: 44px; } }
-  .lb-menu__dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--sd, var(--muted)); }
 
   /* ---------- sheets */
   .lb-why { margin: 0 0 16px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
@@ -170,9 +155,6 @@
   .lb-whyd > summary .ic { width: 16px; height: 16px; }
   .lb-whyd[open] > summary .ic { transform: rotate(180deg); }
   .lb-whyd > p { margin: 0; }
-  /* phone Move sheet: each stage carries its stage-tone dot (as the laptop menu), on a neutral tile */
-  .sheet-action__ic:has(.lb-sdot) { background: var(--tile); }
-  .lb-sdot { width: 12px; height: 12px; border-radius: 50%; background: var(--sd, var(--muted)); }
   /* day + time side by side while each box still fits an empty day ("dd/mm/yyyy" + its calendar icon), else stacked full
      width: a fixed 1.4fr / 1fr split cut the time's "AM/PM" at 333 and 320 (the owner's phone width), and a 150 px floor
      still cut the empty day by 1-27 px at 360-412 and by 68 px with phone text at 130%. The floor is in the inputs' own
@@ -205,7 +187,7 @@
     .lb-head .b-head__tools { display: none; }
     .lb-row { display: none; }
     /* row 1: the count and Filters, always one line (the count never breaks: "28 / leads" at 300 looked broken) */
-    .lb-bar { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+    .lb-bar { display: flex; align-items: center; gap: 12px; margin: 10px 0 12px; }
     .lb-bar__count { flex: 1 1 auto; min-width: 0; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .lb-bar__count b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
     .lb-bar .chip { flex: none; }
@@ -317,12 +299,11 @@
   H.store.del(TAB_KEY);                          /* the old forever-kept tab */
   var SUB = 'Where every live lead sits right now, one column per stage.';   /* live PageHead subtitle */
   var NEXT_CALL_WHY = 'A logged call or a stage move has to say when to call next — a date booked earlier does not count, because this call or move is what decides the next one. If the lead should stop being chased, move it to Admission, Lost or Demo Initiated instead.';
-  var STAGE_DOT = { blue: 'var(--brand)', warn: 'var(--warn)', good: 'var(--good)', bad: 'var(--bad)', '': 'var(--muted)' };
   var FLAME = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3c1 3.2 4.5 5 4.5 9.2A4.5 4.5 0 0 1 12 17a4.5 4.5 0 0 1-4.5-4.8c0-1.6.7-2.9 1.6-3.9.2 1.4.9 2.4 1.9 2.9C11 9 10.8 6 12 3Z"/><path d="M7 21h10"/></svg>';
   var mqPhone = window.matchMedia('(max-width: 767.98px)'), mqWide = window.matchMedia('(min-width: 900px)');   /* live DESKTOP_MIN_PX = 900 */
   var params = new URLSearchParams(location.search);
   var forced = params.get('state') || '';        /* Demo control → Page state: ?state=loading | error | empty (offline = the shared banner) */
-  var movedId = null, menu = null;
+  var movedId = null;
 
   /* ------------------------------------------------------------------ who, filters */
   function me() { return H.person(); }
@@ -440,7 +421,7 @@
       '<a class="lb-card__name stretch" href="lead.html?id=' + l.id + '" draggable="false" title="' + esc(l.name) + '">' + esc(name) + '</a>' +
       '<span class="lb-card__phone">' + esc(fmt.phone(l.phone)) + '</span></div>' +
       '<div class="lb-card__acts">' + av +
-      '<button class="lb-move" type="button" data-move="' + l.id + '" aria-haspopup="' + (phone ? 'dialog' : 'menu') + '" aria-expanded="false" aria-label="Move ' + esc(name) + ' to another stage" title="Move to another stage">' + icon('dots') + '</button>' +
+      '<button class="lb-move" type="button" data-move="' + l.id + '" aria-haspopup="dialog" aria-label="Move ' + esc(name) + ' to another stage" title="Move to another stage">' + icon('dots') + '</button>' +
       '</div></div><div class="lb-chips">' + chips.join('') + '</div></li>';
   }
 
@@ -663,7 +644,6 @@
 
   /* ------------------------------------------------------------------ render */
   function render(anim) {
-    closeMenu(true);
     var root = H.qs('#lb-root');
     if (forced === 'loading') { renderHead('loading', null, 0, 0); root.innerHTML = skelHTML(); sizeBoard(); updateNav(); return; }
     if (forced === 'error') { renderHead('error', null, 0, 0); root.innerHTML = errorHTML(); updateNav(); return; }
@@ -783,39 +763,12 @@
     });
   }
 
-  /* ------------------------------------------------------------------ laptop move menu (live: Dropdown "Move to {stage}") */
-  function openMenu(btn) {
-    closeMenu(true);
-    var l = D.lead(+btn.getAttribute('data-move')); if (!l) return;
-    var el = document.createElement('div');
-    el.className = 'lb-menu'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Move ' + shown(l) + ' to');
-    el.innerHTML = STAGES.filter(function (s) { return s.name !== l.stage; }).map(function (s) {
-      return '<button class="lb-menu__item" type="button" role="menuitem" tabindex="-1" data-to="' + esc(s.name) + '"><span class="lb-menu__dot" style="--sd:' + STAGE_DOT[s.tone || ''] + '"></span>Move to ' + esc(s.name) + '</button>';
-    }).join('');
-    document.body.appendChild(el);
-    var r = btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, vw = document.documentElement.clientWidth, vh = window.innerHeight;
-    var left = Math.min(Math.max(12, r.right - w), vw - w - 12), top = r.bottom + 6;
-    if (top + h > vh - 12) top = Math.max(12, r.top - h - 6);
-    el.style.left = left + 'px'; el.style.top = top + 'px';
-    btn.setAttribute('aria-expanded', 'true');
-    menu = { el: el, btn: btn, id: l.id };
-    H.qs('.lb-menu__item', el).focus();
-  }
-  function closeMenu(silent) {
-    if (!menu) return;
-    var m = menu; menu = null;
-    m.btn.setAttribute('aria-expanded', 'false');
-    if (m.el.parentNode) m.el.parentNode.removeChild(m.el);
-    if (!silent && document.contains(m.btn)) m.btn.focus();
-  }
-  /* phone: the same list as the laptop menu — where the lead is now, and each stage with its stage-tone dot */
-  function phoneMove(l) {
-    H.actionSheet({
-      title: 'Move ' + shown(l),
-      sub: 'Now in ' + l.stage,
-      actions: STAGES.filter(function (s) { return s.name !== l.stage; }).map(function (s) {
-        return { label: 'Move to ' + s.name, svg: '<span class="lb-sdot" style="--sd:' + STAGE_DOT[s.tone || ''] + '" aria-hidden="true"></span>', tone: s.name === 'Lost' ? 'bad' : '', fn: function () { moveLead(l.id, s.name); } };
-      })
+  /* ------------------------------------------------------------------ Move stage: the same popup as the lead page, every size */
+  function openMove(l) {
+    var api = H.sheet({ title: 'Move stage', sub: shown(l) + ' \u00b7 now ' + l.stage, body: H.stageButtons({ now: l.stage }), footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button>' });
+    api.el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pick]'); if (!b || b.getAttribute('aria-current')) return;
+      var to = b.getAttribute('data-pick'); api.close('picked'); setTimeout(function () { moveLead(l.id, to); }, 40);
     });
   }
 
@@ -910,9 +863,7 @@
     if (mv) {
       e.preventDefault(); e.stopPropagation();
       var l = D.lead(+mv.getAttribute('data-move'));
-      if (mqPhone.matches) phoneMove(l);
-      else if (menu && menu.btn === mv) closeMenu();
-      else openMenu(mv);
+      if (l) openMove(l);
       return;
     }
     /* chips and the owner avatar sit above the card's stretched link (so their titles show): a click there still opens the lead */
@@ -958,7 +909,7 @@
   var dragId = null;
   main.addEventListener('dragstart', function (e) {
     var c = e.target.closest && e.target.closest('.lb-card[draggable="true"]'); if (!c) return;
-    dragId = +c.getAttribute('data-id'); closeMenu(true);
+    dragId = +c.getAttribute('data-id');
     try { e.dataTransfer.setData('text/plain', String(dragId)); e.dataTransfer.effectAllowed = 'move'; } catch (x) { /* ignore */ }
     c.classList.add('is-dragging');
   });
@@ -984,30 +935,11 @@
     if (id) moveLead(id, col.getAttribute('data-stage'));
   });
 
-  /* menu keyboard + outside click */
-  document.addEventListener('keydown', function (e) {
-    if (!menu) return;
-    var items = H.qsa('.lb-menu__item', menu.el), i = items.indexOf(document.activeElement);
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
-    else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
-    else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
-    else if (e.key === 'Tab') closeMenu(true);
-  }, true);
-  document.addEventListener('click', function (e) {
-    if (!menu) return;
-    var it = e.target.closest('.lb-menu__item');
-    if (it && menu.el.contains(it)) { var id = menu.id, to = it.getAttribute('data-to'); closeMenu(true); moveLead(id, to); return; }
-    if (!menu.el.contains(e.target) && !e.target.closest('[data-move]')) closeMenu(true);
-  });
-  window.addEventListener('resize', function () { closeMenu(true); sizeBoard(); });
+  window.addEventListener('resize', function () { sizeBoard(); });
   H.qs('#lb-root').addEventListener('scroll', function (e) {
-    closeMenu(true);
     if (e.target && e.target.id === 'lb-board') updateNav();   /* ten columns: cheap enough to run on every scroll event */
     else if (e.target && e.target.classList && e.target.classList.contains('lb-col__body')) fadeCol(e.target);
   }, true);
-  window.addEventListener('scroll', function () { closeMenu(true); }, { passive: true });
 
   var lastPhone = mqPhone.matches, lastWide = mqWide.matches;
   function onBp() { if (mqPhone.matches !== lastPhone || mqWide.matches !== lastWide) { lastPhone = mqPhone.matches; lastWide = mqWide.matches; render(); } }

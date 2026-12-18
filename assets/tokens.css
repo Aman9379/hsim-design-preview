@@ -33,6 +33,7 @@
 
   /* ---------------------------------------------------------------- ink (text) */
   --ink: #111827;              /* main text: 17:1 on white, >= 12:1 on any surface or field */
+  --heading: #0A3A80;          /* every heading: page title, card and sheet titles (owner, 18 Dec: a heading needs its own colour) */
   --ink-2: #374151;            /* secondary headings/body: 10:1 on white, >= 6:1 on the deepest field */
   --muted: #4F5867;            /* labels and hints on SURFACES (static/glass cards, white controls): 7:1 on white,
                                   >= 5:1 on a first-row glass card over the deepest field */
@@ -47,8 +48,8 @@
   --brand-text-hover-surface: #0B4FB3;
   --canvas: #EEF3FB;           /* the page colour UNDER the aurora (also any opaque "page-coloured" strip) */
   --card: #FFFFFF;             /* SOLID white: controls (buttons, pills, chips, inputs, phone list rows). Cards use --surface-*. */
-  --disabled-bg: #EEF0F3;      /* a disabled control's slab (muted text on it is 7:1) */
-  --skel-a: #EEF0F3;           /* skeleton block */
+  --disabled-bg: #E9EEF6;      /* a disabled control's slab (muted text on it is 7:1) */
+  --skel-a: #E8EFFA;           /* skeleton block */
   --skel-b: #F6F7F9;           /* skeleton shimmer highlight */
   --scrim: rgba(16, 28, 56, .30);   /* behind every sheet, dialog, panel and the palette */
 
@@ -56,9 +57,9 @@
      Translucent versions tint with what is under them: use them ONLY on light surfaces.
      The -solid twins are opaque: use them on anything dark/black, for sticky heads, and as the HOVER/ACTIVE of a
      white control (a translucent hover makes a white control see-through). */
-  --frame: rgba(16, 42, 94, .07);        --frame-solid: #EBEFF5;        /* segmented-control track, grouped wells */
-  --tile: rgba(16, 42, 94, .05);         --tile-solid: #F2F5FA;         /* untoned wells (counts, small tags) */
-  --tile-hover: rgba(16, 42, 94, .085);  --tile-hover-solid: #E9EEF5;   /* hover/pressed of a well or white control */
+  --frame: rgba(23, 119, 255, .10);      --frame-solid: #E6F0FF;        /* segmented-control track, grouped wells */
+  --tile: rgba(23, 119, 255, .08);       --tile-solid: #EFF5FF;         /* untoned wells (counts, small tags) */
+  --tile-hover: rgba(23, 119, 255, .14); --tile-hover-solid: #E1EDFF;   /* hover/pressed of a well or white control */
   --line: rgba(16, 42, 94, .10);         --line-solid: #E3E8F0;         /* hairlines */
   --line-2: #CDD4DF;           /* stronger borders (inputs, secondary buttons): opaque on purpose */
   --black: #111827;            /* selected pill fill (black = selected, always) */

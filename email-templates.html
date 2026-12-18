@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -59,7 +58,7 @@
   }
   /* Look A: each template's icon chip is coloured by what the email is about (TONE_IC below): blue for a new lead, a booked
      call or a booked demo (leads / next step), green for Admission confirmed (admissions). The editor card is the page's
-     primary card, so it carries the blue head wash (as Log interaction on Lead); the list and the editor stay static cards
+     primary card, so it carries the blue head wash (as Update lead on Lead); the list and the editor stay static cards
      (a list, and a tall form: no live glass). */
   .et-ic { width: 40px; height: 40px; border-radius: 12px; }
   /* the count sits next to the title, as on Users ('Users  10 users'); the switch on each row is the state, so rows carry no On/Off badge */
@@ -80,7 +79,7 @@
 
   .et-field .field__hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .et-ph { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 6px; background: var(--tile); color: var(--ink-2);
-    font: 500 12.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    font: 500 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
   /* The message box grows with its text (9 lines at least), so the page or the sheet is the only thing that scrolls: no box
      scrolling inside a scrolling sheet with the keyboard up. Browsers without field-sizing get the same from fitBody() below. */
   .et-field .textarea { field-sizing: content; min-height: calc(9lh + 22px); resize: none; }

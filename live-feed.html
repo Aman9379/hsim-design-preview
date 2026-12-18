@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,7 +21,7 @@
      (one card, one row per connection) and Today. The rail stays in view while the stream scrolls, when it fits the screen.
      Tablet / phone "Desktop site" (768-1023): Source connections and Today side by side, the stream full width under them.
      Phone: the same connections card, Today as a two-column grid of tiles, then the stream as event cards with Load more. */
-  .lf-upd { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+  .lf-upd { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); white-space: nowrap; }
   .lf-upd.is-busy { color: var(--ink); font-weight: 500; }
   .lf-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 4px var(--good-tint); flex: none; }
   html.is-offline .lf-pulse, .lf-upd.is-stale .lf-pulse { background: var(--muted); box-shadow: 0 0 0 4px var(--tile); }
@@ -62,7 +61,7 @@
   .lf-crow__top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; min-height: 26px; }
   .lf-crow__n { min-width: 0; padding: 0; border: 0; background: none; font: 600 15px/1.3 var(--font-text); color: var(--ink); text-align: left; cursor: pointer; overflow-wrap: anywhere; transition: color var(--dur) ease; }
   .lf-crow__n.stretch::after { border-radius: 12px; }
-  .lf-crow__s { margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+  .lf-crow__s { margin: 0; font-size: 14px; line-height: 1.35; color: var(--muted); }
   .lf-crow__m { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .lf-crow__m.is-bad { color: var(--bad); }
   .lf-crow__cue { color: var(--brand-text); font-weight: 600; }
@@ -71,7 +70,7 @@
   .lf-crow:active > .ic { color: var(--ink); }
   .lf-crow__acts { margin: 2px 0 0; }
   .lf-conn__link { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; margin: -4px -10px; border: 0; border-radius: 999px; background: none;
-    font: inherit; font-size: 13.5px; font-weight: 600; color: var(--brand-text); cursor: pointer; white-space: nowrap; transition: background var(--dur) ease, color var(--dur) ease; }
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--brand-text); cursor: pointer; white-space: nowrap; transition: background var(--dur) ease, color var(--dur) ease; }
   @media (hover: hover) { .lf-conn__link:hover { background: var(--brand-tint); color: var(--brand-text-hover); } }
   .lf-icsq { width: 40px; height: 40px; border-radius: 12px; }
   .lf-icsq .ic { width: 18px; height: 18px; }
@@ -202,6 +201,7 @@
     .lf-ev:first-child { padding-top: 4px; }
     .lf-ev__badge { align-self: center; padding-top: 0; }
     .lf-ev__badge .badge { min-width: 0; }
+    .lf-ev__time, .lf-ev__meta { font-size: 14px; }
     .lf-ev > .lf-ev__time { grid-area: time; justify-self: end; text-align: right; white-space: normal; }
     .lf-ev__head { flex-wrap: nowrap; align-items: center; gap: 8px; margin-top: 2px; }
     .lf-ev__name { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 4px; border-radius: 10px; color: var(--ink); }

@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -37,7 +36,7 @@
 .h-head2__t h2 { display: flex; align-items: center; gap: 8px; font: 500 18px/1.3 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
 .h-head2__t p { font-size: 13px; color: var(--muted); line-height: 1.4; }
 .h-head2__a { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: 0 1 auto; min-width: 0; max-width: 100%; flex-wrap: wrap; margin-left: auto; }   /* wrapped under the title, it stays on the right */
-.h-chip { min-width: 26px; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--tile); color: var(--ink-2); display: inline-grid; place-items: center; font: 700 12.5px/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.h-chip { min-width: 26px; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--tile); color: var(--ink-2); display: inline-grid; place-items: center; font: 700 13px/1 var(--font-text); font-variant-numeric: tabular-nums; }
 .h-link { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 10px; border-radius: 999px; color: var(--brand-text); font-weight: 600; font-size: 14px; white-space: nowrap; transition: background var(--dur) ease, color var(--dur) ease; }
 .h-link .ic { width: 16px; height: 16px; }
 @media (hover: hover) { .h-link:hover { background: var(--brand-tint); color: var(--brand-text-hover); } }
@@ -53,7 +52,7 @@
 .h-due { font: 600 15px/1 var(--font-title); color: var(--ink); font-variant-numeric: tabular-nums; }
 .h-due.is-bad { color: var(--bad); }
 .h-sub2 .is-bad { color: var(--bad); font-weight: 600; }
-.h-tag { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--tile); color: var(--ink-2); font-size: 13.5px; font-weight: 500; white-space: nowrap; }
+.h-tag { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: 999px; background: var(--tile); color: var(--ink-2); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .h-tag .ic { width: 15px; height: 15px; color: var(--muted); }
 .h-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 22px var(--pad-card) 26px; }
 .h-empty .icsq { margin-bottom: 6px; }
@@ -88,8 +87,8 @@ a.h-fig { cursor: pointer; }
 .h-fig__l { font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .h-fig__n { font: 600 32px/1 var(--font-title); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .h-fig__n small { font-size: 18px; color: var(--muted); font-weight: 500; margin-left: 1px; }
-.h-deltaw { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 12.5px; color: var(--muted); line-height: 1.3; }
-.h-delta { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: 999px; font: 600 12.5px/1 var(--font-text); background: var(--card); color: var(--ink-2); white-space: nowrap; }
+.h-deltaw { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; color: var(--muted); line-height: 1.3; }
+.h-delta { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: 999px; font: 600 13px/1 var(--font-text); background: var(--card); color: var(--ink-2); white-space: nowrap; }
 .h-delta.up { color: var(--good); } .h-delta.down { color: var(--bad); }
 .h-fig__note { font-size: 13px; color: var(--tone-mu, var(--muted)); line-height: 1.35; min-height: 18px; }
 .h-fig__note:empty { display: none; }   /* Leads and Admissions have no note: their sparkline takes that line, so a tile is as tall as a Right now tile */
@@ -140,7 +139,7 @@ a.h-fig { cursor: pointer; }
   --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); --brand-text-hover: var(--glass-brand-text-hover);
 }
 .h-hero__top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.h-over { display: inline-flex; align-items: center; gap: 8px; font: 600 12.5px/1.2 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.h-over { display: inline-flex; align-items: center; gap: 8px; font: 600 13px/1.2 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
 .h-over i { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px var(--brand-tint); }
 .h-over span { letter-spacing: 0; text-transform: none; font-weight: 500; color: var(--muted); }
 .h-why { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: 999px; font: 600 13px/1 var(--font-text); background: var(--tile); color: var(--ink-2); white-space: nowrap; }
@@ -159,7 +158,7 @@ a.h-fig { cursor: pointer; }
 .h-phone { display: inline-flex; align-items: center; min-height: 32px; margin-top: 4px; font: 500 18px/1.2 var(--font-text); font-variant-numeric: tabular-nums; letter-spacing: .02em; color: var(--ink-2); border-radius: 8px; }
 @media (hover: hover) { .h-phone:hover { color: var(--glass-brand-text); text-decoration: underline; text-underline-offset: 3px; } }
 .h-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-.h-stage { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: 600 13.5px/1 var(--font-text); cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease; }
+.h-stage { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: 600 14px/1 var(--font-text); cursor: pointer; transition: background var(--dur) ease, border-color var(--dur) ease, color var(--dur) ease; }
 .h-stage .ic { width: 15px; height: 15px; }
 @media (hover: hover) { .h-stage:hover { background: var(--black); border-color: var(--black); color: #fff; } }
 .h-reason { margin-top: 16px; padding: 14px 16px; border-radius: 18px; background: rgba(255, 255, 255, .7); display: flex; gap: 12px; }
@@ -204,7 +203,7 @@ a.h-fig { cursor: pointer; }
 .h-ringwrap + .h-daylist { margin-top: 16px; }
 .h-head2 + .h-daylist > li:first-child { border-top: 0; }
 .h-daylist a { color: var(--brand-text); font-weight: 600; min-height: 40px; display: inline-flex; align-items: center; }
-.h-yday { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: var(--tile); font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.h-yday { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: var(--tile); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .h-yday b { color: var(--ink); font-weight: 600; }
 .h-yday a { color: var(--brand-text); font-weight: 600; }
 .h-daystrip { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
@@ -243,15 +242,15 @@ a.h-fig { cursor: pointer; }
 .h-yl { position: absolute; left: -32px; width: 24px; transform: translateY(-50%); text-align: right; font-size: 12px; line-height: 1; color: var(--muted); font-variant-numeric: tabular-nums; }
 .h-trend .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .h-trend polyline { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
-.h-axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.h-axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--muted); }
 .h-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 13px; color: var(--ink-2); }
 .h-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .h-legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--chart-1); }
 .h-legend i.c2 { background: var(--chart-2); } .h-legend i.lt { background: #A9CBFF; }
 .h-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .h-bar { display: grid; grid-template-columns: minmax(96px, 38%) minmax(0, 1fr) 46px; align-items: center; gap: 10px; min-width: 0; }
-.h-bar__l { font-size: 13.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.h-bar__t { position: relative; height: 12px; border-radius: 999px; background: repeating-linear-gradient(135deg, #E1E4EA 0 4px, #F1F3F6 4px 8px); overflow: hidden; }
+.h-bar__l { font-size: 14px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h-bar__t { position: relative; height: 12px; border-radius: 999px; background: repeating-linear-gradient(135deg, var(--line-solid) 0 4px, #F1F3F6 4px 8px); overflow: hidden; }
 .h-bar__f { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; background: var(--chart-1); }
 .h-bar__f.lt { background: #A9CBFF; }
 .h-bar__f.dk { background: var(--chart-1); }
@@ -269,11 +268,11 @@ a.h-fig { cursor: pointer; }
 /* leaderboard */
 .h-lb { display: flex; flex-direction: column; }
 .h-lb__r { display: grid; grid-template-columns: minmax(0, 1fr) 56px 56px 64px; align-items: center; gap: 8px; min-height: 48px; border-top: 1px solid var(--line); font-size: 14px; }
-.h-lb__r:first-child { border-top: 0; min-height: 32px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.h-lb__r:first-child { border-top: 0; min-height: 32px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .h-lb__r > span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .h-lb__who { min-width: 0; }
 .h-lb__who b { display: block; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.h-lb__who small { display: block; font-size: 12.5px; color: var(--muted); }
+.h-lb__who small { display: block; font-size: 13px; color: var(--muted); }
 .h-lb__who.is-none b { color: var(--muted); font-style: italic; font-weight: 500; }
 /* a half-width card (768-1023): the name takes its own line and the three figures sit under it, so no name is cut */
 .h-lbcard { container-type: inline-size; }
@@ -301,11 +300,11 @@ button.h-link { border: 0; background: transparent; cursor: pointer; font-family
 .h-arow__t { flex: 1; min-width: 0; }
 .h-arow__t b { display: block; font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .h-arow__t span { display: block; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.h-arow__ago { flex: none; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.h-arow__ago { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; }
 
 /* live health: one item per source; its words wrap under the name, so nothing is wider than the card or the sheet (§01) */
 .h-health { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; }
-.h-health__l { flex: none; font: 600 12.5px/1 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.h-health__l { flex: none; font: 600 13px/1 var(--font-text); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .h-health__list { list-style: none; margin: 0; padding: 0; flex: 1 1 320px; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 22px; }
 .h-src { display: flex; align-items: flex-start; gap: 8px; min-width: 0; max-width: 100%; font-size: 14px; line-height: 20px; color: var(--ink); }
 .h-src__t { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
@@ -337,11 +336,11 @@ button.h-link { border: 0; background: transparent; cursor: pointer; font-family
 
 /* sheets (page-local: log call, reschedule, range, stage, rearrange) */
 .h-sheetsec + .h-sheetsec { margin-top: 18px; }
-.h-sheetsec > label, .h-sheetsec > .h-lab { display: block; margin-bottom: 8px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.h-sheetsec > label, .h-sheetsec > .h-lab { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .h-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .h-chips .chip[aria-pressed='true'] { background: var(--black); border-color: var(--black); color: #fff; }
 .h-hint { margin-top: 8px; font-size: 13px; color: var(--muted); line-height: 1.45; }
-.h-err { margin-top: 8px; font-size: 13.5px; color: var(--bad); font-weight: 600; }
+.h-err { margin-top: 8px; font-size: 14px; color: var(--bad); font-weight: 600; }
 .h-noansbox { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: var(--r-tile); background: var(--tile); }
 .h-noansbox p { margin: 0; flex: 1 1 160px; font-size: 14px; color: var(--ink-2); }
 .h-ranges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 8px; }   /* chips size to their words: never a fixed column count (§01) */
@@ -382,7 +381,7 @@ button.h-link { border: 0; background: transparent; cursor: pointer; font-family
 .h-pick { display: flex; flex-wrap: wrap; gap: 8px; }
 .h-pick .chip { min-height: 40px; }
 .h-pick .chip[aria-pressed='true'] { background: var(--black); border-color: var(--black); color: #fff; }
-.h-line { margin-left: 0; margin-right: 0; margin-bottom: 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.h-line { margin-left: 0; margin-right: 0; margin-bottom: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .sheet-body > .h-lgctx + .h-line { margin-top: 4px; }
 .h-fset .h-line, .field .h-line { margin-top: 0; }
 .h-line--warn { color: var(--warn); font-weight: 600; }
@@ -407,7 +406,7 @@ button.h-link { border: 0; background: transparent; cursor: pointer; font-family
 .h-tf span { font-size: 13px; color: var(--tone-mu, var(--muted)); line-height: 1.25; white-space: nowrap; }
 .h-phw { display: none; }
 a.h-tf:active { background: var(--tone-fill-hover, var(--tile-hover-solid)); }
-.h-tfhead { margin: 14px 0 0; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.h-tfhead { margin: 14px 0 0; font-size: 14px; font-weight: 600; color: var(--ink-2); }
 
 /* Next follow-up (live NextCallDialog): a day and a time, empty until picked */
 .h-why2 { font-size: 14px; line-height: 1.5; color: var(--ink-2); margin: 0 0 14px; }
@@ -474,7 +473,7 @@ a.h-tf:active { background: var(--tone-fill-hover, var(--tile-hover-solid)); }
   .h-page { gap: 12px; }
   .h-page > .b-head { margin: 6px 0 0; }
   .h-page > .b-head .b-head__tools { display: none; }
-  .h-page .b-head__title { font-size: 30px; }
+  .h-page .b-head__title { font-size: 26px; }
   .h-page .b-head__sub { font-size: 15px; margin-top: 6px; }
   /* flatten the laptop wrappers so every card is a sibling and can take its phone order */
   .h-body, .h-top, .h-board, .h-stack { display: contents; }
@@ -968,7 +967,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   }
   function fuSubtitle(M) {
     var n = M.overdue.length; if (!n) return '';
-    return n + (M.today.length ? ' also' : '') + ' overdue — <a href="' + link(P.fu, '') + '#overdue">open the board to clear them</a>';
+    return n + (M.today.length ? ' also' : '') + ' overdue — <a href="' + link(P.fu, '') + '#overdue">open Follow-ups to clear them</a>';
   }
   function fuEmpty(M) {
     return M.overdue.length
@@ -984,7 +983,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   function followupsCard(M) {
     var rows = M.today.slice(0, 20), more = M.today.length - rows.length;
     var list = rows.length ? swipeHint() + '<ul class="row-list" id="h-fu-list">' + rows.map(function (it) { return fuRow(it, { owner: true }); }).join('') + '</ul>' : fuEmpty(M);
-    var foot = more > 0 ? '<p class="h-foot">+' + more + ' more due today — <a href="' + P.fu + '">open the board for the rest of the list</a></p>' : '';
+    var foot = more > 0 ? '<p class="h-foot">+' + more + ' more due today — <a href="' + P.fu + '">open Follow-ups for the rest of the list</a></p>' : '';
     var phMore = M.today.length > 5 ? '<p class="h-ph h-phmore"><a href="' + P.fu + '"><span>+' + (M.today.length - 5) + ' more due today</span><b>See all' + ic('chevron-right', 'ic--sm') + '</b></a></p>' : '';
     return '<section class="card h-flush h-cell h-cell--xl h-fu wash--due" data-card="followups" data-seg="today" data-po="12" aria-labelledby="h-fu-h">' +
       head2('Today’s follow-ups', fuSubtitle(M), M.today.length, allFuLink(), 'h-fu-h') + list + foot + phMore + '</section>';
@@ -1021,7 +1020,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
     var rest = M.today.slice(1, 20), more = M.today.length - 1 - rest.length;
     var list = rest.length ? swipeHint() + '<ul class="row-list" id="h-up-list">' + rest.map(function (it) { return fuRow(it, { counsellor: true }); }).join('') + '</ul>'
       : '<p class="h-foot">' + (M.today.length ? 'Nothing after this one today.' : '') + '</p>';
-    var foot = more > 0 ? '<p class="h-foot">+' + more + ' more due today — <a href="' + P.fu + '">open the board for the rest of the list</a></p>' : '';
+    var foot = more > 0 ? '<p class="h-foot">+' + more + ' more due today — <a href="' + P.fu + '">open Follow-ups for the rest of the list</a></p>' : '';
     var sub = fuSubtitle(M);
     return '<section class="card h-flush h-up wash--due" data-seg="today" data-po="12" aria-labelledby="h-up-h">' + head2('Up next', sub, rest.length, allFuLink(), 'h-up-h') + list + foot + '</section>';
   }

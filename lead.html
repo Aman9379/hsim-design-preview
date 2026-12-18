@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,8 +19,8 @@
   /* One lead (live: web/src/pages/LeadDetail.tsx). Page-only LAYOUT; the look (colour, glass, tints) comes from the shared system.
      Laptop >= 1024: a compact header band (identity · actions · key chips, the stepper as one row; at >= 1280 Source and
        Shared with are one line each under the actions), then two columns: the MAIN column (Overview · Timeline · Details) and
-       a sticky RIGHT "Log interaction" panel (340 / 400 / 440 px) that stays in view and scrolls inside itself, Save showing.
-     Tablet and phone "Desktop site" 768-1023: the main column alone at full width, and a sticky bottom "Log interaction" bar
+       a sticky RIGHT "Update lead" panel (340 / 400 / 440 px) that stays in view and scrolls inside itself, Save showing.
+     Tablet and phone "Desktop site" 768-1023: the main column alone at full width, and a sticky bottom "Update lead" bar
        that opens the same form in a right side panel. Two columns would leave the main column under 300 px at 768-834.
      Phone: compact hero, sticky tabs, one column, sheets, and the sticky action bar Call · WhatsApp · Log call · Next stage.
      Rare things are one line plus an action everywhere: Shared with, Source facts, Demo class. */
@@ -60,7 +59,7 @@
   @media (min-width: 1024px) and (max-width: 1279.98px) {
     .ld-acts > .btn--wa { flex: none; width: var(--ctl-h); min-width: var(--ctl-h); padding: 0; }
   }
-  /* tablet and phone "Desktop site" (768-1023): WhatsApp · Call · Log call live in the sticky Log interaction bar at the
+  /* tablet and phone "Desktop site" (768-1023): WhatsApp · Call · Log call live in the sticky Update lead bar at the
      foot, so the header keeps only ⋯ beside the name; Source is one line under the facts, Shared with is in the line above
      the name */
   @media (min-width: 768px) and (max-width: 1023.98px) {
@@ -83,7 +82,7 @@
   .ld-linkbtn::before { content: ''; position: absolute; inset: -10px -4px; }   /* bigger hit area */
   @media (hover: hover) { .ld-linkbtn:hover { background: var(--brand-tint); color: var(--brand-text-hover, var(--brand-text)); } }
   .ld-linkbtn:focus-visible { outline: none; box-shadow: var(--ring); }
-  .ld-name { margin: 0; min-width: 0; font-family: var(--font-title); font-weight: 500; font-size: 28px; line-height: 1.15; letter-spacing: -.015em; color: var(--ink); overflow-wrap: anywhere; }
+  .ld-name { margin: 0; min-width: 0; font-family: var(--font-title); font-weight: 500; font-size: 28px; line-height: 1.15; letter-spacing: -.015em; color: var(--heading); overflow-wrap: anywhere; }
   .ld-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .ld-stagebtn { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 8px 0 12px; border-radius: var(--r-pill); border: 1px solid transparent; font: 600 13px/1 var(--font-text); cursor: pointer; background: var(--tile); color: var(--ink-2); transition: box-shadow var(--dur) ease, border-color var(--dur) ease; }
   .ld-stagebtn::before { content: ''; position: absolute; inset: -8px -4px; } /* 44 px tap area */
@@ -110,6 +109,11 @@
      up" nudge, a system hint (not a record tone). */
   .ld-fact--bad { background: var(--bad-tint); color: var(--bad); }
   .ld-fact--due { background: var(--amber-100); color: var(--amber-ink); }
+  .ld-fact--btn { position: relative; border: 0; font: inherit; font-weight: 600; cursor: pointer; text-align: left; transition: box-shadow var(--dur) ease; }
+  .ld-fact--btn::before { content: ''; position: absolute; inset: -7px 0; }   /* 44 px tap area */
+  .ld-fact__go { width: 14px; height: 14px; opacity: .75; }
+  @media (hover: hover) { .ld-fact--btn:hover { box-shadow: 0 0 0 1.5px currentColor; } }
+  .ld-fact--btn:focus-visible { outline: none; box-shadow: var(--ring); }
   .ld-fact--warn { background: var(--warn-tint); color: var(--warn); }
   .ld-fact--blue { background: var(--brand-tint); color: var(--brand-text); }
   /* "Not picking up — try WhatsApp": a warning chip at the end of the facts row; it opens the WhatsApp picker */
@@ -136,36 +140,40 @@
      >= 1280 the names are on one line; 768-1279 a two-word name takes two lines, so every stage is always named.
      The shape is a clip-path, so the focus ring is drawn inside it. */
   .ld-steps { --ar: 13px; display: flex; align-items: center; gap: 16px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-  .ld-track { flex: 1; min-width: 0; display: flex; border-radius: 12px; overflow: hidden; background: var(--blue-300); }   /* shows as the 2px line between arrows */
-  .ld-step { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; margin-left: calc(2px - var(--ar)); padding: 4px calc(var(--ar) + 5px) 4px calc(var(--ar) + 9px); border: 0; cursor: pointer; background: var(--card); color: var(--muted-surface); font: 500 12.5px/1.2 var(--font-text); text-align: center; clip-path: polygon(0 0, calc(100% - var(--ar)) 0, 100% 50%, calc(100% - var(--ar)) 100%, 0 100%, var(--ar) 50%); transition: background var(--dur) ease, color var(--dur) ease; }
-  .ld-step:first-child { margin-left: 0; padding-left: 14px; clip-path: polygon(0 0, calc(100% - var(--ar)) 0, 100% 50%, calc(100% - var(--ar)) 100%, 0 100%); }
-  .ld-step:last-child { padding-right: 14px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--ar) 50%); }
-  .ld-step .ic { flex: none; width: 14px; height: 14px; stroke-width: 2.6; }
+  /* look A on the arrows (owner, 18 Dec: "theme k according"): each one is a piece of frosted glass. The button is the bright
+     glass edge, ::before inside it is the body; the track's drop-shadow follows the arrow shapes and lifts them off the card. */
+  .ld-track { flex: 1; min-width: 0; display: flex; border-radius: 15px; overflow: hidden; filter: drop-shadow(0 1px 1px rgba(16, 42, 94, .16)) drop-shadow(0 8px 12px rgba(16, 42, 94, .16)); }
+  .ld-step { --shape: polygon(0 0, calc(100% - var(--ar)) 0, 100% 50%, calc(100% - var(--ar)) 100%, 0 100%, var(--ar) 50%); --edge: linear-gradient(180deg, #FFFFFF, rgba(255, 255, 255, .7)); --body: linear-gradient(180deg, rgba(255, 255, 255, .96) 0%, rgba(240, 246, 255, .92) 48%, rgba(222, 234, 253, .92) 100%);
+    position: relative; isolation: isolate; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; margin-left: calc(4px - var(--ar)); padding: 4px calc(var(--ar) + 4px) 4px calc(var(--ar) + 8px); border: 0; cursor: pointer; background-image: var(--edge); background-color: #E6F0FF; color: var(--blue-900); font: 600 12.5px/1.2 var(--font-text); text-align: center; clip-path: var(--shape); transition: color var(--dur) ease; }
+  .ld-step::before { content: ''; position: absolute; inset: 1.5px; z-index: -1; background: var(--body); clip-path: var(--shape); transition: filter var(--dur) ease; }
+  .ld-step:first-child { --shape: polygon(0 0, calc(100% - var(--ar)) 0, 100% 50%, calc(100% - var(--ar)) 100%, 0 100%); margin-left: 0; padding-left: 14px; }
+  .ld-step:last-child { --shape: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--ar) 50%); padding-right: 14px; }
+  .ld-step:first-child::before { border-radius: 13px 0 0 13px; }
+  .ld-step:last-child::before { border-radius: 0 13px 13px 0; }
+  .ld-step__ic { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-btn) linear-gradient(150deg, #3D8CFF, var(--brand-btn) 60%, var(--brand-btn-active)); color: #fff; box-shadow: 0 2px 5px rgba(11, 85, 191, .35); }
+  .ld-step__ic .ic { width: 11px; height: 11px; stroke-width: 3.2; }
   .ld-step__l { white-space: nowrap; }
-  .ld-step.is-done { background: var(--blue-200); color: var(--blue-900); }
-  .ld-step.is-now { background: var(--brand-btn); color: #fff; font-weight: 700; }
-  @media (hover: hover) {
-    .ld-step:hover { background: var(--brand-tint); color: var(--brand-text); }
-    .ld-step.is-done:hover { background: var(--blue-300); color: var(--blue-900); }
-    .ld-step.is-now:hover { background: var(--blue-700); color: #fff; }
-  }
+  .ld-step.is-done { --edge: linear-gradient(180deg, #F3F8FF, #A9CBFF); --body: linear-gradient(180deg, #DCEAFF 0%, #C3DAFF 52%, #AECEFF 100%); }
+  .ld-step.is-now { background-color: var(--brand-btn); --edge: linear-gradient(180deg, #A9CBFF, #0B55BF); --body: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, #1F74F2 0%, var(--brand-btn) 45%, var(--brand-btn-active) 100%); color: #fff; font-weight: 700; }
+  .ld-step--good.is-now { --edge: linear-gradient(180deg, #9ADDB6, #075E2C); --body: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, #0D8442, var(--good) 45%, #096231); }
+  .ld-step--bad.is-now { --edge: linear-gradient(180deg, #F3AEB1, #8E1C1C); --body: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, #C9312F, var(--bad) 45%, #A32222); }
+  @media (hover: hover) { .ld-step:hover::before { filter: brightness(.95) saturate(1.25); } .ld-step.is-now:hover::before { filter: brightness(1.06); } .ld-step:not(.is-now):hover { color: var(--brand-text); } }
   .ld-step:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--blue-700); }
-  .ld-step.is-now:focus-visible { box-shadow: inset 0 0 0 3px #fff; }
-  .ld-step--good.is-now, .ld-step--good.is-now:hover { background: var(--good); }
-  .ld-step--bad.is-now, .ld-step--bad.is-now:hover { background: var(--bad); }
-  @media (min-width: 1280px) and (max-width: 1339.98px) { .ld-step { font-size: 12px; } }   /* ten names and eight ticks must fit (an Admission lead) */
+  .ld-step:focus-visible::before { box-shadow: inset 0 0 0 3px var(--blue-700); }
+  .ld-step.is-now:focus-visible::before { box-shadow: inset 0 0 0 3px #fff; }
+  @media (min-width: 1280px) and (max-width: 1339.98px) { .ld-step { font-size: 12px; gap: 4px; } .ld-step__ic { width: 16px; height: 16px; } }   /* ten names and eight ticks must fit (an Admission lead) */
   @media (min-width: 768px) and (max-width: 1279.98px) {
     .ld-steps { --ar: 10px; gap: 10px; }
     .ld-step { padding: 3px calc(var(--ar) + 2px) 3px calc(var(--ar) + 5px); font-size: 12px; line-height: 1.15; }
     .ld-step:first-child { padding-left: 9px; }
     .ld-step:last-child { padding-right: 9px; }
     .ld-step__l { white-space: normal; width: min-content; }
-    .ld-step .ic { display: none; }   /* the fill already says "passed" */
+    .ld-step__ic { display: none; }   /* the fill already says "passed" */
   }
   /* 768-939: tighter arrows so all ten names still fit one row; the fact chips drop their icons */
   @media (min-width: 768px) and (max-width: 939.98px) {
     .ld-steps { --ar: 7px; }
-    .ld-step { padding: 3px calc(var(--ar) + 1px) 3px calc(var(--ar) + 3px); letter-spacing: -.01em; }
+    .ld-step { padding: 3px calc(var(--ar) + 1px) 3px calc(var(--ar) + 3px); font-weight: 500; letter-spacing: -.02em; }
     .ld-step:first-child { padding-left: 6px; }
     .ld-step:last-child { padding-right: 6px; }
     .ld-fact .ic { display: none; }
@@ -196,12 +204,6 @@
   .ld-tabs .chip__count { margin-left: 2px; }
   .ld-panel { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
   .ld-panel[hidden] { display: none; }
-  .ld-ovgrid, .ld-ovcol { display: contents; }
-  @media (min-width: 1600px) {
-    .ld-ovgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
-    .ld-ovcol { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
-    .ld-ovcol:empty { display: none; }
-    .ld-ovgrid:has(> .ld-ovcol:empty) { grid-template-columns: minmax(0, 1fr); }
   }
 
   /* ---------- form answers */
@@ -243,11 +245,11 @@
   .ld-demo__row .field { flex: 1 1 200px; }
   .ld-hint { margin: 12px 0 0; font-size: var(--fs-label); color: var(--muted); line-height: 1.5; }
 
-  /* ---------- log interaction */
+  /* ---------- update lead */
   .ld-log .card__head { margin-bottom: 6px; }
   .ld-lgrp { margin-top: 16px; }
-  .ld-lgrp__h { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; margin-bottom: 8px; }
-  .ld-lgrp__l { font-size: var(--fs-label); font-weight: 600; color: var(--ink-2); }
+  .ld-lgrp__h { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; margin-bottom: 8px; }
+  .ld-lgrp__l:not(.lbl) { font-size: var(--fs-label); font-weight: 600; color: var(--ink-2); }
   .ld-lgrp__l .req { color: var(--bad); margin-left: 2px; }
   .ld-lgrp__ph { font-size: var(--fs-label); color: var(--muted); text-align: right; }
   .ld-lgrp .input, .ld-lgrp .select { margin-top: 8px; }
@@ -291,7 +293,7 @@
   }
   @media (min-width: 1024px) and (max-width: 1279.98px) { .ld-two { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 
-  /* ---------- tablet / Desktop site (768-1023): the sticky "Log interaction" bar. Its fill, blur and text shades are the
+  /* ---------- tablet / Desktop site (768-1023): the sticky "Update lead" bar. Its fill, blur and text shades are the
      system chrome glass (.glass-bar: solid under a sheet); the page keeps its place, shape, edge and shadow. */
   .ld-logbar { display: none; }
   @media (min-width: 768px) and (max-width: 1023.98px) {
@@ -331,7 +333,7 @@
 
   /* ---------- details */
   .ld-group + .ld-group { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
-  .ld-group__t { font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+  .ld-group__t { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
   .ld-fgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
   .ld-fgrid .field--wide { grid-column: 1 / -1; }
   .ld-ro { min-height: var(--ctl-h); display: flex; align-items: center; padding: 0 12px; border-radius: var(--r-ctl); background: var(--tile); color: var(--ink-2); }
@@ -359,15 +361,6 @@
   .ld-wa .ld-wa__open { flex-direction: row; align-items: center; gap: 10px; border-style: dashed; }
   .ld-wa .ld-wa__open .ic { color: var(--good); }
   .ld-wa__div { height: 1px; background: var(--line); margin: 4px 0; }
-  .ld-stagelist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .ld-stagelist button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-weight: 600; cursor: pointer; text-align: left; transition: border-color var(--dur) ease, background var(--dur) ease; }
-  @media (hover: hover) { .ld-stagelist button:hover { border-color: var(--brand); background: #F7FAFF; } }
-  .ld-stagelist button:focus-visible { outline: none; box-shadow: var(--ring); }
-  .ld-stagelist button[aria-current='true'] { background: var(--black); border-color: var(--black); color: #fff; }
-  .ld-stagelist button[aria-current='true'] .ld-stagelist__n { color: #fff; border-color: rgba(255,255,255,.5); }
-  .ld-stagelist__n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-2); font-size: 12px; font-weight: 700; color: var(--muted); }
-  .ld-stagelist__now { margin-left: auto; font-size: 12px; font-weight: 600; }
-  .ld-stagelist__sep { height: 1px; background: var(--line); margin: 6px 0; }
   .ld-cmp { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); margin-top: 12px; }
   .ld-cmp th, .ld-cmp td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
   .ld-cmp th { color: var(--muted); font-weight: 600; font-size: var(--fs-label); }
@@ -432,9 +425,18 @@
   /* ---------- phone */
   @media (max-width: 767.98px) {
     .ld { padding-top: 0; }
-    .ld-hero { padding: 18px; }
+    .ld-hero { margin-top: 12px; padding: 18px; }
     .ld-hero__grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "facts" "tail"; }
-    .ld-av, .ld-right, .ld-steps, .ld-meta { display: none; }
+    .ld-av, .ld-right, .ld-steps, .ld-meta, .ld-badges .ld-stagebtn { display: none; }   /* the stage card below says the stage */
+    .ld-stg { --ar: 14px; margin-top: 16px; }
+    .ld-stg__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--heading); }
+    .ld-stg .ld-step { flex: 1 1 auto; min-height: 52px; font-size: 14px; }
+    .ld-stg .ld-step.is-now { flex: 1.3 1 auto; }
+    .ld-stg .ld-step__l { white-space: normal; text-wrap: balance; }   /* "Demo Initiated" takes two lines at 333 */
+    .ld-stg .ld-step--past { flex: 0 0 50px; padding: 4px 8px 4px 2px; }
+    .ld-stg .ld-step--past .ld-step__ic { width: 22px; height: 22px; }
+    .ld-stg .ld-step--past .ld-step__ic .ic { width: 13px; height: 13px; }
+    .ld-stg .ld-step:only-child { --shape: none; }
     .ld-tail { display: block; grid-area: tail; }
     .ld-nrow { row-gap: 12px; }
     .ld-name { flex: 1 1 100%; font-size: 26px; }
@@ -450,7 +452,7 @@
     .ld-fact { position: relative; }
     .ld-fact__l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* read aloud; the tile shows it as label + value */
     .ld-fact__kv { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-    .ld-fact__k { font-size: 12px; font-weight: 500; line-height: 1.3; opacity: .85; }
+    .ld-fact__k { font-size: 13px; font-weight: 500; line-height: 1.3; opacity: .85; }
     .ld-fact__v { font-size: 14px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
     /* Source and Shared with: plain rows under the facts, not heavy blocks */
     .ld-srcbtn { justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 14px; padding: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink-2); font: 600 15px/1.2 var(--font-text); }
@@ -486,16 +488,8 @@
     .ld-fuadd { padding-bottom: 12px; }
   }
   @media (max-width: 767.98px) and (hover: hover) { .ld-srcbtn:hover { background: transparent; color: var(--ink); } }
-  /* the lead keeps the tab bar on phone (Follow-ups stays one tap away, §00q flow 1), and its own action bar sits on top of
-     it. That bar's Call dials THIS lead, so the tab bar's raised Call (calling mode, a queue) steps out on this page: two
-     "Call" buttons a thumb apart, doing different jobs, read as one. Calling mode stays one tap away from Home, Follow-ups
-     and search. On a short screen (under 700 px tall) the Overview / Timeline / Details tabs scroll with the page instead
-     of pinning a third bar. */
-  @media (max-width: 767.98px) {
-    html.ld-hasab { --fab-rise: 0px; }
-    html.ld-hasab .b-tabbar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    html.ld-hasab .b-tab--call { display: none; }
-  }
+  /* phone: the lead's own action bar is the ONLY bar at the bottom (owner, 18 Dec: two menus on top of each other looked
+     wrong); the back arrow leads out. On a short screen the two tabs scroll with the page instead of pinning another bar. */
   @media (max-width: 767.98px) and (max-height: 699.98px) { .ld-tabs { position: static; } }
   /* the action bar's four labels at 300-339 px: "Call" and "Stage" (the name is in the hero right above) */
   /* the shared label rule (parts.css ".row-ab-btn span": every span a two-line clamped block) also matches these nested
@@ -581,7 +575,7 @@
   function asMe(type, fn) { var k = nowRows(type), res = fn(); if (nowRows(type) > k) OV.mine[type + '#' + k] = true; return res; }
   function resetLog(L) { LOG = { status: '', outcome: '', action: '', next: '', stage: L ? L.stage : '', lost: '', batch: L ? L.online_batch : null, note: '', justLogged: false, notice: null }; }
   function resetDet() { DET = { vals: {}, failed: false }; }
-  UI = { tab: (P.get('tab') === 'timeline' || P.get('tab') === 'details') ? P.get('tab') : 'overview', tlAll: false, logSheet: null };
+  UI = { tab: P.get('tab') === 'details' ? 'details' : 'timeline', tlAll: false, logSheet: null };
 
   function get() {
     var d = D.leadDetail(ID); if (!d || !d.lead) return null;
@@ -658,28 +652,29 @@
   }
   /* one fact: a chip on laptop ("Next call 1 day late"); on phone a small two-line tile (label over value), two to a row,
      so four facts take two short rows instead of four chip lines at 320-340 px */
-  function fact(tone, tipText, icon, text, k, v) {
-    return '<span class="ld-fact' + (tone ? ' ld-fact--' + tone : '') + '"' + (tipText ? tip(tipText) : '') + '>' + (icon ? ic(icon) : '') +
-      '<span class="ld-fact__l">' + esc(text) + '</span><span class="ld-fact__kv" aria-hidden="true"><span class="ld-fact__k">' + esc(k) + '</span><span class="ld-fact__v">' + esc(v) + '</span></span></span>';
+  function fact(tone, tipText, icon, text, k, v, go) {
+    var tag = go ? 'button' : 'span', act = go ? ' type="button" data-go="' + go + '" aria-haspopup="dialog" data-lc-ok="hit area 44px via ::before"' : '';
+    return '<' + tag + act + ' class="ld-fact' + (go ? ' ld-fact--btn' : '') + (tone ? ' ld-fact--' + tone : '') + '"' + (tipText ? (go ? ' data-tip="' + esc(tipText) + '"' : tip(tipText)) : '') + '>' + (icon ? ic(icon) : '') +
+      '<span class="ld-fact__l">' + esc(text) + '</span><span class="ld-fact__kv" aria-hidden="true"><span class="ld-fact__k">' + esc(k) + '</span><span class="ld-fact__v">' + esc(v) + '</span></span>' + (go ? ic('chevron-right', 'ld-fact__go') : '') + '</' + tag + '>';
   }
   function factsHTML(d) {
     var L = d.L, out = [];     /* [rank, html]: red first, then amber, then the rest, so a warning is never the one at the end */
     if (L.follow_up_at) {
       /* G5: a day late is rose, due today amber (DUE), a later one blue (the next call); the words say which */
       var dd = dayDiff(L.follow_up_at, NOW), late = L.follow_up_at < NOW, due = dueLabel(L.follow_up_at);
-      out.push([dd < 0 ? 0 : dd === 0 ? 1 : 2, fact(dd < 0 ? 'bad' : dd === 0 ? 'due' : 'blue', full(L.follow_up_at), late ? 'alert' : 'clock', 'Next call ' + due, 'Next call', due)]);
+      out.push([dd < 0 ? 0 : dd === 0 ? 1 : 2, fact(dd < 0 ? 'bad' : dd === 0 ? 'due' : 'blue', full(L.follow_up_at), late ? 'alert' : 'clock', 'Next call ' + due, 'Next call', due, CAN_FU && 'fuall')]);
     } else {
       /* an open lead that is still chased with no next call is "No next step" (rose); a closed one, or a running demo,
          needs none (chaseRule.ts), so it stays neutral */
       var chase = L.isOpen && OPEN_END.indexOf(L.stage) < 0;
-      out.push([chase ? 0 : 2, fact(chase ? 'bad' : '', '', chase ? 'alert' : 'clock', 'No next call', 'Next call', 'None set')]);
+      out.push([chase ? 0 : 2, fact(chase ? 'bad' : '', '', chase ? 'alert' : 'clock', 'No next call', 'Next call', 'None set', CAN_FU && 'fuall')]);
     }
     out.push([2, L.last_contacted_at ? fact('', full(L.last_contacted_at), 'phone', 'Last contact ' + F.ago(L.last_contacted_at), 'Last contact', F.ago(L.last_contacted_at))
       : fact('', '', 'phone', 'Never contacted', 'Last contact', 'Never')]);
     var n = L.days_in_stage || 0;
     out.push([n >= 14 ? 0 : n >= 7 ? 1 : 2, fact(n >= 14 ? 'bad' : '', plural(n, 'day') + ' in ' + L.stage + ' — counted from the last stage move', '', n + 'd in ' + L.stage, 'In ' + L.stage, plural(n, 'day'))]);
     if (L.missed_calls >= 1) out.push([L.missed_calls >= 3 ? 0 : 2, fact(L.missed_calls >= 3 ? 'bad' : '', 'Calls logged with no answer since the last one that connected — a connected call resets it to zero', '', plural(L.missed_calls, 'try', 'tries') + ', no answer', 'No answer', plural(L.missed_calls, 'try', 'tries'))]);
-    if (L.demo_at) out.push([2, fact('blue', full(L.demo_at), 'calendar', 'Demo ' + dateYear(L.demo_at), 'Demo class', dateYear(L.demo_at))]);   /* LD:2895 fmtDate */
+    if (L.demo_at) out.push([2, fact('blue', full(L.demo_at), 'calendar', 'Demo ' + dateYear(L.demo_at), 'Demo class', dateYear(L.demo_at), CAN_DEMO && 'demo')]);   /* LD:2895 fmtDate */
     return out.map(function (x, i) { return [x[0], i, x[1]]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).map(function (x) { return x[2]; }).join('');
   }
 
@@ -705,17 +700,16 @@
     h += '<div class="ld-main">';
     if (d.dups.length) h += dupHTML(d);     /* in the main column, so the Log panel at its right keeps its place */
     h += '<div class="seg ld-tabs glass-bar glass-bar--rest" role="tablist" aria-label="Lead sections">' +
-      tabBtn('overview', 'Overview') + tabBtn('timeline', 'Timeline', d.acts.length) + tabBtn('details', 'Details') + '</div>';
-    h += '<div class="ld-panel ld-ov" id="p-overview" role="tabpanel" aria-labelledby="t-overview"' + (UI.tab === 'overview' ? '' : ' hidden') + '>' + overviewHTML(d) + '</div>';
+      tabBtn('timeline', 'Timeline', d.acts.length) + tabBtn('details', 'Details') + '</div>';
     h += '<div class="ld-panel" id="p-timeline" role="tabpanel" aria-labelledby="t-timeline"' + (UI.tab === 'timeline' ? '' : ' hidden') + '>' + timelineHTML(d) + '</div>';
-    h += '<div class="ld-panel" id="p-details" role="tabpanel" aria-labelledby="t-details"' + (UI.tab === 'details' ? '' : ' hidden') + '>' + detailsHTML(d) + '</div>';
+    h += '<div class="ld-panel" id="p-details" role="tabpanel" aria-labelledby="t-details"' + (UI.tab === 'details' ? '' : ' hidden') + '>' + formsHTML(d.forms, 'card') + detailsHTML(d) + '</div>';
     h += '</div>';
     /* laptop (>= 1024): the daily action has a fixed home at the right, sticky, Save always in view */
-    h += '<aside class="ld-side" id="ld-side" aria-label="Log interaction">';
-    h += '<section class="card wash--calls ld-log" id="ld-log" aria-labelledby="ld-log-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-log-t">Log interaction</h2><p class="card__sub">What was said, where it goes next — saved together</p></div></div><div class="ld-logbody" id="ld-logbody"></div><div class="ld-logfoot" id="ld-logfoot"></div></section>';
+    h += '<aside class="ld-side" id="ld-side" aria-label="Update lead">';
+    h += '<section class="card wash--calls ld-log" id="ld-log" aria-labelledby="ld-log-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-log-t">Update lead</h2><p class="card__sub">What was said, where it goes next — saved together</p></div></div><div class="ld-logbody" id="ld-logbody"></div><div class="ld-logfoot" id="ld-logfoot"></div></section>';
     h += '</aside></div>';
     /* tablet and phone "Desktop site" (768-1023): the same form, one tap away from a sticky bar */
-    h += '<div class="ld-logbar glass-bar" id="ld-logbar" role="region" aria-label="Log interaction"></div>';
+    h += '<div class="ld-logbar glass-bar" id="ld-logbar" role="region" aria-label="Update lead"></div>';
     root.innerHTML = h;
     H.hydrate(root);
     renderLog(document.getElementById('ld-logbody'), document.getElementById('ld-logfoot'));
@@ -736,7 +730,7 @@
     /* the header keeps only ⋯ at this width: the bar is where WhatsApp, Call and Log call live (no second copy on screen) */
     var call = L.phone ? '<button type="button" class="btn btn--wa" data-go="wa" aria-label="WhatsApp" data-tip="WhatsApp">' + ic('whatsapp') + '<span class="ld-logbar__wl">WhatsApp</span></button><a class="btn" href="' + esc(F.tel(L.phone)) + '" data-go="call">' + ic('phone') + 'Call</a>'
       : '<button type="button" class="btn" disabled data-tip="No phone number">' + ic('phone') + 'Call</button>';
-    el.innerHTML = '<p class="ld-logbar__t"><b>Log interaction</b>' + sub + '</p>' + call + '<button type="button" class="btn btn--primary" data-go="log">' + ic('note') + (dirty ? 'Finish log' : 'Log call') + '</button>';
+    el.innerHTML = '<p class="ld-logbar__t"><b>Update lead</b>' + sub + '</p>' + call + '<button type="button" class="btn btn--primary" data-go="log">' + ic('note') + (dirty ? 'Finish log' : 'Log call') + '</button>';
   }
   /* the meta separators sit before each item; one that starts a new line drops its dot */
   function metaWrap() {
@@ -838,7 +832,7 @@
     h += '<span class="ld-av" aria-hidden="true">' + esc(L.initials) + '</span>';
     h += '<div class="ld-id"><p class="ld-over">' + over + '</p>' +
       '<div class="ld-nrow"><h1 class="ld-name">' + esc(L.name_display || L.name) + '</h1><div class="ld-badges">' + badges + '</div></div>' +
-      '<p class="ld-phone only-phone">' + (L.phone ? esc(F.phone(L.phone)) : 'No phone') + '</p>' + metaH + '</div>';
+      '<p class="ld-phone only-phone">' + (L.phone ? esc(F.phone(L.phone)) : 'No phone') + '</p>' + metaH + stagePhoneHTML(L) + '</div>';
     /* the actions, and under them (>= 1024) the two rare things as one line each (Source, Shared with) */
     h += '<div class="ld-right"><div class="ld-acts">' + acts + '</div><div class="ld-aside">' + srcLineHTML(d) + (SEESALL ? shareLineHTML(d, '') : '') + '</div></div>';
     h += '<div class="ld-factsbox"><div class="ld-facts">' + factsHTML(d) +
@@ -856,8 +850,21 @@
         var cls = (now ? ' is-now' : done ? ' is-done' : '') + (s.name === 'Admission' ? ' ld-step--good' : s.name === 'Lost' ? ' ld-step--bad' : '');
         /* a two-word name may take two lines; "Follow-up" must not break at its hyphen */
         return '<button type="button" class="ld-step' + cls + '" data-stage="' + esc(s.name) + '"' + (now ? ' aria-current="step"' : '') + ' aria-label="' + esc(s.name) + (now ? ' (now)' : '') + '" data-tip="' + esc(now ? 'The stage now: ' + s.name : 'Move to ' + s.name) + '">' +
-          (done ? ic('check') : '') + '<span class="ld-step__l">' + esc(s.name).replace(/-/g, '\u2011') + '</span></button>';
+          (done ? '<span class="ld-step__ic">' + ic('check') + '</span>' : '') + '<span class="ld-step__l">' + esc(s.name).replace(/-/g, '\u2011') + '</span></button>';
       }).join('') + '</div></div>';
+  }
+  /* phone: the laptop's glass arrows, only the three that matter: how many are behind (tick), where the lead is, what comes
+     next. A press on the next one opens the move with that stage picked; Change opens the whole list. */
+  function stagePhoneHTML(L) {
+    var st = D.lookups.stages.filter(function (s) { return s.name !== 'Lost'; }), lost = L.stage === 'Lost', at = -1;
+    st.forEach(function (s, i) { if (s.name === L.stage) at = i; });
+    var next = !lost && st[at + 1], step = function (cls, name, body, label) { return '<button type="button" class="ld-step ' + cls + '" data-stage="' + esc(name) + '" aria-label="' + esc(label) + '">' + body + '</button>'; };
+    return '<div class="ld-stg only-phone"><div class="ld-stg__top"><span>' + (lost ? 'Closed' : 'Stage ' + (at + 1) + ' of ' + st.length) + '</span><button type="button" class="ld-linkbtn" data-go="stage" data-lc-ok="hit area 40px via ::before" aria-haspopup="dialog" aria-label="Change stage">Change</button></div>' +
+      '<div class="ld-track" data-lc-ok="arrow shapes: the boxes overlap, the clipped shapes do not">' +
+        (at > 0 ? step('is-done ld-step--past', st[at - 1].name, '<span class="ld-step__ic">' + ic('check') + '</span>', at + (at === 1 ? ' stage' : ' stages') + ' done') : '') +
+        step('is-now' + (lost ? ' ld-step--bad' : L.stage === 'Admission' ? ' ld-step--good' : ''), L.stage, '<span class="ld-step__l">' + esc(L.stage).replace(/-/g, '\u2011') + '</span>', L.stage + ' (now)') +
+        (next ? step('', next.name, '<span class="ld-step__l">' + esc(next.name).replace(/-/g, '\u2011') + '</span>', 'Move to ' + next.name) : '') +
+      '</div></div>';
   }
   function dupHTML(d) {
     var n = d.dups.length, t = 'This may already be in the CRM — ' + plural(n, 'similar lead');
@@ -866,22 +873,6 @@
       '</div><button type="button" class="ld-dupbtn" data-go="dups">' + '<span>' + esc(t) + '</span>' + ic('chevron-right') + '</button></section>';
   }
 
-  /* ---------- Overview */
-  /* the daily task first (when to call next), then what they told us, the demo in one line, and the latest few entries */
-  /* >= 1600 the main column is wide enough for two: what they told us (and the demo) beside the latest entries, under the
-     follow-up card. Below it the two stacks are display: contents, so the order is one column as before. */
-  function overviewHTML(d) {
-    var h = '', a = formsHTML(d.forms, 'card') + (CAN_DEMO ? demoCardHTML(d) : '');
-    if (CAN_FU) h += comingHTML(d);
-    h += '<div class="ld-ovgrid"><div class="ld-ovcol">' + a + '</div><div class="ld-ovcol">' + recentHTML(d) + '</div></div>';
-    return h;
-  }
-  function recentHTML(d) {
-    var n = d.acts.length;
-    return '<section class="card" aria-labelledby="ld-ra-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-ra-t">Recent activity</h2></div>' +
-      (n > 3 ? '<div class="card__actions"><button type="button" class="btn btn--sm" data-go="tlopen">See all ' + n + '</button></div>' : '') + '</div>' +
-      (n ? '<ol class="ld-tl">' + tlItems(d.acts.slice(0, 3)) + '</ol>' : '<p class="ld-empty">No activity yet</p>') + '</section>';
-  }
   function formsHTML(forms, mode) {
     var subs = forms.filter(function (s) { return s.questions.some(function (q) { return q.answer != null && q.answer !== ''; }); });
     if (!subs.length) return '';
@@ -922,15 +913,6 @@
     var base = f.due_at > NOW ? f.due_at : D.TODAY + ' ' + f.due_at.slice(11, 16);
     return [{ l: '+1d', v: addDays(base, 1) }, { l: '+3d', v: addDays(base, 3) }, { l: 'Next week', v: addDays(base, 7) }];
   }
-  function comingHTML(d) {
-    var L = d.L;
-    var h = '<section class="card" aria-labelledby="ld-cu-t"><div class="card__head"><div class="card__titles"><h2 class="card__title" id="ld-cu-t">' + (d.pend.length > 1 ? 'Next follow-ups' : 'Next follow-up') + '</h2></div>' +
-      '<div class="card__actions"><button type="button" class="btn btn--sm" data-go="fuall">All follow-ups (' + d.fus.length + ')</button></div></div>';
-    if (d.pend.length) h += d.pend.map(function (f) { return fuRow(f, true); }).join('');
-    else h += '<p class="ld-empty">' + (L.isOpen ? 'No follow-up set — add one so this lead comes back to you' : 'No follow-up needed — this lead is closed') + '</p>';
-    if (L.isOpen) h += '<div class="ld-fu__more"><button type="button" class="btn btn--sm btn--soft" data-go="fuadd">' + ic('plus') + 'Add follow-up</button></div>';
-    return h + '</section>';
-  }
   function shareBody(d, where) {
     var L = d.L, have = d.shares.map(function (s) { return s.user_id; });
     var people = D.users.filter(function (u) { return u.id !== L.ownerId && u.id !== ME && (u.is_active || have.indexOf(u.id) >= 0); });
@@ -944,17 +926,6 @@
   }
 
   /* ---------- Demo: one line plus an action; the sheet holds the picker and the rules */
-  function demoCardHTML(d) {
-    var L = d.L, at = L.demo_at, late = at && !L.demo_started_at && at < NOW, s;
-    if (L.demo_started_at) {
-      var day = Math.max(1, dayDiff(NOW, L.demo_started_at) + 1);
-      late = day > 3;
-      s = 'Running · ' + (day > 3 ? 'Overdue — Day ' + day : 'Day ' + day + ' of 3') + ' · started ' + dateYear(L.demo_started_at);
-    } else s = at ? 'Booked for ' + full(at) : 'No class booked yet';
-    return '<section class="card ld-demo" id="ld-demo" aria-labelledby="ld-dm-t"><div class="ld-demo__in"><span class="icsq ' + (late ? 'icsq--bad' : 'icsq--blue') + ' ld-demo__ic" aria-hidden="true">' + ic(late ? 'alert' : 'calendar') + '</span>' +
-      '<div class="ld-demo__t"><h2 class="card__title" id="ld-dm-t">Demo class</h2><p class="ld-demo__s' + (late ? ' is-late' : '') + '">' + esc(s) + '</p></div>' +
-      '<button type="button" class="btn btn--sm" data-go="demo" aria-haspopup="dialog">' + (at ? 'Reschedule demo' : 'Schedule demo') + '</button></div></section>';
-  }
   var DEMO_HINT = 'Booking a demo moves the lead to Demo Booked — a lead already on Visit Booked or Visit Done keeps its stage. It does not create a follow-up — set one above if you also want a reminder call.';
   function demoState(L) {
     var at = L.demo_at, h;
@@ -1108,9 +1079,12 @@
       dirty: !!(LOG.status || LOG.outcome || LOG.action || LOG.next || moved || LOG.note.trim() || batchChanged)
     };
   }
+  function lbl(tone, icon, text) { return '<span class="ld-lgrp__l lbl lbl--' + tone + '"><span class="lbl__ic">' + ic(icon) + '</span>' + esc(text) + '</span>'; }
+  /* what an answer means, as a small dot: green = good, amber = try again, red = bad */
+  var DOT = { 'Connected': 'good', 'Not Picked': 'warn', 'Busy': 'warn', 'Switched Off': 'warn', 'Wrong Number': 'bad', 'Interested - Callback': 'good', 'Rescheduled': 'info', 'Still Deciding': 'warn', 'Not Interested': 'bad', 'Unreachable': 'bad' };
   function chipGroup(key, list, cur) {
     return '<div class="chips" role="group" aria-label="' + esc(key) + '">' + list.map(function (v) {
-      return '<button type="button" class="chip" data-lg="' + key + '" data-v="' + esc(v) + '" aria-pressed="' + (cur === v) + '">' + esc(v) + '</button>';
+      return '<button type="button" class="chip" data-lg="' + key + '" data-v="' + esc(v) + '" aria-pressed="' + (cur === v) + '">' + (DOT[v] ? '<span class="dot dot--' + DOT[v] + '" aria-hidden="true"></span>' : '') + esc(v) + '</button>';
     }).join('') + '</div>';
   }
   function renderLog(host, foot) {
@@ -1118,22 +1092,22 @@
     var d = get(); if (!d) return; var L = d.L, r = rule(d);
     var h = '';
     if (LOG.notice) h += '<div class="ld-alert ld-alert--warn ld-alert--x" role="status"><b>' + esc(LOG.notice.title) + '</b>You picked ' + esc(full(LOG.notice.dt)) + ' — nothing is scheduled for it. The timeline below records that.<button type="button" class="btn btn--icon btn--sm btn--ghost" data-go="noticex" aria-label="Close">' + ic('close') + '</button></div>';
-    h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><span class="ld-lgrp__l">Call status</span>' + phH(lastPh(L, 'last_call_status')) + '</div>' + chipGroup('status', D.lookups.callStatuses, LOG.status) + '</div>';
-    h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><span class="ld-lgrp__l">Outcome</span>' + phH(lastPh(L, 'last_outcome')) + '</div>' + chipGroup('outcome', D.lookups.outcomes, LOG.outcome) + '</div>';
-    h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><span class="ld-lgrp__l">Next action</span>' + phH(lastPh(L, 'last_next_action')) + '</div>' + chipGroup('action', NEXT_ACTIONS, LOG.action) + '</div>';
+    h += '<div class="ld-lgrp"><div class="ld-lgrp__h">' + lbl('teal', 'phone', 'Call status') + phH(lastPh(L, 'last_call_status')) + '</div>' + chipGroup('status', D.lookups.callStatuses, LOG.status) + '</div>';
+    h += '<div class="ld-lgrp"><div class="ld-lgrp__h">' + lbl('blue', 'message', 'Outcome') + phH(lastPh(L, 'last_outcome')) + '</div>' + chipGroup('outcome', D.lookups.outcomes, LOG.outcome) + '</div>';
+    h += '<div class="ld-lgrp"><div class="ld-lgrp__h">' + lbl('violet', 'arrow-right', 'Next action') + phH(lastPh(L, 'last_next_action')) + '</div>' + chipGroup('action', NEXT_ACTIONS, LOG.action) + '</div>';
     var q = quick();
-    h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><label class="ld-lgrp__l" for="' + host.id + '-next">Next follow-up' + (r.need ? '<span class="req" aria-hidden="true">*</span>' : '') + '</label>' + (r.need ? '<span class="ld-lgrp__ph">Required</span>' : '') + '</div>' +
+    h += '<div class="ld-lgrp"><div class="ld-lgrp__h"><label class="ld-lgrp__l lbl lbl--amber" for="' + host.id + '-next"><span class="lbl__ic">' + ic('calendar') + '</span>Next follow-up' + (r.need ? '<span class="req" aria-hidden="true">*</span>' : '') + '</label>' + (r.need ? '<span class="ld-lgrp__ph">Required</span>' : '') + '</div>' +
       '<div class="chips" role="group" aria-label="Quick times">' + q.map(function (c) { return '<button type="button" class="chip" data-lg="next" data-v="' + c.v + '" aria-pressed="' + (LOG.next === c.v) + '" data-tip="' + esc(full(c.v)) + '">' + c.l + '</button>'; }).join('') + '</div>' +
       '<input class="input" type="datetime-local" id="' + host.id + '-next" data-lgin="next" min="' + MIN + '" value="' + toIn(LOG.next) + '"' + (r.missingNext ? ' aria-invalid="true"' : '') + '>' +
       (LOG.next ? '<p class="ld-lnext">Next call: <b>' + esc(F.when(LOG.next)) + '</b></p>' : '') + '</div>';
-    h += '<div class="ld-two"><div class="ld-lgrp"><label class="ld-lgrp__l" for="' + host.id + '-stage">Stage</label><select class="select" id="' + host.id + '-stage" data-lgin="stage">' +
+    h += '<div class="ld-two"><div class="ld-lgrp"><label class="ld-lgrp__l lbl" for="' + host.id + '-stage"><span class="lbl__ic">' + ic('flag') + '</span>Stage</label><select class="select" id="' + host.id + '-stage" data-lgin="stage">' +
       D.lookups.stages.map(function (s) { return '<option value="' + esc(s.name) + '"' + (s.name === (LOG.stage || L.stage) ? ' selected' : '') + '>' + esc(s.name) + (s.name === L.stage ? ' (now)' : '') + '</option>'; }).join('') + '</select></div>';
-    h += '<div class="ld-lgrp"><span class="ld-lgrp__l" id="' + host.id + '-ob">Online batch</span><div class="chips" role="group" aria-labelledby="' + host.id + '-ob" style="margin-top:8px">' +
+    h += '<div class="ld-lgrp"><span class="ld-lgrp__l lbl lbl--green" id="' + host.id + '-ob"><span class="lbl__ic">' + ic('users') + '</span>Online batch</span><div class="chips" role="group" aria-labelledby="' + host.id + '-ob" style="margin-top:8px">' +
       [[true, 'Yes'], [false, 'No']].map(function (o) { return '<button type="button" class="chip" data-lg="batch" data-v="' + o[0] + '" aria-pressed="' + (LOG.batch === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       '<p class="ld-lnext">Interested in the online batch?</p></div></div>';
     if (r.moved && r.after === 'Lost') h += '<div class="ld-lgrp"><label class="ld-lgrp__l" for="' + host.id + '-lost">Lost reason<span class="req" aria-hidden="true">*</span></label><select class="select" id="' + host.id + '-lost" data-lgin="lost"' + (r.noLost ? ' aria-invalid="true"' : '') + '><option value="">Pick a reason</option>' +
       D.lookups.lostReasons.map(function (x) { return '<option' + (LOG.lost === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div>';
-    h += '<div class="ld-lgrp"><label class="ld-lgrp__l" for="' + host.id + '-note">Note</label><textarea class="textarea ld-note" id="' + host.id + '-note" data-lgin="note" rows="3" placeholder="Summary of the conversation…">' + esc(LOG.note) + '</textarea></div>';
+    h += '<div class="ld-lgrp"><label class="ld-lgrp__l lbl" for="' + host.id + '-note"><span class="lbl__ic">' + ic('note') + '</span>Note</label><textarea class="textarea ld-note" id="' + host.id + '-note" data-lgin="note" rows="3" placeholder="Summary of the conversation…">' + esc(LOG.note) + '</textarea></div>';
     h += '<div data-logwarn></div>';
     host.innerHTML = h;
     H.hydrate(host);
@@ -1270,7 +1244,7 @@
     var d = get(); if (!d) return;
     /* phone: a full-height bottom sheet; tablet / Desktop site: the right side panel */
     var phone = H.isPhone(), forms = formsHTML(d.forms, 'details');
-    var api = (phone ? H.sheet : H.panel)({ title: phone ? 'Log call' : 'Log interaction', sub: d.L.name + (d.L.phone ? ' · ' + F.phone(d.L.phone) : ''), size: phone ? 'full' : '', body: (forms ? '<div id="ld-lsforms">' + forms + '</div>' : '') + '<div id="ld-logsheet-b"></div>', footer: '<div id="ld-logsheet-f" style="width:100%"></div>',
+    var api = (phone ? H.sheet : H.panel)({ title: phone ? 'Log call' : 'Update lead', sub: d.L.name + (d.L.phone ? ' · ' + F.phone(d.L.phone) : ''), size: phone ? 'full' : '', body: (forms ? '<div id="ld-lsforms">' + forms + '</div>' : '') + '<div id="ld-logsheet-b"></div>', footer: '<div id="ld-logsheet-f" style="width:100%"></div>',
       onClose: function () { UI.logSheet = null; syncLogbar(); } });
     UI.logSheet = { api: api, body: api.el.querySelector('#ld-logsheet-b'), foot: api.el.querySelector('#ld-logsheet-f') };
     renderLog(UI.logSheet.body, UI.logSheet.foot);
@@ -1317,12 +1291,7 @@
     var host = api.el.querySelector('#ld-stg'), foot = api.el.querySelector('#ld-stgf');
     var S = { stage: null, next: '', lost: '' };
     function list() {
-      var st = D.lookups.stages, h = '<ul class="ld-stagelist">';
-      st.forEach(function (s, i) {
-        if (s.name === 'Admission') h += '<li class="ld-stagelist__sep" role="separator"></li>';
-        h += '<li><button type="button" data-pick="' + esc(s.name) + '"' + (s.name === L.stage ? ' aria-current="true"' : '') + '><span class="ld-stagelist__n">' + (i + 1) + '</span>' + esc(s.name) + (s.name === L.stage ? '<span class="ld-stagelist__now">Now</span>' : '') + '</button></li>';
-      });
-      host.innerHTML = h + '</ul>'; foot.innerHTML = '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button>';
+      host.innerHTML = H.stageButtons({ now: L.stage }); foot.innerHTML = '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button>';
     }
     function step2() {
       var lost = S.stage === 'Lost', q = quick(), h = '';
@@ -1361,6 +1330,7 @@
   function openMore(btn) {
     var d = get(); if (!d) return; var L = d.L, a = [];
     if (H.isPhone()) a.push({ label: 'Source details', sub: 'Code, course, form, ad and SMS check', icon: 'info', fn: openSource });
+    if (CAN_FU) a.push({ label: 'Follow-ups (' + d.fus.length + ')', sub: 'Done, reschedule or cancel', icon: 'calendar', fn: function () { openFollowups(); } });
     if (CAN_FU && L.isOpen) a.push({ label: 'Add follow-up…', icon: 'plusSq', fn: function () { openFollowups(true); } });
     if (CAN_DEMO) a.push({ label: 'Book or move demo…', icon: 'clock', fn: openDemo });
     if (SEESALL) a.push({ label: 'Share with…', icon: 'share', fn: openShare });
@@ -1386,7 +1356,7 @@
   function openFollowups(focusAdd) {
     var d = get(), L = d.L;
     var rows = d.pend.concat(d.fus.filter(function (f) { return f.status !== 'pending' || !L.isOpen; }).sort(function (a, b) { return a.due_at < b.due_at ? 1 : -1; }));
-    var hist = rows.length ? rows.map(function (f) { return fuRow(f, false); }).join('') : '<p class="ld-empty">' + (L.isOpen ? 'No follow-up set — add one below so this lead comes back to you' : 'No follow-up needed — this lead is closed') + '</p>';
+    var hist = rows.length ? rows.map(function (f) { return fuRow(f, L.isOpen); }).join('') : '<p class="ld-empty">' + (L.isOpen ? 'No follow-up set — add one below so this lead comes back to you' : 'No follow-up needed — this lead is closed') + '</p>';
     var add = L.isOpen ? '<div class="ld-group ld-fuadd"><p class="ld-group__t">Add follow-up</p><div class="field"><label class="field__label" for="ld-fu-at">Date and time</label><input class="input" type="datetime-local" id="ld-fu-at" min="' + MIN + '"></div>' +
       '<div class="field" style="margin-top:12px"><label class="field__label" for="ld-fu-why">Reason</label><input class="input" id="ld-fu-why" placeholder="Optional"></div></div>' : '';
     /* opened to add one: the two fields come first, the history underneath */
@@ -1583,12 +1553,12 @@
   /* ---------------------------------------------------------------- tabs */
   function setTab(k) {
     UI.tab = k;
-    ['overview', 'timeline', 'details'].forEach(function (x) {
+    ['timeline', 'details'].forEach(function (x) {
       var t = document.getElementById('t-' + x), p = document.getElementById('p-' + x); if (!t || !p) return;
       t.setAttribute('aria-selected', x === k); t.tabIndex = x === k ? 0 : -1; p.hidden = x !== k;
     });
     fitSoon();
-    try { var u = new window.URL (location.href); if (k === 'overview') u.searchParams.delete('tab'); else u.searchParams.set('tab', k); history.replaceState(history.state, '', u.toString()); } catch (e) { /* ignore */ }
+    try { var u = new window.URL (location.href); if (k === 'timeline') u.searchParams.delete('tab'); else u.searchParams.set('tab', k); history.replaceState(history.state, '', u.toString()); } catch (e) { /* ignore */ }
   }
 
   /* ---------------------------------------------------------------- events */
@@ -1602,7 +1572,11 @@
       else LOG[k] = LOG[k] === v ? '' : v;
       LOG.justLogged = false; LOG.notice = null; relog(); return;
     }
-    var fu = e.target.closest('[data-fu]'); if (fu) { fuAction(fu.getAttribute('data-fu'), fu.getAttribute('data-id'), fu.getAttribute('data-at')); return; }
+    var fu = e.target.closest('[data-fu]'); if (fu) {
+      var act = fu.getAttribute('data-fu'), fid = fu.getAttribute('data-id'), fat = fu.getAttribute('data-at'), run = function () { fuAction(act, fid, fat); };
+      if (fu.closest('.sheet-root')) { H.closeSheet(); later(run); } else run();
+      return;
+    }
     var g = e.target.closest('[data-go]'); if (!g) return;
     var go = g.getAttribute('data-go');
     if (go === 'call') { setTimeout(openLog, 250); return; }     /* the tel: link dials; the Log call sheet is open when the call ends */
@@ -1617,7 +1591,6 @@
     else if (go === 'fuadd') openFollowups(true);
     else if (go === 'demo') openDemo();
     else if (go === 'share') openShare();
-    else if (go === 'tlopen') { setTab('timeline'); var tt = document.getElementById('t-timeline'); if (tt) { tt.focus({ preventScroll: true }); tt.scrollIntoView({ block: 'nearest' }); } }
     else if (go === 'logsave') saveLog();
     else if (go === 'noticex') { LOG.notice = null; relog(); }
     else if (go === 'tlmore') { UI.tlAll = !UI.tlAll; var p = document.getElementById('p-timeline'); p.innerHTML = timelineHTML(get()); H.hydrate(p); fitSoon(); }
@@ -1640,7 +1613,7 @@
   });
   document.addEventListener('keydown', function (e) {
     var t = e.target.closest && e.target.closest('[role="tab"][data-tab]'); if (!t) return;
-    var order = ['overview', 'timeline', 'details'], i = order.indexOf(t.getAttribute('data-tab')), n = null;
+    var order = ['timeline', 'details'], i = order.indexOf(t.getAttribute('data-tab')), n = null;
     if (e.key === 'ArrowRight') n = order[(i + 1) % 3]; else if (e.key === 'ArrowLeft') n = order[(i + 2) % 3];
     if (n) { e.preventDefault(); setTab(n); document.getElementById('t-' + n).focus(); }
   });
@@ -1693,7 +1666,7 @@
   var first = D.lead(ID);
   /* the tab bar stays (Follow-ups is one tap from a lead, §00q flow 1); the lead's action bar sits on top of it.
      The phone app bar carries the ⋯ menu, so it is there wherever the page is scrolled. */
-  H.mountShell({ active: 'leads', page: 'lead', title: first ? first.name : 'Lead', back: { label: 'Leads', href: 'leads.html' },
+  H.mountShell({ active: 'leads', page: 'lead', tabs: false, title: first ? first.name : 'Lead', back: { label: 'Leads', href: 'leads.html' },
     actions: MORE_ACT });
   moreOn = true;
   H.shell.onLogCall = openLog;

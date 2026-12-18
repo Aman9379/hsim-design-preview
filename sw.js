@@ -41,7 +41,7 @@
    .js file as a CSS reference, so the constructor is never written that way in this file. */
 const Address = self.URL;
 
-const VERSION = 'b-3';                         // b-3: notification data.url (b-2: data-extra never kept; notification clicks open the app; b-1: first 11 Dec build)
+const VERSION = 'b-4';                         // b-4: the real HSIM logo and icons; b-3: notification data.url (b-2: data-extra never kept; notification clicks open the app; b-1: first 11 Dec build)
 const FAMILY = 'hsim-b-';                      // this app's caches (all start with "hsim-")
 const CACHE = FAMILY + 'static-' + VERSION;
 const SCOPE = new Address(self.registration.scope).pathname;   // e.g. "/new/" on 8765, "/" on live
@@ -59,7 +59,7 @@ const CORE = [
   'manifest.webmanifest',
   'assets/pwa.js',
   'icons/icon-192.png',
-  'icons/favicon.svg',
+  'icons/hsim-logo.png',
   'icons/favicon-32.png',
 ];
 

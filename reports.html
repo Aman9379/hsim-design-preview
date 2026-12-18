@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -30,12 +29,12 @@
   --c-conn: #1777FF; --c-nconn: #FF8A3D; --c-never: #A3AAB5; --c-spoken: #FF8A3D; }
 .rp-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .rp .card { border-radius: var(--r-card); }
-.rp-h2 { font: 500 19px/1.25 var(--font-title); letter-spacing: -.01em; color: var(--ink); }
-.rp-sub { margin-top: 4px; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.rp-h2 { font: 500 19px/1.25 var(--font-title); letter-spacing: -.01em; color: var(--heading); }
+.rp-sub { margin-top: 4px; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .rp-head { display: flex; align-items: flex-start; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .rp-head__t { flex: 1 1 320px; min-width: 0; }
 .rp-head__a { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.rp-note { font-size: 13.5px; line-height: 1.5; color: var(--muted); margin-top: 12px; }
+.rp-note { font-size: 14px; line-height: 1.5; color: var(--muted); margin-top: 12px; }
 .rp-note b, .rp-note strong { color: var(--ink-2); font-weight: 600; }
 .rp-take { margin-top: 14px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .rp-take::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); margin: 0 8px 2px 0; }
@@ -58,7 +57,7 @@
 @media (hover: hover) { .rp-date.is-custom:hover { background: var(--black-hover); border-color: var(--black-hover); color: #fff; } }
 .rp-cmp { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .rp-cmp__btn { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px 0 6px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; transition: background var(--dur) ease, color var(--dur) ease; }
-.rp-cmp__btn small { font-size: 13.5px; font-weight: 500; color: var(--muted); }
+.rp-cmp__btn small { font-size: 14px; font-weight: 500; color: var(--muted); }
 @media (hover: hover) { .rp-cmp__btn:hover { background: var(--tile-solid); color: var(--ink); } }
 .rp-sw { position: relative; flex: none; width: 40px; height: 24px; border-radius: var(--r-pill); background: #8C94A1; transition: background var(--dur) ease; }
 .rp-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform var(--dur) var(--ease); }
@@ -79,7 +78,7 @@
 @media (hover: hover) { .rp-pill.is-set:hover { background: var(--black-hover); border-color: var(--black-hover); color: #fff; } }
 .rp-pillx { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; }
 @media (hover: hover) { .rp-pillx:hover { background: rgba(255,255,255,.18); } }
-.rp-asof { display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+.rp-asof { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); white-space: nowrap; }
 .rp-asof b { color: var(--ink-2); font-weight: 600; }
 .rp-asof .is-loading { color: var(--brand-text); font-weight: 600; }
 .rp-lines { display: flex; flex-direction: column; gap: 10px; }
@@ -134,14 +133,14 @@
 .rp-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
 .rp-tile { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 16px 14px 14px; border-radius: var(--r-tile); background: var(--tone-fill, var(--tile)); box-shadow: var(--tone-edge, none); }   /* no --spark here: an untoned tile's line is --spark-neutral (G7) */
 .rp-tile__l { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.rp-lbl { border: 0; background: transparent; padding: 2px 4px; margin: -2px -4px; border-radius: 8px; font: 600 13.5px/1.3 var(--font-text); color: var(--ink-2); text-align: left; cursor: pointer; text-decoration: underline dotted #A3AAB5; text-underline-offset: 3px; transition: background var(--dur) ease, color var(--dur) ease; }
+.rp-lbl { border: 0; background: transparent; padding: 2px 4px; margin: -2px -4px; border-radius: 8px; font: 600 14px/1.3 var(--font-text); color: var(--ink-2); text-align: left; cursor: pointer; text-decoration: underline dotted #A3AAB5; text-underline-offset: 3px; transition: background var(--dur) ease, color var(--dur) ease; }
 @media (hover: hover) { .rp-lbl:hover { background: var(--tile-hover-solid); color: var(--ink); text-decoration-color: var(--ink); } }
 .rp-tile__n { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .rp-big { font: 600 30px/1.05 var(--font-title); letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .rp-big--z { color: var(--muted); }
 button.rp-big { border: 0; background: transparent; padding: 0 4px; margin: 0 -4px; border-radius: 8px; cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
 @media (hover: hover) { button.rp-big:hover { background: var(--card); color: var(--brand-text); } }
-.rp-chg { display: inline-flex; align-items: center; gap: 3px; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 600; white-space: nowrap; background: #ECEEF1; color: #4A5160; font-variant-numeric: tabular-nums; }
+.rp-chg { display: inline-flex; align-items: center; gap: 3px; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--tile-solid); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .rp-chg--good { background: var(--good-tint); color: var(--good); }
 .rp-chg--bad { background: var(--bad-tint); color: var(--bad); }
 .rp-tile__sub { font-size: 13px; line-height: 1.45; color: var(--tone-mu, var(--muted)); }
@@ -156,7 +155,7 @@ a.rp-a { display: inline; }
 .rp-spark .rp-spark__a { fill: var(--spark-c); opacity: .08; stroke: none; }
 .rp-stagehead { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 22px 0 12px; }
 .rp-stagehead .rp-h3 { font: 600 15px/1.3 var(--font-text); color: var(--ink); }
-.rp-stagehead small { font-size: 13.5px; color: var(--muted); }
+.rp-stagehead small { font-size: 14px; color: var(--muted); }
 /* the stage ladder is ONE light stepped strip (label, number, change; no sparkline, no box per stage), so only the seven
    tiles above read as stat cards (§00k: at most one row of KPI cards) */
 .rp-ladder { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; padding: 6px 0; border-radius: var(--r-tile); border: 1px solid var(--line); }
@@ -166,7 +165,7 @@ a.rp-a { display: inline; }
 .rp-scope { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; font-size: 14px; color: var(--ink-2); }
 .rp-scope--also { align-items: flex-start; flex-wrap: nowrap; margin-top: 10px; line-height: 1.5; }
 .rp-scope--also .ic { flex: none; margin-top: 3px; color: var(--brand-text); }
-.rp-foot { margin-top: 14px; font-size: 13.5px; color: var(--muted); }
+.rp-foot { margin-top: 14px; font-size: 14px; color: var(--muted); }
 
 /* ---------- generic tables ---------- */
 .rp-tw { overflow-x: auto; margin: 0 calc(-1 * var(--pad-card)); padding: 0 var(--pad-card); overscroll-behavior-x: contain; }
@@ -185,17 +184,17 @@ a.rp-a { display: inline; }
 .rp-t th.n { text-align: right; }
 .rp-t.is-compact td { padding-top: 7px; padding-bottom: 7px; }
 .rp-t .rp-tot td { font-weight: 600; background: var(--tile); }
-.rp-cellsub { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.4; color: var(--muted); white-space: normal; }
-.rp-cellchg { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rp-cellsub { display: block; margin-top: 3px; font-size: 13px; line-height: 1.4; color: var(--muted); white-space: normal; }
+.rp-cellchg { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rp-n { position: relative; border: 0; background: transparent; padding: 1px 4px; margin: -1px -4px; border-radius: 6px; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; text-decoration: underline; text-decoration-color: #C3C9D2; text-underline-offset: 3px; transition: background var(--dur) ease, color var(--dur) ease; }
 @media (hover: hover) { .rp-n:hover { background: var(--brand-tint); color: var(--brand-text-hover); text-decoration-color: currentColor; } }
 .rp-z { color: var(--muted); font-variant-numeric: tabular-nums; }
 .rp-who { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 0; }
 .rp-name { border: 0; background: transparent; padding: 2px 4px; margin: -2px -4px; border-radius: 6px; font: 600 14px/1.35 var(--font-text); color: var(--ink); text-align: left; cursor: pointer; transition: background var(--dur) ease, color var(--dur) ease; }
 @media (hover: hover) { .rp-name:hover { background: var(--tile-solid); color: var(--brand-text); } }
-.rp-bar1 { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: #EDEFF2; overflow: hidden; min-width: 60px; }
+.rp-bar1 { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: var(--frame-solid); overflow: hidden; min-width: 60px; }
 .rp-bar1 > i { display: block; height: 100%; border-radius: 999px; background: var(--brand); }
-.rp-split { display: flex; height: 6px; margin-top: 6px; border-radius: 999px; overflow: hidden; background: #EDEFF2; min-width: 60px; }
+.rp-split { display: flex; height: 6px; margin-top: 6px; border-radius: 999px; overflow: hidden; background: var(--frame-solid); min-width: 60px; }
 .rp-split > i { display: block; height: 100%; }
 .rp-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 13px; color: var(--muted); }
 .rp-legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -238,7 +237,7 @@ a.rp-a { display: inline; }
 .rp-cq__end b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .rp-cq__bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: #F0F2F5; min-width: 0; }
 .rp-cq__bar > i { display: block; height: 100%; }
-.rp-cq__words { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 13.5px; color: var(--ink-2); }
+.rp-cq__words { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 14px; color: var(--ink-2); }
 .rp-cq__words .rp-a { font-weight: 500; }
 .rp-cq__words .rp-a.is-strong { font-weight: 600; color: var(--ink); }
 /* speed bars on laptop: each part is its own button, one click to its leads */
@@ -248,7 +247,7 @@ a.rp-a { display: inline; }
 .rp-seg:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 /* the lost table: the reason gets the room, on one line */
 .rp-t td.rp-reason, .rp-t th.rp-reason { min-width: 150px; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rp-quiet { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--tile); color: var(--ink-2); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.rp-quiet { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--tile); color: var(--ink-2); font-size: 13px; font-weight: 500; white-space: nowrap; }
 .rp-legend .rp-off i { opacity: .35; }
 .rp-plain { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 
@@ -261,16 +260,16 @@ a.rp-a { display: inline; }
 .rp-att__name { font-weight: 600; font-size: 15px; color: var(--ink); }
 .rp-att__top .rp-grow { flex: 1 1 0; }
 .rp-att__n { font: 600 24px/1 var(--font-title); }
-.rp-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: var(--r-pill); background: var(--tile); color: var(--ink-2); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.rp-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: var(--r-pill); background: var(--tile); color: var(--ink-2); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .rp-badge--warn { background: var(--warn-tint); color: var(--warn); }
 .rp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.rp-pchip { min-height: 32px; padding: 0 12px; font-size: 13.5px; }
+.rp-pchip { min-height: 32px; padding: 0 12px; font-size: 14px; }
 .rp-pchip b { font-weight: 700; color: var(--ink); margin-left: 4px; font-variant-numeric: tabular-nums; }
 .rp-golink { font-size: 14px; }
 .rp-speed__row { display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); gap: 14px; align-items: center; padding: 8px 0; }
 .rp-speed__who { min-width: 0; }
 .rp-speed__who b { display: block; font-size: 14px; font-weight: 600; }
-.rp-speed__who small { display: block; font-size: 12.5px; line-height: 1.4; color: var(--muted); text-wrap: pretty; }
+.rp-speed__who small { display: block; font-size: 13px; line-height: 1.4; color: var(--muted); text-wrap: pretty; }
 .rp-speedbtn { height: auto; min-height: 44px; padding: 6px 0; border-radius: 10px; justify-content: center; }
 .rp-speedbtn .rp-hb__track { width: 100%; }
 .rp-fold { padding: 0; }
@@ -288,7 +287,7 @@ a.rp-a { display: inline; }
 .rp-cg li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .rp-cg li:last-child { border-bottom: 0; }
 .rp-cg li > span { min-width: 0; }
-.rp-cg small { color: var(--muted); font-size: 12.5px; }
+.rp-cg small { color: var(--muted); font-size: 13px; }
 
 /* ---------- funnel / sources / courses ---------- */
 .rp-fun { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -297,7 +296,7 @@ a.rp-a { display: inline; }
 .rp-mfig { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 4px 6px; }
 .rp-mfig span { font-size: 13px; color: var(--muted); }
 .rp-mfig b { font: 600 22px/1.15 var(--font-title); color: var(--ink); font-variant-numeric: tabular-nums; }
-.rp-mfig small { font-size: 12.5px; color: var(--muted); }
+.rp-mfig small { font-size: 13px; color: var(--muted); }
 .rp-money .btn { align-self: center; }
 .rp-money--one { grid-template-columns: auto minmax(0, 1fr) auto; }
 .rp-money--empty { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
@@ -306,7 +305,7 @@ a.rp-a { display: inline; }
 .rp-money__note { margin: 0; align-self: center; }
 .rp-mfig b.rp-mfig--none { color: var(--muted); }
 .rp-acnotes { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-.rp-acnote { display: flex; gap: 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.rp-acnote { display: flex; gap: 10px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .rp-acnote .ic { flex: none; width: 16px; height: 16px; margin-top: 3px; color: var(--warn); }
 .rp-sec { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
 .rp-sec__h { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -318,20 +317,20 @@ a.rp-a { display: inline; }
 .rp-crs { display: grid; grid-template-columns: minmax(130px, 240px) minmax(0, 1fr) minmax(150px, auto); gap: 14px; align-items: center; min-height: 44px; }
 .rp-crs__l { min-width: 0; }
 .rp-crsname { font-weight: 600; }
-.rp-crs__end { font-size: 13.5px; color: var(--muted); white-space: nowrap; text-align: right; }
+.rp-crs__end { font-size: 14px; color: var(--muted); white-space: nowrap; text-align: right; }
 
 /* ---------- phone person / row cards ---------- */
 .rp-pcards { display: flex; flex-direction: column; gap: 12px; }
 .rp-pcard { padding: 14px; border-radius: 18px; background: var(--tile); }
 .rp-pcard__h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; min-width: 0; }
 .rp-pcard__h .rp-grow { flex: 1; min-width: 0; }
-.rp-pcard__h small { display: block; font-size: 12.5px; color: var(--muted); }
+.rp-pcard__h small { display: block; font-size: 13px; color: var(--muted); }
 .rp-pgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .rp-pgrid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rp-pc { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 64px; padding: 10px; border-radius: 12px; background: var(--card); border: 1px solid transparent; text-align: left; font: inherit; color: var(--ink); }
 button.rp-pc { cursor: pointer; transition: border-color var(--dur) ease, background var(--dur) ease; }
 @media (hover: hover) { button.rp-pc:hover { border-color: var(--ink-2); } }
-.rp-pc > span:first-child { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
+.rp-pc > span:first-child { font-size: 13px; line-height: 1.3; color: var(--muted); }
 .rp-pc b { font: 600 20px/1.15 var(--font-title); font-variant-numeric: tabular-nums; }
 .rp-pc .rp-n, .rp-pc .rp-z { align-self: flex-start; font: 600 20px/1.2 var(--font-title); font-variant-numeric: tabular-nums; }
 .rp-pc small { font-size: 12px; line-height: 1.35; color: var(--muted); }
@@ -362,11 +361,11 @@ button.rp-pc { position: relative; padding-right: 30px; }
 .rp-pop { position: fixed; z-index: 70; min-width: 240px; max-width: min(420px, calc(100vw - 16px)); max-height: min(440px, calc(100vh - 120px)); overflow: auto; padding: 8px; border-radius: 18px;
   background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); border: 1px solid var(--glass-border); box-shadow: 0 0 0 1px var(--glass-hairline), var(--glass-shadow), var(--shadow-pop); --muted: var(--glass-muted); --brand-text: var(--glass-brand-text); --brand-text-hover: var(--glass-brand-text-hover); }   /* the shared menu glass (.b-menu--pop); tokens.css makes it solid in the G10 fallbacks */
 .rp-pop__h { padding: 8px 10px 6px; font: 600 14px/1.3 var(--font-text); color: var(--ink); }
-.rp-pop__p { padding: 0 10px 8px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.rp-pop__p { padding: 0 10px 8px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .rp-pop__p b { color: var(--ink); }
 .rp-pop .input { margin: 2px 2px 6px; width: calc(100% - 4px); }
 .rp-opt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font: 500 14px/1.3 var(--font-text); text-align: left; cursor: pointer; transition: background var(--dur) ease; }
-.rp-opt small { display: block; font-size: 12.5px; color: var(--muted); font-weight: 400; }
+.rp-opt small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; }
 .rp-opt .rp-grow { flex: 1; min-width: 0; }
 .rp-opt .ic { width: 18px; height: 18px; flex: none; color: var(--ink); visibility: hidden; }
 .rp-opt[aria-checked='true'] { font-weight: 700; }
@@ -490,8 +489,8 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   /* the five tabs share the row; a tab never squeezes its word (with large text the row scrolls instead of cutting it) */
   .rp-tabs { width: 100%; overflow-x: auto; scrollbar-width: none; }
   .rp-tabs::-webkit-scrollbar { display: none; }
-  .rp-tabs > [role='tab'] { flex: 1 0 auto; min-width: max-content; padding: 0 6px; font-size: 13.5px; }
-  .rp-ctx { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 6px; font-size: 13.5px; color: var(--ink-2); }
+  .rp-tabs > [role='tab'] { flex: 1 0 auto; min-width: max-content; padding: 0 6px; font-size: 14px; }
+  .rp-ctx { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 6px; font-size: 14px; color: var(--ink-2); }
   .rp-ctx[hidden] { display: none; }
   /* dates · who · how many filters: up to two lines, never cut in the middle of the part that matters */
   .rp-ctx span { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; }
@@ -523,7 +522,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   /* links that share a line with other links ("of these, 291 done · 15 open · 0 other") get REAL 44 px boxes in a wrapping
      row: an expander there would cover the next line's link (tapping "291 done" opened "15 open") */
   .rp-tile__sub, .rp-inl { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 0; }
-  .rp-tile__sub .rp-a, .rp-inl .rp-a, .rp-inl .rp-n { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+  .rp-tile__sub .rp-a, .rp-inl .rp-a, .rp-inl .rp-n { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; gap: 4px; }
   .rp-tile__sub .rp-a::before, .rp-inl .rp-a::before, .rp-inl .rp-n::before { content: none; }
   /* links that stand on a line of their own, and the attention totals, get a real 44 px box instead */
   a.rp-golink, a.rp-crsname, .rp-cg__r .rp-a, .rp-foot .rp-a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -604,7 +603,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   #rp .chip, #rp .pill, #rp .seg > *, #rp .btn--sm, .rp-ls__chips .chip { min-height: 44px; }
   /* links that share a line with other links get real 44 px boxes in a wrapping row (no expander over the next line) */
   .rp-tile__sub, .rp-cq__words, .rp-inl { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 0; }
-  .rp-tile__sub .rp-a, .rp-cq__words .rp-a, .rp-inl .rp-a, .rp-inl .rp-n { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+  .rp-tile__sub .rp-a, .rp-cq__words .rp-a, .rp-inl .rp-a, .rp-inl .rp-n { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; gap: 4px; }
   .rp-tile__sub .rp-a::before, .rp-cq__words .rp-a::before, .rp-inl .rp-a::before, .rp-inl .rp-n::before { content: none; }
 }
 /* narrow phones (Samsung screen zoom, ~300-359) */
@@ -615,7 +614,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   #rp .seg.seg--sm > * { flex: 1 1 auto; min-width: 44px; padding: 4px 6px; font-size: 13px; white-space: normal; line-height: 1.2; text-align: center; }
   /* the five report tabs become a sideways strip (each keeps 12 px inside its pill; the next tab peeks at the edge and the
      chosen one is scrolled into view; 10 px inside each pill), instead of squeezing every word to the pill's edge */
-  .rp-tabs > [role='tab'] { flex: none; min-width: max-content; padding: 0 10px; font-size: 13.5px; }
+  .rp-tabs > [role='tab'] { flex: none; min-width: max-content; padding: 0 10px; font-size: 14px; }
 }
 </style>
 </head>
@@ -1202,7 +1201,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       var elseOf = function (arr) { return arr.filter(function (x) { return x.assigned_to !== U.id; }).length; };
       var eo = elseOf(D.followups.overdue({ user: U.id })), et = elseOf(D.followups.today({ user: U.id }));
       var said = [eo ? num(eo) + ' overdue' : '', et ? num(et) + ' due today' : ''].filter(Boolean).join(' and ');
-      if (said) scope += '<p class="rp-scope rp-scope--also">' + ic('info', 'ic--sm') + '<span>' + esc('Right now your Follow-ups board and Home also show ' + said + ' on your leads or leads shared with you but assigned to someone else. Reports counts those for that person, not for you.') + '</span></p>';
+      if (said) scope += '<p class="rp-scope rp-scope--also">' + ic('info', 'ic--sm') + '<span>' + esc('Right now your Follow-ups page and Home also show ' + said + ' on your leads or leads shared with you but assigned to someone else. Reports counts those for that person, not for you.') + '</span></p>';
     }
     return '<section class="card" aria-labelledby="rp-ov-h"><div class="rp-head"><div class="rp-head__t"><h2 class="rp-h2" id="rp-ov-h">In these dates</h2><p class="rp-sub">' + esc(rl(R)) + (TP ? ' · change ' + esc(cmpWords(R)) : '') + (H.isPhone() ? '' : ' · tap a label to see how it is counted, a number for its list') + '</p></div></div>' +
       '<div class="rp-tiles">' + tilesH + '</div>' +
@@ -1342,7 +1341,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
     var rows = [
       { k: 'overdue', t: 'Follow-ups overdue', badge: 'Right now · any date', rule: 'fu_overdue', n: overdueFus.length, zero: 'No follow-up is overdue', spec: { custom: 'overdue', label: 'Follow-ups overdue' },
         chips: chipsOf(overdueFus, function (x) { return x.assignedName || 'Unassigned'; }), chipSpec: function (name) { return { custom: 'overdue', label: 'Follow-ups overdue', person: name }; },
-        link: '<a class="rp-a rp-golink"' + hrefAttr(go('followups.html', {}) + '#overdue') + '>' + (SCOPED ? 'Work these on the Follow-ups board, which also lists follow-ups assigned to someone else on your leads and on leads shared with you' : 'Work these on the Follow-ups board') + ' →</a>' },
+        link: '<a class="rp-a rp-golink"' + hrefAttr(go('followups.html', {}) + '#overdue') + '>' + (SCOPED ? 'Work these on the Follow-ups page, which also lists follow-ups assigned to someone else on your leads and on leads shared with you' : 'Work these on the Follow-ups page') + ' →</a>' },
       { k: 'nonext', t: 'Leads with no next step (' + hrs + 'h+)', badge: 'Right now', rule: 'no_next_step', n: noNext.length, zero: 'No open lead has gone ' + hrs + 'h without a next step', spec: { custom: 'nonext', label: 'Leads with no next step' },
         chips: chipsOf(noNext, function (l) { return l.owner || 'Unassigned'; }), chipSpec: function (name) { return { custom: 'nonext', label: 'Leads with no next step', person: name }; } },
       { k: 'visit', t: 'Visits booked, not done', badge: 'Booked in these dates', rule: 'att_visit', n: visW.length, zero: 'No visit booked in these dates is waiting to be done',
@@ -2223,7 +2222,7 @@ a.rp-li:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
       var pp = (spec.pred && spec.pred.platform) || S.platform;
       go2 = '<a class="btn btn--ghost"' + hrefAttr(leadsHref(R, { platform: pp, course: spec.pred && spec.pred.course, staff: SCOPED ? '' : (spec.staff != null ? String(spec.staff) : S.staff) })) + '>' + esc(leadsLinkWords(!!pp)) + ' →</a>';
     }
-    if (type === 'fu') go2 = '<a class="btn btn--ghost"' + hrefAttr('followups.html' + (spec.custom === 'overdue' ? '#overdue' : '')) + '>Open the Follow-ups board →</a>';
+    if (type === 'fu') go2 = '<a class="btn btn--ghost"' + hrefAttr('followups.html' + (spec.custom === 'overdue' ? '#overdue' : '')) + '>Open the Follow-ups page →</a>';
     /* phone with a link to the full page: Download is an icon button beside it, so the footer stays one row */
     var dlIcon = H.isPhone() && !!go2;
     var foot = '<div class="rp-sheetfoot"><button class="btn rp-dlbtn' + (dlIcon ? ' is-icon' : '') + '" type="button" data-lsdl aria-label="Download this list"' + (dlIcon ? ' data-tip="Download this list"' : '') + '>' + ic('download', 'ic--sm') + '<span class="rp-dlbtn__t">Download this list</span></button>' + (dlIcon ? '' : '<span class="rp-grow"></span>') + go2 + '</div>';

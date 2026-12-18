@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -276,6 +275,8 @@
        shell reads as "no big title" and keeps the app bar's own); the count link is hidden there, the history card ends the page */
     html.imp-at-2 .imp-head, html.imp-at-3 .imp-head { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; margin: 0; overflow: hidden; white-space: nowrap; }
     .imp-head .b-head__tools { width: 100%; }
+    .imp-head { margin-bottom: 4px; }
+    .imp-countlink { min-height: 44px; margin: -8px 0; }
     /* stepper: the number on top, its word under it, joined by a line between the numbers; each step a third of the width,
        so "Upload" is never cut at 300-340 px or with large text */
     .imp-steps { align-items: flex-start; }
@@ -1373,6 +1374,7 @@
     var a = document.activeElement, key = a && a.getAttribute && a.getAttribute('data-fk');
     var root = document.documentElement;
     [1, 2, 3].forEach(function (k) { root.classList.toggle('imp-at-' + k, S.step === k); });
+    root.classList.toggle('b-notabs', S.step > 1);   /* steps 2 and 3 have their own bar: one bar at the bottom of a phone */
     renderHead(); renderSteps();
     var body = H.qs('#imp-body');
     prevMax = Infinity;

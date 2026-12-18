@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -67,7 +66,7 @@
     #ins-panes > .ins-pane { grid-area: 1 / 1; align-self: start; }
     #ins-panes > .ins-pane.is-off { display: grid; visibility: hidden; }
   }
-  .ins-pane__h { font: 500 18px/1.3 var(--font-title); color: var(--ink); }
+  .ins-pane__h { font: 500 18px/1.3 var(--font-title); color: var(--heading); }
   .ins-pane__lead { margin-top: 6px; font-size: var(--fs-body); line-height: 1.5; color: var(--muted); }
   .ins-steps { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; counter-reset: ins; }
   .ins-steps > li { counter-increment: ins; display: flex; align-items: flex-start; gap: 12px; font-size: var(--fs-body); line-height: 1.5; color: var(--ink-2); }
@@ -80,7 +79,7 @@
      Same inset as the steps above; a hairline divider inside the content box, never at one card edge. */
   .ins-nt { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
   .ins-nt__head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-  .ins-nt__h { margin: 0; font: 500 18px/1.3 var(--font-title); color: var(--ink); }
+  .ins-nt__h { margin: 0; font: 500 18px/1.3 var(--font-title); color: var(--heading); }
   .ins-nt .ins-pane__lead { margin-top: 0; }
   .ins-nt .b-notify-note { margin: 0; }
   .ins-nt .ins-meta { margin-top: 0; }
@@ -182,7 +181,7 @@
   .ins-frame__bot { flex: none; display: grid; place-items: center; height: 20px; background: var(--card); }
   .ins-frame__bot::after { content: ''; width: 72px; height: 4px; border-radius: 2px; background: var(--ink); }
   .ins-fbar { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 10px; background: var(--card); border-bottom: 1px solid var(--line); }
-  .ins-fbar__logo { width: 28px; height: 28px; border-radius: 9px; flex: none; display: grid; place-items: center; background: var(--brand-btn); color: #fff; font: 700 14px/1 var(--font-title); }
+  .ins-fbar__img { flex: none; display: block; height: 22px; width: auto; }
   .ins-fbar__t { flex: 1; min-width: 0; font: 600 15px/1.2 var(--font-title); color: var(--ink); white-space: nowrap; }
   .ins-fbar__s { width: 28px; height: 28px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--tile); color: var(--ink); }
   .ins-fbar__s .ic { width: 15px; height: 15px; }
@@ -329,7 +328,7 @@
 <script>
 (function () {
   var H = window.HSIM, D = window.HSIM_DATA, esc = H.esc, ic = function (n, c) { return H.icon(n, c); };
-  HSIM.mountShell({ active: 'more', title: 'Install app', page: 'install', back: { label: 'More', href: 'home.html?open=more' } });
+  HSIM.mountShell({ active: 'more', title: 'Install app', page: 'install', tabs: false, back: { label: 'More', href: 'home.html?open=more' } });
 
   var web = /^https?:$/.test(location.protocol);
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -497,7 +496,7 @@
     var n = fu.list.length;
     return '<div class="ins-inst"><div class="ins-frame" aria-label="The installed app on a phone: Follow-ups, Due today" role="img" data-lc-ok="a picture of a phone screen, drawn at a real phone screen text size, 12-13 px"><div class="ins-frame__scr">' +
       '<div class="ins-frame__top"></div>' +
-      '<div class="ins-fbar"><span class="ins-fbar__logo">H</span><span class="ins-fbar__t">Follow-ups</span><span class="ins-fbar__s">' + ic('search') + '</span><span class="ins-fbar__av">' + esc(p.av || '') + '</span></div>' +
+      '<div class="ins-fbar"><img class="ins-fbar__img" src="icons/hsim-logo.png" alt=""><span class="ins-fbar__t">Follow-ups</span><span class="ins-fbar__s">' + ic('search') + '</span><span class="ins-fbar__av">' + esc(p.av || '') + '</span></div>' +
       '<div class="ins-fhead">Due today · ' + fu.list.length + '</div>' +
       '<div class="ins-flist">' + demoRows(fu) + '</div>' +
       '<div class="ins-ftabs">' + tab('home') + tab('followups', 'is-on') + tab('phone', 'is-call') + tab('users') + tab('grid') + '</div>' +

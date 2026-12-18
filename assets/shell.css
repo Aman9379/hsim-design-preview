@@ -85,7 +85,7 @@ html.b-scrolled .b-top__in { --muted: var(--glass-muted); --brand-text: var(--gl
 .b-top__end { flex: none; display: flex; align-items: center; gap: 10px; }
 
 .b-logo { flex: none; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px 0 2px; border-radius: var(--r-pill); color: var(--ink); transition: background var(--dur) ease; }
-@media (hover: hover) { .b-logo:hover { background: var(--card); } .b-logo:hover .b-logo__word { color: var(--brand-text); } }
+@media (hover: hover) { .b-logo:hover { background: var(--card); } }
 .b-logo__mark {
   width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex: none;
   background-color: var(--brand-btn); background-image: linear-gradient(145deg, #3D8CFF, var(--brand-btn) 55%, var(--brand-btn-active)); color: #fff;
@@ -99,7 +99,7 @@ html.b-scrolled .b-top__in { --muted: var(--glass-muted); --brand-text: var(--gl
   box-shadow: 0 0 0 1px var(--glass-hairline), 0 1px 2px rgba(16, 42, 94, .05), 0 8px 22px -6px rgba(16, 42, 94, .14); transition: border-color var(--dur) ease, box-shadow var(--dur) ease, color var(--dur) ease;
 }
 .b-jump > .ic { color: var(--ink-2); flex: none; }
-.b-jump__t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-jump__t { flex: 1; min-width: 0; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .b-jump__k { flex: none; min-height: 30px; display: inline-grid; place-items: center; padding: 0 10px; border-radius: 999px; background: var(--tile); border-color: var(--line); color: var(--ink-2); font-size: 12px; }
 @media (hover: hover) { .b-jump:hover { border-color: var(--brand); color: var(--ink); box-shadow: 0 0 0 4px rgba(23, 119, 255, .10), 0 6px 18px rgba(16, 42, 94, .08); } }
 .b-jump[aria-expanded='true'] { border-color: var(--brand); }
@@ -195,12 +195,11 @@ html.b-scrolled .b-top__in { --muted: var(--glass-muted); --brand-text: var(--gl
 .b-head { display: flex; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; margin: 18px 0 24px; }
 .b-head__text { flex: 1 1 360px; min-width: 0; }
 .b-head__over { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px; font: 500 14px/1.2 var(--font-text); color: var(--muted); }
-.b-head__title { font: 400 48px/1.06 var(--font-title); letter-spacing: -.025em; color: var(--ink); overflow-wrap: anywhere; text-wrap: balance; }
-.b-head__title b { font-weight: 500; }
+.b-head__title { font: 600 30px/1.2 var(--font-title); letter-spacing: -.015em; color: var(--heading); overflow-wrap: anywhere; text-wrap: balance; }
+.b-head__title b { font-weight: 700; }
 .b-head__title:focus { outline: none; }
 .b-head__sub { margin-top: 10px; font-size: 16px; line-height: 1.45; color: var(--ink-2); text-wrap: balance; }   /* even lines: no lone last words */
 .b-head__tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-@media (max-width: 1320px) { .b-head__title { font-size: 44px; } }
 /* 768-899 (tablet, "Desktop site"): the tools usually wrap under the head text, left-aligned; the primary (or black)
    button leads there, as on the phone, instead of reading after the secondary ones */
 @media (min-width: 768px) and (max-width: 899.98px) { .b-head__tools > :is(.btn--primary, .btn--black) { order: -1; } }
@@ -414,12 +413,10 @@ html.sheet-lock .b-ntoast, html.b-pal-lock .b-ntoast { background: var(--glass-b
 /* ------------------------------------------------------------------ tablet: dock stays, top bar trims */
 @media (max-width: 1180px) { .b-viewas__pre { display: none; } }
 @media (min-width: 768px) and (max-width: 1023.98px) {
-  .b-logo__word { display: none; }
   .b-logo { padding-right: 2px; }
   .b-startcall span, .b-startcall .b-startcall__chev { display: none; }
   .b-startcall { width: 44px; padding: 0; justify-content: center; }
   .b-startcall[aria-current='page']::before { position: absolute; top: 5px; right: 5px; }
-  .b-head__title { font-size: 40px; }
 }
 
 /* ------------------------------------------------------------------ PHONE (< 768px): app bar, bottom tab bar, full-screen search */
@@ -449,8 +446,8 @@ html.sheet-lock .b-ntoast, html.b-pal-lock .b-ntoast { background: var(--glass-b
   @media (hover: hover) { .b-appbar .b-circle:hover { background: var(--black); border-color: var(--black); color: #fff; } }
   .b-appbar .b-circle[aria-expanded='true'] { background: var(--black); color: #fff; }
   .b-appbar .b-appbar__back { margin-left: -8px; }
-  .b-logo--sm { padding: 0; min-height: 44px; min-width: 44px; justify-content: center; margin-left: -5px; }
-  .b-logo--sm .b-logo__mark { width: 34px; height: 34px; border-radius: 11px; font-size: 16px; }
+  .b-logo--sm { padding: 0; min-height: 44px; min-width: 44px; justify-content: center; margin-left: 0; margin-right: 8px; }
+  .b-logo--sm .b-logo__img { height: 32px; }
   @media (hover: hover) { .b-logo--sm:hover { background: var(--tile-solid); } }
   .b-appbar__title { flex: 1; min-width: 0; margin: 0; font: 600 19px/1.2 var(--font-title); letter-spacing: -.01em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .16s ease; }
   /* large title on screen: the bar's small title waits until it scrolls under the bar */
@@ -550,7 +547,7 @@ html.sheet-lock .b-ntoast, html.b-pal-lock .b-ntoast { background: var(--glass-b
 
   .b-head { margin: 10px 0 18px; }
   .b-head__over { margin-bottom: 6px; font-size: 14px; }
-  .b-head__title { font-size: 30px; line-height: 1.12; }
+  .b-head__title { font-size: 26px; }
   .b-head__sub { font-size: 15px; margin-top: 6px; }
   .b-head__tools { width: 100%; }
   .b-head__tools > .btn { flex: 1 1 0; }
@@ -567,3 +564,5 @@ html.sheet-lock .b-ntoast, html.b-pal-lock .b-ntoast { background: var(--glass-b
 }
 /* phone: a search result's line wraps, so its words are never cut */
 @media (max-width: 767.98px) { .b-pal__ot b, .b-pal__ot > span { white-space: normal; overflow: visible; } }
+/* the buttons at the right of a page head share one text size */
+.b-head__tools > .btn:not(.btn--icon, .btn--sm) { font-size: 14px; }

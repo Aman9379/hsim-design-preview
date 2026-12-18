@@ -22,14 +22,14 @@ html.sheet-lock, html.sheet-lock body { overflow: hidden; }
   font: 600 14px/1 var(--font-text); cursor: pointer; text-decoration: none; white-space: nowrap;
   transition: background var(--dur, 160ms) ease, border-color var(--dur, 160ms) ease, color var(--dur, 160ms) ease;
 }
-.sheet-btn:hover { background: var(--tile-hover-solid, #EDEFF2); border-color: #B9C0CB; }   /* G9: a white control's hover stays opaque */
+.sheet-btn:hover { background: var(--tile-hover-solid, #E1EDFF); border-color: #B9C0CB; }   /* G9: a white control's hover stays opaque */
 .sheet-btn:focus-visible { outline: none; box-shadow: var(--ring); }
 .sheet-btn--primary { background: var(--brand-btn, #126EF0); border-color: var(--brand-btn, #126EF0); color: #fff; }
 .sheet-btn--primary:hover { background: var(--brand-btn-hover, #0E62D9); border-color: var(--brand-btn-hover, #0E62D9); }
 .sheet-btn--danger { background: var(--bad, #C42B2B); border-color: var(--bad, #C42B2B); color: #fff; }
 .sheet-btn--danger:hover { background: #A82222; border-color: #A82222; }
 .sheet-btn--ghost { border-color: transparent; background: transparent; }
-.sheet-btn--ghost:hover { background: var(--tile-hover-solid, #EDEFF2); border-color: var(--line-solid, #E6E8EC); }
+.sheet-btn--ghost:hover { background: var(--tile-hover-solid, #E1EDFF); border-color: var(--line-solid, #E6E8EC); }
 .sheet-btn--block { width: 100%; }
 .sheet-btn.is-busy { pointer-events: none; opacity: .75; }
 /* disabled: visibly off (a blue Save that does nothing must not look live); no hover change */
@@ -61,7 +61,7 @@ html.sheet-lock, html.sheet-lock body { overflow: hidden; }
 .sheet-grab { display: none; }
 .sheet-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 20px 24px 12px 24px; }   /* the X's edge = the body's inset */
 .sheet-titles { flex: 1; min-width: 0; padding-top: 6px; }
-.sheet-title { margin: 0; font: 600 20px/1.25 var(--font-title); letter-spacing: -.01em; color: var(--ink, #111827); }
+.sheet-title { margin: 0; font: 600 20px/1.25 var(--font-title); letter-spacing: -.01em; color: var(--heading, #0A3A80); }
 .sheet-sub { margin: 4px 0 0; font: 400 14px/1.4 var(--font-text); color: var(--muted, #5F6672); }
 .sheet-x {
   flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%;
@@ -136,7 +136,7 @@ html.sheet-lock, html.sheet-lock body { overflow: hidden; }
 .sheet-install .sheet-ic { width: 16px; height: 16px; stroke-width: 2.2; }
 html.is-standalone .sheet-install, html.is-standalone [data-install] { display: none !important; }
 .sheet-app { display: flex; align-items: center; gap: 14px; }
-.sheet-app__icon { width: 56px; height: 56px; border-radius: 16px; background: var(--brand, #1777FF); color: #fff; display: grid; place-items: center; font: 700 20px/1 var(--font-title); flex: none; }
+.sheet-app__img { flex: none; display: block; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); }
 .sheet-app b { display: block; color: var(--ink, #111827); font: 600 16px/1.3 var(--font-title); }
 .sheet-app span { font-size: 14px; color: var(--muted, #5F6672); }
 .sheet-note { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-tile, 16px); background: var(--brand-tint, #E8F1FF); color: var(--ink-2, #374151); font-size: 14px; }
@@ -221,7 +221,7 @@ html.is-standalone .sheet-install, html.is-standalone [data-install] { display: 
   cursor: pointer; text-decoration: none; white-space: nowrap; transition: background var(--dur, 160ms) ease, border-color var(--dur, 160ms) ease, color var(--dur, 160ms) ease;
 }
 .row-ab-btn .row-ic { width: 18px; height: 18px; }
-.row-ab-btn:hover { background: var(--tile-hover-solid, #EDEFF2); border-color: #B9C0CB; }
+.row-ab-btn:hover { background: var(--tile-hover-solid, #E1EDFF); border-color: #B9C0CB; }
 .row-ab-btn:focus-visible { outline: none; box-shadow: var(--ring); }
 .row-ab-btn--primary { background: var(--brand-btn, #126EF0); border-color: var(--brand-btn, #126EF0); color: #fff; }
 .row-ab-btn--primary:hover { background: var(--brand-btn-hover, #0E62D9); border-color: var(--brand-btn-hover, #0E62D9); }
@@ -248,7 +248,7 @@ html.is-standalone .sheet-install, html.is-standalone [data-install] { display: 
   box-shadow: var(--surface-edge, 0 0 0 0 transparent), var(--surface-hairline, 0 0 0 0 transparent), var(--shadow-card, none); }
 .state-skel-row { display: flex; align-items: center; gap: 12px; }
 .state-skel-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.state-skel { position: relative; overflow: hidden; background: var(--skel-a, #EEF0F3); border-radius: 8px; height: 14px; }
+.state-skel { position: relative; overflow: hidden; background: var(--skel-a, #E8EFFA); border-radius: 8px; height: 14px; }
 .state-skel::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); animation: state-shimmer 1.3s infinite; }
 .state-skel--title { height: 26px; width: 45%; border-radius: 10px; }
 .state-skel--circle { width: 40px; height: 40px; border-radius: 50%; flex: none; }

@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -131,12 +130,12 @@
   .ix-li:last-child { padding-bottom: 0; }
   .ix-num { font: 600 15px/1 var(--font-title); color: var(--muted); font-variant-numeric: tabular-nums; }
   .ix-li__t { font-size: 15px; line-height: 1.45; color: var(--ink); min-width: 0; }
-  .ix-li__s { display: block; font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+  .ix-li__s { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
   .ix-links { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-  .ix-links .chip { min-height: 32px; padding: 0 12px; font-size: 13.5px; }
+  .ix-links .chip { min-height: 32px; padding: 0 12px; font-size: 14px; }
   /* a touch screen at 768+ (tablet, phone "Desktop site" ~980): the shared 44 px chip (--chip-h), not the mouse-laptop 32 */
   @media (min-width: 768px) and (pointer: coarse), (min-width: 768px) and (any-pointer: coarse) { .ix-links .chip { min-height: var(--chip-h, 44px); } }
-  .ix-date { font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+  .ix-date { font-size: 14px; color: var(--muted); white-space: nowrap; }
   /* map: one column to 899; from 900 two columns read top to bottom (--rows is set by the script) */
   .ix-map .ix-li { grid-template-columns: minmax(150px, 220px) 20px minmax(0, 1fr); }
   .ix-map .ix-arrow { color: var(--muted); display: grid; place-items: center; }

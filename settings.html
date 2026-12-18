@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -95,7 +94,7 @@
   .st-mono { font: 500 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
   .st-linkbox { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--tile); color: var(--ink); user-select: all; }
   @media (max-width: 767.98px) { .st-mono { font-size: 14px; } }   /* phone body size: the link box, the Zoho scopes and account ids */
-  .st-badge-hint { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 6px; background: var(--tile); color: var(--ink-2); font: 500 12.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .st-badge-hint { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 6px; background: var(--tile); color: var(--ink-2); font: 500 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
   .st-inline { display: flex; align-items: flex-end; gap: 8px; }
   .st-inline > .field { flex: 1; min-width: 0; }
   .st-inline > .btn { flex: none; }
@@ -154,7 +153,7 @@
   .st-box .check > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .st-box__empty { padding: 12px 14px; font-size: var(--fs-label); color: var(--muted); }
   .st-rows--inbox { padding: 0 14px; }
-  .st-lc { color: var(--muted); font-size: 12.5px; }
+  .st-lc { color: var(--muted); font-size: 13px; }
 
   /* list rows inside cards (connections, ads, accounts, forms, templates) */
   .st-rows { display: flex; flex-direction: column; }
@@ -244,7 +243,7 @@
   .st-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); column-gap: 12px; }
 
   .st-tpl__text { font-size: var(--fs-label); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .st-counter { margin-left: auto; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .st-counter { margin-left: auto; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .st-labelrow { display: flex; align-items: baseline; gap: 8px; }
   /* numbered steps (the shared reset strips list markers from a classed <ol>; step 1 says "skip to 6") */
   .st-steps { margin: 0; padding-left: 24px; list-style: decimal; display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); }
@@ -357,6 +356,8 @@
       border-top: 1px solid var(--glass-border); box-shadow: 0 -1px 0 var(--glass-hairline), 0 -6px 24px rgba(16, 42, 94, .06);
     }   /* fill, blur and glass text shades: .glass-bar--phone */
     html.st-dirtybar .st-savebar { display: flex; }
+    html.st-dirtybar { --shell-bottom: var(--safe-b); --fab-rise: 0px; }
+    html.st-dirtybar .b-tabbar { display: none; }   /* one bar at the bottom */
     html.st-dirtybar { --toast-offset: calc(72px + var(--fab-rise, 0px)); }
     html.st-dirtybar .st-main { padding-bottom: calc(76px + var(--fab-rise, 0px)); }
     .st-savebar__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }

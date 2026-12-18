@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -165,6 +164,8 @@
       display: flex; align-items: center; gap: 12px; padding: 10px 16px calc(10px + var(--fab-rise, 0px));
       border-top: 1px solid var(--glass-border); box-shadow: 0 -1px 0 var(--glass-hairline), 0 -6px 24px rgba(16, 42, 94, .06); }   /* fill: .glass-bar--phone */
     .pf-savebar[hidden] { display: none; }
+    html:has(.pf-savebar:not([hidden])) { --shell-bottom: var(--safe-b); --fab-rise: 0px; }
+    html:has(.pf-savebar:not([hidden])) .b-tabbar { display: none; }   /* one bar at the bottom */
     .pf-savebar__t { flex: 1 1 auto; min-width: 0; font-size: 15px; color: var(--ink-2); }
     .pf-savebar .btn { flex: none; min-width: 128px; }
     .pf-savebar-spacer { display: block; height: calc(76px + var(--fab-rise, 0px)); }

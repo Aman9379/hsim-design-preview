@@ -567,7 +567,7 @@ a.card, button.card, .card--link { display: block; color: inherit; text-align: l
 a.card:active, button.card:active, .card--link:active { transform: translateY(1px); }
 .card__head { display: flex; align-items: center; gap: 10px; min-height: 32px; margin-bottom: 14px; }
 .card__head > .card__titles { flex: 1; min-width: 0; }
-.card__title { font-family: var(--font-title); font-size: var(--fs-h2); font-weight: 500; letter-spacing: -.01em; line-height: 1.3; color: var(--ink); }
+.card__title { font-family: var(--font-title); font-size: var(--fs-h2); font-weight: 500; letter-spacing: -.01em; line-height: 1.3; color: var(--heading); }
 .card__sub { font-size: var(--fs-label); color: var(--muted); margin-top: 2px; max-width: 80ch; }   /* a readable line on a wide laptop */
 .card__actions { margin-left: auto; display: flex; gap: 8px; align-items: center; flex: none; }
 .card__foot { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
@@ -921,3 +921,44 @@ html.sheet-lock .toast, html.b-pal-lock .toast { background: var(--glass-dark-so
   :where([aria-pressed='true'], [aria-selected='true'], [aria-checked='true'], [aria-current='page'], [aria-current='true'], .is-selected, .is-current) { outline: 2px solid Highlight; outline-offset: 1px; }
   :where(body)::before, :is(.card--glass, .surface--glass)::before { display: none; }
 }
+
+/* ------------------------------------------------------------------ coloured form headings (owner, 18 Dec)
+   <span class="lbl lbl--teal"><span class="lbl__ic">icon</span>Call status</span>. One colour per question, the same on every form. */
+.lbl { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--lbl, var(--blue-ink)); }
+.lbl__ic { flex: none; width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; background: var(--lbl-bg, var(--blue-100)); color: inherit; }
+.lbl__ic .ic { width: 15px; height: 15px; stroke-width: 2.2; }
+.lbl--teal { --lbl: var(--teal-ink); --lbl-bg: var(--teal-100); }
+.lbl--violet { --lbl: var(--violet-ink); --lbl-bg: var(--violet-100); }
+.lbl--amber { --lbl: var(--amber-ink); --lbl-bg: var(--amber-100); }
+.lbl--green { --lbl: var(--green-ink); --lbl-bg: var(--green-100); }
+/* the answer's own colour as a dot: good, try again, bad */
+.chip > .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--line-2)); }
+.dot--good { --dot: #16A35A; } .dot--warn { --dot: #F59E0B; } .dot--bad { --dot: #E5484D; } .dot--info { --dot: var(--brand); }
+/* a grey well over a blue wash reads as dirt: on glass and washed cards wells are clear white */
+.card--glass, .card--lit { --tile: rgba(255, 255, 255, .78); --tile-hover: #FFFFFF; }
+/* a bare section heading on a page (no class of its own) takes the heading colour too */
+main h1:not([class]), main h2:not([class]), main h3:not([class]) { color: var(--heading); }
+
+/* ------------------------------------------------------------------ stage buttons (owner, 18 Dec: the Move stage popups take the
+   colours and glass of the lead page's arrows, without the arrow shape). Markup from HSIM.stageButtons() in parts.js.
+   Passed = soft blue with a tick, now or chosen = solid blue, ahead = white glass, Admission = green, Lost = red. */
+.stagebtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stagebtn { --edge: linear-gradient(180deg, #FFFFFF, #C9DBF7); --body: linear-gradient(180deg, #FFFFFF 0%, #F0F6FF 48%, #DEEAFD 100%);
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 52px; padding: 6px 12px; border: 1.5px solid transparent; border-radius: 16px; cursor: pointer;
+  background: var(--body) padding-box, var(--edge) border-box; background-color: #E6F0FF; color: var(--blue-900); font: 600 14px/1.2 var(--font-text); text-align: center;
+  box-shadow: 0 1px 2px rgba(16, 42, 94, .12), 0 10px 18px -12px rgba(16, 42, 94, .42); transition: filter var(--dur) ease, transform var(--dur) ease; }
+.stagebtn__ic { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-btn) linear-gradient(150deg, #3D8CFF, var(--brand-btn) 60%, var(--brand-btn-active)); color: #fff; }
+.stagebtn__ic .ic { width: 12px; height: 12px; stroke-width: 3.2; }
+.stagebtn.is-done { --edge: linear-gradient(180deg, #F3F8FF, #A9CBFF); --body: linear-gradient(180deg, #DCEAFF 0%, #C3DAFF 52%, #AECEFF 100%); background-color: #C3DAFF; }
+.stagebtn--good { --edge: linear-gradient(180deg, #F2FBF5, #A6DDBD); --body: linear-gradient(180deg, #F1FBF5 0%, #DDF4E6 50%, #C6EBD5 100%); background-color: #DDF4E6; color: var(--green-ink); }
+.stagebtn--bad { --edge: linear-gradient(180deg, #FFF5F5, #F3B9BC); --body: linear-gradient(180deg, #FFF4F4 0%, #FEE3E4 50%, #FBCFD1 100%); background-color: #FEE3E4; color: #9A1F1F; }
+.stagebtn:is(.is-now, [aria-pressed='true']) { --edge: linear-gradient(180deg, #A9CBFF, #0B55BF); --body: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, #1F74F2 0%, var(--brand-btn) 45%, var(--brand-btn-active) 100%); background-color: var(--brand-btn); color: #fff; font-weight: 700; }
+.stagebtn--good:is(.is-now, [aria-pressed='true']) { --edge: linear-gradient(180deg, #9ADDB6, #075E2C); --body: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, #0D8442, var(--good) 45%, #096231); background-color: var(--good); }
+.stagebtn--bad:is(.is-now, [aria-pressed='true']) { --edge: linear-gradient(180deg, #F3AEB1, #8E1C1C); --body: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, #C9312F, var(--bad) 45%, #A32222); background-color: var(--bad); }
+.stagebtn__now { flex: none; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, .24); font-size: 12px; }
+.stagebtn.is-now { cursor: default; }
+@media (hover: hover) { .stagebtn:not(.is-now, [aria-disabled='true']):hover { filter: brightness(.96) saturate(1.2); transform: translateY(-1px); } }
+.stagebtn:focus-visible { outline: none; box-shadow: var(--ring); }
+.stagebtn[aria-disabled='true'] { --edge: linear-gradient(180deg, #FFFFFF, #D6DEEA); --body: linear-gradient(180deg, #F7F9FC, #E9EEF6); background-color: #E9EEF6; color: var(--muted-surface); box-shadow: none; cursor: not-allowed; }
+@media (max-width: 359.98px) { .stagebtns { gap: 8px; } .stagebtn { padding: 6px 8px; gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { .stagebtn { transition: none; } }

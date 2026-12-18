@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#EEF3FB">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -60,7 +59,7 @@
   .cq-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .cq-badges { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
   .cq-prog { flex: none; font: 600 15px/24px var(--font-title); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
-  .cq-name { font: 500 40px/1.1 var(--font-title); letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; }
+  .cq-name { font: 600 30px/1.2 var(--font-title); letter-spacing: -.015em; color: var(--heading); overflow-wrap: anywhere; }
   .cq-phone { margin-top: 10px; font: 500 22px/1.2 var(--font-title); font-variant-numeric: tabular-nums; color: var(--ink); }
   .cq-phone--none { font: 400 16px/1.4 var(--font-text); color: var(--muted); }
   .cq-meta { margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
@@ -75,14 +74,14 @@
   .cq-more { min-height: 44px; padding: 0; }
   /* Call | WhatsApp side by side when both fit; stacked (Call first) in a narrow card, never squeezed */
   .cq-reach { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr)); gap: 12px; }
-  .cq-reach .btn { min-height: 52px; font-size: 16px; }
+  .cq-reach .btn { min-height: 52px; font-size: 16px !important; }   /* Call and WhatsApp read as one pair; the shared pair rule would make one 15px */
   .cq-wa .ic { color: var(--good); }
   .cq-nudge { display: flex; align-items: center; gap: 8px; margin-top: -8px; font-size: 14px; font-weight: 600; color: var(--warn); }
   .cq-nudge .ic { width: 16px; height: 16px; flex: none; }
   .cq-noans { display: flex; flex-direction: column; gap: 8px; padding-top: 20px; border-top: 1px solid var(--line); }
   .cq-noans .btn { min-height: 48px; }
   /* centred under the button: two even lines, never one that nearly fills the column (it would read as left-aligned) */
-  .cq-noans__line { text-align: center; text-wrap: balance; font-size: 13.5px; color: var(--muted); }
+  .cq-noans__line { text-align: center; text-wrap: balance; font-size: 14px; color: var(--muted); }
   .cq-nw { white-space: nowrap; }   /* a narrow phone breaks before the date, never inside it */
   .cq-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   /* stand-alone links get a 44 px tall hit area at every width (tablets and "Desktop site" are touch too) */
@@ -91,7 +90,7 @@
   @media (min-width: 768px) and (max-width: 959.98px) {
     .cq-lead { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 24px; align-items: start; }
     .cq-main { gap: 14px; }
-    .cq-name { font-size: 34px; }
+    .cq-name { font-size: 28px; }
     .cq-phone { font-size: 20px; }
     /* "1 of 15" sits in the card's top-right corner, above the actions (not mid-card at the end of the badges) */
     .cq-prog { position: absolute; top: var(--pad-card); right: var(--pad-card); }
@@ -107,7 +106,7 @@
      title, and a 16 px gap leaves the Hot leads line room to stay on one line at 768 */
   @media (min-width: 768px) and (max-width: 819.98px) { .cq-head { column-gap: 16px; } .cq-head .b-head__text { flex-basis: 300px; } }
   /* laptop below 1180: the lead column is narrower, so the name steps down one size */
-  @media (min-width: 960px) and (max-width: 1179.98px) { .cq-name { font-size: 34px; } .cq-phone { font-size: 20px; } }
+  @media (min-width: 960px) and (max-width: 1179.98px) { .cq-name { font-size: 28px; } .cq-phone { font-size: 20px; } }
   .cq-in { animation: cq-in .3s cubic-bezier(.2, .7, .2, 1) both; }
   @keyframes cq-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
   /* phone: the dealt card slides in by less than the screen gutter, so it never pokes past the right edge mid-animation */
@@ -164,8 +163,8 @@
   .cq-info { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--r-ctl); background: var(--brand-tint); color: var(--ink-2); font-size: 14px; line-height: 1.45; }
   .cq-info .ic { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--brand-text); }
   .cq-info b { display: block; color: var(--ink); font-weight: 600; }
-  .cq-amber { font-size: 13.5px; line-height: 1.45; font-weight: 600; color: var(--warn); }
-  .cq-grey { font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+  .cq-amber { font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--warn); }
+  .cq-grey { font-size: 14px; line-height: 1.45; color: var(--muted); }
   .cq-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
   .cq-actions .btn { min-width: 112px; }
   .cq-btns { display: flex; gap: 8px; flex: none; margin-left: auto; }
@@ -202,7 +201,7 @@
   .cq-obx { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
   .cq-obx li { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--card); border: 1px solid var(--line); }   /* list items in a sheet stay solid */
   .cq-obx__t { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
-  .cq-obx__m { margin-top: 2px; font-size: 13.5px; color: var(--muted); }
+  .cq-obx__m { margin-top: 2px; font-size: 14px; color: var(--muted); }
 
   /* states */
   .cq-state .state-text { max-width: 520px; }
@@ -224,7 +223,7 @@
     .cq-head .seg > * { flex: 1 1 0; }
     .cq-lead { gap: 16px; }
     .cq-prog { display: none; }             /* the progress lives in the app bar on phone: one fixed place */
-    .cq-name { font-size: 30px; line-height: 1.12; }
+    .cq-name { font-size: 26px; }
     .cq-phone { margin-top: 8px; font-size: 20px; }
     .cq-noans { padding-top: 16px; }
     .cq-noans__line { padding: 0 16px; }   /* centred and balanced: two even lines, never one that nearly touches the card edges */
@@ -285,7 +284,7 @@
 
   /* ---------------------------------------------------------------- live words (CallQueue.tsx, callDecks.ts, chaseRule.ts, useCarriedCall.ts) */
   var DECKS = {
-    followups: { label: "Today's follow-ups", sub: 'Earliest promise first — overdue ones are on the Follow-ups board' },
+    followups: { label: "Today's follow-ups", sub: 'Earliest promise first — overdue ones are on the Follow-ups page' },
     hot: { label: 'Hot leads', sub: 'The CRM deals the next lead — you make the call' }
   };
   var DEFAULT_DECK = 'hot';
@@ -479,7 +478,7 @@
     var why = whyLine(l);
     var meta = [l.city, l.course].filter(function (x) { return x; }).join(' · ') || '—';
     /* look A (G6): the dealt lead is the page's hero, a lead = a blue head wash (as the Lead page hero); the Log this
-       call card logs a call, a teal head (as the Lead page Log interaction). Both are tall, so static cards, no live blur */
+       call card logs a call, a teal head (as the Lead page Update lead). Both are tall, so static cards, no live blur */
     var h = '<article class="card wash--blue cq-lead" aria-label="' + esc('Lead ' + progress() + ': ' + shown(l)) + '"><div class="cq-main">';
     h += '<div class="cq-top"><div class="cq-badges">' + bandBadge(l) + stageBadge(l) +
       (r.words ? '<span class="badge ' + (r.givenUp ? 'badge--bad' : '') + '" title="' + esc(W.missTitle) + '">' + esc(r.words) + '</span>' : '') +
@@ -523,19 +522,19 @@
     var lastS = l.last_call_status ? 'Last: ' + l.last_call_status : 'Not Initiated';
     var lastO = l.last_outcome ? 'Last: ' + l.last_outcome : '';
     var h = '<div class="cq-cols"><div class="cq-col">';
-    h += '<div class="cq-fld" data-fld="status"><div class="cq-flabel"><span class="field__label" id="' + p + '-st-l">Call status</span><span class="cq-last">' + esc(lastS) + '</span></div>' +
+    h += '<div class="cq-fld" data-fld="status"><div class="cq-flabel"><span class="field__label lbl lbl--teal" id="' + p + '-st-l"><span class="lbl__ic">' + ic('phone') + '</span>Call status</span><span class="cq-last">' + esc(lastS) + '</span></div>' +
       chipsHTML('status', LK.callStatuses, p + '-st-l') + '<p class="field__err" data-err="status" hidden></p></div>';
-    h += '<div class="cq-fld" data-fld="outcome"><div class="cq-flabel"><span class="field__label" id="' + p + '-oc-l">Outcome</span>' + (lastO ? '<span class="cq-last">' + esc(lastO) + '</span>' : '') + '</div>' +
+    h += '<div class="cq-fld" data-fld="outcome"><div class="cq-flabel"><span class="field__label lbl lbl--blue" id="' + p + '-oc-l"><span class="lbl__ic">' + ic('message') + '</span>Outcome</span>' + (lastO ? '<span class="cq-last">' + esc(lastO) + '</span>' : '') + '</div>' +
       chipsHTML('outcome', LK.outcomes, p + '-oc-l') + '<p class="field__err" data-err="outcome" hidden></p></div>';
     h += '</div><div class="cq-col">';
-    h += '<label class="field cq-fld" data-fld="stage"><span class="field__label">Move to stage</span><select class="select" data-f="stage"><option value="">Stays in ' + esc(l.stage) + '</option>' +
+    h += '<label class="field cq-fld" data-fld="stage"><span class="field__label lbl lbl--blue"><span class="lbl__ic">' + ic('flag') + '</span>Move to stage</span><select class="select" data-f="stage"><option value="">Stays in ' + esc(l.stage) + '</option>' +
       LK.stages.map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>'; }).join('') + '</select><span class="field__err" data-err="stage" hidden></span></label>';
     h += '<label class="field cq-fld" data-fld="lost" hidden><span class="field__label">Lost reason <span class="req" aria-hidden="true">*</span></span><select class="select" data-f="lost" aria-required="true"><option value="">Pick a reason</option>' +
       LK.lostReasons.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('') + '</select><span class="field__err" data-err="lost" hidden></span></label>';
     /* the move line sits with the stage it describes, not in the footer (a 4-line box there squeezed the phone sheet) */
     h += '<div class="cq-move" data-move></div>';
-    h += '<label class="field cq-fld" data-fld="note"><span class="field__label">Note</span><textarea class="textarea" rows="2" data-f="note" placeholder="What was said, what\'s next…"></textarea><span class="field__err" data-err="note" hidden></span></label>';
-    h += '<div class="cq-fld" data-fld="next"><div class="cq-flabel"><span class="field__label" id="' + p + '-nx-l">Next follow-up<span class="req" data-req hidden aria-hidden="true">*</span></span></div>' +
+    h += '<label class="field cq-fld" data-fld="note"><span class="field__label lbl lbl--blue"><span class="lbl__ic">' + ic('note') + '</span>Note</span><textarea class="textarea" rows="2" data-f="note" placeholder="What was said, what\'s next…"></textarea><span class="field__err" data-err="note" hidden></span></label>';
+    h += '<div class="cq-fld" data-fld="next"><div class="cq-flabel"><span class="field__label lbl lbl--amber" id="' + p + '-nx-l"><span class="lbl__ic">' + ic('calendar') + '</span>Next follow-up<span class="req" data-req hidden aria-hidden="true">*</span></span></div>' +
       '<div class="chips" role="group" aria-labelledby="' + p + '-nx-l">' +
       quickTimes().map(function (q) { return '<button class="chip" type="button" data-next="' + q.at + '" aria-pressed="false" title="' + esc(FM.when(q.at)) + '">' + esc(q.label) + '</button>'; }).join('') +
       '<button class="chip" type="button" data-pickdate aria-pressed="false" aria-expanded="false">' + ic('calendar') + 'Pick date &amp; time</button></div>' +

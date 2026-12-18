@@ -245,7 +245,7 @@
   }
   function topHTML() {
     return '<header class="b-top"><div class="b-top__in">' +
-      '<div class="b-top__start"><a class="b-logo" href="' + href('home.html') + '" aria-label="HSIM CRM, go to Home"><span class="b-logo__mark" aria-hidden="true">H</span><span class="b-logo__word">HSIM</span></a></div>' +
+      '<div class="b-top__start"><a class="b-logo" href="' + href('home.html') + '" aria-label="HSIM CRM, go to Home"><img class="b-logo__img" src="icons/hsim-logo.png" width="102" height="40" alt=""></a></div>' +
       /* the words can be cut on a narrow top bar (768 with a long Preview-as pill): the full words stay in the title */
       '<button class="b-jump" type="button" data-open-palette aria-haspopup="dialog" aria-expanded="false" aria-label="' + JUMP + '" title="' + JUMP + (FINE ? ' (' + KBD + ')' : '') + '" aria-keyshortcuts="' + (isMac ? 'Meta+K' : 'Control+K') + '">' + ic('search') + '<span class="b-jump__t">' + JUMP + '…</span>' + (FINE ? '<kbd class="kbd b-jump__k" aria-hidden="true">' + KBD + '</kbd>' : '') + '</button>' +
       '<div class="b-top__end">' +
@@ -263,7 +263,7 @@
     var p = person();
     return '<header class="b-appbar">' +
       (o.back ? '<button class="b-circle b-appbar__back" type="button" data-back aria-label="Back' + (o.backLabel ? ' to ' + esc(o.backLabel) : '') + '">' + ic('arrow-left') + '</button>'
-        : '<a class="b-logo b-logo--sm" href="' + href('home.html') + '" aria-label="HSIM CRM, go to Home"><span class="b-logo__mark" aria-hidden="true">H</span></a>') +
+        : '<a class="b-logo b-logo--sm" href="' + href('home.html') + '" aria-label="HSIM CRM, go to Home"><img class="b-logo__img" src="icons/hsim-logo.png" width="102" height="40" alt=""></a>') +
       '<p class="b-appbar__title" data-apptitle></p>' +
       '<span class="b-appbar__acts" data-appacts>' + actionsHTML() + '</span>' +
       '<button class="b-circle" type="button" data-open-palette aria-haspopup="dialog" aria-expanded="false" aria-label="Search leads and pages">' + ic('search') + '</button>' +

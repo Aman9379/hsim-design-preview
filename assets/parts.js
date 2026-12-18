@@ -284,6 +284,17 @@
     var r = el.getBoundingClientRect(); if (r.bottom <= 0 || r.top >= window.innerHeight) return null;
     return el;
   }
+  /* the ten stages as glass buttons for every "Move stage" popup: HSIM.stageButtons({ now: 'Follow-up' }) marks the passed
+     ones and the one the lead is on; { off: { Lost: 'why' } } greys one out. Press = [data-pick]. Looks: core.css .stagebtn */
+  H.stageButtons = function (o) {
+    o = o || {}; var D = window.HSIM_DATA, e = H.esc, st = D.lookups.stages, cur = o.now ? D.stageIndex(o.now) : -1, closed = !!o.now && D.isClosedStage(o.now);
+    return '<div class="stagebtns" role="group" aria-label="Move to stage">' + st.map(function (s, i) {
+      var now = s.name === o.now, done = !now && !s.terminal && (closed ? o.now === 'Admission' : i < cur), off = o.off && o.off[s.name];
+      return '<button type="button" class="stagebtn' + (s.name === 'Admission' ? ' stagebtn--good' : s.name === 'Lost' ? ' stagebtn--bad' : '') + (now ? ' is-now' : done ? ' is-done' : '') + '" data-pick="' + e(s.name) + '"' +
+        (now ? ' aria-current="true"' : '') + (o.choose ? ' aria-pressed="false"' : '') + (off ? ' aria-disabled="true" data-tip="' + e(off) + '"' : '') + '>' +
+        (done ? '<span class="stagebtn__ic">' + H.icon('check') + '</span>' : '') + '<span>' + e(s.name).replace(/-/g, '\u2011') + '</span>' + (now ? '<span class="stagebtn__now">Now</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  };
   H.actionSheet = function (o) {
     o = o || {};
     var anchor = o.anchor;
@@ -843,7 +854,7 @@
       var pane = function (k, html) { return '<div data-pane="' + k + '"' + (pick === k ? '' : ' hidden') + '>' + html + '</div>'; };
       var api = H.sheet({
         id: 'sheet-install', title: 'Install HSIM', size: 'sm',
-        body: '<div class="sheet-app"><div class="sheet-app__icon" aria-hidden="true">H</div><div><b>HSIM CRM</b><span>Opens full screen from its own icon. Same account, same data.</span></div></div>' +
+        body: '<div class="sheet-app"><img class="sheet-app__img" src="icons/icon-192.png" width="52" height="52" alt=""><div><b>HSIM CRM</b><span>Opens full screen from its own icon. Same account, same data.</span></div></div>' +
           (http ? '' : '<div class="sheet-note">' + ic('info') + '<span>Install works from a web address (like http://localhost), not from a file.</span></div>') +
           /* the same order as the Install app page's tabs: Laptop, Android, iPhone */
           '<div class="sheet-seg" role="tablist" aria-label="Device">' + tab('laptop', 'Laptop') + tab('and', 'Android') + tab('ios', 'iPhone') + '</div>' +
