@@ -320,18 +320,20 @@
     first.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' });
     return api;
   };
-  /* the ten stages as glass buttons for every "Move stage" popup: HSIM.stageButtons({ now: 'Follow-up' }) marks the passed
-     ones and the one the lead is on; { off: { Lost: 'why' } } greys one out. Press = [data-pick]. Looks: core.css .stagebtn */
   /* the small colour mark on a call status or an outcome, the same on every form */
   var CALL_DOT = { 'Connected': 'good', 'Not Picked': 'warn', 'Busy': 'warn', 'Switched Off': 'warn', 'Wrong Number': 'bad', 'Interested - Callback': 'good', 'Rescheduled': 'info', 'Still Deciding': 'warn', 'Not Interested': 'bad', 'Unreachable': 'bad' };
   H.callDot = function (v) { return CALL_DOT[v] ? '<span class="dot dot--' + CALL_DOT[v] + '" aria-hidden="true"></span>' : ''; };
+  /* the ten stages as glass buttons for every "Move stage" popup: HSIM.stageButtons({ now: 'Contacted' }) marks the passed
+     ones and the one the lead is on; { off: { Lost: 'why' } } greys one out. Press = [data-pick]. Looks: core.css .stagebtn.
+     For a lead past Follow-up that button says "Date only" (HSIM_DATA.dateOnly): it sets the next call, the stage stays. */
+  H.NO_FOLLOWUP = 'A lead in a running demo takes no follow-up. Set one when the demo ends.';
   H.stageButtons = function (o) {
     o = o || {}; var D = window.HSIM_DATA, e = H.esc, st = D.lookups.stages, cur = o.now ? D.stageIndex(o.now) : -1, closed = !!o.now && D.isClosedStage(o.now);
     return '<div class="stagebtns" role="group" aria-label="Move to stage">' + st.map(function (s, i) {
-      var now = s.name === o.now, done = !now && !s.terminal && (closed ? o.now === 'Admission' : i < cur), off = o.off && o.off[s.name];
+      var now = s.name === o.now, done = !now && !s.terminal && (closed ? o.now === 'Admission' : i < cur), date = !!o.now && D.dateOnly(o.now, s.name), off = (o.off && o.off[s.name]) || (date && o.now === 'Demo Initiated' ? H.NO_FOLLOWUP : '');
       return '<button type="button" class="stagebtn' + (s.name === 'Admission' ? ' stagebtn--good' : s.name === 'Lost' ? ' stagebtn--bad' : '') + (now ? ' is-now' : done ? ' is-done' : '') + '" data-pick="' + e(s.name) + '"' +
         (now ? ' aria-current="true"' : '') + (o.choose ? ' aria-pressed="false"' : '') + (off ? ' aria-disabled="true" data-tip="' + e(off) + '"' : '') + '>' +
-        (done ? '<span class="stagebtn__ic">' + H.icon('check') + '</span>' : '') + '<span>' + e(s.name).replace(/-/g, '\u2011') + '</span>' + (now ? '<span class="stagebtn__now">Now</span>' : '') + '</button>';
+        (done ? '<span class="stagebtn__ic">' + H.icon('check') + '</span>' : '') + '<span>' + e(s.name).replace(/-/g, '\u2011') + '</span>' + (now ? '<span class="stagebtn__now">Now</span>' : date && !off ? '<span class="stagebtn__now stagebtn__now--date">Date only</span>' : '') + '</button>';
     }).join('') + '</div>';
   };
   H.actionSheet = function (o) {

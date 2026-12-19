@@ -956,6 +956,9 @@ main h1:not([class]), main h2:not([class]), main h3:not([class]) { color: var(--
 .stagebtn--good:is(.is-now, [aria-pressed='true']) { --edge: linear-gradient(180deg, #9ADDB6, #075E2C); --body: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, #0D8442, var(--good) 45%, #096231); background-color: var(--good); }
 .stagebtn--bad:is(.is-now, [aria-pressed='true']) { --edge: linear-gradient(180deg, #F3AEB1, #8E1C1C); --body: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, #C9312F, var(--bad) 45%, #A32222); background-color: var(--bad); }
 .stagebtn__now { flex: none; padding: 2px 7px; border-radius: 999px; background: rgba(255, 255, 255, .24); font-size: 12px; }
+.stagebtn__now--date { background: rgba(255, 255, 255, .72); color: var(--ink); white-space: nowrap; }
+/* phone: no room beside the name, so the mark goes under it */
+@media (max-width: 479.98px) { .stagebtn:has(.stagebtn__now--date) { flex-wrap: wrap; row-gap: 2px; padding-block: 4px; } .stagebtn__now--date { flex-basis: 100%; padding: 0; background: none; text-align: center; line-height: 16px; } }
 .stagebtn.is-now { cursor: default; }
 @media (hover: hover) { .stagebtn:not(.is-now, [aria-disabled='true']):hover { filter: brightness(.96) saturate(1.2); transform: translateY(-1px); } }
 .stagebtn:focus-visible { outline: none; box-shadow: var(--ring); }

@@ -964,7 +964,7 @@
       '<fieldset class="fu-fset"><legend>Call status <span class="fu-last">' + esc(lastStatus) + '</span></legend><div class="fu-pick">' + D.lookups.callStatuses.map(function (s) { return chip('status', s); }).join('') + '</div></fieldset>' +
       '<fieldset class="fu-fset"><legend>Outcome <span class="fu-last">' + esc(lastOutcome) + '</span></legend><div class="fu-pick">' + D.lookups.outcomes.map(function (s) { return chip('outcome', s); }).join('') + '</div></fieldset>' +
       '<div class="field"><label class="field__label" for="fu-lg-stage">Move to stage</label><select class="select" id="fu-lg-stage"><option value="">Stays in ' + esc(l.stage) + '</option>' +
-        stages.filter(function (s) { return s !== l.stage; }).map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('') + '</select></div>' +
+        stages.filter(function (s) { return s !== l.stage && !D.dateOnly(l.stage, s); }).map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('') + '</select></div>' +
       '<div class="field" data-lostbox hidden><label class="field__label" for="fu-lg-lost">Lost reason <span class="fu-req">*</span></label><select class="select" id="fu-lg-lost"><option value="">Pick a reason</option>' +
         D.lookups.lostReasons.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '</select></div>' +
       '<div data-movebox></div>' +

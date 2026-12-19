@@ -1436,7 +1436,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
       '<fieldset class="h-fset" id="h-lg-status" tabindex="-1"><legend>Call status <span class="h-last">' + esc(lastStatus) + '</span></legend><div class="h-pick">' + D.lookups.callStatuses.map(function (s) { return chip('status', s); }).join('') + '</div><p class="h-line" data-armhint>Pick a call status to log a call</p></fieldset>' +
       '<fieldset class="h-fset"><legend>Outcome <span class="h-last">' + esc(lastOutcome) + '</span></legend><div class="h-pick">' + D.lookups.outcomes.map(function (s) { return chip('outcome', s); }).join('') + '</div></fieldset>' +
       '<div class="field"><label class="field__label" for="h-lg-stage">Move to stage</label><select class="select" id="h-lg-stage"><option value="">Stays in ' + esc(l.stage) + '</option>' +
-        stages.filter(function (s) { return s !== l.stage; }).map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('') + '</select></div>' +
+        stages.filter(function (s) { return s !== l.stage && !D.dateOnly(l.stage, s); }).map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('') + '</select></div>' +
       '<div class="field" data-lostbox hidden><label class="field__label" for="h-lg-lost">Lost reason <span class="h-req">*</span></label><select class="select" id="h-lg-lost"><option value="">Pick a reason</option>' +
         D.lookups.lostReasons.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '</select><p class="h-line h-line--err" data-losterr role="alert" hidden></p></div>' +
       '<div data-movebox></div>' +
@@ -1588,7 +1588,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
   function stageSheet(l) {
     var L = D.lead(l.id), by = S.M.w.id;
     var api = H.sheet({ title: 'Change stage', sub: L.name + ' · now ' + L.stage, size: 'sm',
-      body: '<ul class="h-stages">' + D.lookups.stages.map(function (s) { var cur = s.name === L.stage; return '<li><button type="button" data-st="' + esc(s.name) + '"' + (cur ? ' aria-current="true"' : '') + '>' + esc(s.name) + (cur ? '<small>Now</small>' : '') + '</button></li>'; }).join('') + '</ul>' +
+      body: '<ul class="h-stages">' + D.lookups.stages.filter(function (s) { return !(endsChase(L.stage) && D.dateOnly(L.stage, s.name)); }).map(function (s) { var cur = s.name === L.stage; return '<li><button type="button" data-st="' + esc(s.name) + '"' + (cur ? ' aria-current="true"' : '') + '>' + esc(s.name) + (cur ? '<small>Now</small>' : D.dateOnly(L.stage, s.name) ? '<small>Date only</small>' : '') + '</button></li>'; }).join('') + '</ul>' +
         '<div class="field h-lostbox" id="h-st-lost" hidden><label class="field__label" for="h-st-reason">Lost reason<span class="req">*</span></label><select class="select" id="h-st-reason" aria-required="true"><option value="">Pick a reason</option>' + D.lookups.lostReasons.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '</select>' +
         '<span class="field__hint">Reports count Lost by reason.</span><button class="sheet-btn sheet-btn--danger" type="button" data-st-lost disabled>Mark Lost</button></div>' });
     var sel = $('#h-st-reason', api.el), lostBtn = $('[data-st-lost]', api.el);
@@ -1610,16 +1610,16 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
      the time seeded at 10:00 once a day is picked, past days and past hours of today refused, Move held until both are set */
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function nextCallSheet(L, stage) {
-    var by = S.M.w.id, nextH = +NOW.slice(11, 13) + 1;
+    var by = S.M.w.id, nextH = +NOW.slice(11, 13) + 1, only = D.dateOnly(L.stage, stage);      /* Follow-up for a lead past it: the date, not the stage */
     var minDay = nextH > 23 ? U.addDays(TODAY, 1) : TODAY, minT = nextH > 23 ? '' : pad2(nextH) + ':00';
     var api = H.sheet({ title: 'Next follow-up', size: 'sm',
-      body: '<p class="h-why2">Moving <b>' + esc(L.name) + '</b> to <b>' + esc(stage) + '</b>. ' + esc(NEXT_CALL_WHY) + '</p>' +
+      body: '<p class="h-why2">' + (only ? '<b>' + esc(L.name) + '</b> stays in <b>' + esc(L.stage) + '</b>.' : 'Moving <b>' + esc(L.name) + '</b> to <b>' + esc(stage) + '</b>. ' + esc(NEXT_CALL_WHY)) + '</p>' +
         '<div class="field" role="group" aria-labelledby="h-nc-l"><span class="field__label" id="h-nc-l">Next follow-up<span class="req">*</span></span>' +
         '<div class="h-dt"><input class="input" type="date" data-d aria-label="Next follow-up day" aria-required="true" min="' + minDay + '">' +
         '<input class="input" type="time" data-t aria-label="Next follow-up time" step="300"></div>' +
-        '<span class="field__hint">Pick the next call — ' + esc(stage) + ' is still being chased.</span>' +
+        (only ? '' : '<span class="field__hint">Pick the next call — ' + esc(stage) + ' is still being chased.</span>') +
         '<span class="field__err" data-err role="alert" hidden></span></div>',
-      footer: '<div class="h-sheetfoot"><button class="sheet-btn sheet-btn--ghost h-cancelbtn" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-ok disabled>Move</button></div>' });
+      footer: '<div class="h-sheetfoot"><button class="sheet-btn sheet-btn--ghost h-cancelbtn" type="button" data-sheet-close>Cancel</button><button class="sheet-btn sheet-btn--primary" type="button" data-ok disabled>' + (only ? 'Set follow-up' : 'Move') + '</button></div>' });
     var dIn = $('[data-d]', api.el), tIn = $('[data-t]', api.el), ok = $('[data-ok]', api.el), er = $('[data-err]', api.el);
     var val = function () { return dIn.value && tIn.value ? dIn.value + ' ' + tIn.value : ''; };
     var problem = function () {
@@ -1643,7 +1643,7 @@ HSIM.mountShell({ active: 'home', title: 'Home' });
       var v = val(); if (!v || problem()) { sync(); return; }
       if (v <= NOW) { er.textContent = 'Pick a time later than now (' + F.time(NOW) + ')'; er.hidden = false; tIn.focus(); return; }
       api.close('action');
-      apply(function () { return D.mutate.setStage(L.id, stage, { next: v, strict: true, by: by }); }, 'Stage changed to ' + stage + ' — next call ' + dayWords(v));
+      apply(function () { return D.mutate.setStage(L.id, stage, { next: v, strict: true, by: by }); }, (only ? 'Follow-up set. ' + L.name + ' stays in ' + L.stage : 'Stage changed to ' + stage) + ' — next call ' + dayWords(v));
     });
     setTimeout(function () { try { dIn.focus(); } catch (e) { /* ignore */ } }, 60);
   }

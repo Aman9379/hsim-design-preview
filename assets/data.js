@@ -1077,6 +1077,29 @@
   }
   generated();
 
+  /* Follow-up comes BEFORE Contacted (stage order of 062), and a lead never falls back to it (owner, 18 Dec: "ek baar follow up
+     stage se aage badh gaye, phir follow-up set kiya, to dubara Follow-up stage par nahi aana chahiye"): a next call can be set
+     on any stage and never moves the stage. The rows above were written when Contacted came first, so their moves are put in
+     today's order here: "Contacted, then Follow-up" becomes "Follow-up" (then Contacted, when the lead went further), and any
+     other step back keeps the stage it was on. Dates, calls, notes and next calls stay as they are. */
+  RAW.forEach(function (r) {
+    var now = 'New', contacted = null;
+    var moves = r.ev.map(function (e, i) { return { e: e, k: e[1] === 'c' ? 6 : 2, i: i, at: full(e[0]) }; })
+      .filter(function (m) { return (m.e[1] === 'c' || m.e[1] === 's') && m.e[m.k]; })
+      .sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : a.i - b.i; });
+    moves.forEach(function (m, n) {
+      var to = m.e[m.k];
+      if (STAGE_IDX[to] < STAGE_IDX[now] && now !== 'Lost') {
+        var on = to === 'Follow-up' && now === 'Contacted' && moves.slice(n + 1).some(function (x) { return x.e[x.k] !== 'Lost'; });
+        if (to === 'Follow-up' && now === 'Contacted' && contacted) { contacted.e[contacted.k] = 'Follow-up'; now = 'Follow-up'; }
+        to = m.e[m.k] = on ? 'Contacted' : '';
+      }
+      if (!to || to === now) return;
+      if (to === 'Contacted') contacted = m;
+      now = to;
+    });
+  });
+
   /* ======================================================================== the engine: rows → leads, calls, follow-ups, activities */
   var W = {};          /* the built world (replaced on every rebuild) */
   var listeners = [];
@@ -1095,6 +1118,10 @@
   /* live followupService.stageEndsChase: terminal (Admission, Lost) or a running demo (Demo Initiated). No next date is
      asked for there, and one sent with the save is dropped (leadService chaseEndedRule). */
   function endsChase(stage) { var s = STAGES[STAGE_IDX[stage]]; return !!s && (s.terminal || s.name === 'Demo Initiated'); }
+  /* Follow-up picked for a lead already past it sets a date and nothing else: the lead never goes back to that stage (owner,
+     18 Dec). Every stage picker asks this one rule, and the two savers below keep to it whatever a page sends. A closed lead
+     (Admission, Lost) may still be reopened on any stage. */
+  function dateOnly(from, to) { var s = STAGES[STAGE_IDX[from]]; return to === 'Follow-up' && !!s && !s.terminal && STAGE_IDX[from] > STAGE_IDX[to]; }
   /* the timeline notes live writes beside every follow-up it books, moves or closes (server/src/services/followupNotes.js).
      Live stores the raw 'YYYY-MM-DD HH:MM:SS'; the prototype writes the same sentence with the date in 12-hour words. */
   var NOTE = {
@@ -2500,7 +2527,7 @@
        follow-up's reason unless o.reason is given ('' = none). */
     logCall: function (id, o) {
       o = o || {}; var l = lead(id); if (!l) return { ok: false, error: 'No such lead' };
-      var stage = o.stage && o.stage !== l.stage ? o.stage : '', after = stage || l.stage, ends = endsChase(after);
+      var stage = o.stage && o.stage !== l.stage && !dateOnly(l.stage, o.stage) ? o.stage : '', after = stage || l.stage, ends = endsChase(after);
       if (!ends && !o.next) return { ok: false, error: needNext(after) };
       /* live chaseEndedRule: a lead already closed refuses a date (only a save that closes it drops one) */
       if (o.next && l.is_terminal && !stage) return { ok: false, error: TERMINAL_FOLLOWUP_MSG };
@@ -2519,6 +2546,13 @@
     setStage: function (id, stage, o) {
       o = o || {}; var l = lead(id); if (!l || stage === l.stage) return { ok: false, error: 'Nothing to change' };
       if (STAGE_IDX[stage] == null) return { ok: false, error: 'No such stage' };
+      if (dateOnly(l.stage, stage)) {      /* the date (and the note) are saved, the stage stays: kept names it */
+        if (endsChase(l.stage)) return { ok: false, error: CHASE_ENDED };
+        if (!o.next) return { ok: false, kept: l.stage, error: 'Pick the next call. ' + l.name + ' stays in ' + l.stage + '.' };
+        if (o.note) rowOf(id).ev.push([o.at || NOW, 'n', o.note, { by: uid(o.by) || undefined }]);
+        rowOf(id).ev.push([o.at || NOW, 'f', o.next, { by: uid(o.by) || undefined, reason: o.note || null }]);
+        return done(l, { kept: l.stage });
+      }
       var ends = endsChase(stage);
       if (!ends && !o.next && (o.strict || !l.pendingFollowup)) return { ok: false, error: needNext(stage) };
       if (stage === 'Lost' && !o.lostReason) return { ok: false, error: 'Pick why the lead was lost' };
@@ -2756,6 +2790,7 @@
       outcomes: OUTCOMES, nextActions: NEXT_ACTIONS, tiers: TIERS, sources: SOURCES, cities: CITIES, cohorts: COHORTS, dueParts: DUE_PARTS, rangeKeys: RANGE_KEYS, views: VIEWS.map(function (v) { return { key: v.key, label: v.label }; }) },
     stageTone: function (s) { var x = STAGES[STAGE_IDX[s]]; return x ? x.tone : ''; },
     stageIndex: function (s) { return STAGE_IDX[s]; },
+    dateOnly: dateOnly,
     isClosedStage: function (s) { var x = STAGES[STAGE_IDX[s]]; return !!x && x.terminal; },
     /* live chaseRule.endsChase: Demo Initiated, Admission, Lost take no next follow-up */
     endsChase: endsChase,

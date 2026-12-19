@@ -681,6 +681,7 @@
   function moveLead(id, stage) {
     var l = D.lead(id); if (!l || l.stage === stage) return;
     if (stage === 'Lost') return lostSheet(l);
+    if (D.dateOnly(l.stage, stage) && endsChase(l.stage)) { H.toast(H.NO_FOLLOWUP, { type: 'info' }); return; }
     if (!endsChase(stage)) return nextSheet(l, stage);
     commit(l, stage, {});
   }
@@ -689,8 +690,8 @@
     var res = D.mutate.setStage(l.id, stage, Object.assign({ by: me().id }, o));
     if (!res || !res.ok) { H.toast((res && res.error) || 'Could not move ' + name, { type: 'error' }); return false; }
     movedId = l.id;
-    if (isOffline()) H.toast(name + ' → ' + stage + ' — kept on this device, it sends itself when the signal is back', { type: 'info' });
-    else H.toast(name + ' → ' + stage);
+    if (isOffline()) H.toast((res.kept ? 'Follow-up for ' + name : name + ' → ' + stage) + ' — kept on this device, it sends itself when the signal is back', { type: 'info' });
+    else H.toast(res.kept ? 'Follow-up set. ' + name + ' stays in ' + res.kept : name + ' → ' + stage);
     render();
     focusMoved(l.id);
     return true;
@@ -720,21 +721,21 @@
      the time seeded at 10:00, past days and past hours of today greyed out (minToday), Move held until a date is picked */
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function nextSheet(l, stage) {
-    var name = shown(l);
+    var name = shown(l), only = D.dateOnly(l.stage, stage);      /* Follow-up for a lead past it: the date, not the stage */
     var nextH = +D.NOW.slice(11, 13) + 1;                        /* the first whole hour after now */
     var minDay = nextH > 23 ? addDays(D.TODAY, 1) : D.TODAY, minT = nextH > 23 ? '' : pad2(nextH) + ':00';
     var api = H.sheet({
       title: 'Next follow-up', size: 'sm',
       /* the daily action first: who moves where, then the one field; live's rule sentence is one tap away under it */
-      body: '<p class="lb-why">Moving <b>' + esc(name) + '</b> to <b>' + esc(stage) + '</b>.</p>' +
+      body: '<p class="lb-why">' + (only ? '<b>' + esc(name) + '</b> stays in <b>' + esc(l.stage) + '</b>.' : 'Moving <b>' + esc(name) + '</b> to <b>' + esc(stage) + '</b>.') + '</p>' +
         '<div class="field" role="group" aria-labelledby="lb-nc-l"><span class="field__label" id="lb-nc-l">Next follow-up<span class="req">*</span></span>' +
         '<div class="lb-dt"><input class="input" type="date" data-d aria-label="Next follow-up day" aria-required="true" min="' + minDay + '">' +
         '<input class="input" type="time" data-t aria-label="Next follow-up time" step="300"></div>' +
-        '<span class="field__hint">Pick the next call — ' + esc(stage) + ' is still being chased.</span>' +
+        (only ? '' : '<span class="field__hint">Pick the next call — ' + esc(stage) + ' is still being chased.</span>') +
         '<span class="field__err lb-err" data-err hidden></span></div>' +
-        '<details class="lb-whyd"><summary>Why a new date?' + icon('chevron-down') + '</summary><p>' + esc(NEXT_CALL_WHY) + '</p></details>',
+        (only ? '' : '<details class="lb-whyd"><summary>Why a new date?' + icon('chevron-down') + '</summary><p>' + esc(NEXT_CALL_WHY) + '</p></details>'),
       footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button>' +
-        '<button class="sheet-btn sheet-btn--primary" type="button" data-ok disabled>Move</button>'
+        '<button class="sheet-btn sheet-btn--primary" type="button" data-ok disabled>' + (only ? 'Set follow-up' : 'Move') + '</button>'
     });
     var dIn = H.qs('[data-d]', api.el), tIn = H.qs('[data-t]', api.el), ok = H.qs('[data-ok]', api.el), err = H.qs('[data-err]', api.el);
     function val() { return dIn.value && tIn.value ? dIn.value + ' ' + tIn.value : ''; }
@@ -767,7 +768,7 @@
   function openMove(l) {
     var api = H.sheet({ title: 'Move stage', sub: shown(l) + ' \u00b7 now ' + l.stage, body: H.stageButtons({ now: l.stage }), footer: '<button class="sheet-btn sheet-btn--ghost" type="button" data-sheet-close>Cancel</button>' });
     api.el.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-pick]'); if (!b || b.getAttribute('aria-current')) return;
+      var b = e.target.closest('[data-pick]'); if (!b || b.getAttribute('aria-current') || b.getAttribute('aria-disabled')) return;
       var to = b.getAttribute('data-pick'); api.close('picked'); setTimeout(function () { moveLead(l.id, to); }, 40);
     });
   }

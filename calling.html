@@ -528,7 +528,7 @@
       chipsHTML('outcome', LK.outcomes, p + '-oc-l') + '<p class="field__err" data-err="outcome" hidden></p></div>';
     h += '</div><div class="cq-col">';
     h += '<label class="field cq-fld" data-fld="stage"><span class="field__label lbl lbl--blue"><span class="lbl__ic">' + ic('flag') + '</span>Move to stage</span><select class="select" data-f="stage"><option value="">Stays in ' + esc(l.stage) + '</option>' +
-      LK.stages.map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>'; }).join('') + '</select><span class="field__err" data-err="stage" hidden></span></label>';
+      LK.stages.filter(function (s) { return !D.dateOnly(l.stage, s.name); }).map(function (s) { return '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>'; }).join('') + '</select><span class="field__err" data-err="stage" hidden></span></label>';
     h += '<label class="field cq-fld" data-fld="lost" hidden><span class="field__label">Lost reason <span class="req" aria-hidden="true">*</span></span><select class="select" data-f="lost" aria-required="true"><option value="">Pick a reason</option>' +
       LK.lostReasons.map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('') + '</select><span class="field__err" data-err="lost" hidden></span></label>';
     /* the move line sits with the stage it describes, not in the footer (a 4-line box there squeezed the phone sheet) */

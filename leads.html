@@ -1484,10 +1484,12 @@
       if (!cur) { $('#lb-err', api.el).hidden = false; return; }
       var next = fromLocal($('#lb-next', api.el).value);
       api.close('next');
-      confirmNames('Move leads', plural(ids.length, 'lead') + ' will be moved to ' + cur + '.', ids, function () {
-        var ok = 0, skip = 0;
-        ids.forEach(function (id) { var l = D.lead(id); var r = l && l.stage !== cur ? D.mutate.setStage(id, cur, { next: chasing(cur) ? next : '', by: me().id }) : { ok: false }; if (r.ok) ok++; else skip++; });
-        selected = {}; render(); H.toast(skip ? ok + ' updated, ' + skip + ' skipped' : plural(ok, 'lead') + ' updated', { type: skip && !ok ? 'warn' : 'success' });
+      /* leads already past Follow-up keep their stage: only the date is set on them (D.dateOnly) */
+      var past = ids.filter(function (id) { var l = D.lead(id); return l && D.dateOnly(l.stage, cur); }).length, go = ids.length - past;
+      confirmNames('Move leads', (go ? plural(go, 'lead') + ' will be moved to ' + cur + '.' : '') + (past ? (go ? ' ' : '') + plural(past, 'lead') + (past === 1 ? ' is' : ' are') + ' already past ' + cur + ' and will keep ' + (past === 1 ? 'its' : 'their') + ' stage' + (next ? '; only the next call is set.' : '.') : ''), ids, function () {
+        var ok = 0, skip = 0, kept = 0;
+        ids.forEach(function (id) { var l = D.lead(id); var r = l && l.stage !== cur ? D.mutate.setStage(id, cur, { next: chasing(cur) ? next : '', by: me().id }) : { ok: false }; if (r.kept) kept++; else if (r.ok) ok++; else skip++; });
+        selected = {}; render(); H.toast((skip || kept ? ok + ' updated' + (kept ? ', ' + kept + ' kept their stage' : '') + (skip ? ', ' + skip + ' skipped' : '') : plural(ok, 'lead') + ' updated'), { type: (skip || kept) && !ok ? 'warn' : 'success' });
       });
     });
   }
@@ -1584,7 +1586,7 @@
       '<fieldset class="lg-fset" id="lg-status" tabindex="-1"><legend>Call status <span class="lg-last">' + esc(lastStatus) + '</span></legend><div class="lg-pick">' + D.lookups.callStatuses.map(function (x) { return chip('status', x); }).join('') + '</div><p class="lg-line" data-armhint>Pick a call status to log a call</p></fieldset>' +
       '<fieldset class="lg-fset"><legend>Outcome <span class="lg-last">' + esc(lastOutcome) + '</span></legend><div class="lg-pick">' + D.lookups.outcomes.map(function (x) { return chip('outcome', x); }).join('') + '</div></fieldset>' +
       '<div class="field"><label class="field__label" for="lg-stage">Move to stage</label><select class="select" id="lg-stage"><option value="">Stays in ' + esc(l.stage) + '</option>' +
-        STAGES.filter(function (x) { return x !== l.stage; }).map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select></div>' +
+        STAGES.filter(function (x) { return x !== l.stage && !D.dateOnly(l.stage, x); }).map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select></div>' +
       '<div class="field" data-lostbox hidden><label class="field__label" for="lg-lost">Lost reason <span class="lg-req">*</span></label><select class="select" id="lg-lost"><option value="">Pick a reason</option>' +
         D.lookups.lostReasons.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') + '</select><p class="lg-line lg-line--err" data-losterr role="alert" hidden></p></div>' +
       '<div data-movebox hidden></div>' +

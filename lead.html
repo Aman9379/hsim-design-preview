@@ -208,7 +208,6 @@
   .ld-tabs .chip__count { margin-left: 2px; }
   .ld-panel { display: flex; flex-direction: column; gap: var(--gap); min-width: 0; }
   .ld-panel[hidden] { display: none; }
-  }
 
   /* ---------- form answers */
   .ld-sub { font-size: var(--fs-label); color: var(--muted); margin: 0 0 10px; }
@@ -855,7 +854,7 @@
         var now = L.stage === s.name, done = !now && !s.terminal && (closed ? L.stage === 'Admission' : i < cur);
         var cls = (now ? ' is-now' : done ? ' is-done' : '') + (s.name === 'Admission' ? ' ld-step--good' : s.name === 'Lost' ? ' ld-step--bad' : '');
         /* a two-word name may take two lines; "Follow-up" must not break at its hyphen */
-        return '<button type="button" class="ld-step' + cls + '" data-stage="' + esc(s.name) + '"' + (now ? ' aria-current="step"' : '') + ' aria-label="' + esc(s.name) + (now ? ' (now)' : '') + '" data-tip="' + esc(now ? 'The stage now: ' + s.name : 'Move to ' + s.name) + '">' +
+        return '<button type="button" class="ld-step' + cls + '" data-stage="' + esc(s.name) + '"' + (now ? ' aria-current="step"' : '') + ' aria-label="' + esc(s.name) + (now ? ' (now)' : '') + '" data-tip="' + esc(now ? 'The stage now: ' + s.name : D.dateOnly(L.stage, s.name) ? 'Set a follow-up. Stays in ' + L.stage : 'Move to ' + s.name) + '">' +
           (done ? '<span class="ld-step__ic">' + ic('check') + '</span>' : '') + '<span class="ld-step__l">' + esc(s.name).replace(/-/g, '\u2011') + '</span></button>';
       }).join('') + '</div></div>';
   }
@@ -1050,7 +1049,7 @@
   function lastPh(L, k) { var v = L[k]; if (v) return 'Last: ' + v; return k === 'last_call_status' && !L.last_call_at && !L.last_contacted_at ? 'Not Initiated' : ''; }
   function phH(t) { return t ? '<span class="ld-lgrp__ph">' + esc(t) + '</span>' : ''; }
   function rule(d) {
-    var L = d.L, isCall = !!(LOG.status || LOG.outcome), moved = LOG.stage && LOG.stage !== L.stage, after = moved ? LOG.stage : L.stage;
+    var L = d.L, isCall = !!(LOG.status || LOG.outcome), moved = LOG.stage && LOG.stage !== L.stage && !D.dateOnly(L.stage, LOG.stage), after = moved ? LOG.stage : L.stage;
     var need = (isCall || moved) && OPEN_END.indexOf(after) < 0 && !(D.isClosedStage(after));
     var batchChanged = LOG.batch !== L.online_batch;
     return {
@@ -1092,7 +1091,7 @@
       '<input class="input" type="datetime-local" id="' + host.id + '-next" data-lgin="next" min="' + MIN + '" value="' + toIn(LOG.next) + '"' + (r.missingNext ? ' aria-invalid="true"' : '') + '>' +
       (LOG.next ? '<p class="ld-lnext">Next call: <b>' + esc(F.when(LOG.next)) + '</b></p>' : '') + '</div>';
     h += '<div class="ld-two"><div class="ld-lgrp"><label class="ld-lgrp__l lbl" for="' + host.id + '-stage"><span class="lbl__ic">' + ic('flag') + '</span>Stage</label><select class="select" id="' + host.id + '-stage" data-lgin="stage">' +
-      D.lookups.stages.map(function (s) { return '<option value="' + esc(s.name) + '"' + (s.name === (LOG.stage || L.stage) ? ' selected' : '') + '>' + esc(s.name) + (s.name === L.stage ? ' (now)' : '') + '</option>'; }).join('') + '</select></div>';
+      D.lookups.stages.filter(function (s) { return !D.dateOnly(L.stage, s.name); }).map(function (s) { return '<option value="' + esc(s.name) + '"' + (s.name === (LOG.stage || L.stage) ? ' selected' : '') + '>' + esc(s.name) + (s.name === L.stage ? ' (now)' : '') + '</option>'; }).join('') + '</select></div>';
     h += '<div class="ld-lgrp"><span class="ld-lgrp__l lbl lbl--green" id="' + host.id + '-ob"><span class="lbl__ic">' + ic('users') + '</span>Online batch</span><div class="chips" role="group" aria-labelledby="' + host.id + '-ob" style="margin-top:8px">' +
       [[true, 'Yes'], [false, 'No']].map(function (o) { return '<button type="button" class="chip" data-lg="batch" data-v="' + o[0] + '" aria-pressed="' + (LOG.batch === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>' +
       '<p class="ld-lnext">Interested in the online batch?</p></div></div>';
@@ -1162,7 +1161,7 @@
   function applyStage(stage, o) {
     var d = get(), base = d.raw.stage;
     var res = D.mutate.setStage(ID, stage, { next: o.next || '', lostReason: o.lost, note: o.note, by: ME });
-    if (res && res.ok) { OV.stage = null; return; }
+    if (res && (res.ok || res.kept)) { if (res.ok) OV.stage = null; return; }
     /* data.js refuses a move with no date and nothing booked (a closed lead whose demo is booked again, live demoService
        moving it back to Demo Booked): keep that move on this page */
     OV.stage = { base: base, stage: stage, at: NOW, lost: o.lost };
@@ -1285,6 +1284,13 @@
       }
     });
   }
+  /* an arrow. Follow-up on a lead already past it only sets the next call, in Update lead: the stage stays (D.dateOnly) */
+  function pickStage(s) {
+    var now = get().L.stage;
+    if (!D.dateOnly(now, s)) return openStage(s);
+    if (OPEN_END.indexOf(now) >= 0) { H.toast(H.NO_FOLLOWUP, { type: 'info' }); return; }
+    openLog('next');
+  }
   function openStage(pre) {
     var d = get(), L = d.L;
     var api = H.sheet({ title: 'Move stage', sub: L.name + ' · now ' + L.stage, body: '<div id="ld-stg"></div>', footer: '<div id="ld-stgf" style="display:contents"></div>' });
@@ -1307,7 +1313,9 @@
     }
     api.el.addEventListener('click', function (e) {
       var p = e.target.closest('[data-pick]');
-      if (p) { var s = p.getAttribute('data-pick'); if (s === L.stage) return; S.stage = s; if (s === 'Admission' || s === 'Demo Initiated') return quickSave(s); return step2(); }
+      if (p) { var s = p.getAttribute('data-pick'); if (s === L.stage || p.getAttribute('aria-disabled')) return;
+        if (D.dateOnly(L.stage, s)) { api.close('picked'); later(function () { openLog('next'); }); return; }
+        S.stage = s; if (s === 'Admission' || s === 'Demo Initiated') return quickSave(s); return step2(); }
       var b = e.target.closest('[data-s]'); if (!b || b.disabled) return;
       var k = b.getAttribute('data-s');
       if (k === 'back') { S.stage = null; return list(); }
@@ -1508,7 +1516,7 @@
   /* ---------------------------------------------------------------- events */
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-tab]'); if (t && root.contains(t)) { setTab(t.getAttribute('data-tab')); return; }
-    var stp = e.target.closest('[data-stage]'); if (stp && root.contains(stp)) { openStage(stp.getAttribute('data-stage')); return; }
+    var stp = e.target.closest('[data-stage]'); if (stp && root.contains(stp)) { pickStage(stp.getAttribute('data-stage')); return; }
     var lg = e.target.closest('[data-lg]');
     if (lg) {
       var k = lg.getAttribute('data-lg'), v = lg.getAttribute('data-v');
